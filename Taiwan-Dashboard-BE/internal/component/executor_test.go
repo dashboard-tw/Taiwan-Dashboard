@@ -114,11 +114,11 @@ func TestImportSeedAndLoadCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := component.Import(ctx, db, bundle, "test", false)
+	res, err := component.Import(ctx, db, nil, bundle, "test", false)
 	if err != nil {
 		t.Fatalf("import seed: %v", err)
 	}
-	if _, err := component.Import(ctx, db, bundle, "again", false); err != nil {
+	if _, err := component.Import(ctx, db, nil, bundle, "again", false); err != nil {
 		t.Fatalf("re-import seed: %v", err)
 	}
 
@@ -173,11 +173,11 @@ func TestImportRejectsBadComponents(t *testing.T) {
 	for name, mutate := range cases {
 		c := base()
 		mutate(&c)
-		if _, err := component.Import(context.Background(), db, component.Bundle{Components: []component.ComponentSpec{c}}, "", false); err == nil {
+		if _, err := component.Import(context.Background(), db, nil, component.Bundle{Components: []component.ComponentSpec{c}}, "", false); err == nil {
 			t.Errorf("%s: import should fail", name)
 		}
 	}
-	if _, err := component.Import(context.Background(), db, component.Bundle{Components: []component.ComponentSpec{base()}}, "", false); err != nil {
+	if _, err := component.Import(context.Background(), db, nil, component.Bundle{Components: []component.ComponentSpec{base()}}, "", false); err != nil {
 		t.Errorf("valid component: %v", err)
 	}
 }

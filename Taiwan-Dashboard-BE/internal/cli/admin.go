@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"database/sql"
 	"fmt"
 	"os"
 	"strconv"
@@ -152,7 +153,20 @@ func newAdminImportCmd(version string) *cobra.Command {
 			if note == "" {
 				note = "import " + source
 			}
-			res, err := component.Import(cmd.Context(), runner.DB, bundle, note, dryRun)
+			readerURL, _, err := cfg.ReaderURL()
+			if err != nil {
+				return err
+			}
+			readerDB, err := sql.Open("pgx", readerURL)
+			if err != nil {
+				return fmt.Errorf("open reader database: %w", err)
+			}
+			defer readerDB.Close()
+			if err := component.VerifyReader(cmd.Context(), readerDB); err != nil {
+				return err
+			}
+			reader := &component.Executor{DB: readerDB}
+			res, err := component.Import(cmd.Context(), runner.DB, reader.Query, bundle, note, dryRun)
 			if err != nil {
 				return err
 			}

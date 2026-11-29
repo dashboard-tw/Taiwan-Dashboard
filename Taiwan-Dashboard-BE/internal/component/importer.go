@@ -81,7 +81,7 @@ const ConfigChannel = "config_updated"
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-func Import(ctx context.Context, db *sql.DB, b Bundle, note string, dryRun bool) (ImportResult, error) {
+func Import(ctx context.Context, db *sql.DB, run QueryFunc, b Bundle, note string, dryRun bool) (ImportResult, error) {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return ImportResult{}, err
@@ -101,7 +101,11 @@ func Import(ctx context.Context, db *sql.DB, b Bundle, note string, dryRun bool)
 			return ImportResult{}, fmt.Errorf("component %q appears twice", c.Slug)
 		}
 		slugs[c.Slug] = true
-		if err := trialRun(ctx, txReader(tx), c); err != nil {
+		trial := run
+		if trial == nil {
+			trial = txReader(tx)
+		}
+		if err := trialRun(ctx, trial, c); err != nil {
 			return ImportResult{}, fmt.Errorf("component %q: %w", c.Slug, err)
 		}
 		if _, err := writeComponent(ctx, tx, c, note, nil); err != nil {

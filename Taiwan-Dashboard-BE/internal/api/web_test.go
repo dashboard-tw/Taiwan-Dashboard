@@ -79,6 +79,24 @@ func TestWebSecurityHeaders(t *testing.T) {
 	if w := webGet(h, "/embed/aqi-by-county"); w.Header().Get("X-Frame-Options") != "" {
 		t.Error("embedded components must be allowed in other sites' iframes")
 	}
+	csp := w.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "script-src 'self'") || !strings.Contains(csp, "object-src 'none'") ||
+		!strings.Contains(csp, "frame-ancestors 'self'") {
+		t.Errorf("csp %q", csp)
+	}
+	if csp := webGet(h, "/embed/aqi-by-county").Header().Get("Content-Security-Policy"); strings.Contains(csp, "frame-ancestors") {
+		t.Errorf("embed csp %q", csp)
+	}
+}
+
+func TestPageCSPHashesInlineScripts(t *testing.T) {
+	csp := pageCSP([]byte(`<script>alert(1)</script><script type="module" src="/a.js"></script>`), "/")
+	if !strings.Contains(csp, "'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='") {
+		t.Errorf("csp %q", csp)
+	}
+	if strings.Count(csp, "sha256-") != 1 {
+		t.Errorf("only inline scripts get a hash: %q", csp)
+	}
 }
 
 func TestNotIndexableUntilLaunch(t *testing.T) {

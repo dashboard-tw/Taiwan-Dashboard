@@ -65,6 +65,8 @@ docker compose up --build
 
 啟動後打開 http://localhost:8080 。第一次啟動會建立資料表、匯入元件和[範例資料](db-sample-data/)。
 
+這組設定只給本機開發用。任何人都能用管理員身分登入，不要拿來對外部署。
+
 要自動抓資料，把 `docker/.env.example` 複製成 `docker/.env`，填入各資料來源的金鑰，再啟動 worker：
 
 ```bash

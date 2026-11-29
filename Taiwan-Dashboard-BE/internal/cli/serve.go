@@ -42,6 +42,9 @@ func newServeCmd(version string) *cobra.Command {
 			if err := cfg.RequireDatabase(); err != nil {
 				return err
 			}
+			if err := cfg.RequireProductionEnv(); err != nil {
+				return err
+			}
 			readerURL, fallback, err := cfg.ReaderURL()
 			if err != nil {
 				return err
@@ -54,6 +57,16 @@ func newServeCmd(version string) *cobra.Command {
 			appDB, err := gdb.DB()
 			if err != nil {
 				return err
+			}
+
+			var bypass bool
+			if err := appDB.QueryRowContext(cmd.Context(),
+				`SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user`).Scan(&bypass); err != nil {
+				slog.Warn("cannot check the database role", "error", err)
+			} else if bypass && cfg.Env == config.EnvProduction {
+				return errors.New("DATABASE_URL must not use a superuser or BYPASSRLS role")
+			} else if bypass {
+				slog.Warn("DATABASE_URL uses a superuser or BYPASSRLS role: row level security is not enforced")
 			}
 
 			readerDB, err := sql.Open("pgx", readerURL)

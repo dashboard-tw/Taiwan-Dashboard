@@ -19,6 +19,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"dashboard.tw/backend/internal/auth"
+	"dashboard.tw/backend/internal/hooks"
 )
 
 type oauthServer struct {
@@ -214,6 +215,10 @@ func (o *oauthServer) register(c *gin.Context) {
 	if name == "" {
 		name = hostOf(in.RedirectURIs[0])
 	}
+	if reservedClientName(name) {
+		c.JSON(http.StatusBadRequest, oauthErr("invalid_client_metadata", "client_name is reserved"))
+		return
+	}
 	clientURI := ""
 	if u, err := url.Parse(in.ClientURI); err == nil && u.Scheme == "https" && u.Host != "" && len(in.ClientURI) <= 500 {
 		clientURI = in.ClientURI
@@ -296,9 +301,7 @@ func blockPrivate(_, address string, _ syscall.RawConn) error {
 		return err
 	}
 	ip := net.ParseIP(host)
-	if ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
-		ip.IsUnspecified() || ip.IsMulticast() || ip.IsInterfaceLocalMulticast() ||
-		(ip.To4() != nil && ip.To4()[0] == 100 && ip.To4()[1]&0xc0 == 64) {
+	if !hooks.PublicIP(ip) {
 		return fmt.Errorf("address %s is not allowed", host)
 	}
 	return nil
@@ -458,6 +461,7 @@ func (o *oauthServer) authorizeInfo(c *gin.Context) {
 		out := gin.H{"error": e.Code, "message": e.Description}
 		if redirectable {
 			out["redirect"] = o.errorBack(a, e)
+			out["redirect_host"] = redirectLabel(a.redirect)
 		}
 		writeData(c, http.StatusOK, out, nil)
 		return
@@ -651,4 +655,15 @@ func revokeOAuthApp(a AuthDeps) gin.HandlerFunc {
 		}
 		c.Status(http.StatusNoContent)
 	}
+}
+
+func reservedClientName(name string) bool {
+	n := strings.ToLower(strings.Join(strings.Fields(name), ""))
+	n = strings.ReplaceAll(n, "台", "臺")
+	for _, w := range []string{"臺灣儀表板", "dashboard.tw", "dashboardtw", "taiwandashboard"} {
+		if strings.Contains(n, w) {
+			return true
+		}
+	}
+	return false
 }
