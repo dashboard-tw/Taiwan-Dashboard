@@ -19,6 +19,7 @@ const TABS = [
   { to: '/admin/api-survey', icon: 'poll', label: 'API 使用調查' },
   { to: '/admin/mail', icon: 'mail', label: '信件模板' },
   { to: '/admin/channels', icon: 'campaign', label: '通知頻道' },
+  { to: '/admin/alert-sounds', icon: 'volume_up', label: '警報音效' },
 ]
 </script>
 

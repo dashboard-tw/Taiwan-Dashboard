@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import SiteFooter from './components/layout/SiteFooter.vue'
 import SiteHeader from './components/layout/SiteHeader.vue'
+import AlertMarquee from './components/layout/AlertMarquee.vue'
 import RefreshClock from './components/layout/RefreshClock.vue'
 import { restartCountdown } from './composables/useRefreshClock'
 import { refreshMs } from './lib/topics'
@@ -72,6 +73,7 @@ watch(
     <a class="skip" href="#main">跳到主要內容</a>
     <RouterLink class="skip" to="/sitemap">網站導覽</RouterLink>
     <SiteHeader :sidebar-open="drawerOpen && narrow" @toggle-sidebar="drawerOpen = !drawerOpen" />
+    <AlertMarquee />
     <div class="shell">
       <SiteSidebar
         :collapsed="collapsed && !narrow"

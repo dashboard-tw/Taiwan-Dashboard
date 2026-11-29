@@ -19,6 +19,8 @@ import ApexChart from './ApexChart.vue'
 import ChartSkeleton from '../skeleton/ChartSkeleton.vue'
 import CountyMap from './CountyMap.vue'
 import ImageFrames from './ImageFrames.vue'
+import CandidateList from './CandidateList.vue'
+import LiveBoard from './LiveBoard.vue'
 
 const props = defineProps<{
   type: string
@@ -341,7 +343,11 @@ const mapValues = computed(() => {
 })
 
 const outerHeight = computed(() =>
-  typeof props.height === 'number' ? `${props.height}px` : (props.height ?? '100%'),
+  props.type === 'LiveBoardChart'
+    ? 'auto'
+    : typeof props.height === 'number'
+      ? `${props.height}px`
+      : (props.height ?? '100%'),
 )
 const root = ref<HTMLDivElement | null>(null)
 const boxHeight = ref(0)
@@ -411,6 +417,8 @@ const resolved = computed(() => {
   if (props.type === 'ColumnChart') return 'column'
   if (props.type === 'NumberChart') return 'number'
   if (props.type === 'ListChart') return 'list'
+  if (props.type === 'CandidateChart') return 'candidates'
+  if (props.type === 'LiveBoardChart') return 'liveboard'
   return 'bar'
 })
 
@@ -421,6 +429,7 @@ const empty = computed(() => {
 })
 
 const emptyText = computed(() => {
+  if (props.component.slug.startsWith('live-')) return '各投開票所正在計票，中選會還沒有回報'
   const what = props.type === 'ListChart' ? `沒有${props.component.name}` : '沒有資料'
   if (props.meta.as_of) return `${formatObserved(props.meta.as_of)} 時${what}`
   return props.paused ? '暫時無法取得資料' : `目前${what}`
@@ -651,6 +660,20 @@ defineExpose({ pngDataUrl })
         >
       </li>
     </ul>
+    <LiveBoard
+      v-else-if="resolved === 'liveboard'"
+      :labels="flat.labels"
+      :values="flat.values"
+      :label="component.name"
+    />
+    <CandidateList
+      v-else-if="resolved === 'candidates'"
+      :labels="flat.labels"
+      :values="flat.values"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
     <ul v-else-if="resolved === 'list'" class="list">
       <li v-for="(it, i) in listItems" :key="i">
         <div>

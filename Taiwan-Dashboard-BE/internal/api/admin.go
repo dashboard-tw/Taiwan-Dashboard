@@ -29,6 +29,9 @@ func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps) {
 	h := adminHandlers{db: a.Store.DB, store: a.Store, run: ad.RunDataset, query: ad.Reader, order: ad.RunOrder,
 		all: &runAll{}, imageDir: a.ImageDir, notify: a.Notify, hooks: a.Hooks, sealer: sealerOf(a.Store), site: siteOf(a.Origins)}
 	g.GET("/overview", h.overview)
+	g.GET("/alert-sounds", h.alertSounds)
+	g.PUT("/alert-sounds/:kind", h.uploadAlertSound)
+	g.DELETE("/alert-sounds/:kind", h.deleteAlertSound)
 	g.GET("/mail-templates", h.mailTemplates)
 	g.PUT("/mail-templates/:key", h.updateMailTemplate)
 	g.POST("/mail-templates/:key/preview", h.previewMailTemplate)

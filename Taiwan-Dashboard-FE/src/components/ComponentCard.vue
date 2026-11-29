@@ -69,6 +69,8 @@ const CHART_LABELS: Record<string, string> = {
   TreemapChart: '矩形樹狀圖',
   NumberChart: '數字',
   ListChart: '清單',
+  CandidateChart: '候選人',
+  LiveBoardChart: '開票看板',
   TimelineSeparateChart: '折線圖',
   TimelineStackedChart: '堆疊面積圖',
   ImageChart: '影像',
@@ -98,7 +100,7 @@ function pick(t: string) {
 const sources = computed(() => result.value?.meta.sources ?? props.component.sources ?? [])
 const freq = computed(() => {
   const s = sources.value.map((x) => x.update_freq_seconds).filter((x) => x > 0)
-  return s.length ? formatFreq(Math.min(...s)) : ''
+  return s.length ? formatFreq(Math.min(...s)) : sources.value.length ? formatFreq(0) : ''
 })
 const agencies = computed(() => [...new Set(sources.value.map((s) => s.agency))].join('、'))
 const fresh = computed(() => freshness(sources.value))
@@ -151,7 +153,7 @@ function openInfo() {
 </script>
 
 <template>
-  <article ref="root" :class="['component-card', `mode-${mode}`]">
+  <article ref="root" :class="['component-card', `mode-${mode}`, { tall: chartType === 'LiveBoardChart' }]">
     <header class="head">
       <h2>
         <span class="name">{{ component.name }}</span>
@@ -164,7 +166,7 @@ function openInfo() {
         >
       </p>
       <div class="city-tags">
-        <span class="tag city">{{ scopeLabel }}</span>
+        <span class="tag city" :class="{ county: !!effectiveCounty }">{{ scopeLabel }}</span>
       </div>
     </header>
 
@@ -288,6 +290,11 @@ function openInfo() {
     height: 25rem;
   }
 }
+/* 開票看板內容多，卡片跟著內容長高 */
+.component-card.tall {
+  height: auto;
+  content-visibility: visible;
+}
 .mode-large {
   height: 100%;
   min-height: 21.875rem;
@@ -381,6 +388,11 @@ h2 .tag {
   border-color: #5a9cf8;
   background: var(--tag-national, #1411ac);
   color: #ffffff;
+}
+/* 選了縣市時用綠色，跟全國的藍色分開 */
+.tag.city.county {
+  border-color: #4cc38a;
+  background: var(--tag-county, #095f44);
 }
 
 .control {

@@ -721,7 +721,7 @@ const HEADERS = [
                   <span class="ds-meta">
                     <span class="ds-agency">{{ d.agency }}</span>
                     <span class="ds-tags">
-                      <span v-if="d.update_freq_seconds" class="tag">{{
+                      <span v-if="d.update_freq_seconds != null" class="tag">{{
                         formatFreq(d.update_freq_seconds)
                       }}</span>
                       <span v-if="d.has_history" class="tag">歷史</span>

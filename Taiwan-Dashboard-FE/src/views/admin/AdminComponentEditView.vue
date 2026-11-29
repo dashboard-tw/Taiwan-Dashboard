@@ -58,6 +58,8 @@ const CHART_TYPES: Record<string, string> = {
   TreemapChart: '矩形樹狀圖',
   NumberChart: '數字',
   ListChart: '清單',
+  CandidateChart: '候選人',
+  LiveBoardChart: '開票看板',
   TimelineSeparateChart: '折線圖',
   TimelineStackedChart: '堆疊面積圖',
   ImageChart: '影像（雷達、衛星雲圖）',

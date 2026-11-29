@@ -63,6 +63,11 @@ export const adminRoute: RouteRecordRaw = {
       component: () => import('../views/admin/AdminReservoirsView.vue'),
     },
     {
+      path: 'alert-sounds',
+      name: 'admin-alert-sounds',
+      component: () => import('../views/admin/AdminAlertSoundsView.vue'),
+    },
+    {
       path: 'power-units',
       name: 'admin-power-units',
       component: () => import('../views/admin/AdminPowerUnitsView.vue'),

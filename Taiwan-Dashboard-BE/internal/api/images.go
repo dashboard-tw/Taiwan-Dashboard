@@ -14,12 +14,23 @@ import (
 
 var imageName = regexp.MustCompile(`^\d{8}T\d{4}Z(-f\d{2})?\.(jpg|png)$`)
 
-var imageProducts = map[string]bool{"radar": true, "satellite": true, "radar_layer": true, "cloud_layer": true, "wind_layer": true}
+var imageProducts = map[string]bool{"radar": true, "satellite": true, "radar_layer": true, "cloud_layer": true, "wind_layer": true,
+	"candidate": true}
+
+// 選舉候選人照片：縣市代碼-號次.jpg
+var candidateName = regexp.MustCompile(`^\d{5}-\d{1,2}\.jpg$`)
+
+func validImage(product, file string) bool {
+	if product == "candidate" {
+		return candidateName.MatchString(file)
+	}
+	return imageProducts[product] && imageName.MatchString(file)
+}
 
 func registerImages(g *gin.RouterGroup, dir string) {
 	g.GET("/images/:product/:file", allowParams(), func(c *gin.Context) {
 		product, file := c.Param("product"), c.Param("file")
-		if !imageProducts[product] || !imageName.MatchString(file) {
+		if !validImage(product, file) {
 			writeError(c, http.StatusNotFound, "not_found", "找不到這張影像")
 			return
 		}
@@ -57,7 +68,7 @@ func registerImageProxy(g *gin.RouterGroup, base *url.URL) {
 	}
 	g.GET("/images/:product/:file", allowParams(), func(c *gin.Context) {
 		product, file := c.Param("product"), c.Param("file")
-		if !imageProducts[product] || !imageName.MatchString(file) {
+		if !validImage(product, file) {
 			writeError(c, http.StatusNotFound, "not_found", "找不到這張影像")
 			return
 		}
