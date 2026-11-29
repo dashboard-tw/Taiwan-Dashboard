@@ -14,12 +14,11 @@ type Pinger interface {
 type healthStatus struct {
 	Status   string `json:"status"`
 	Database string `json:"database"`
-	Version  string `json:"version"`
 }
 
-func health(db Pinger, version string) gin.HandlerFunc {
+func health(db Pinger) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		body := healthStatus{Status: "ok", Database: "ok", Version: version}
+		body := healthStatus{Status: "ok", Database: "ok"}
 		status := http.StatusOK
 		if err := db.Ping(c.Request.Context()); err != nil {
 			body.Status = "degraded"

@@ -224,6 +224,9 @@ func (h meHandlers) deleteAccount(c *gin.Context) {
 		if err := auth.AuditTx(ctx, tx, nil, "account.delete", "user:"+strconv.FormatInt(u.ID, 10), nil, c.ClientIP()); err != nil {
 			return err
 		}
+		if err := h.store.CarryUsage(ctx, tx, u.ID); err != nil {
+			return err
+		}
 		_, err := tx.ExecContext(ctx, `DELETE FROM app.users WHERE id = $1`, u.ID)
 		return err
 	})

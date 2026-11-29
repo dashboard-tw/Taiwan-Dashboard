@@ -712,6 +712,52 @@ func TestDownloads(t *testing.T) {
 	if n := e.count(t, `SELECT requests FROM app.api_usage_daily`); n != 7 {
 		t.Errorf("counted %d requests, want 7", n)
 	}
+	before := e.count(t, `SELECT bytes FROM app.api_usage_daily`)
+	if w := e.withKey("/downloads/aqi_obs/2026-09.csv.gz", key); w.Code != http.StatusOK {
+		t.Fatalf("download: %d", w.Code)
+	}
+	if n := e.count(t, `SELECT bytes FROM app.api_usage_daily`); n != before+len("gzip bytes") {
+		t.Errorf("a download counted %d bytes, want %d", n-before, len("gzip bytes"))
+	}
+
+	old := auth.Tiers[auth.TierFree]
+	auth.Tiers[auth.TierFree] = auth.Tier{PerDay: 1000, PerMinute: 1000, BytesPerDay: int64(before + len("gzip bytes") + 5)}
+	t.Cleanup(func() { auth.Tiers[auth.TierFree] = old })
+	full := e.count(t, `SELECT bytes FROM app.api_usage_daily`)
+	w = e.withKey("/downloads/aqi_obs/2026-09.csv.gz", key)
+	if w.Code != http.StatusTooManyRequests || !strings.Contains(w.Body.String(), "traffic_exceeded") {
+		t.Errorf("a file larger than the traffic left: %d %s", w.Code, w.Body)
+	}
+	if n := e.count(t, `SELECT bytes FROM app.api_usage_daily`); n != full+w.Body.Len() {
+		t.Errorf("the refused file was still charged: %d → %d", full, n)
+	}
+}
+
+func TestConcurrentRequestsPerAccount(t *testing.T) {
+	k := &keyLimits{}
+	a := &auth.KeyOwner{UserID: 1, Tier: auth.Tiers[auth.TierFree]}
+	b := &auth.KeyOwner{UserID: 2, Tier: auth.Tiers[auth.TierFree]}
+	for range MaxConcurrent {
+		if !k.enter(a) {
+			t.Fatal("refused a request under the limit")
+		}
+	}
+	if k.enter(a) {
+		t.Error("allowed one request too many")
+	}
+	if !k.enter(b) {
+		t.Error("another account was blocked")
+	}
+	k.leave(a)
+	if !k.enter(a) {
+		t.Error("a finished request did not free its slot")
+	}
+	dev := &auth.KeyOwner{UserID: 3, Tier: auth.Tiers[auth.TierDev]}
+	for range MaxConcurrent + 2 {
+		if !k.enter(dev) {
+			t.Fatal("dev accounts have no limit")
+		}
+	}
 }
 
 func TestOpenAPIIsPublic(t *testing.T) {

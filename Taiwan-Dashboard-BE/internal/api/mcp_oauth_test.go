@@ -232,10 +232,6 @@ func TestMCPOAuth(t *testing.T) {
 	if code != 200 || next["refresh_token"] == refresh || next["access_token"] == nil {
 		t.Fatalf("refresh = %d %v", code, next)
 	}
-	if code, _ := form("/oauth/token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}, "client_id": {clientID}}); code != 400 {
-		t.Errorf("an old refresh token was accepted: %d", code)
-	}
-
 	_, apps, _ := do("GET", "/api/v1/me/oauth-apps", "", "", session)
 	list, _ := apps["data"].([]any)
 	if len(list) != 1 {
@@ -254,6 +250,26 @@ func TestMCPOAuth(t *testing.T) {
 	}
 	if code, _ := form("/oauth/token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {fmt.Sprint(next["refresh_token"])}, "client_id": {clientID}}); code != 400 {
 		t.Errorf("refresh after revoke: %d", code)
+	}
+
+	third := approve(q, true)
+	code, tok = exchange(third.Query().Get("code"), verifier)
+	stolen, _ := tok["refresh_token"].(string)
+	if code != 200 || stolen == "" {
+		t.Fatalf("third grant = %d %v", code, tok)
+	}
+	code, rotated := form("/oauth/token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {stolen}, "client_id": {clientID}})
+	if code != 200 {
+		t.Fatalf("refresh = %d %v", code, rotated)
+	}
+	if code, _ := form("/oauth/token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {stolen}, "client_id": {clientID}}); code != 400 {
+		t.Errorf("an old refresh token was accepted: %d", code)
+	}
+	if code, _ := form("/oauth/token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {fmt.Sprint(rotated["refresh_token"])}, "client_id": {clientID}}); code != 400 {
+		t.Errorf("reusing an old refresh token did not revoke the grant: %d", code)
+	}
+	if _, err := callMCP(fmt.Sprint(rotated["access_token"])); err == nil {
+		t.Error("the access token still works after refresh token reuse")
 	}
 
 	bad := url.Values{}

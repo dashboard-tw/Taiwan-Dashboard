@@ -69,6 +69,15 @@ func newServeCmd(version string) *cobra.Command {
 				slog.Warn("DATABASE_URL uses a superuser or BYPASSRLS role: row level security is not enforced")
 			}
 
+			openDB, err := sql.Open("pgx", cfg.DatabaseURL)
+			if err != nil {
+				return fmt.Errorf("open data database: %w", err)
+			}
+			defer openDB.Close()
+			openDB.SetMaxOpenConns(10)
+			openDB.SetMaxIdleConns(3)
+			openDB.SetConnMaxIdleTime(5 * time.Minute)
+
 			readerDB, err := sql.Open("pgx", readerURL)
 			if err != nil {
 				return fmt.Errorf("open reader database: %w", err)
@@ -208,7 +217,7 @@ func newServeCmd(version string) *cobra.Command {
 					Secure:           cfg.Env == config.EnvProduction,
 				},
 				Admin:       api.AdminDeps{RunDataset: runDataset, RunOrder: runOrder, Reader: reader.Query},
-				OpenData:    &opendata.Service{DB: appDB},
+				OpenData:    &opendata.Service{DB: openDB},
 				DownloadDir: cfg.DownloadDir,
 				ImageDir:    cfg.ImageDir,
 				ImageProxy:  imageProxy,

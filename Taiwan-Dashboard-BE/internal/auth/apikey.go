@@ -359,9 +359,7 @@ type Usage struct {
 func (s *Store) UsedToday(ctx context.Context, userID int64) (Usage, error) {
 	var u Usage
 	err := db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
-		return tx.QueryRowContext(ctx, `
-			SELECT coalesce(sum(requests), 0)::int, coalesce(sum(bytes), 0)::bigint
-			  FROM app.api_usage_daily WHERE day = $1`, s.taipeiDay()).Scan(&u.Requests, &u.Bytes)
+		return tx.QueryRowContext(ctx, usageSQL, userID, s.taipeiDay()).Scan(&u.Requests, &u.Bytes)
 	})
 	return u, err
 }
@@ -396,16 +394,42 @@ func (s *Store) APIKeyUsage(ctx context.Context, userID int64, days int) ([]DayU
 	return out, err
 }
 
+// usageSQL sums today's usage of a user, including usage carried over from an account
+// deleted today that signed in with the same provider account.
+const usageSQL = `
+	SELECT (SELECT coalesce(sum(u.requests), 0) FROM app.api_usage_daily u JOIN app.api_key k ON k.id = u.api_key_id
+	         WHERE k.user_id = $1 AND u.day = $2)::int
+	     + (SELECT coalesce(sum(c.requests), 0) FROM app.carried_usage c
+	         WHERE c.day = $2 AND c.identity_hash IN (SELECT ` + identityHashSQL + ` FROM app.user_identity i WHERE i.user_id = $1))::int,
+	       (SELECT coalesce(sum(u.bytes), 0) FROM app.api_usage_daily u JOIN app.api_key k ON k.id = u.api_key_id
+	         WHERE k.user_id = $1 AND u.day = $2)::bigint
+	     + (SELECT coalesce(sum(c.bytes), 0) FROM app.carried_usage c
+	         WHERE c.day = $2 AND c.identity_hash IN (SELECT ` + identityHashSQL + ` FROM app.user_identity i WHERE i.user_id = $1))::bigint`
+
+const identityHashSQL = `sha256(convert_to(i.provider || ':' || i.subject, 'UTF8'))`
+
+// CarryUsage keeps today's usage of a user who is deleting the account, keyed by a hash of
+// each sign-in identity, so signing up again with the same account does not reset the quota.
+func (s *Store) CarryUsage(ctx context.Context, tx *sql.Tx, userID int64) error {
+	_, err := tx.ExecContext(ctx, `
+		INSERT INTO app.carried_usage AS c (identity_hash, day, requests, bytes)
+		SELECT `+identityHashSQL+`, $2, u.requests, u.bytes
+		  FROM app.user_identity i,
+		       (`+usageSQL+`) AS u(requests, bytes)
+		 WHERE i.user_id = $1 AND (u.requests > 0 OR u.bytes > 0)
+		ON CONFLICT (identity_hash, day) DO UPDATE
+		   SET requests = greatest(c.requests, EXCLUDED.requests), bytes = greatest(c.bytes, EXCLUDED.bytes)`,
+		userID, s.taipeiDay())
+	return err
+}
+
 func (s *Store) UseAPIKey(ctx context.Context, o *KeyOwner) (used Usage, ok bool, err error) {
 	day := s.taipeiDay()
 	err = db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM app.users WHERE id = $1 FOR UPDATE`, o.UserID); err != nil {
 			return err
 		}
-		if err := tx.QueryRowContext(ctx, `
-			SELECT coalesce(sum(u.requests), 0)::int, coalesce(sum(u.bytes), 0)::bigint
-			  FROM app.api_usage_daily u JOIN app.api_key k ON k.id = u.api_key_id
-			 WHERE k.user_id = $1 AND u.day = $2`, o.UserID, day).Scan(&used.Requests, &used.Bytes); err != nil {
+		if err := tx.QueryRowContext(ctx, usageSQL, o.UserID, day).Scan(&used.Requests, &used.Bytes); err != nil {
 			return err
 		}
 		if !o.Tier.Unlimited && (used.Requests >= o.Tier.PerDay || used.Bytes >= o.Tier.BytesPerDay) {
@@ -424,16 +448,44 @@ func (s *Store) UseAPIKey(ctx context.Context, o *KeyOwner) (used Usage, ok bool
 	return used, ok, err
 }
 
+// AddTraffic adds bytes to today's usage. A negative value refunds part of a reservation.
 func (s *Store) AddTraffic(ctx context.Context, o *KeyOwner, bytes int64) error {
-	if bytes <= 0 {
+	if bytes == 0 {
 		return nil
 	}
 	return db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `
-			INSERT INTO app.api_usage_daily AS u (api_key_id, day, bytes) VALUES ($1, $2, $3)
-			ON CONFLICT (api_key_id, day) DO UPDATE SET bytes = u.bytes + EXCLUDED.bytes`, o.KeyID, s.taipeiDay(), bytes)
+			INSERT INTO app.api_usage_daily AS u (api_key_id, day, bytes) VALUES ($1, $2, greatest($3, 0))
+			ON CONFLICT (api_key_id, day) DO UPDATE SET bytes = greatest(u.bytes + $3, 0)`, o.KeyID, s.taipeiDay(), bytes)
 		return err
 	})
+}
+
+// ReserveTraffic charges bytes up front and reports false when they do not fit in today's traffic.
+func (s *Store) ReserveTraffic(ctx context.Context, o *KeyOwner, bytes int64) (ok bool, err error) {
+	day := s.taipeiDay()
+	err = db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM app.users WHERE id = $1 FOR UPDATE`, o.UserID); err != nil {
+			return err
+		}
+		if !o.Tier.Unlimited {
+			var used Usage
+			if err := tx.QueryRowContext(ctx, usageSQL, o.UserID, day).Scan(&used.Requests, &used.Bytes); err != nil {
+				return err
+			}
+			if used.Bytes+bytes > o.Tier.BytesPerDay {
+				return nil
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO app.api_usage_daily AS u (api_key_id, day, bytes) VALUES ($1, $2, $3)
+			ON CONFLICT (api_key_id, day) DO UPDATE SET bytes = u.bytes + EXCLUDED.bytes`, o.KeyID, day, bytes); err != nil {
+			return err
+		}
+		ok = true
+		return nil
+	})
+	return ok, err
 }
 
 func (s *Store) MarkUsageWarned(ctx context.Context, userID int64) (bool, error) {

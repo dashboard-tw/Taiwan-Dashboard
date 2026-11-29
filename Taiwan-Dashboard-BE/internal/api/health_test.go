@@ -36,7 +36,7 @@ func TestHealthOK(t *testing.T) {
 		t.Fatalf("status = %d, want 200", w.Code)
 	}
 	data := body["data"].(map[string]any)
-	if data["status"] != "ok" || data["database"] != "ok" || data["version"] != "test" {
+	if data["status"] != "ok" || data["database"] != "ok" || data["version"] != nil {
 		t.Errorf("data = %v", data)
 	}
 	if got := w.Header().Get("Cache-Control"); got != "no-store" {
