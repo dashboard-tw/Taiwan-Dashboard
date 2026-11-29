@@ -35,7 +35,9 @@ onMounted(() => {
 onBeforeUnmount(() => clearInterval(timer))
 
 const nat = computed(() => data.value?.areas.find((a) => a.code === '00000') ?? null)
-const counties = computed(() => (data.value?.areas ?? []).filter((a) => a.code !== '00000' && a.valid))
+const counties = computed(() =>
+  (data.value?.areas ?? []).filter((a) => a.code !== '00000' && a.valid),
+)
 const pct = (a: Area, k: 'agree' | 'disagree') => (a.valid ? ((a[k] ?? 0) / a.valid) * 100 : 0)
 const progress = (a: Area) => (a.total ? ((a.sent ?? 0) / a.total) * 100 : 0)
 </script>
@@ -44,7 +46,12 @@ const progress = (a: Area) => (a.total ? ((a.sent ?? 0) / a.total) * 100 : 0)
   <section v-if="nat && nat.valid" class="ref" aria-labelledby="ref-title">
     <header>
       <h3 id="ref-title">{{ data!.title }}</h3>
-      <span class="time">開票 <AnimatedNumber :value="progress(nat)" :decimals="1" />%・{{ data!.updated }} 更新</span>
+      <span class="time"
+        >開票 <AnimatedNumber :value="progress(nat)" :decimals="1" />%・{{
+          data!.updated
+        }}
+        更新</span
+      >
     </header>
     <div class="nat">
       <div class="side agree">
@@ -72,7 +79,9 @@ const progress = (a: Area) => (a.total ? ((a.sent ?? 0) / a.total) * 100 : 0)
       <ul>
         <li v-for="a in counties" :key="a.code">
           <span class="c">{{ a.name }}</span>
-          <span class="mini" aria-hidden="true"><i :style="{ width: `${pct(a, 'agree')}%` }"></i></span>
+          <span class="mini" aria-hidden="true"
+            ><i :style="{ width: `${pct(a, 'agree')}%` }"></i
+          ></span>
           <span class="n">同意 {{ formatNumber(pct(a, 'agree'), 2) }}%</span>
           <small>開票 {{ formatNumber(progress(a), 1) }}%</small>
         </li>

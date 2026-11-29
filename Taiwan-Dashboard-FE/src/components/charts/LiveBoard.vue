@@ -34,7 +34,14 @@ type Cand = {
   pct: number
   color: string
 }
-type County = { code: string; name: string; sent: number; total: number; cands: Cand[]; votes: number }
+type County = {
+  code: string
+  name: string
+  sent: number
+  total: number
+  cands: Cand[]
+  votes: number
+}
 
 const counting = computed(() => props.values.some((v) => (v ?? 0) > 0))
 
@@ -46,8 +53,17 @@ function colorOf(party: string): string {
 const counties = computed<County[]>(() => {
   const map = new Map<string, County>()
   props.labels.forEach((text, i) => {
-    const [code = '', name = '', no = '0', cand = '', party = '', photo = '', mark = '', sent = '0', total = '0'] =
-      text.split('|')
+    const [
+      code = '',
+      name = '',
+      no = '0',
+      cand = '',
+      party = '',
+      photo = '',
+      mark = '',
+      sent = '0',
+      total = '0',
+    ] = text.split('|')
     let c = map.get(code)
     if (!c) {
       c = { code, name, sent: +sent, total: +total, cands: [], votes: 0 }
@@ -59,7 +75,11 @@ const counties = computed<County[]>(() => {
       no: +no,
       name: cand,
       party,
-      photo: photo.startsWith('/api/') ? photo : photos[cand] ? `${base}portraits/${photos[cand].file}` : null,
+      photo: photo.startsWith('/api/')
+        ? photo
+        : photos[cand]
+          ? `${base}portraits/${photos[cand].file}`
+          : null,
       elected: mark === '1',
       votes,
       pct: 0,
@@ -110,13 +130,19 @@ function status(c: County): string {
     <section class="summary" aria-label="全國開票概況">
       <div class="stat">
         <span class="k">投開票所回報</span>
-        <strong class="big"><AnimatedNumber :value="totals.pct" :decimals="1" /><small>%</small></strong>
+        <strong class="big"
+          ><AnimatedNumber :value="totals.pct" :decimals="1" /><small>%</small></strong
+        >
         <span class="bar" aria-hidden="true"><i :style="{ width: `${totals.pct}%` }"></i></span>
-        <span class="sub"><TickNumber :value="totals.sent" /> / {{ formatNumber(totals.total) }} 所</span>
+        <span class="sub"
+          ><TickNumber :value="totals.sent" /> / {{ formatNumber(totals.total) }} 所</span
+        >
       </div>
       <div class="stat">
         <span class="k">開票完成</span>
-        <strong class="big">{{ totals.done }}<small> / {{ counties.length }} 縣市</small></strong>
+        <strong class="big"
+          >{{ totals.done }}<small> / {{ counties.length }} 縣市</small></strong
+        >
       </div>
       <div class="stat wide">
         <span class="k">各政黨領先縣市</span>
@@ -157,7 +183,11 @@ function status(c: County): string {
             <h3 :id="`lb-${c.code}`">{{ c.name }}</h3>
             <span class="status" :class="{ done: status(c) === '開票完成' }"
               ><template v-if="status(c).startsWith('開票 ')"
-                >開票 <AnimatedNumber :value="c.total ? (c.sent / c.total) * 100 : 0" :decimals="1" />%</template
+                >開票
+                <AnimatedNumber
+                  :value="c.total ? (c.sent / c.total) * 100 : 0"
+                  :decimals="1"
+                />%</template
               ><template v-else>{{ status(c) }}</template></span
             >
           </header>
@@ -166,19 +196,31 @@ function status(c: County): string {
           ></span>
 
           <template v-if="c.votes > 0">
-            <div v-for="(k, i) in c.cands.slice(0, 2)" :key="k.no" class="cand" :class="{ lead: i === 0 }">
-              <img v-if="k.photo" :src="k.photo" alt="" width="52" height="52" loading="lazy" decoding="async" />
+            <div
+              v-for="(k, i) in c.cands.slice(0, 2)"
+              :key="k.no"
+              class="cand"
+              :class="{ lead: i === 0 }"
+            >
+              <img
+                v-if="k.photo"
+                :src="k.photo"
+                alt=""
+                width="52"
+                height="52"
+                loading="lazy"
+                decoding="async"
+              />
               <span v-else class="initial" aria-hidden="true" :style="{ borderColor: k.color }">{{
                 k.name.slice(0, 1)
               }}</span>
               <div class="who">
                 <strong class="name"
-                  >{{ k.name
-                  }}<span v-if="k.elected" class="badge"
-                    ><VoteStamp />當選</span
-                  ></strong
+                  >{{ k.name }}<span v-if="k.elected" class="badge"><VoteStamp />當選</span></strong
                 >
-                <span class="party"><i aria-hidden="true" :style="{ background: k.color }"></i>{{ k.party }}</span>
+                <span class="party"
+                  ><i aria-hidden="true" :style="{ background: k.color }"></i>{{ k.party }}</span
+                >
               </div>
               <div class="num">
                 <strong class="pct"><AnimatedNumber :value="k.pct" :decimals="2" />%</strong>
@@ -197,14 +239,20 @@ function status(c: County): string {
               <ul class="rest">
                 <li v-for="k in c.cands.slice(2)" :key="k.no">
                   <span>{{ k.no }}號 {{ k.name }}（{{ k.party }}）</span>
-                  <span><TickNumber :value="k.votes" /> 票・<AnimatedNumber :value="k.pct" :decimals="2" />%</span>
+                  <span
+                    ><TickNumber :value="k.votes" /> 票・<AnimatedNumber
+                      :value="k.pct"
+                      :decimals="2"
+                    />%</span
+                  >
                 </li>
               </ul>
             </details>
           </template>
           <ul v-else class="roster">
             <li v-for="k in c.cands" :key="k.no">
-              <span class="no">{{ k.no }}</span>{{ k.name }}<small>{{ k.party }}</small>
+              <span class="no">{{ k.no }}</span
+              >{{ k.name }}<small>{{ k.party }}</small>
             </li>
           </ul>
         </article>

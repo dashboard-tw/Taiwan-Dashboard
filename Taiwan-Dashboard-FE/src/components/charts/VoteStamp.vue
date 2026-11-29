@@ -10,7 +10,13 @@
     />
     <g fill="currentColor">
       <rect width="10" height="126" x="60" y="2" />
-      <rect width="10" height="63" x="-94.852814" y="0" transform="matrix(-0.7071068,-0.7071068,-0.7071068,0.7071068,0,0)" />
+      <rect
+        width="10"
+        height="63"
+        x="-94.852814"
+        y="0"
+        transform="matrix(-0.7071068,-0.7071068,-0.7071068,0.7071068,0,0)"
+      />
     </g>
   </svg>
 </template>

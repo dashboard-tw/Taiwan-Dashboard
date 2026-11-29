@@ -15,7 +15,10 @@ export function alertKind(text: string): AlertKind {
 export function spokenText(text: string): string {
   return text
     .replace(/｜/g, '，')
-    .replace(/(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2})/g, (_, m, d, h, mi) => `${+m}月${+d}日${+h}點${mi === '00' ? '' : `${+mi}分`}`)
+    .replace(
+      /(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2})/g,
+      (_, m, d, h, mi) => `${+m}月${+d}日${+h}點${mi === '00' ? '' : `${+mi}分`}`,
+    )
     .replace(/規模 ([\d.]+)/g, '規模$1')
     .replace(/、/g, '，')
 }
@@ -25,7 +28,9 @@ let master: GainNode | null = null
 
 function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null
-  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  const AC =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!AC) return null
   if (!ctx) {
     ctx = new AC()
@@ -57,8 +62,6 @@ export async function unlockAudio(): Promise<boolean> {
   return c.state === 'running'
 }
 
-
-
 // 管理員在後台上傳的自訂音效優先，沒有就用內建的鐘聲提示音
 const custom = new Map<AlertKind, AudioBuffer | null>()
 
@@ -74,8 +77,7 @@ async function loadBuffer(c: AudioContext, url: string): Promise<AudioBuffer | n
 
 async function customBuffer(c: AudioContext, kind: AlertKind): Promise<AudioBuffer | null> {
   if (custom.has(kind)) return custom.get(kind)!
-  const buf =
-    await loadBuffer(c, `/api/v1/alert-sounds/${kind}`)
+  const buf = await loadBuffer(c, `/api/v1/alert-sounds/${kind}`)
   custom.set(kind, buf)
   return buf
 }
@@ -120,7 +122,16 @@ function bell(c: AudioContext, at: number, freq: number, vol: number) {
 }
 
 // 音名轉頻率
-const N: Record<string, number> = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5 }
+const N: Record<string, number> = {
+  G4: 392,
+  A4: 440,
+  C5: 523.25,
+  D5: 587.33,
+  E5: 659.25,
+  G5: 783.99,
+  A5: 880,
+  C6: 1046.5,
+}
 
 const MELODY: Record<AlertKind, { notes: string[]; step: number; repeat: number }> = {
   quake: { notes: ['G5', 'E5', 'C5', 'G4'], step: 0.22, repeat: 2 },

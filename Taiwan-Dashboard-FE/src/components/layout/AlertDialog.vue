@@ -84,7 +84,9 @@ function more() {
             {{ parts(i.text).head }}{{ parts(i.text).body ? `：${parts(i.text).body}` : '' }}
           </li>
         </ul>
-        <p class="src">資料來源：中央氣象署。本站為民間網站，以上為轉發資訊，實際狀況以官方發布為準。</p>
+        <p class="src">
+          資料來源：中央氣象署。本站為民間網站，以上為轉發資訊，實際狀況以官方發布為準。
+        </p>
       </div>
       <div class="actions">
         <button ref="ok" type="button" class="primary" @click="close">確認</button>

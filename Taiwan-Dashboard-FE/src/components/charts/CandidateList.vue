@@ -41,7 +41,12 @@ const items = computed(() =>
         ? (Object.entries(PARTY_COLORS).find(([k]) => party.includes(k))?.[1] ?? '#7a7d82')
         : '#7a7d82',
       photo: cec.startsWith('/api/')
-        ? { src: cec, author: '中央選舉委員會', license: '候選人登記照片', source: 'https://info.cec.gov.tw/vote2026/' }
+        ? {
+            src: cec,
+            author: '中央選舉委員會',
+            license: '候選人登記照片',
+            source: 'https://info.cec.gov.tw/vote2026/',
+          }
         : photos[name]
           ? { ...photos[name], src: `${base}portraits/${photos[name].file}` }
           : null,
@@ -50,7 +55,9 @@ const items = computed(() =>
 )
 
 const max = computed(() => Math.max(...items.value.map((i) => i.value ?? 0), 1))
-const credits = computed(() => items.value.filter((i) => i.photo).map((i) => ({ name: i.name, ...i.photo! })))
+const credits = computed(() =>
+  items.value.filter((i) => i.photo).map((i) => ({ name: i.name, ...i.photo! })),
+)
 </script>
 
 <template>
@@ -72,18 +79,20 @@ const credits = computed(() => items.value.filter((i) => i.photo).map((i) => ({ 
         <div class="who">
           <span class="name"
             ><strong>{{ it.name }}</strong
-            ><span v-if="it.elected" class="badge"
-              ><VoteStamp />當選</span
-            ></span
+            ><span v-if="it.elected" class="badge"><VoteStamp />當選</span></span
           >
-          <span class="party"><i aria-hidden="true" :style="{ background: it.color }"></i>{{ it.party }}</span>
+          <span class="party"
+            ><i aria-hidden="true" :style="{ background: it.color }"></i>{{ it.party }}</span
+          >
         </div>
         <span v-if="it.value === null" class="value pending">尚未開票</span>
         <span v-else class="value"
           >{{ formatNumber(it.value, decimals) }}<small v-if="unit"> {{ unit }}</small></span
         >
         <span class="bar" aria-hidden="true"
-          ><span :style="{ width: `${((it.value ?? 0) / max) * 100}%`, background: it.color }"></span
+          ><span
+            :style="{ width: `${((it.value ?? 0) / max) * 100}%`, background: it.color }"
+          ></span
         ></span>
       </li>
     </ol>
@@ -91,7 +100,8 @@ const credits = computed(() => items.value.filter((i) => i.photo).map((i) => ({ 
       <summary>照片來源</summary>
       <ul>
         <li v-for="c in credits" :key="c.name">
-          {{ c.name }}：<a :href="c.source" rel="noopener">{{ c.author }}</a>，{{ c.license }}
+          {{ c.name }}：<a :href="c.source" rel="noopener">{{ c.author }}</a
+          >，{{ c.license }}
         </li>
       </ul>
     </details>

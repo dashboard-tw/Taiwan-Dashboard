@@ -153,7 +153,10 @@ function openInfo() {
 </script>
 
 <template>
-  <article ref="root" :class="['component-card', `mode-${mode}`, { tall: chartType === 'LiveBoardChart' }]">
+  <article
+    ref="root"
+    :class="['component-card', `mode-${mode}`, { tall: chartType === 'LiveBoardChart' }]"
+  >
     <header class="head">
       <h2>
         <span class="name">{{ component.name }}</span>

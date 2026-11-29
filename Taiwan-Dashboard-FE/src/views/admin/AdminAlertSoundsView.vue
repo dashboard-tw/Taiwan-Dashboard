@@ -19,7 +19,10 @@ const msg = ref('')
 const stamp = ref(Date.now())
 
 async function load() {
-  const r = await fetch(`${API_BASE}/admin/alert-sounds`, { credentials: 'same-origin', cache: 'no-cache' })
+  const r = await fetch(`${API_BASE}/admin/alert-sounds`, {
+    credentials: 'same-origin',
+    cache: 'no-cache',
+  })
   if (r.ok) has.value = (await r.json()).data
 }
 onMounted(load)
@@ -38,11 +41,16 @@ async function upload(kind: string, label: string, e: Event) {
     const r = await fetch(`${API_BASE}/admin/alert-sounds/${kind}`, {
       method: 'PUT',
       credentials: 'same-origin',
-      headers: { 'Content-Type': file.type || 'application/octet-stream', Accept: 'application/json' },
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        Accept: 'application/json',
+      },
       body: file,
     })
     const body = await r.json().catch(() => null)
-    msg.value = r.ok ? `${label}：已上傳。網站約 1 分鐘內改用新音效。` : `${label}：${body?.error?.message ?? '上傳失敗'}`
+    msg.value = r.ok
+      ? `${label}：已上傳。網站約 1 分鐘內改用新音效。`
+      : `${label}：${body?.error?.message ?? '上傳失敗'}`
     stamp.value = Date.now()
     await load()
   } finally {
@@ -54,7 +62,10 @@ async function remove(kind: string, label: string) {
   if (!confirm(`刪除「${label}」的自訂音效？刪除後改回內建音效。`)) return
   busy.value = kind
   try {
-    const r = await fetch(`${API_BASE}/admin/alert-sounds/${kind}`, { method: 'DELETE', credentials: 'same-origin' })
+    const r = await fetch(`${API_BASE}/admin/alert-sounds/${kind}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    })
     msg.value = r.ok ? `${label}：已刪除，改回內建音效。` : `${label}：刪除失敗`
     await load()
   } finally {
@@ -67,7 +78,10 @@ async function remove(kind: string, label: string) {
   <div class="page">
     <h1 class="page-title"><span class="mi" aria-hidden="true">volume_up</span>警報音效</h1>
     <p>上傳自己設計的音效，重大警報出現時會先播放音效再朗讀內容。沒有上傳的類型使用內建音效。</p>
-    <p>接受 MP3、WAV、OGG，每個檔案 2 MB 以內，建議 2 到 5 秒。請勿使用國家級警報（細胞廣播）的聲音或與它相似的聲音，以免被誤認為政府發布的警報。</p>
+    <p>
+      接受 MP3、WAV、OGG，每個檔案 2 MB 以內，建議 2 到 5
+      秒。請勿使用國家級警報（細胞廣播）的聲音或與它相似的聲音，以免被誤認為政府發布的警報。
+    </p>
     <p>上傳後可以到 <RouterLink to="/test">警報測試頁</RouterLink> 試聽。</p>
     <ul class="list">
       <li v-for="k in KINDS" :key="k.id">
@@ -75,7 +89,12 @@ async function remove(kind: string, label: string) {
           <strong>{{ k.label }}</strong>
           <span class="state">{{ has[k.id] ? '自訂音效' : '內建音效' }}</span>
         </div>
-        <audio v-if="has[k.id]" :src="`${API_BASE}/alert-sounds/${k.id}?v=${stamp}`" controls preload="none"></audio>
+        <audio
+          v-if="has[k.id]"
+          :src="`${API_BASE}/alert-sounds/${k.id}?v=${stamp}`"
+          controls
+          preload="none"
+        ></audio>
         <div class="actions">
           <label class="btn" :class="{ disabled: busy === k.id }">
             {{ has[k.id] ? '更換' : '上傳' }}
@@ -88,7 +107,13 @@ async function remove(kind: string, label: string) {
               @change="upload(k.id, k.label, $event)"
             />
           </label>
-          <button v-if="has[k.id]" type="button" class="btn ghost" :disabled="busy === k.id" @click="remove(k.id, k.label)">
+          <button
+            v-if="has[k.id]"
+            type="button"
+            class="btn ghost"
+            :disabled="busy === k.id"
+            @click="remove(k.id, k.label)"
+          >
             刪除
           </button>
         </div>

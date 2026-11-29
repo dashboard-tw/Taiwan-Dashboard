@@ -5,7 +5,13 @@ import TickNumber from './TickNumber.vue'
 
 // 選舉夜暫時：電視台自行統計的票數（經聯合新聞網整理），不是中選會資料，畫面清楚標示
 type Row = { source: string; ratio: number; votes: number }
-type Cand = { number: number; name: string; faction: { name: string }; list: Row[]; stamp_elected: boolean }
+type Cand = {
+  number: number
+  name: string
+  faction: { name: string }
+  list: Row[]
+  stamp_elected: boolean
+}
 type City = { city: string; candidate: Cand[] }
 
 const SOURCE = '東森'
@@ -39,7 +45,14 @@ const cities = computed(() =>
       cands: c.candidate
         .map((k) => {
           const row = k.list.find((l) => l.source === SOURCE)
-          return { no: k.number, name: k.name, party: k.faction?.name ?? '', votes: row?.votes ?? 0, ratio: row?.ratio ?? 0, color: PARTY[k.faction?.name ?? ''] ?? '#7a7d82' }
+          return {
+            no: k.number,
+            name: k.name,
+            party: k.faction?.name ?? '',
+            votes: row?.votes ?? 0,
+            ratio: row?.ratio ?? 0,
+            color: PARTY[k.faction?.name ?? ''] ?? '#7a7d82',
+          }
         })
         .sort((a, b) => b.votes - a.votes),
     }))
@@ -52,7 +65,8 @@ const cities = computed(() =>
     <header>
       <h3 id="media-title">電視台統計</h3>
       <p class="warn">
-        <span class="mi" aria-hidden="true">info</span>{{ SOURCE }}自行統計的票數，經聯合新聞網整理，不是中選會資料，可能跟最終結果有落差。
+        <span class="mi" aria-hidden="true">info</span
+        >{{ SOURCE }}自行統計的票數，經聯合新聞網整理，不是中選會資料，可能跟最終結果有落差。
       </p>
       <span class="time">{{ updated }} 更新</span>
     </header>
@@ -60,8 +74,9 @@ const cities = computed(() =>
       <li v-for="c in cities" :key="c.city">
         <strong class="city">{{ c.city }}</strong>
         <span v-for="k in c.cands.slice(0, 2)" :key="k.no" class="cand">
-          <i aria-hidden="true" :style="{ background: k.color }"></i>{{ k.name }}<small>{{ k.party }}</small>
-          <b><TickNumber :value="k.votes" /></b><small><AnimatedNumber :value="k.ratio" :decimals="2" />%</small>
+          <i aria-hidden="true" :style="{ background: k.color }"></i>{{ k.name
+          }}<small>{{ k.party }}</small> <b><TickNumber :value="k.votes" /></b
+          ><small><AnimatedNumber :value="k.ratio" :decimals="2" />%</small>
         </span>
       </li>
     </ul>
