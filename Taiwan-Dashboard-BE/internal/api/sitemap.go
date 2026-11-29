@@ -14,7 +14,7 @@ import (
 )
 
 var sitemapPages = []string{
-	"/about", "/developers", "/showcase/app", "/showcase/web", "/showcase/innovation",
+	"/about", "/developers", "/developers/sdk", "/showcase/app", "/showcase/web", "/showcase/innovation",
 	"/typhoons", "/components", "/mapdata/map", "/sitemap", "/privacy", "/terms",
 }
 

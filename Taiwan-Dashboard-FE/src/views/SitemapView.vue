@@ -19,6 +19,7 @@ const others = [
 
 const services = [
   { to: '/developers', label: '開放資料 API' },
+  { to: '/developers/sdk', label: '開放資料 API・官方套件' },
   { to: '/showcase/app', label: '應用活化・App' },
   { to: '/showcase/web', label: '應用活化・網頁應用' },
   { to: '/showcase/innovation', label: '應用活化・創意應用' },

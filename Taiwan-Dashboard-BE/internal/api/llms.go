@@ -106,6 +106,7 @@ func llmsTxt(svc *screen.Service, base string) gin.HandlerFunc {
 		link("OpenAPI 規格", "/api/v1/openapi.json", "")
 		link("資料集清單", "/api/v1/catalog", "")
 		link("MCP 伺服器", "/mcp", "AI 工具連接後可以查詢資料與 API 文件，支援 OAuth 登入授權")
+		link("官方套件", "/developers/sdk", "JavaScript 與 TypeScript 套件 @dashboard-tw/sdk")
 		link("MCP 連接說明", "/developers/mcp", "")
 		link("應用活化", "/showcase/app", "使用本站 API 的應用與網站")
 		line("")

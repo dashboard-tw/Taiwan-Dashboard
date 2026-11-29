@@ -38,7 +38,62 @@ const PER_MINUTE = 30
 const MB_PER_DAY = 300
 const PARTNER_PER_DAY = 3000
 const SAMPLES_URL = 'https://github.com/dashboard-tw/SampleCode'
-const SDK_URL = 'https://github.com/dashboard-tw/js-sdk'
+
+const SDKS = [
+  {
+    id: 'js',
+    name: 'JavaScript 與 TypeScript',
+    pkg: '@dashboard-tw/sdk',
+    install: 'npm install @dashboard-tw/sdk',
+    repo: 'https://github.com/dashboard-tw/js-sdk',
+    registry: { label: 'npm', url: 'https://www.npmjs.com/package/@dashboard-tw/sdk' },
+    runtimes:
+      'Node.js 22 以上、Deno、瀏覽器、Next.js、Nuxt、SvelteKit、Astro 與 Cloudflare Workers',
+    features: [
+      { name: 'latest()', text: '最新資料' },
+      { name: 'historyAll()', text: '歷史資料，一筆一筆讀完所有分頁' },
+      { name: 'watch()', text: '定時檢查，有新資料才通知' },
+      { name: 'geojson()', text: '測站與最新資料轉成地圖用的 GeoJSON' },
+      { name: 'downloadMonth()', text: '下載一整個月的 CSV' },
+      { name: 'useLatest()', text: 'Vue 與 React 的 hook' },
+      { name: '<DashboardTwEmbed>', text: 'Vue 與 React 的圖表嵌入元件' },
+      { name: 'dashboard-tw types', text: '依照最新的 API 產生 TypeScript 型別' },
+    ],
+    examples: {
+      取得資料: `import { createClient } from '@dashboard-tw/sdk'
+
+// 讀取環境變數 DASHBOARD_TW_CLIENT_ID 與 DASHBOARD_TW_CLIENT_SECRET
+const tw = createClient()
+
+const { data, meta } = await tw.latest('aqi_obs', { county: '63000' })
+
+for await (const row of tw.historyAll('rain_obs', { from: '2026-11-01' })) {
+  console.log(row.station_id, row.past1hr_mm)
+}`,
+      網頁前端: `// 後端，例如 Next.js 的 app/api/dashboard-tw-token/route.ts
+import { createTokenHandler } from '@dashboard-tw/sdk/server'
+export const GET = createTokenHandler()
+
+// 前端
+import { createClient } from '@dashboard-tw/sdk'
+const tw = createClient({ tokenUrl: '/api/dashboard-tw-token' })`,
+      嵌入圖表: `// Vue
+import { DashboardTwEmbed } from '@dashboard-tw/sdk/vue'
+// <DashboardTwEmbed slug="aqi-by-county" title="各縣市空氣品質指標" />
+
+// React 與 Next.js
+import { DashboardTwEmbed } from '@dashboard-tw/sdk/react'
+
+// HTML
+// <script type="module" src="https://cdn.jsdelivr.net/npm/@dashboard-tw/sdk@0/dist/element.js"><\/script>
+// <dashboard-tw-embed slug="aqi-by-county" label="各縣市空氣品質指標"></dashboard-tw-embed>`,
+      型別: `# 在自己的專案產生 dashboard-tw.d.ts
+npx dashboard-tw types
+
+# API 新增資料集或欄位後，重新執行就好`,
+    },
+  },
+]
 
 const datasets = computed(() => catalog.value?.datasets ?? [])
 const topics = computed(() => catalog.value?.topics ?? [])
@@ -47,6 +102,7 @@ const topicName = (id: string) => topics.value.find((t) => t.id === id)?.name ??
 const GUIDES = [
   { slug: '', label: '快速開始', icon: 'rocket_launch' },
   { slug: 'auth', label: '驗證與額度', icon: 'key' },
+  { slug: 'sdk', label: '官方套件', icon: 'code' },
   { slug: 'mcp', label: 'MCP 連接 AI 工具', icon: 'smart_toy' },
   { slug: 'paging', label: '分頁與減少流量', icon: 'layers' },
   { slug: 'errors', label: '錯誤', icon: 'error' },
@@ -485,9 +541,9 @@ const HEADERS = [
                         <a :href="SAMPLES_URL" target="_blank" rel="noopener">GitHub 範例程式</a>。
                       </p>
                       <p class="more-samples">
-                        JavaScript 與 TypeScript 可以用官方套件
-                        <a :href="SDK_URL" target="_blank" rel="noopener">@dashboard-tw/sdk</a
-                        >，也能在 Vue 與 React 嵌入圖表。
+                        JavaScript 與 TypeScript 可以用
+                        <RouterLink to="/developers/sdk">官方套件</RouterLink>，也能在 Vue 與 React
+                        嵌入圖表。
                       </p>
                     </div>
                     <CodeBlock :code="quickstart" />
@@ -556,6 +612,50 @@ const HEADERS = [
                 <span class="muted">{{ h.text }}</span>
               </li>
             </ul>
+          </section>
+        </template>
+
+        <template v-else-if="page === 'guide' && section === 'sdk'">
+          <h1 class="page-h1">官方套件</h1>
+          <section class="sec">
+            <p class="sec-lead">
+              用官方套件串接 API，不用自己處理 token、分頁和重試。套件以 MIT 授權釋出。
+            </p>
+          </section>
+          <section v-for="s in SDKS" :key="s.id" class="sec">
+            <h2>{{ s.name }}</h2>
+            <div class="split">
+              <div>
+                <ul class="rows">
+                  <li class="row-2">
+                    <code class="path">{{ s.install }}</code>
+                    <span class="muted">安裝</span>
+                  </li>
+                </ul>
+                <p class="sec-lead">可以在 {{ s.runtimes }} 使用。</p>
+                <p class="sec-lead">
+                  <a :href="s.repo" target="_blank" rel="noopener">完整說明</a>
+                  <span aria-hidden="true">・</span>
+                  <a :href="s.registry.url" target="_blank" rel="noopener">{{
+                    s.registry.label
+                  }}</a>
+                </p>
+              </div>
+              <CodeBlock :code="s.examples" label="範例" />
+            </div>
+            <ul class="rows">
+              <li v-for="f in s.features" :key="f.name" class="row-2">
+                <code class="path">{{ f.name }}</code>
+                <span class="muted">{{ f.text }}</span>
+              </li>
+            </ul>
+          </section>
+          <section class="sec">
+            <h2>其他語言</h2>
+            <p class="sec-lead">
+              Rust、Go、Python 等 15 種語言的範例，請見
+              <a :href="SAMPLES_URL" target="_blank" rel="noopener">GitHub 範例程式</a>。
+            </p>
           </section>
         </template>
 
