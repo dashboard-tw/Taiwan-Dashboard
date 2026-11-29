@@ -276,9 +276,9 @@ ${META}
     response: `{
   "data": [
     {
-      "site_id": "C0A520",
+      "station_id": "C0A520",
       "observed_at": "2026-11-01T00:10:00+08:00",
-      "rain_1h": 0.5
+      "past1hr_mm": 0.5
     }
   ],
   "meta": {
