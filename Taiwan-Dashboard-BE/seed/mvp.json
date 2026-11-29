@@ -338,7 +338,7 @@
     {
       "slug": "work-closure-by-county",
       "name": "各縣市今天停班停課",
-      "topic": "warning",
+      "topic": "closure",
       "short_desc": "各縣市今天是否停班停課",
       "long_desc": "行政院人事行政總處公布的天然災害停班停課情形。地圖分為照常、部分停止、停止上班上課三種。適用政府機關與學校，民間企業依勞動部規定。沒有颱風時無資料。",
       "use_case": "颱風當天早上確認要不要上班上課。",
@@ -366,7 +366,7 @@
     {
       "slug": "work-closure-tomorrow",
       "name": "各縣市明天停班停課",
-      "topic": "warning",
+      "topic": "closure",
       "short_desc": "各縣市明天是否停班停課",
       "long_desc": "颱風期間，各縣市通常在前一晚宣布隔天是否停班停課，由行政院人事行政總處彙整公布。每 10 分鐘更新。尚未宣布的縣市不上色。適用政府機關與學校，民間企業依勞動部規定。",
       "use_case": "前一晚確認明天要不要上班上課。",
@@ -394,7 +394,7 @@
     {
       "slug": "shelter-open",
       "name": "目前開設的收容所",
-      "topic": "warning",
+      "topic": "closure",
       "short_desc": "災害期間開設中的收容所與收容人數",
       "long_desc": "各縣市政府通報內政部消防署的收容所開設情形，每 10 分鐘更新。臨時場所如旅館會計入人數，但不會出現在地圖上。沒有災害時無資料。",
       "use_case": "颱風或地震時掌握撤離與收容狀況。",
@@ -427,7 +427,7 @@
     {
       "slug": "shelter-by-county",
       "name": "各縣市避難收容處所",
-      "topic": "warning",
+      "topic": "closure",
       "short_desc": "各縣市的避難收容處所數",
       "long_desc": "內政部消防署彙整的避難收容處所，包含適用的災害類型、是否在室內、能否安置行動不便者。開設中的收容所以紅色標示。",
       "use_case": "事先找好住家附近的避難處所。",
@@ -3693,7 +3693,7 @@
     {
       "slug": "accident-a1-total",
       "name": "今年 A1 交通事故",
-      "topic": "traffic",
+      "topic": "safety",
       "short_desc": "今年 A1 交通事故的死傷與件數",
       "long_desc": "內政部警政署資料。A1 類指當場或 24 小時內有人死亡的事故。約每月更新，最近幾週的事故尚未列入。",
       "use_case": "掌握今年交通事故的規模。",
@@ -3722,7 +3722,7 @@
     {
       "slug": "accident-a1-by-county",
       "name": "A1 交通事故死亡",
-      "topic": "traffic",
+      "topic": "safety",
       "short_desc": "今年各縣市 A1 交通事故死亡人數",
       "long_desc": "內政部警政署資料，約每月更新。地圖上每個點是一件事故，點越大死亡人數越多。",
       "use_case": "了解各地的交通安全。",
@@ -3755,7 +3755,7 @@
     {
       "slug": "accident-a1-rate",
       "name": "每十萬人交通事故死亡",
-      "topic": "traffic",
+      "topic": "safety",
       "short_desc": "今年各縣市每十萬人交通事故死亡數",
       "long_desc": "A1 類事故死亡人數除以縣市戶籍人口，方便比較人口規模不同的縣市。資料來自內政部警政署，約每月更新。",
       "use_case": "比較各縣市的交通風險。",
@@ -3782,7 +3782,7 @@
     {
       "slug": "accident-a1-monthly",
       "name": "每月交通事故死亡",
-      "topic": "traffic",
+      "topic": "safety",
       "short_desc": "近一年每月 A1 交通事故死亡人數",
       "long_desc": "內政部警政署資料，依發生月份加總。最近一個月通常還不完整。",
       "use_case": "看交通事故死亡的變化趨勢。",
@@ -3811,7 +3811,7 @@
     {
       "slug": "accident-a1-cause",
       "name": "交通事故主要肇因",
-      "topic": "traffic",
+      "topic": "safety",
       "short_desc": "今年 A1 交通事故最常見的 10 種肇因",
       "long_desc": "依警方研判的主要肇因計算件數。資料來自內政部警政署，約每月更新。",
       "use_case": "了解致命事故的常見原因，例如分心、酒駕或未禮讓。",
@@ -3840,7 +3840,7 @@
     {
       "slug": "accident-a1-vehicle",
       "name": "交通事故車種",
-      "topic": "traffic",
+      "topic": "safety",
       "short_desc": "今年 A1 交通事故的肇事車種",
       "long_desc": "第一當事者是警方初步研判肇事責任較重的一方，「人」指行人。資料來自內政部警政署。",
       "use_case": "看致命事故多半和哪種車輛有關。",
@@ -4352,7 +4352,7 @@
     {
       "slug": "unemployment-trend",
       "name": "失業率走勢",
-      "topic": "economy",
+      "topic": "labor",
       "short_desc": "近五年每月失業率",
       "long_desc": "行政院主計總處人力資源調查，未經季節調整。畢業季 6 到 8 月失業率通常較高。",
       "use_case": "看就業市場的變化。",
@@ -4376,7 +4376,7 @@
     {
       "slug": "unemployment-by-age",
       "name": "各年齡失業率",
-      "topic": "economy",
+      "topic": "labor",
       "short_desc": "最新月份各年齡層失業率",
       "long_desc": "行政院主計總處人力資源調查。15 到 24 歲的失業率通常是整體的兩到三倍。",
       "use_case": "看哪些年齡層比較難找工作。",
@@ -5568,7 +5568,7 @@
     {
       "slug": "er-crowding-by-county",
       "name": "急診壅塞",
-      "topic": "resources",
+      "topic": "er",
       "short_desc": "各縣市急診轉住院後在急診等超過 48 小時的比率",
       "long_desc": "健保署的醫院總額指標，比率越高代表病人等不到病床、留在急診越久，是衡量急診壅塞的官方指標。每季公布，約晚半年。縣市值為該縣市各醫院的平均，縣市模式列出各醫院。",
       "use_case": "了解各地醫院急診的壅塞程度。",
@@ -5600,7 +5600,7 @@
     {
       "slug": "er-crowding-top",
       "name": "急診最壅塞的醫院",
-      "topic": "resources",
+      "topic": "er",
       "short_desc": "最新一季急診滯留超過 48 小時比率最高的醫院",
       "long_desc": "健保署的急診轉住院暫留急診超過 48 小時案件比率，列出比率最高的 15 家醫院。",
       "use_case": "了解哪些醫院急診最容易一床難求。",
@@ -5628,7 +5628,7 @@
     {
       "slug": "er-triage-8h",
       "name": "急診 8 小時內住進病房比率",
-      "topic": "resources",
+      "topic": "er",
       "short_desc": "急診要住院的病人，8 小時內轉進病房的比率",
       "long_desc": "健保署的醫院總額指標，依急診檢傷分級分開算。檢傷一級最危急，比率越高代表越快有病床。全國值為健保署公布的數字，縣市值為該縣市各醫院的平均。每季公布，約晚半年。",
       "use_case": "了解急診病人等病床的情況。",
@@ -5656,7 +5656,7 @@
     {
       "slug": "hospice-by-county",
       "name": "安寧緩和醫療意願比率",
-      "topic": "resources",
+      "topic": "er",
       "short_desc": "各縣市醫院病人接受安寧緩和醫療的比率",
       "long_desc": "健保署的醫院總額指標，是醫院的末期病人中有接受安寧照護或家庭諮詢的比率。縣市值為各醫院的平均，縣市模式列出各醫院。每季公布。",
       "use_case": "了解各地推動安寧照護的情況。",
@@ -5688,7 +5688,7 @@
     {
       "slug": "antibiotic-by-county",
       "name": "診所抗生素使用率",
-      "topic": "resources",
+      "topic": "er",
       "short_desc": "各縣市診所開立抗生素的比率",
       "long_desc": "健保署的西醫基層總額指標，是診所門診案件中開立抗生素的比率。比率越低代表用藥越謹慎。縣市值為各診所的平均，縣市模式顯示近幾季的變化。",
       "use_case": "了解各地抗生素使用的情況。",
@@ -5720,7 +5720,7 @@
     {
       "slug": "checkup-rate",
       "name": "健康檢查普及率",
-      "topic": "resources",
+      "topic": "er",
       "short_desc": "各年齡層做健保健康檢查的比率",
       "long_desc": "健保署的西醫基層總額指標，包含兒童預防保健與成人健康檢查。全國值為健保署公布的數字，縣市值為該縣市各診所的平均。",
       "use_case": "了解各年齡層做健檢的情況。",
@@ -5812,7 +5812,7 @@
     {
       "slug": "self-pay-price",
       "name": "自付差額特材收費",
-      "topic": "resources",
+      "topic": "er",
       "short_desc": "各類自付差額特材，民眾要自己付的金額中位數",
       "long_desc": "健保只給付基本款，選用特殊人工水晶體、塗藥支架等較貴的特材時，民眾要付差額。這裡是各院所收費的中位數，同類品項在不同醫院價差很大。",
       "use_case": "開刀前先知道大概要自己付多少。",
@@ -5840,7 +5840,7 @@
     {
       "slug": "drug-top",
       "name": "健保用量最多的藥品",
-      "topic": "resources",
+      "topic": "er",
       "short_desc": "最近一整年健保申報醫令量最多的藥品",
       "long_desc": "健保署的藥品申報量，依成分、劑型與含量分組加總。醫令量的單位依藥品而不同，口服藥多半是顆數。",
       "use_case": "了解國人最常用的藥。",
@@ -6800,7 +6800,7 @@
     {
       "slug": "crop-top",
       "name": "主要農產品產值",
-      "topic": "agri",
+      "topic": "farming",
       "short_desc": "最新一年產值最高的農作物",
       "long_desc": "農業部的農產品生產量值統計，單位是億元。",
       "use_case": "了解臺灣最重要的農作物。",
@@ -7179,7 +7179,7 @@
     {
       "slug": "fishery-by-county",
       "name": "各縣市漁業產量",
-      "topic": "agri",
+      "topic": "farming",
       "short_desc": "各縣市最新一年的漁業生產量",
       "long_desc": "農業部的漁業生產量，包含遠洋、近海、沿岸漁業與養殖，單位是萬公噸。縣市模式依漁業別列出產量。",
       "use_case": "了解各地漁業的規模。",
@@ -7211,7 +7211,7 @@
     {
       "slug": "fishery-trend",
       "name": "漁業產量走勢",
-      "topic": "agri",
+      "topic": "farming",
       "short_desc": "近十年各漁業別的生產量",
       "long_desc": "農業部的漁業生產量，單位是萬公噸。",
       "use_case": "看漁業產量的長期變化。",
@@ -7752,16 +7752,24 @@
       "slug": "warning",
       "name": "颱風與警特報",
       "icon": "cyclone",
-      "description": "天氣警特報、颱風路徑與警報、停班停課、防災示警、低溫高溫與濃霧特報、避難收容",
+      "description": "天氣警特報、颱風路徑與警報、防災示警，以及低溫、高溫與濃霧特報",
       "components": [
         {"component": "weather-warning-by-county", "size": "normal"},
         {"component": "weather-warning-list", "size": "normal"},
         {"component": "typhoon-track", "size": "normal"},
         {"component": "typhoon-warning-now", "size": "normal"},
+        {"component": "disaster-alert-list", "size": "normal"},
+        {"component": "advisory-list", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "closure",
+      "name": "停班課與避難",
+      "icon": "night_shelter",
+      "description": "各縣市今天與明天的停班停課，以及開設中的避難收容處所",
+      "components": [
         {"component": "work-closure-by-county", "size": "normal"},
         {"component": "work-closure-tomorrow", "size": "normal"},
-        {"component": "disaster-alert-list", "size": "normal"},
-        {"component": "advisory-list", "size": "normal"},
         {"component": "shelter-open", "size": "normal"},
         {"component": "shelter-by-county", "size": "normal"}
       ]
@@ -7888,9 +7896,9 @@
     },
     {
       "slug": "resources",
-      "name": "醫療與長照",
+      "name": "醫療資源",
       "icon": "local_hospital",
-      "description": "醫院、診所、藥局、每萬人醫療院所與長照據點",
+      "description": "醫院、診所、藥局、長照據點、CT 與 MRI 設備與居家醫療院所",
       "components": [
         {"component": "medical-mix", "size": "normal"},
         {"component": "hospital-by-county", "size": "normal"},
@@ -7898,15 +7906,23 @@
         {"component": "clinic-by-county", "size": "normal"},
         {"component": "pharmacy-by-county", "size": "normal"},
         {"component": "ltc-by-county", "size": "normal"},
+        {"component": "imaging-by-county", "size": "normal"},
+        {"component": "home-care-by-county", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "er",
+      "name": "醫療品質",
+      "icon": "emergency",
+      "description": "急診壅塞、急診轉入病房、安寧意願、抗生素使用、健檢普及率、自付差額與藥品用量",
+      "components": [
         {"component": "er-crowding-by-county", "size": "normal"},
         {"component": "er-crowding-top", "size": "normal"},
         {"component": "er-triage-8h", "size": "normal"},
         {"component": "hospice-by-county", "size": "normal"},
-        {"component": "imaging-by-county", "size": "normal"},
-        {"component": "home-care-by-county", "size": "normal"},
-        {"component": "self-pay-price", "size": "normal"},
         {"component": "antibiotic-by-county", "size": "normal"},
         {"component": "checkup-rate", "size": "normal"},
+        {"component": "self-pay-price", "size": "normal"},
         {"component": "drug-top", "size": "normal"}
       ]
     },
@@ -7928,7 +7944,7 @@
       "slug": "agri",
       "name": "農產品價格",
       "icon": "agriculture",
-      "description": "果菜批發市場的蔬菜、水果價格與交易量；雞蛋與毛豬行情",
+      "description": "果菜批發市場的蔬菜與水果行情，以及雞蛋與毛豬價格",
       "components": [
         {"component": "farm-summary", "size": "normal"},
         {"component": "farm-price-trend", "size": "normal"},
@@ -7938,7 +7954,15 @@
         {"component": "livestock-summary", "size": "normal"},
         {"component": "egg-price-trend", "size": "normal"},
         {"component": "hog-price-trend", "size": "normal"},
-        {"component": "hog-by-market", "size": "normal"},
+        {"component": "hog-by-market", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "farming",
+      "name": "農漁業生產",
+      "icon": "set_meal",
+      "description": "主要農產品產值與各縣市漁業產量",
+      "components": [
         {"component": "crop-top", "size": "normal"},
         {"component": "fishery-by-county", "size": "normal"},
         {"component": "fishery-trend", "size": "normal"}
@@ -7975,18 +7999,26 @@
       "slug": "traffic",
       "name": "道路交通",
       "icon": "directions_car",
-      "description": "國道路段車速與壅塞，以及 A1 類交通事故的死亡人數、肇因與車種",
+      "description": "國道路段車速與壅塞、路外停車場與公車站",
       "components": [
         {"component": "freeway-congestion", "size": "normal"},
         {"component": "freeway-speed-by-county", "size": "normal"},
+        {"component": "parking-by-county", "size": "normal"},
+        {"component": "bus-stop-by-county", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "safety",
+      "name": "交通安全",
+      "icon": "car_crash",
+      "description": "A1 類交通事故的死亡人數、肇因與車種",
+      "components": [
         {"component": "accident-a1-total", "size": "normal"},
         {"component": "accident-a1-by-county", "size": "normal"},
         {"component": "accident-a1-rate", "size": "normal"},
         {"component": "accident-a1-monthly", "size": "normal"},
         {"component": "accident-a1-cause", "size": "normal"},
-        {"component": "accident-a1-vehicle", "size": "normal"},
-        {"component": "parking-by-county", "size": "normal"},
-        {"component": "bus-stop-by-county", "size": "normal"}
+        {"component": "accident-a1-vehicle", "size": "normal"}
       ]
     },
     {
@@ -8093,9 +8125,9 @@
     },
     {
       "slug": "economy",
-      "name": "經濟與就業",
+      "name": "景氣與物價",
       "icon": "trending_up",
-      "description": "景氣燈號、物價、失業率與各地所得",
+      "description": "景氣燈號、物價漲幅與各地所得",
       "components": [
         {"component": "econ-summary", "size": "normal"},
         {"component": "business-signal-list", "size": "normal"},
@@ -8103,8 +8135,6 @@
         {"component": "cpi-trend", "size": "normal"},
         {"component": "cpi-category-yoy", "size": "normal"},
         {"component": "cpi-food-yoy", "size": "normal"},
-        {"component": "unemployment-trend", "size": "normal"},
-        {"component": "unemployment-by-age", "size": "normal"},
         {"component": "income-by-county", "size": "normal"},
         {"component": "income-town-top", "size": "normal"}
       ]
@@ -8213,9 +8243,11 @@
       "slug": "labor",
       "name": "勞動與薪資",
       "icon": "work",
-      "description": "各縣市失業率、薪資與重大職業災害",
+      "description": "各縣市失業率、失業率走勢、薪資與重大職業災害",
       "components": [
         {"component": "unemp-by-county", "size": "normal"},
+        {"component": "unemployment-trend", "size": "normal"},
+        {"component": "unemployment-by-age", "size": "normal"},
         {"component": "wage-trend", "size": "normal"},
         {"component": "wage-by-industry", "size": "normal"},
         {"component": "injury-by-county", "size": "normal"},

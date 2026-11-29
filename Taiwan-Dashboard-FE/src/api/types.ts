@@ -39,6 +39,9 @@ export type Topic =
   | 'death'
   | 'trade'
   | 'election'
+  | 'closure'
+  | 'er'
+  | 'farming'
 export type Scope = 'national' | 'county'
 export type DataShape = 'by_county' | 'two_d' | 'three_d' | 'percent' | 'time' | 'map_legend'
 

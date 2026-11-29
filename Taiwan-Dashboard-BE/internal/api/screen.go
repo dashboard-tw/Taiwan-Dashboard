@@ -141,7 +141,7 @@ func (h screenHandlers) dashboard(c *gin.Context) {
 	respondJSON(c, body, stale, cachePublic)
 }
 
-var topicOrder = map[string]int{"weather": 0, "forecast": 1, "health": 2, "ocean": 3, "warning": 4, "flood": 5, "earthquake": 6, "fire": 7, "aqi": 8, "reservoir": 9, "sustain": 10, "power": 11, "power-use": 12, "fuel": 13, "outage": 14, "agri": 15, "resources": 16, "disease": 17, "food": 18, "death": 19, "traffic": 20, "rail": 21, "aviation": 22, "bike": 23, "facility": 24, "building": 25, "housing": 26, "economy": 27, "labor": 28, "finance": 29, "trade": 30, "population": 31, "education": 32, "welfare": 33, "crime": 34, "election": 35, "animal": 36, "tourism": 37, "safety": 38, "family": 39}
+var topicOrder = map[string]int{"weather": 0, "forecast": 1, "health": 2, "ocean": 3, "warning": 4, "closure": 5, "earthquake": 6, "flood": 7, "fire": 8, "aqi": 9, "reservoir": 10, "sustain": 11, "power": 12, "power-use": 13, "fuel": 14, "outage": 15, "resources": 16, "er": 17, "disease": 18, "food": 19, "death": 20, "traffic": 21, "safety": 22, "rail": 23, "aviation": 24, "bike": 25, "economy": 26, "trade": 27, "finance": 28, "labor": 29, "agri": 30, "farming": 31, "housing": 32, "building": 33, "facility": 34, "population": 35, "education": 36, "welfare": 37, "crime": 38, "animal": 39, "election": 40, "tourism": 41, "family": 42}
 
 func (h screenHandlers) components(c *gin.Context) {
 	cat, stale, err := h.svc.Catalog(c.Request.Context())

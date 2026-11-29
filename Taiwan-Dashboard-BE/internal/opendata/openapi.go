@@ -464,7 +464,7 @@ func OpenAPI(o SpecOptions) obj {
 		"info": obj{
 			"title":   "dashboard.tw 開放資料 API",
 			"version": o.Version,
-			"description": fmt.Sprintf("dashboard.tw 收集的所有政府開放資料（天氣、防災、環境、能源、民生、醫療衛生、交通、公共設施、國土與建設、經濟與就業、人口與社會），提供固定格式的最新資料、歷史資料與每月大量下載。\n\n"+
+			"description": fmt.Sprintf("dashboard.tw 收集的所有政府開放資料（天氣、防災、環境、能源、民生、醫療衛生、交通、經濟、勞動、農業、住宅與建設、公共設施、人口、社會、選舉、觀光），提供固定格式的最新資料、歷史資料與每月大量下載。\n\n"+
 				"- **驗證**：OAuth 2.0 Client Credentials。登入後在「我的 API 憑證」建立 Client Id 與 Client Secret，"+
 				"呼叫 `POST /auth/token` 換取 Access Token（有效 %d 小時），放在 `Authorization: Bearer <Access Token>` 標頭\n"+
 				"- **額度**：每天 %d 次、%d MB 流量，每分鐘 %d 次，臺灣時間午夜重設。流量以回應內容的大小計算。"+
