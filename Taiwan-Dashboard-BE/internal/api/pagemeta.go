@@ -24,6 +24,7 @@ type pageInfo struct {
 var staticPages = map[string]pageInfo{
 	"/about":               {"關於", "臺灣儀表板是雲際科技工作室的公益專案，把政府開放資料整理成即時的圖表與地圖。"},
 	"/developers":          {"開放資料 API", "免費申請 API 憑證，取得儀表板整理好的即時與歷史資料。"},
+	"/developers/sdk":      {"官方套件｜開放資料 API", "用官方套件串接臺灣儀表板的開放資料 API，支援 JavaScript 與 TypeScript。"},
 	"/showcase/app":        {"應用活化・App", "使用臺灣儀表板開放資料 API 做成的 App。"},
 	"/showcase/web":        {"應用活化・網頁應用", "使用臺灣儀表板開放資料 API 做成的網站與網頁工具。"},
 	"/showcase/innovation": {"應用活化・創意應用", "使用臺灣儀表板開放資料做成的研究、報導與資料視覺化。"},
