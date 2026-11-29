@@ -374,6 +374,43 @@ ${META}
       ...AUTH_ERRORS,
     ],
   },
+  {
+    slug: 'embed',
+    method: 'GET',
+    path: '/components/{slug}/embed',
+    title: '圖表嵌入碼',
+    summary: '取得現成的 iframe 嵌入碼，貼到網頁就能顯示圖表。不需要 API 憑證，也不算額度。',
+    auth: false,
+    params: [
+      {
+        name: 'slug',
+        in: 'path',
+        type: 'string',
+        required: true,
+        text: '元件代碼，就是元件頁網址最後一段，例如 aqi-by-county。',
+      },
+      {
+        name: 'county',
+        in: 'query',
+        type: 'string',
+        text: '縣市代碼，例如 63000 是臺北市。只有能切換縣市的元件支援。',
+      },
+      { name: 'theme', in: 'query', type: 'string', text: '配色：light 或 dark。預設跟隨系統。' },
+      { name: 'width', in: 'query', type: 'integer', text: '寬度，200 到 2000，預設 450。' },
+      { name: 'height', in: 'query', type: 'integer', text: '高度，200 到 2000，預設 400。' },
+    ],
+    example: (base) => ({
+      curl: `curl "${base}/components/aqi-by-county/embed?county=63000&theme=dark"`,
+    }),
+    response: `<iframe id="dashboard-tw-aqi-by-county" title="各縣市空氣品質指標" src="https://dashboard.tw/embed/aqi-by-county?county=63000&amp;theme=dark" width="450" height="400" style="border-radius: 5px" frameborder="0" loading="lazy"></iframe>`,
+    statuses: [
+      { code: 200, name: 'OK', text: '成功' },
+      { code: 400, name: 'invalid_county', text: '這個元件沒有這個縣市的資料' },
+      { code: 400, name: 'invalid_theme', text: 'theme 不是 light 或 dark' },
+      { code: 400, name: 'invalid_size', text: 'width 或 height 超出範圍' },
+      { code: 404, name: 'component_not_found', text: '找不到這個元件' },
+    ],
+  },
 ]
 
 export function endpointBySlug(slug: string): Endpoint | undefined {

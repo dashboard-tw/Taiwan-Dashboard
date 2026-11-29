@@ -102,6 +102,7 @@ func llmsTxt(svc *screen.Service, base string) gin.HandlerFunc {
 		link("資料集清單", "/api/v1/catalog", "")
 		link("MCP 伺服器", "/mcp", "AI 工具連接後可以查詢資料與 API 文件，支援 OAuth 登入授權")
 		link("MCP 連接說明", "/developers/mcp", "")
+		link("應用活化", "/showcase/app", "使用本站 API 的應用與網站")
 		line("")
 
 		line("## 其他")

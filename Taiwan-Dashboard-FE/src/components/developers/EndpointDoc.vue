@@ -30,7 +30,10 @@ const examples = computed(() => e.value.example(props.apiBase, props.origin))
         在標頭加上 <code>Authorization</code>，值為 <code>Bearer</code> 加上 Access Token。
         <RouterLink to="/developers/endpoints/token">如何取得 token</RouterLink>
       </p>
-      <p v-else>不需要 Access Token。請以 <code>application/x-www-form-urlencoded</code> 送出。</p>
+      <p v-else-if="e.method === 'POST'">
+        不需要 Access Token。請以 <code>application/x-www-form-urlencoded</code> 送出。
+      </p>
+      <p v-else>不需要 Access Token。</p>
       <code v-if="e.auth" class="sample">Authorization: Bearer Yp3kQ...</code>
     </section>
 
