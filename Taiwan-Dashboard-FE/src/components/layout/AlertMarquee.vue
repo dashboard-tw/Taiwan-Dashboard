@@ -73,16 +73,31 @@ const hover = ref(false)
 const focused = ref(false)
 const paused = computed(() => userPaused.value || hover.value || focused.value)
 
+// 內容比畫面短時重複多份，前後接起來不會出現空白，捲動才不會斷
 // 每秒約 60 像素，內容越長跑一圈越久
 const list = ref<HTMLElement | null>(null)
+const viewport = ref<HTMLElement | null>(null)
 const duration = ref(20)
+const reps = ref(1)
 async function measure() {
   await nextTick()
-  const w = list.value?.scrollWidth ?? 0
-  duration.value = Math.max(12, Math.round(w / 60))
+  const w = list.value?.offsetWidth ?? 0
+  const vw = viewport.value?.clientWidth ?? 0
+  reps.value = w > 0 ? Math.max(1, Math.ceil(vw / w)) : 1
+  duration.value = Math.max(12, Math.round((w * reps.value) / 60))
 }
+let resize: ResizeObserver | null = null
+watch(viewport, (el) => {
+  resize?.disconnect()
+  if (el && typeof ResizeObserver !== 'undefined') {
+    resize = new ResizeObserver(() => void measure())
+    resize.observe(el)
+  }
+  void measure()
+})
 watch(key, measure)
 onMounted(measure)
+onBeforeUnmount(() => resize?.disconnect())
 
 // ---------- 聲音 ----------
 const SOUND_KEY = 'dashboardtw:alert-sound'
@@ -160,6 +175,7 @@ watch(
         <span class="mi" aria-hidden="true">warning</span><span>重大警報</span>
       </RouterLink>
       <div
+        ref="viewport"
         class="viewport"
         @mouseenter="hover = true"
         @mouseleave="hover = false"
@@ -176,11 +192,13 @@ watch(
               <RouterLink :to="i.to">{{ i.text }}</RouterLink>
             </li>
           </ul>
-          <ul v-if="!reduced" class="items" aria-hidden="true">
-            <li v-for="i in items" :key="i.text">
-              <RouterLink :to="i.to" tabindex="-1">{{ i.text }}</RouterLink>
-            </li>
-          </ul>
+          <template v-if="!reduced">
+            <ul v-for="n in reps * 2 - 1" :key="n" class="items" aria-hidden="true">
+              <li v-for="i in items" :key="i.text">
+                <RouterLink :to="i.to" tabindex="-1">{{ i.text }}</RouterLink>
+              </li>
+            </ul>
+          </template>
         </div>
       </div>
       <button
