@@ -213,9 +213,17 @@ router.beforeEach(async (to, from) => {
       replace: true,
     }
   }
-  await auth.load()
-  if (auth.me) return true
-  return openLogin(to.fullPath, undefined, hasCurrentPage)
+  if (auth.loaded) {
+    if (auth.me) return true
+    return openLogin(to.fullPath, undefined, hasCurrentPage)
+  }
+  void auth.load().then(async () => {
+    const cur = router.currentRoute.value
+    if (auth.me || !cur.meta.auth) return
+    await openLogin(cur.fullPath, undefined, false)
+    await router.replace('/')
+  })
+  return true
 })
 
 router.onError((err, to) => {
