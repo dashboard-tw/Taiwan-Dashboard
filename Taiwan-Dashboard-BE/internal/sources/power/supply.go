@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"time"
 
@@ -68,6 +69,19 @@ func ParseForecastCSV(body []byte) ([]SupplyRow, []string, error) {
 	return rows, warnings, err
 }
 
+// parseSupplyDate 接受西元 20260101，以及台電 2026-11 起改用的民國 1151201
+func parseSupplyDate(raw string) (time.Time, error) {
+	s := strings.TrimSpace(raw)
+	if len(s) == 7 {
+		roc, err := strconv.Atoi(s[:3])
+		if err != nil {
+			return time.Time{}, err
+		}
+		s = strconv.Itoa(roc+1911) + s[3:]
+	}
+	return time.ParseInLocation("20060102", s, pipeline.Taipei)
+}
+
 func parseSupplyCSV(body []byte, cols []column) ([]SupplyRow, []string, error) {
 	r := csv.NewReader(bytes.NewReader(pipeline.StripBOM(body)))
 	r.FieldsPerRecord = -1
@@ -104,7 +118,7 @@ func parseSupplyCSV(body []byte, cols []column) ([]SupplyRow, []string, error) {
 		if dateIdx >= len(rec) || strings.TrimSpace(rec[dateIdx]) == "" || !hasValue(rec, index, cols) {
 			continue
 		}
-		date, err := time.ParseInLocation("20060102", strings.TrimSpace(rec[dateIdx]), pipeline.Taipei)
+		date, err := parseSupplyDate(rec[dateIdx])
 		if err != nil {
 			warnings = append(warnings, fmt.Sprintf("第 %d 行日期 %q 無法解析", line, rec[dateIdx]))
 			continue

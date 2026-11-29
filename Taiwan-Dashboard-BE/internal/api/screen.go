@@ -141,11 +141,7 @@ func (h screenHandlers) dashboard(c *gin.Context) {
 	respondJSON(c, body, stale, cachePublic)
 }
 
-var topicOrder = map[string]int{"weather": 0, "forecast": 1, "health": 2, "ocean": 3, "warning": 4, "flood": 5,
-	"earthquake": 6, "fire": 7, "aqi": 8, "reservoir": 9, "sustain": 10, "power": 11, "power-use": 12, "fuel": 13,
-	"outage": 14, "agri": 15, "housing": 16, "resources": 17, "disease": 18, "food": 19, "traffic": 20, "rail": 21,
-	"aviation": 22, "bike": 23, "population": 24, "education": 25, "economy": 26, "animal": 27, "tourism": 28,
-	"safety": 29, "family": 30}
+var topicOrder = map[string]int{"weather": 0, "forecast": 1, "health": 2, "ocean": 3, "warning": 4, "flood": 5, "earthquake": 6, "fire": 7, "aqi": 8, "reservoir": 9, "sustain": 10, "power": 11, "power-use": 12, "fuel": 13, "outage": 14, "agri": 15, "resources": 16, "disease": 17, "food": 18, "death": 19, "traffic": 20, "rail": 21, "aviation": 22, "bike": 23, "facility": 24, "building": 25, "housing": 26, "economy": 27, "labor": 28, "finance": 29, "trade": 30, "population": 31, "education": 32, "welfare": 33, "crime": 34, "election": 35, "animal": 36, "tourism": 37, "safety": 38, "family": 39}
 
 func (h screenHandlers) components(c *gin.Context) {
 	cat, stale, err := h.svc.Catalog(c.Request.Context())
@@ -251,6 +247,10 @@ func (h screenHandlers) data(history bool) gin.HandlerFunc {
 		cacheControl := cachePublic
 		if res.Meta.Stale {
 			cacheControl = cacheStale
+		}
+		// 即時開票與警報：CDN 最多快取 10 秒，不給過期副本
+		if strings.HasPrefix(slug, "live-") || slug == "vote-active" || slug == "disaster-active" {
+			cacheControl = "public, max-age=10"
 		}
 		if format == "csv" {
 			name := slug

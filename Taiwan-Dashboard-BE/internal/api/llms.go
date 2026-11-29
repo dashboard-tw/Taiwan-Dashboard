@@ -20,10 +20,13 @@ var siteGroups = []struct {
 	{"防災", []string{"warning", "flood", "earthquake", "fire"}},
 	{"環境", []string{"aqi", "reservoir", "sustain"}},
 	{"能源", []string{"power", "power-use", "fuel"}},
-	{"民生", []string{"outage", "agri", "housing"}},
-	{"醫療衛生", []string{"resources", "disease", "food"}},
+	{"民生", []string{"outage", "agri"}},
+	{"醫療衛生", []string{"resources", "disease", "food", "death"}},
 	{"交通", []string{"traffic", "rail", "aviation", "bike"}},
-	{"人口與社會", []string{"population", "education", "economy", "animal", "tourism"}},
+	{"公共設施", []string{"facility"}},
+	{"國土與建設", []string{"building", "housing"}},
+	{"經濟與就業", []string{"economy", "labor", "finance", "trade"}},
+	{"人口與社會", []string{"population", "education", "welfare", "crime", "election", "animal", "tourism"}},
 }
 
 func llmsTxt(svc *screen.Service, base string) gin.HandlerFunc {

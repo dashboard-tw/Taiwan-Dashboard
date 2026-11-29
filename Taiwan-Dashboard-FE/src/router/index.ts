@@ -163,6 +163,8 @@ export const router = createRouter({
     { path: '/sitemap', name: 'sitemap', component: () => import('../views/SitemapView.vue') },
     { path: '/privacy', name: 'privacy', component: () => import('../views/PrivacyView.vue') },
     { path: '/terms', name: 'terms', component: () => import('../views/TermsView.vue') },
+    // 警報測試頁：不放在導覽與網站地圖，伺服器回 noindex
+    { path: '/test', name: 'alert-test', component: () => import('../views/AlertTestView.vue') },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',

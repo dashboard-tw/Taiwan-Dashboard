@@ -160,7 +160,13 @@ var Datasets = []string{"aqi_obs", "reservoir_obs", "reservoir_ref", "river_stat
 	"dengue_daily", "nhi_visit", "econ_indicator", "income_town", "shelter_animal", "shelter_stats", "airport", "flight",
 	"debris_alert", "flood_sensor", "ev_station", "ev_live", "poultry_price", "hog_trade",
 	"town_forecast", "town_forecast_week", "tide_forecast", "sun_moon", "tsunami",
-	"weather_advisory", "health_weather", "climate"}
+	"weather_advisory", "health_weather", "climate", "marine_obs", "foreign_resident", "school_students",
+	"crime_month", "er_crowding",
+	"nhi_indicator", "imaging_device", "self_pay_item", "home_care", "drug_claim",
+	"unemp_county", "wage_month", "occ_injury", "tax_revenue", "aed", "public_toilet", "library", "sports_venue", "building_permit", "low_income", "welfare_facility", "parental_leave", "death_cause", "cancer_incidence",
+	"car_park", "bus_stop",
+	"market_daily", "trade", "industry_stat", "visitor_arrival", "crop_output",
+	"election", "protection_case", "fishery", "election_live", "referendum"}
 
 func RegisterDatasets(t *testing.T, db *sql.DB) {
 	t.Helper()

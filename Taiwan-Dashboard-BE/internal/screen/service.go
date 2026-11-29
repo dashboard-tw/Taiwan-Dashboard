@@ -372,7 +372,7 @@ func IsClientError(err error) (*Error, bool) {
 func dataTTL(cat *component.Catalog, c *component.Component) time.Duration {
 	ttl := maxDataTTL
 	for _, id := range c.DatasetIDs {
-		if f, ok := cat.UpdateFreq[id]; ok && f/2 < ttl {
+		if f, ok := cat.UpdateFreq[id]; ok && f > 0 && f/2 < ttl { // 0 是不定期更新
 			ttl = f / 2
 		}
 	}

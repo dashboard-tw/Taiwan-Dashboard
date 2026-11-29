@@ -22,6 +22,7 @@ import (
 	"dashboard.tw/backend/internal/sources/aqi"
 	"dashboard.tw/backend/internal/sources/aviation"
 	"dashboard.tw/backend/internal/sources/bike"
+	"dashboard.tw/backend/internal/sources/crime"
 	"dashboard.tw/backend/internal/sources/cwa"
 	"dashboard.tw/backend/internal/sources/debris"
 	"dashboard.tw/backend/internal/sources/disease"
@@ -33,6 +34,7 @@ import (
 	"dashboard.tw/backend/internal/sources/food"
 	"dashboard.tw/backend/internal/sources/fuel"
 	"dashboard.tw/backend/internal/sources/housing"
+	"dashboard.tw/backend/internal/sources/nhi"
 	"dashboard.tw/backend/internal/sources/outage"
 	"dashboard.tw/backend/internal/sources/population"
 	"dashboard.tw/backend/internal/sources/power"
@@ -41,9 +43,11 @@ import (
 	"dashboard.tw/backend/internal/sources/resources"
 	"dashboard.tw/backend/internal/sources/river"
 	"dashboard.tw/backend/internal/sources/school"
+	"dashboard.tw/backend/internal/sources/stats"
 	"dashboard.tw/backend/internal/sources/tdx"
 	"dashboard.tw/backend/internal/sources/tourism"
 	"dashboard.tw/backend/internal/sources/traffic"
+	"dashboard.tw/backend/internal/sources/transit"
 	"dashboard.tw/backend/internal/sources/waste"
 	"dashboard.tw/backend/internal/sources/weather"
 	"dashboard.tw/backend/internal/sources/welfare"
@@ -72,17 +76,17 @@ func registry(cfg config.Config) []scheduled {
 		{&outage.PowerPipeline{URL: outage.DefaultPowerURL},
 			pipeline.Schedule{Every: 20 * m, Offset: 2 * m}},
 		{&earthquake.Pipeline{Kind: "significant", URL: earthquake.DefaultSignificantURL, APIKey: cfg.CwaAPIKey},
-			pipeline.Schedule{Every: 2 * m}},
+			pipeline.Schedule{Every: m}},
 		{&earthquake.Pipeline{Kind: "local", URL: earthquake.DefaultLocalURL, APIKey: cfg.CwaAPIKey},
-			pipeline.Schedule{Every: 2 * m, Offset: m}},
+			pipeline.Schedule{Every: m, Offset: 20 * time.Second}},
 		{&earthquake.TsunamiPipeline{URL: earthquake.DefaultTsunamiURL, APIKey: cfg.CwaAPIKey},
-			pipeline.Schedule{Every: 2 * m, Offset: m}},
+			pipeline.Schedule{Every: m, Offset: 40 * time.Second}},
 		{&weather.TyphoonPipeline{URL: weather.DefaultTyphoonURL, APIKey: cfg.CwaAPIKey},
 			pipeline.Schedule{Every: 10 * m, Offset: 3 * m}},
 		{&weather.TyphoonWarningPipeline{URL: weather.DefaultTyphoonWarningURL, APIKey: cfg.CwaAPIKey},
-			pipeline.Schedule{Every: 5 * m, Offset: 4 * m}},
+			pipeline.Schedule{Every: m, Offset: 10 * time.Second}},
 		{&weather.WarningPipeline{URL: weather.DefaultWarningURL, APIKey: cfg.CwaAPIKey},
-			pipeline.Schedule{Every: 5 * m, Offset: 2 * m}},
+			pipeline.Schedule{Every: m, Offset: 30 * time.Second}},
 		{&weather.RainPipeline{URL: weather.DefaultRainURL, APIKey: cfg.CwaAPIKey},
 			pipeline.Schedule{Every: 5 * m, Offset: 2 * m}},
 		{&weather.ObsPipeline{HourlyURL: weather.DefaultObsHourlyURL, TenMinURL: weather.DefaultObsTenMinURL, APIKey: cfg.CwaAPIKey},
@@ -97,8 +101,59 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 24 * h, Offset: 3*h + 15*m}},
 		{&weather.SunMoonPipeline{SunURL: weather.DefaultSunURL, MoonURL: weather.DefaultMoonURL, APIKey: cfg.CwaAPIKey},
 			pipeline.Schedule{Every: 24 * h, Offset: 35 * m}},
+		{&weather.MarinePipeline{URL: weather.DefaultMarineURL, StationsURL: weather.DefaultMarineStationsURL, APIKey: cfg.CwaAPIKey},
+			pipeline.Schedule{Every: h, Offset: 33 * m}},
+		{&population.ForeignPipeline{URL: population.DefaultForeignURL},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 8*h + 25*m}},
+		{&crime.Pipeline{URL: crime.DefaultURL},
+			pipeline.Schedule{Every: 24 * h, Offset: 8*h + 45*m}},
+		{&resources.ERPipeline{URL: resources.DefaultERURL},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 8*h + 55*m}},
+		{&nhi.IndicatorPipeline{Base: nhi.DefaultBase},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 9*h + 5*m}},
+		{&nhi.ImagingPipeline{Base: nhi.DefaultBase},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 9*h + 15*m}},
+		{&nhi.SelfPayPipeline{Base: nhi.DefaultBase},
+			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 25*m}},
+		{&nhi.HomeCarePipeline{Base: nhi.DefaultBase},
+			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 35*m}},
+		{&nhi.DrugPipeline{Base: nhi.DefaultBase},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 9*h + 45*m}},
+		{&stats.UnempPipeline{URL: stats.DefaultUnempURL}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 5*m}},
+		{&stats.WagePipeline{URL: stats.DefaultWageURL}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 10*m}},
+		{&stats.InjuryPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 15*m}},
+		{&stats.TaxPipeline{RegionURL: stats.DefaultTaxRegionURL, MonthURL: stats.DefaultTaxMonthURL},
+			pipeline.Schedule{Every: 24 * h, Offset: 10*h + 20*m}},
+		{&stats.AEDPipeline{URL: stats.DefaultAEDURL}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 25*m}},
+		{&stats.ToiletPipeline{URL: stats.DefaultToiletURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 30*m}},
+		{&stats.LibraryPipeline{URL: stats.DefaultLibraryURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 35*m}},
+		{&stats.SportsPipeline{URL: stats.DefaultSportsURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 40*m}},
+		{&stats.PermitPipeline{URL: stats.DefaultPermitURL}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 45*m}},
+		{&stats.LowIncomePipeline{URL: stats.DefaultLowIncomeURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 50*m}},
+		{&stats.WelfareFacPipeline{URL: stats.DefaultWelfareFacURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 55*m}},
+		{&stats.ParentalPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 5*m}},
+		{&stats.DeathPipeline{URL: stats.DefaultDeathURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 10*m}},
+		{&stats.CancerPipeline{URL: stats.DefaultCancerURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 15*m}},
+		{&stats.MarketPipeline{FXURL: stats.DefaultFXURL, TAIEXURL: stats.DefaultTAIEXURL},
+			pipeline.Schedule{Every: 24 * h, Offset: 16*h + 30*m}},
+		{&stats.TradePipeline{TotalURL: stats.DefaultTradeURL, ExportsURL: stats.DefaultExportsURL, ImportsURL: stats.DefaultImportsURL},
+			pipeline.Schedule{Every: 24 * h, Offset: 11*h + 20*m}},
+		{&stats.IndustryPipeline{IPIURL: stats.DefaultIPIURL, OrdersURL: stats.DefaultOrdersURL},
+			pipeline.Schedule{Every: 24 * h, Offset: 11*h + 25*m}},
+		{&stats.VisitorPipeline{URL: stats.DefaultVisitorURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 30*m}},
+		{&stats.CropPipeline{URL: stats.DefaultCropURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 35*m}},
+		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,
+			CountURLs: stats.DefaultLiveCountURLs, Day: stats.DefaultLiveDay, ShowUntil: "2026-12-31", Dir: cfg.ImageDir},
+			pipeline.Schedule{Every: 20 * time.Second}},
+		{&stats.ElectionPipeline{URL: stats.DefaultElectionURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 4*h + 10*m}},
+		{&stats.ReferendumPipeline{URL: stats.DefaultReferendumURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 4*h + 40*m}},
+		{&stats.ProtectionPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 4*h + 30*m}},
+		{&stats.FisheryPipeline{URL: stats.DefaultFisheryURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 40*m}},
+		{&school.StudentsPipeline{},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 8*h + 35*m}},
 		{&weather.AdvisoryPipeline{URLs: weather.DefaultAdvisoryURLs, APIKey: cfg.CwaAPIKey},
-			pipeline.Schedule{Every: 10 * m, Offset: 4 * m}},
+			pipeline.Schedule{Every: m, Offset: 50 * time.Second}},
 		{&weather.HealthPipeline{URLs: weather.DefaultHealthURLs, APIKey: cfg.CwaAPIKey},
 			pipeline.Schedule{Every: 3 * h, Offset: 50 * m}},
 		{&weather.ClimatePipeline{NormalURL: weather.DefaultNormalURL, RainURL: weather.DefaultRainDailyURL, APIKey: cfg.CwaAPIKey},
@@ -236,6 +291,9 @@ func registry(cfg config.Config) []scheduled {
 		scheduled{&rail.LivePipeline{TDX: t}, pipeline.Schedule{Every: h, Offset: 3 * m}},
 		scheduled{&bike.AvailabilityPipeline{TDX: bike2}, pipeline.Schedule{Every: 12 * h, Offset: 8*h + 12*m}},
 		scheduled{&ev.LivePipeline{TDX: ev3}, pipeline.Schedule{Every: 24 * h, Offset: 12*h + 22*m}},
+		// 停車場與公車站牌幾乎不變，每月抓一次，各用一組金鑰
+		scheduled{&transit.ParkingPipeline{TDX: bike2}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 3*h + 40*m}},
+		scheduled{&transit.BusStopPipeline{TDX: flight3}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 3*h + 50*m}},
 	)
 	return reg
 }

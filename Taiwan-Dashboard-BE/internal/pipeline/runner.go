@@ -75,7 +75,11 @@ func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 		return Result{}, fmt.Errorf("record run start: %w", err)
 	}
 
-	runCtx, cancel := context.WithTimeout(ctx, r.Timeout)
+	timeout := r.Timeout
+	if t, ok := p.(interface{ RunTimeout() time.Duration }); ok && t.RunTimeout() > timeout {
+		timeout = t.RunTimeout() // 受來源限速、需要較久的 pipeline
+	}
+	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	started := r.Now()
 	res, runErr := p.Run(runCtx, Env{DB: r.DB, Fetch: r.Fetch, Now: r.Now, Logger: log})

@@ -196,7 +196,7 @@ const themeLabel = computed(
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  height: var(--header-h);
+  height: var(--header-base-h);
   padding: 0 1rem;
   background: var(--header-bg);
   color: #ffffff;

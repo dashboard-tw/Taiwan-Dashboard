@@ -83,6 +83,10 @@ func webHeaders(c *gin.Context, p string) {
 	if !strings.HasPrefix(p, "/embed/") {
 		h.Set("X-Frame-Options", "SAMEORIGIN")
 	}
+	// 警報測試頁不給搜尋引擎收錄；robots.txt 不擋，讓搜尋引擎看得到這個標頭
+	if p == "/test" || strings.HasPrefix(p, "/test/") {
+		h.Set("X-Robots-Tag", "noindex, nofollow")
+	}
 }
 
 func clientInfo(behindCloudflare bool) gin.HandlerFunc {

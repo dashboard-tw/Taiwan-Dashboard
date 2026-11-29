@@ -6,6 +6,24 @@
   src: url(./assets/fonts/material-icons-round-subset.woff2) format('woff2');
 }
 
+/* 警報跑馬燈出現與收起時，導覽列下方的內容跟著平滑下壓或回彈 */
+@property --alert-bar-cur {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+:root {
+  transition: --alert-bar-cur 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root.has-alert-bar {
+  --alert-bar-cur: var(--alert-bar-h);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+}
+
 :root {
   /* API 方法標籤，淺色背景上要有 4.5:1 對比 */
   --verb-get: #146c47;
@@ -27,6 +45,7 @@
   --warning-text: #8f5a00;
   --warning-bg: #fbf1de;
   --tag-national: #1411ac;
+  --tag-county: #095f44;
   --button-muted: #d9dbde;
   --overlay: rgb(0 0 0 / 45%);
   --header-bg: #090909;
@@ -41,7 +60,10 @@
   --water-5: #1e3a8a;
 
   --radius: 5px;
-  --header-h: 60px;
+  --header-base-h: 60px;
+  --alert-bar-h: 44px;
+  --alert-bar-bg: #b00000;
+  --header-h: calc(var(--header-base-h) + var(--alert-bar-cur));
   --font-xl: 1.5rem;
   --font-l: 1.25rem;
   --font-m: 1.125rem;

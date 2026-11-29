@@ -17,6 +17,9 @@ export type TopicGroup =
   | 'utilities'
   | 'medical'
   | 'transport'
+  | 'facility'
+  | 'land'
+  | 'business'
   | 'society'
 
 export const TOPIC_GROUPS: { id: TopicGroup; label: string }[] = [
@@ -27,6 +30,9 @@ export const TOPIC_GROUPS: { id: TopicGroup; label: string }[] = [
   { id: 'utilities', label: '民生' },
   { id: 'medical', label: '醫療衛生' },
   { id: 'transport', label: '交通' },
+  { id: 'facility', label: '公共設施' },
+  { id: 'land', label: '國土與建設' },
+  { id: 'business', label: '經濟與就業' },
   { id: 'society', label: '人口與社會' },
 ]
 
@@ -113,8 +119,8 @@ export const TOPICS: TopicInfo[] = [
   },
   {
     slug: 'sustain',
-    label: '環境品質',
-    title: '環境品質',
+    label: '水質廢棄物',
+    title: '水質與廢棄物',
     group: 'environment',
     mapComponent: 'waste-per-capita',
     statusComponent: 'recycling-rate',
@@ -176,12 +182,12 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'food-rejection-summary',
   },
   {
-    slug: 'housing',
-    label: '房價',
-    title: '房價',
-    group: 'utilities',
-    mapComponent: 'housing-price-by-county',
-    statusComponent: 'housing-price-by-county',
+    slug: 'death',
+    label: '死因與癌症',
+    title: '死因與癌症',
+    group: 'medical',
+    mapComponent: 'death-rate-by-county',
+    statusComponent: 'death-rate-by-county',
   },
   {
     slug: 'traffic',
@@ -224,6 +230,62 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'youbike-summary',
   },
   {
+    slug: 'facility',
+    label: '公共設施',
+    title: '公共設施',
+    group: 'facility',
+    mapComponent: 'aed-by-county',
+    statusComponent: 'aed-by-county',
+  },
+  {
+    slug: 'building',
+    label: '建築',
+    title: '建築執照',
+    group: 'land',
+    mapComponent: 'permit-by-county',
+    statusComponent: 'permit-by-county',
+  },
+  {
+    slug: 'housing',
+    label: '房價',
+    title: '房價',
+    group: 'land',
+    mapComponent: 'housing-price-by-county',
+    statusComponent: 'housing-price-by-county',
+  },
+  {
+    slug: 'economy',
+    label: '經濟就業',
+    title: '經濟與就業',
+    group: 'business',
+    mapComponent: 'income-by-county',
+    statusComponent: 'econ-summary',
+  },
+  {
+    slug: 'labor',
+    label: '勞動薪資',
+    title: '勞動與薪資',
+    group: 'business',
+    mapComponent: 'unemp-by-county',
+    statusComponent: 'unemp-by-county',
+  },
+  {
+    slug: 'finance',
+    label: '財政稅收',
+    title: '財政稅收',
+    group: 'business',
+    mapComponent: 'tax-by-county',
+    statusComponent: 'tax-trend',
+  },
+  {
+    slug: 'trade',
+    label: '金融貿易',
+    title: '金融與貿易',
+    group: 'business',
+    mapComponent: null,
+    statusComponent: 'fx-trend',
+  },
+  {
     slug: 'population',
     label: '人口',
     title: '人口',
@@ -240,12 +302,28 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'school-by-county',
   },
   {
-    slug: 'economy',
-    label: '經濟就業',
-    title: '經濟與就業',
+    slug: 'welfare',
+    label: '社會福利',
+    title: '社會福利',
     group: 'society',
-    mapComponent: 'income-by-county',
-    statusComponent: 'econ-summary',
+    mapComponent: 'welfare-fac-by-county',
+    statusComponent: 'low-income-trend',
+  },
+  {
+    slug: 'crime',
+    label: '治安',
+    title: '治安',
+    group: 'society',
+    mapComponent: 'crime-by-county',
+    statusComponent: 'crime-by-county',
+  },
+  {
+    slug: 'election',
+    label: '選舉',
+    title: '選舉',
+    group: 'society',
+    mapComponent: 'president-by-county',
+    statusComponent: 'president-latest',
   },
   {
     slug: 'animal',
@@ -265,7 +343,7 @@ export const TOPICS: TopicInfo[] = [
   },
 ]
 
-export const EXTRA_DASHBOARDS = ['typhoon', 'mapdata'] as const
+export const EXTRA_DASHBOARDS = ['typhoon', 'alert', 'vote', 'mapdata'] as const
 
 export const REFRESH_MINUTES: Record<string, number> = {
   traffic: 5,
@@ -274,9 +352,20 @@ export const REFRESH_MINUTES: Record<string, number> = {
   earthquake: 10,
   warning: 10,
   typhoon: 10,
+  alert: 1,
+  vote: 1,
   resources: 60,
   population: 60,
   education: 60,
+  crime: 60,
+  labor: 60,
+  finance: 60,
+  facility: 60,
+  building: 60,
+  welfare: 60,
+  death: 60,
+  trade: 60,
+  election: 2,
   'power-use': 60,
   fire: 60,
   food: 60,
@@ -327,6 +416,8 @@ export const DASHBOARD_ICONS: Record<string, string> = {
   fuel: 'local_gas_station',
   warning: 'cyclone',
   typhoon: 'crisis_alert',
+  alert: 'warning',
+  vote: 'how_to_vote',
   'typhoon-event': 'cyclone',
   typhoons: 'history',
   mapdata: 'layers',
@@ -339,6 +430,15 @@ export const DASHBOARD_ICONS: Record<string, string> = {
   tourism: 'luggage',
   'power-use': 'electric_meter',
   education: 'school',
+  crime: 'local_police',
+  labor: 'work',
+  finance: 'account_balance',
+  facility: 'wc',
+  building: 'apartment',
+  welfare: 'volunteer_activism',
+  death: 'monitor_heart',
+  trade: 'currency_exchange',
+  election: 'how_to_vote',
   fire: 'local_fire_department',
   agri: 'agriculture',
   food: 'restaurant',

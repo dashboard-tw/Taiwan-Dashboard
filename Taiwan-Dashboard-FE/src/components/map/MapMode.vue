@@ -84,7 +84,7 @@ const insetBottom = computed(() => {
 
 function freq(c: ComponentInfo) {
   const s = (c.sources ?? []).map((x) => x.update_freq_seconds).filter((x) => x > 0)
-  return s.length ? formatFreq(Math.min(...s)) : ''
+  return s.length ? formatFreq(Math.min(...s)) : c.sources?.length ? formatFreq(0) : ''
 }
 </script>
 

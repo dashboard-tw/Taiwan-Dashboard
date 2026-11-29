@@ -5,6 +5,8 @@ import { useRoute } from 'vue-router'
 import { DASHBOARD_ICONS, TOPIC_GROUPS, TOPICS } from '../../lib/topics'
 import { useCatalog } from '../../stores/catalog'
 import { useTyphoonAlert } from '../../composables/useTyphoonAlert'
+import { useElectionAlert } from '../../composables/useElectionAlert'
+import { useDisasterAlert } from '../../composables/useDisasterAlert'
 
 const props = defineProps<{ collapsed: boolean; open: boolean }>()
 const emit = defineEmits<{ toggleCollapsed: []; close: [] }>()
@@ -51,6 +53,8 @@ const route = useRoute()
 const catalog = useCatalog()
 void catalog.load()
 const typhoon = useTyphoonAlert()
+const election = useElectionAlert()
+const disaster = useDisasterAlert()
 
 const groups = TOPIC_GROUPS.map((g) => ({ ...g, topics: TOPICS.filter((tp) => tp.group === g.id) }))
 
@@ -93,6 +97,26 @@ function topicActive(slug: string) {
         ><span class="alert-label"
           >{{ typhoon.title.value }}<small>{{ typhoon.detail.value }}</small></span
         >
+      </RouterLink>
+    </nav>
+    <nav v-if="disaster.active.value" class="alert" aria-label="警報專區">
+      <RouterLink
+        to="/alert"
+        :aria-current="topicActive('alert') ? 'page' : undefined"
+        :title="`警報專區（${disaster.detail.value}）`"
+      >
+        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.alert }}</span
+        ><span class="alert-label">警報專區<small>{{ disaster.detail.value }}</small></span>
+      </RouterLink>
+    </nav>
+    <nav v-if="election.active.value" class="alert vote" aria-label="選舉專區">
+      <RouterLink
+        to="/vote"
+        :aria-current="topicActive('vote') ? 'page' : undefined"
+        :title="`選舉專區（${election.name.value}）`"
+      >
+        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.vote }}</span
+        ><span class="alert-label">選舉專區<small>{{ election.name.value }}</small></span>
       </RouterLink>
     </nav>
     <nav>
@@ -235,6 +259,12 @@ h2 {
 }
 .alert a {
   min-height: 44px;
+}
+/* 選舉不是警報，用一般文字色，不用紅色 */
+.alert.vote a,
+.alert.vote a:hover,
+.alert.vote a[aria-current='page'] {
+  color: var(--text-primary);
 }
 .alert-label {
   display: flex;

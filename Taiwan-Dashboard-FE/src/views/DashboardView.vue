@@ -15,6 +15,8 @@ import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
 import { DASHBOARD_ICONS } from '../lib/topics'
 import { useTyphoonAlert } from '../composables/useTyphoonAlert'
+import { useElectionAlert } from '../composables/useElectionAlert'
+import { useDisasterAlert } from '../composables/useDisasterAlert'
 import { useCatalog } from '../stores/catalog'
 
 const props = defineProps<{
@@ -24,6 +26,8 @@ const props = defineProps<{
   typhoonId?: string
 }>()
 const typhoon = useTyphoonAlert()
+const election = useElectionAlert()
+const disaster = useDisasterAlert()
 
 watch(
   () => props.typhoonId,
@@ -99,7 +103,9 @@ const title = computed(() => {
       : ''
     : props.slug === 'typhoon' && typhoon.active.value
       ? typhoon.title.value
-      : (dashboard.value?.name ?? '')
+      : props.slug === 'vote' && election.active.value
+        ? `${election.name.value}專區`
+        : (dashboard.value?.name ?? '')
   return county.value && countyName.value ? `${countyName.value}${name}` : name
 })
 usePageTitle(computed(() => (isHome.value ? '' : title.value)))
@@ -167,6 +173,18 @@ async function share() {
     >
       目前沒有颱風警報，以下為最新資料。
       <RouterLink to="/typhoons">查看歷次颱風</RouterLink>
+    </p>
+    <p v-if="slug === 'alert'" class="typhoon-note">
+      <template v-if="disaster.loaded.value && !disaster.active.value"
+        >目前沒有重大警報。<RouterLink to="/warning">查看一般警特報</RouterLink>。</template
+      >
+      資料來源：中央氣象署、國家災害防救科技中心，經本站整理。實際狀況以官方發布為準。
+    </p>
+    <p v-if="slug === 'vote'" class="typhoon-note">
+      <template v-if="election.loaded.value && !election.active.value"
+        >目前沒有進行中的選舉。<RouterLink to="/election">查看歷屆選舉結果</RouterLink>。</template
+      >
+      資料來源：中央選舉委員會，經本站整理。最終結果以中選會公告為準。
     </p>
     <p v-if="slug === 'typhoon' && activeEvents.length" class="typhoon-links">
       <RouterLink v-for="t in activeEvents" :key="t.id" :to="`/typhoon/${t.id}`">

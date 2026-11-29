@@ -5201,6 +5201,2480 @@
       "map_layers": [
         {"title": "與平年的氣溫差", "layer_type": "fill", "source_type": "county_boundary"}
       ]
+    },
+    {
+      "slug": "foreign-by-county",
+      "name": "各縣市外籍居留人數",
+      "topic": "population",
+      "short_desc": "各縣市持居留證的外籍人士人數",
+      "long_desc": "內政部統計處的外僑居留人數，包含移工、外籍配偶、留學生等持有效居留證的外籍人士，為每年年底的人數。縣市模式列出人數最多的國籍。",
+      "use_case": "了解各地外籍居民的規模與組成。",
+      "dataset_ids": ["foreign_resident"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/13506"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, s.residents AS data\nFROM data.foreign_resident s\nWHERE s.nationality = '總計' AND s.year = (SELECT max(year) FROM data.foreign_resident)\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.nationality AS x_axis, s.residents AS data\nFROM data.foreign_resident s\nWHERE s.county_code = :county AND s.nationality <> '總計' AND s.residents > 0 AND s.year = (SELECT max(year) FROM data.foreign_resident)\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ],
+      "map_layers": [
+        {"title": "外籍居留人數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "foreign-nationality",
+      "name": "外籍居留者的國籍",
+      "topic": "population",
+      "short_desc": "全國外籍居留人數最多的國籍",
+      "long_desc": "依國籍加總各縣市的外僑居留人數，為每年年底的人數。只列出人數最多的 12 個國籍。",
+      "use_case": "看在臺外籍居民主要來自哪些國家。",
+      "dataset_ids": ["foreign_resident"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/13506"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.nationality AS x_axis, sum(s.residents) AS data\nFROM data.foreign_resident s\nWHERE s.nationality <> '總計' AND s.year = (SELECT max(year) FROM data.foreign_resident)\nGROUP BY s.nationality\nORDER BY data DESC, x_axis\nLIMIT 12"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.nationality AS x_axis, s.residents AS data\nFROM data.foreign_resident s\nWHERE s.county_code = :county AND s.nationality <> '總計' AND s.residents > 0 AND s.year = (SELECT max(year) FROM data.foreign_resident)\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ]
+    },
+    {
+      "slug": "students-by-county",
+      "name": "各縣市學生數",
+      "topic": "education",
+      "short_desc": "各縣市國小、國中與高中職的學生總數",
+      "long_desc": "教育部統計處的各級學校校別資料，加總國小、國中與高中職的學生數，為最新學年度。縣市模式依學制列出。",
+      "use_case": "了解各地的學生規模與少子化影響。",
+      "dataset_ids": ["school_students"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/6239"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, sum(s.students) AS data\nFROM data.school_students s\nWHERE s.school_year = (SELECT max(school_year) FROM data.school_students)\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE s.level WHEN 'elementary' THEN '國小' WHEN 'junior' THEN '國中' ELSE '高中職' END AS x_axis, s.students AS data\nFROM data.school_students s\nWHERE s.county_code = :county AND s.school_year = (SELECT max(school_year) FROM data.school_students)\nORDER BY s.level"
+        }
+      ],
+      "map_layers": [
+        {"title": "學生數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "students-trend",
+      "name": "學生數走勢",
+      "topic": "education",
+      "short_desc": "近年國小、國中與高中職學生數的變化",
+      "long_desc": "教育部統計處各級學校校別資料，每學年一筆，可以看出少子化對各學制的影響。",
+      "use_case": "看學生數減少的速度。",
+      "dataset_ids": ["school_students"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6239"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(s.school_year + 1911, 9, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, CASE s.level WHEN 'elementary' THEN '國小' WHEN 'junior' THEN '國中' ELSE '高中職' END AS y_axis, sum(s.students) AS data\nFROM data.school_students s\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(s.school_year + 1911, 9, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, CASE s.level WHEN 'elementary' THEN '國小' WHEN 'junior' THEN '國中' ELSE '高中職' END AS y_axis, s.students AS data\nFROM data.school_students s\nWHERE s.county_code = :county\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "class-size",
+      "name": "平均每班學生數",
+      "topic": "education",
+      "short_desc": "各縣市國中小平均每班的學生數",
+      "long_desc": "國小與國中的學生數除以班級數，為最新學年度。縣市模式分別列出國小與國中。",
+      "use_case": "比較各地的班級規模。",
+      "dataset_ids": ["school_students"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/6239"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(sum(s.students)::numeric / nullif(sum(s.classes), 0), 1) AS data\nFROM data.school_students s\nWHERE s.level IN ('elementary', 'junior') AND s.school_year = (SELECT max(school_year) FROM data.school_students)\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE s.level WHEN 'elementary' THEN '國小' WHEN 'junior' THEN '國中' ELSE '高中職' END AS x_axis, round(s.students::numeric / nullif(s.classes, 0), 1) AS data\nFROM data.school_students s\nWHERE s.county_code = :county AND s.level IN ('elementary', 'junior') AND s.school_year = (SELECT max(school_year) FROM data.school_students)\nORDER BY s.level"
+        }
+      ],
+      "map_layers": [
+        {"title": "平均每班學生數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "marine-wave",
+      "name": "各地浪高",
+      "topic": "ocean",
+      "short_desc": "浮標站與波浪站最新的浪高",
+      "long_desc": "中央氣象署浮標站與波浪站的即時觀測，每小時更新。全國模式列出浪高最高的 15 站，縣市模式列出縣市外海的測站。點地圖上的測站可以看浪向、海溫、潮高與風。",
+      "use_case": "出海、衝浪或去海邊前確認海況。",
+      "dataset_ids": ["marine_obs"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "公尺",
+      "decimals": 1,
+      "links": ["https://www.cwa.gov.tw/V8/C/M/OBS_Marine.html"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH cur AS (\n  SELECT DISTINCT ON (station_id) *\n  FROM data.marine_obs\n  WHERE observed_at >= now() - interval '6 hours'\n  ORDER BY station_id, observed_at DESC\n)\nSELECT m.name AS x_axis, c.wave_height_m AS data\nFROM cur c\nJOIN ref.marine_station m USING (station_id)\nWHERE c.wave_height_m IS NOT NULL\nORDER BY data DESC, x_axis\nLIMIT 15"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH cur AS (\n  SELECT DISTINCT ON (station_id) *\n  FROM data.marine_obs\n  WHERE observed_at >= now() - interval '6 hours'\n  ORDER BY station_id, observed_at DESC\n)\nSELECT m.name AS x_axis, c.wave_height_m AS data\nFROM cur c\nJOIN ref.marine_station m USING (station_id)\nWHERE m.county_code = :county AND c.wave_height_m IS NOT NULL\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "海象測站（點選看海況）", "layer_type": "circle", "source_type": "query", "geojson_sql": "WITH cur AS (\n  SELECT DISTINCT ON (station_id) *\n  FROM data.marine_obs\n  WHERE observed_at >= now() - interval '6 hours'\n  ORDER BY station_id, observed_at DESC\n)\nSELECT ST_AsGeoJSON(m.geom, 4) AS geometry, m.name, m.area, c.wave_height_m, c.sea_temp_c,\n       c.wave_height_m || ' 公尺' AS wave, c.wave_dir, c.sea_temp_c || ' °C' AS sea_temp,\n       c.tide_height_m || ' 公尺（' || coalesce(c.tide_level, '') || '）' AS tide,\n       c.wind_ms || ' 公尺/秒 ' || coalesce(c.wind_dir, '') AS wind,\n       to_char(c.observed_at AT TIME ZONE 'Asia/Taipei', 'MM/DD HH24:MI') AS time\nFROM cur c\nJOIN ref.marine_station m USING (station_id)\nWHERE m.geom IS NOT NULL AND (:county::char(5) IS NULL OR m.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4, 10, 8, 14, 12], "circle-color": ["step", ["coalesce", ["get", "wave_height_m"], -1], "#a8a29e", 0, "#a9c8e4", 1, "#6fa3d2", 2, "#3d7bbf", 3, "#1f4e8c"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 1}}, "popup_fields": [{"key": "name", "name": "測站"}, {"key": "area", "name": "海域"}, {"key": "wave", "name": "浪高"}, {"key": "wave_dir", "name": "浪向"}, {"key": "sea_temp", "name": "海溫"}, {"key": "tide", "name": "潮高"}, {"key": "wind", "name": "風"}, {"key": "time", "name": "觀測時間"}]}
+      ]
+    },
+    {
+      "slug": "marine-sea-temp",
+      "name": "各地海溫",
+      "topic": "ocean",
+      "short_desc": "浮標站與潮位站最新的海水溫度",
+      "long_desc": "中央氣象署浮標站與潮位站的即時觀測，每小時更新。全國模式列出所有有海溫的測站，由高到低排列。",
+      "use_case": "下水前了解海水溫度。",
+      "dataset_ids": ["marine_obs"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "°C",
+      "decimals": 1,
+      "links": ["https://www.cwa.gov.tw/V8/C/M/OBS_Marine.html"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH cur AS (\n  SELECT DISTINCT ON (station_id) *\n  FROM data.marine_obs\n  WHERE observed_at >= now() - interval '6 hours'\n  ORDER BY station_id, observed_at DESC\n)\nSELECT m.name AS x_axis, c.sea_temp_c AS data\nFROM cur c\nJOIN ref.marine_station m USING (station_id)\nWHERE c.sea_temp_c IS NOT NULL\nORDER BY data DESC, x_axis\nLIMIT 30"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH cur AS (\n  SELECT DISTINCT ON (station_id) *\n  FROM data.marine_obs\n  WHERE observed_at >= now() - interval '6 hours'\n  ORDER BY station_id, observed_at DESC\n)\nSELECT m.name AS x_axis, c.sea_temp_c AS data\nFROM cur c\nJOIN ref.marine_station m USING (station_id)\nWHERE m.county_code = :county AND c.sea_temp_c IS NOT NULL\nORDER BY data DESC, x_axis"
+        }
+      ]
+    },
+    {
+      "slug": "crime-by-county",
+      "name": "各縣市刑案發生件數",
+      "topic": "crime",
+      "short_desc": "各縣市最近一個月的刑事案件發生件數",
+      "long_desc": "內政部統計處的各縣市警察局受（處）理刑事案件發生件數，每月更新，約晚兩個月公布。縣市模式列出案件最多的案類。自 113 年 9 月起詐欺案改以被害人數計算件數，前後不能直接比較。",
+      "use_case": "了解各地的治安狀況與主要案件類型。",
+      "dataset_ids": ["crime_month"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/9603"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, s.cases AS data\nFROM data.crime_month s\nWHERE s.category = '總計' AND s.month = (SELECT max(month) FROM data.crime_month)\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.category AS x_axis, s.cases AS data\nFROM data.crime_month s\nWHERE s.county_code = :county AND s.category <> '總計' AND s.cases > 0 AND s.month = (SELECT max(month) FROM data.crime_month)\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ],
+      "map_layers": [
+        {"title": "刑案發生件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "crime-rate",
+      "name": "每十萬人刑案發生率",
+      "topic": "crime",
+      "short_desc": "各縣市最近一個月每十萬人的刑案件數",
+      "long_desc": "最近一個月的刑事案件發生件數除以年底人口，再乘以十萬，方便比較人口不同的縣市。",
+      "use_case": "比較各縣市的治安，不受人口多寡影響。",
+      "dataset_ids": ["crime_month", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/9603"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT p.county_code, round(s.cases * 1e5 / p.population, 1) AS data\nFROM data.crime_month s\nJOIN data.population_year p ON p.county_code = s.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE s.category = '總計' AND s.month = (SELECT max(month) FROM data.crime_month)\nORDER BY p.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.category AS x_axis, round(s.cases * 1e5 / p.population, 1) AS data\nFROM data.crime_month s\nJOIN data.population_year p ON p.county_code = s.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE s.county_code = :county AND s.category <> '總計' AND s.cases > 0 AND s.month = (SELECT max(month) FROM data.crime_month)\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ],
+      "map_layers": [
+        {"title": "每十萬人刑案件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "crime-category",
+      "name": "主要刑案類別",
+      "topic": "crime",
+      "short_desc": "最近一個月件數最多的刑案類別",
+      "long_desc": "全國各縣市警察局受（處）理的刑事案件，依案類加總最近一個月的件數。",
+      "use_case": "看最常發生的是哪些案件。",
+      "dataset_ids": ["crime_month"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/9603"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.category AS x_axis, sum(s.cases) AS data\nFROM data.crime_month s\nWHERE s.category <> '總計' AND s.month = (SELECT max(month) FROM data.crime_month)\nGROUP BY s.category\nHAVING sum(s.cases) > 0\nORDER BY data DESC, x_axis\nLIMIT 12"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.category AS x_axis, s.cases AS data\nFROM data.crime_month s\nWHERE s.county_code = :county AND s.category <> '總計' AND s.cases > 0 AND s.month = (SELECT max(month) FROM data.crime_month)\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ]
+    },
+    {
+      "slug": "crime-trend",
+      "name": "刑案、竊盜與詐欺走勢",
+      "topic": "crime",
+      "short_desc": "近兩年每月的刑案、竊盜與詐欺件數",
+      "long_desc": "內政部統計處的每月刑事案件發生件數。自 113 年 9 月起詐欺案改以被害人數計算件數，該月起詐欺件數明顯增加。",
+      "use_case": "看治安是變好還是變差。",
+      "dataset_ids": ["crime_month"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/9603"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE s.category WHEN '總計' THEN '全部刑案' WHEN '詐欺背信' THEN '詐欺' ELSE s.category END AS y_axis, sum(s.cases) AS data\nFROM data.crime_month s\nWHERE s.category IN ('總計', '竊盜', '詐欺背信')\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE s.category WHEN '總計' THEN '全部刑案' WHEN '詐欺背信' THEN '詐欺' ELSE s.category END AS y_axis, s.cases AS data\nFROM data.crime_month s\nWHERE s.county_code = :county AND s.category IN ('總計', '竊盜', '詐欺背信')\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "fraud-by-county",
+      "name": "各縣市詐欺案件",
+      "topic": "crime",
+      "short_desc": "各縣市最近一個月的詐欺背信案件數",
+      "long_desc": "內政部統計處的詐欺背信案件發生件數，自 113 年 9 月起以被害人數計算。",
+      "use_case": "了解各地詐騙案件的多寡。",
+      "dataset_ids": ["crime_month"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/9603"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, s.cases AS data\nFROM data.crime_month s\nWHERE s.category = '詐欺背信' AND s.month = (SELECT max(month) FROM data.crime_month)\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(s.month, 'YYYY/MM') AS x_axis, s.cases AS data\nFROM data.crime_month s\nWHERE s.county_code = :county AND s.category = '詐欺背信'\nORDER BY s.month DESC\nLIMIT 12"
+        }
+      ],
+      "map_layers": [
+        {"title": "詐欺案件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "er-crowding-by-county",
+      "name": "急診壅塞",
+      "topic": "resources",
+      "short_desc": "各縣市急診轉住院後在急診等超過 48 小時的比率",
+      "long_desc": "健保署的醫院總額指標，比率越高代表病人等不到病床、留在急診越久，是衡量急診壅塞的官方指標。每季公布，約晚半年。縣市值為該縣市各醫院的平均，縣市模式列出各醫院。",
+      "use_case": "了解各地醫院急診的壅塞程度。",
+      "dataset_ids": ["er_crowding"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S09?id=A21030000I-E3000Y"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(avg(s.ratio_pct), 2) AS data\nFROM data.er_crowding s\nWHERE s.quarter = (SELECT max(quarter) FROM data.er_crowding) AND s.county_code IS NOT NULL AND s.ratio_pct IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.hosp_name AS x_axis, s.ratio_pct AS data\nFROM data.er_crowding s\nWHERE s.county_code = :county AND s.quarter = (SELECT max(quarter) FROM data.er_crowding) AND s.ratio_pct IS NOT NULL\nORDER BY data DESC, x_axis\nLIMIT 20"
+        }
+      ],
+      "map_layers": [
+        {"title": "急診滯留超過 48 小時比率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "er-crowding-top",
+      "name": "急診最壅塞的醫院",
+      "topic": "resources",
+      "short_desc": "最新一季急診滯留超過 48 小時比率最高的醫院",
+      "long_desc": "健保署的急診轉住院暫留急診超過 48 小時案件比率，列出比率最高的 15 家醫院。",
+      "use_case": "了解哪些醫院急診最容易一床難求。",
+      "dataset_ids": ["er_crowding"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S09?id=A21030000I-E3000Y"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.hosp_name AS x_axis, s.ratio_pct AS data\nFROM data.er_crowding s\nWHERE s.quarter = (SELECT max(quarter) FROM data.er_crowding) AND s.ratio_pct IS NOT NULL\nORDER BY data DESC, x_axis\nLIMIT 15"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.hosp_name AS x_axis, s.ratio_pct AS data\nFROM data.er_crowding s\nWHERE s.county_code = :county AND s.quarter = (SELECT max(quarter) FROM data.er_crowding) AND s.ratio_pct IS NOT NULL\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ]
+    },
+    {
+      "slug": "er-triage-8h",
+      "name": "急診 8 小時內住進病房比率",
+      "topic": "resources",
+      "short_desc": "急診要住院的病人，8 小時內轉進病房的比率",
+      "long_desc": "健保署的醫院總額指標，依急診檢傷分級分開算。檢傷一級最危急，比率越高代表越快有病床。全國值為健保署公布的數字，縣市值為該縣市各醫院的平均。每季公布，約晚半年。",
+      "use_case": "了解急診病人等病床的情況。",
+      "dataset_ids": ["nhi_indicator"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S06"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE s.indicator WHEN 'triage1_8h' THEN '檢傷一級' WHEN 'triage2_8h' THEN '檢傷二級' ELSE '檢傷三級' END AS x_axis, s.national_pct AS data\nFROM data.nhi_indicator_national s\nWHERE s.indicator LIKE 'triage%' AND s.quarter = (SELECT max(quarter) FROM data.nhi_indicator_national m WHERE m.indicator = s.indicator)\nORDER BY s.indicator"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE s.indicator WHEN 'triage1_8h' THEN '檢傷一級' WHEN 'triage2_8h' THEN '檢傷二級' ELSE '檢傷三級' END AS x_axis, round(avg(s.value_pct), 1) AS data\nFROM data.nhi_indicator s\nWHERE s.county_code = :county AND s.indicator LIKE 'triage%' AND s.value_pct IS NOT NULL\n  AND s.quarter = (SELECT max(quarter) FROM data.nhi_indicator m WHERE m.indicator = s.indicator)\nGROUP BY s.indicator\nORDER BY s.indicator"
+        }
+      ]
+    },
+    {
+      "slug": "hospice-by-county",
+      "name": "安寧緩和醫療意願比率",
+      "topic": "resources",
+      "short_desc": "各縣市醫院病人接受安寧緩和醫療的比率",
+      "long_desc": "健保署的醫院總額指標，是醫院的末期病人中有接受安寧照護或家庭諮詢的比率。縣市值為各醫院的平均，縣市模式列出各醫院。每季公布。",
+      "use_case": "了解各地推動安寧照護的情況。",
+      "dataset_ids": ["nhi_indicator"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S06"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(avg(s.value_pct), 2) AS data\nFROM data.nhi_indicator s\nWHERE s.indicator = 'hospice' AND s.quarter = (SELECT max(quarter) FROM data.nhi_indicator WHERE indicator = 'hospice') AND s.county_code IS NOT NULL AND s.value_pct IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.hosp_name AS x_axis, s.value_pct AS data\nFROM data.nhi_indicator s\nWHERE s.county_code = :county AND s.indicator = 'hospice' AND s.quarter = (SELECT max(quarter) FROM data.nhi_indicator WHERE indicator = 'hospice') AND s.value_pct IS NOT NULL\nORDER BY data DESC, x_axis\nLIMIT 20"
+        }
+      ],
+      "map_layers": [
+        {"title": "安寧緩和醫療意願比率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "antibiotic-by-county",
+      "name": "診所抗生素使用率",
+      "topic": "resources",
+      "short_desc": "各縣市診所開立抗生素的比率",
+      "long_desc": "健保署的西醫基層總額指標，是診所門診案件中開立抗生素的比率。比率越低代表用藥越謹慎。縣市值為各診所的平均，縣市模式顯示近幾季的變化。",
+      "use_case": "了解各地抗生素使用的情況。",
+      "dataset_ids": ["nhi_indicator"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S06"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(avg(s.value_pct), 2) AS data\nFROM data.nhi_indicator s\nWHERE s.indicator = 'antibiotic' AND s.quarter = (SELECT max(quarter) FROM data.nhi_indicator WHERE indicator = 'antibiotic') AND s.county_code IS NOT NULL AND s.value_pct IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.quarter AS x_axis, round(avg(s.value_pct), 2) AS data\nFROM data.nhi_indicator s\nWHERE s.county_code = :county AND s.indicator = 'antibiotic' AND s.value_pct IS NOT NULL\nGROUP BY s.quarter\nORDER BY s.quarter"
+        }
+      ],
+      "map_layers": [
+        {"title": "診所抗生素使用率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "checkup-rate",
+      "name": "健康檢查普及率",
+      "topic": "resources",
+      "short_desc": "各年齡層做健保健康檢查的比率",
+      "long_desc": "健保署的西醫基層總額指標，包含兒童預防保健與成人健康檢查。全國值為健保署公布的數字，縣市值為該縣市各診所的平均。",
+      "use_case": "了解各年齡層做健檢的情況。",
+      "dataset_ids": ["nhi_indicator"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S06"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE s.indicator WHEN 'checkup_u3' THEN '未滿 3 歲' WHEN 'checkup_3_6' THEN '3 到 6 歲' WHEN 'checkup_40_64' THEN '40 到 64 歲' ELSE '65 歲以上' END AS x_axis, s.national_pct AS data\nFROM data.nhi_indicator_national s\nWHERE s.indicator LIKE 'checkup%' AND s.quarter = (SELECT max(quarter) FROM data.nhi_indicator_national m WHERE m.indicator = s.indicator)\nORDER BY CASE s.indicator WHEN 'checkup_u3' THEN 1 WHEN 'checkup_3_6' THEN 2 WHEN 'checkup_40_64' THEN 3 ELSE 4 END"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE s.indicator WHEN 'checkup_u3' THEN '未滿 3 歲' WHEN 'checkup_3_6' THEN '3 到 6 歲' WHEN 'checkup_40_64' THEN '40 到 64 歲' ELSE '65 歲以上' END AS x_axis, round(avg(s.value_pct), 1) AS data\nFROM data.nhi_indicator s\nWHERE s.county_code = :county AND s.indicator LIKE 'checkup%' AND s.value_pct IS NOT NULL\n  AND s.quarter = (SELECT max(quarter) FROM data.nhi_indicator m WHERE m.indicator = s.indicator)\nGROUP BY s.indicator\nORDER BY CASE s.indicator WHEN 'checkup_u3' THEN 1 WHEN 'checkup_3_6' THEN 2 WHEN 'checkup_40_64' THEN 3 ELSE 4 END"
+        }
+      ]
+    },
+    {
+      "slug": "imaging-by-county",
+      "name": "CT 與 MRI 設備",
+      "topic": "resources",
+      "short_desc": "各縣市醫院的電腦斷層與磁振造影台數",
+      "long_desc": "健保署公布的醫院 CT、MRI 設備清單，含廠牌、型號與機齡。縣市模式列出各醫院的台數。",
+      "use_case": "了解各地的大型影像檢查設備。",
+      "dataset_ids": ["imaging_device"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "台",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S06"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM data.imaging_device s\nWHERE s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.hosp_name AS x_axis, count(*) AS data\nFROM data.imaging_device s\nWHERE s.county_code = :county\nGROUP BY s.hosp_name\nORDER BY data DESC, x_axis\nLIMIT 20"
+        }
+      ],
+      "map_layers": [
+        {"title": "CT 與 MRI 台數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "home-care-by-county",
+      "name": "居家醫療院所",
+      "topic": "resources",
+      "short_desc": "各縣市參加居家醫療整合照護的院所數",
+      "long_desc": "健保署的居家醫療整合照護計畫，讓行動不便的病人在家看診。只算目前有效的院所。縣市模式列出院所最多的照護團隊。",
+      "use_case": "找住家附近有沒有居家醫療。",
+      "dataset_ids": ["home_care"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S06"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, count(DISTINCT s.hosp_id) AS data\nFROM data.home_care s\nWHERE s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.team_name AS x_axis, count(DISTINCT s.hosp_id) AS data\nFROM data.home_care s\nWHERE s.county_code = :county\nGROUP BY s.team_name\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ],
+      "map_layers": [
+        {"title": "居家醫療院所數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "self-pay-price",
+      "name": "自付差額特材收費",
+      "topic": "resources",
+      "short_desc": "各類自付差額特材，民眾要自己付的金額中位數",
+      "long_desc": "健保只給付基本款，選用特殊人工水晶體、塗藥支架等較貴的特材時，民眾要付差額。這裡是各院所收費的中位數，同類品項在不同醫院價差很大。",
+      "use_case": "開刀前先知道大概要自己付多少。",
+      "dataset_ids": ["self_pay_item"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "元",
+      "decimals": 0,
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S06"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.category AS x_axis, round(percentile_cont(0.5) WITHIN GROUP (ORDER BY s.price)::numeric) AS data\nFROM data.self_pay_item s\nGROUP BY s.category\nORDER BY data DESC, x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.category AS x_axis, round(percentile_cont(0.5) WITHIN GROUP (ORDER BY s.price)::numeric) AS data\nFROM data.self_pay_item s\nWHERE s.county_code = :county\nGROUP BY s.category\nORDER BY data DESC, x_axis"
+        }
+      ]
+    },
+    {
+      "slug": "drug-top",
+      "name": "健保用量最多的藥品",
+      "topic": "resources",
+      "short_desc": "最近一整年健保申報醫令量最多的藥品",
+      "long_desc": "健保署的藥品申報量，依成分、劑型與含量分組加總。醫令量的單位依藥品而不同，口服藥多半是顆數。",
+      "use_case": "了解國人最常用的藥。",
+      "dataset_ids": ["drug_claim"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://info.nhi.gov.tw/IODE0000/IODE0000S06"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name AS x_axis, round(s.qty) AS data\nFROM data.drug_claim s\nWHERE s.year = (SELECT max(year) FROM data.drug_claim WHERE months = 12)\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ]
+    },
+    {
+      "slug": "unemp-by-county",
+      "name": "各縣市失業率",
+      "topic": "labor",
+      "short_desc": "各縣市最新一期的失業率",
+      "long_desc": "主計總處人力資源調查的縣市別失業率，每半年公布一次。縣市模式顯示該縣市近十年的年失業率。",
+      "use_case": "比較各地的就業狀況。",
+      "dataset_ids": ["unemp_county"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/6640"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, s.rate AS data\nFROM data.unemp_county s\nWHERE s.period = (SELECT max(period) FROM data.unemp_county) AND s.area <> 'TW'\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.period AS x_axis, s.rate AS data\nFROM data.unemp_county s\nWHERE s.area = :county AND length(s.period) = 4\nORDER BY s.period DESC\nLIMIT 10"
+        }
+      ],
+      "map_layers": [
+        {"title": "失業率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "wage-trend",
+      "name": "每月總薪資",
+      "topic": "labor",
+      "short_desc": "受僱員工每人每月總薪資，分男女",
+      "long_desc": "主計總處的受僱員工薪資統計，包含經常性薪資、加班費與年終獎金等，所以每年一、二月特別高。",
+      "use_case": "看薪資的變化。",
+      "dataset_ids": ["wage_month"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/9634"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE s.industry WHEN '工業及服務業' THEN '全體' ELSE s.industry END AS y_axis, s.wage AS data\nFROM data.wage_month s\nWHERE s.industry IN ('工業及服務業', '男性', '女性') AND s.month > (SELECT max(month) FROM data.wage_month) - interval '5 years'\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "wage-by-industry",
+      "name": "各行業平均薪資",
+      "topic": "labor",
+      "short_desc": "最近一年各行業的每月平均總薪資",
+      "long_desc": "最近 12 個月每人每月總薪資的平均，含獎金，列出薪資最高的行業。",
+      "use_case": "比較不同行業的薪水。",
+      "dataset_ids": ["wage_month"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/9634"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.industry AS x_axis, round(avg(s.wage)) AS data\nFROM data.wage_month s\nWHERE s.industry NOT IN ('工業及服務業', '男性', '女性', '工業', '服務業') AND s.month > (SELECT max(month) FROM data.wage_month) - interval '12 months'\nGROUP BY s.industry\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ]
+    },
+    {
+      "slug": "injury-by-county",
+      "name": "重大職業災害",
+      "topic": "labor",
+      "short_desc": "各縣市最近一年的重大職災件數",
+      "long_desc": "勞動部公開的重大職業災害，指造成死亡或多人受傷的工安事故。部分案件沒有地址，不列入縣市統計。縣市模式列出災害類型。",
+      "use_case": "了解各地的工安狀況。",
+      "dataset_ids": ["occ_injury"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/126835"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM data.occ_injury s\nWHERE s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.disaster_type AS x_axis, count(*) AS data\nFROM data.occ_injury s\nWHERE s.county_code = :county AND s.date > (SELECT max(date) FROM data.occ_injury) - 365\nGROUP BY s.disaster_type\nORDER BY data DESC, x_axis\nLIMIT 10"
+        }
+      ],
+      "map_layers": [
+        {"title": "重大職災件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "injury-type",
+      "name": "職災類型與行業",
+      "topic": "labor",
+      "short_desc": "最近一年重大職災最多的災害類型",
+      "long_desc": "勞動部重大職業災害，依災害類型加總最近一年的件數。墜落一直是最主要的職災。",
+      "use_case": "看哪些工作最危險。",
+      "dataset_ids": ["occ_injury"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/126835"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.disaster_type AS x_axis, count(*) AS data\nFROM data.occ_injury s\nWHERE s.date > (SELECT max(date) FROM data.occ_injury) - 365\nGROUP BY s.disaster_type\nORDER BY data DESC, x_axis\nLIMIT 10"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.industry AS x_axis, count(*) AS data\nFROM data.occ_injury s\nWHERE s.county_code = :county AND s.date > (SELECT max(date) FROM data.occ_injury) - 365\nGROUP BY s.industry\nORDER BY data DESC, x_axis\nLIMIT 10"
+        }
+      ]
+    },
+    {
+      "slug": "tax-trend",
+      "name": "每月稅收",
+      "topic": "finance",
+      "short_desc": "全國每月賦稅收入實徵淨額",
+      "long_desc": "財政部統計的賦稅收入實徵淨額，單位是億元。五月綜所稅、營所稅結算申報，所以當月特別高。",
+      "use_case": "看國家稅收的變化。",
+      "dataset_ids": ["tax_revenue"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "億元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6671"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '稅收' AS y_axis, round(s.amount / 1e5) AS data\nFROM data.tax_month s\nWHERE s.tax = '總計' AND s.month > (SELECT max(month) FROM data.tax_month) - interval '5 years'\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "slug": "tax-by-type",
+      "name": "主要稅目",
+      "topic": "finance",
+      "short_desc": "最近 12 個月各稅目的收入",
+      "long_desc": "財政部的賦稅收入實徵淨額，依稅目加總最近 12 個月，單位是億元。",
+      "use_case": "看國家的錢主要從哪來。",
+      "dataset_ids": ["tax_revenue"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "億元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6671"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.tax AS x_axis, round(sum(s.amount) / 1e5) AS data\nFROM data.tax_month s\nWHERE s.tax <> '總計' AND s.month > (SELECT max(month) FROM data.tax_month) - interval '12 months'\nGROUP BY s.tax\nHAVING sum(s.amount) > 0\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ]
+    },
+    {
+      "slug": "tax-by-county",
+      "name": "各縣市稅收",
+      "topic": "finance",
+      "short_desc": "各縣市最近一年的國稅與地方稅收入",
+      "long_desc": "財政部按徵收地區統計的賦稅收入，單位是億元。營所稅多由公司總部所在地繳納，所以臺北市特別高。縣市模式列出該縣市的主要稅目。",
+      "use_case": "比較各地的稅收規模。",
+      "dataset_ids": ["tax_revenue"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "億元",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/6742"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, round(s.amount / 1e5) AS data\nFROM data.tax_region s\nWHERE s.tax = '總計' AND s.area <> 'TW' AND s.year = (SELECT max(year) FROM data.tax_region)\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.tax AS x_axis, round(s.amount / 1e5, 1) AS data\nFROM data.tax_region s\nWHERE s.area = :county AND s.tax <> '總計' AND s.amount > 0 AND s.year = (SELECT max(year) FROM data.tax_region)\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ],
+      "map_layers": [
+        {"title": "稅收", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "aed-by-county",
+      "name": "AED 設置數",
+      "topic": "facility",
+      "short_desc": "各縣市登錄的 AED 台數",
+      "long_desc": "衛福部全國 AED 急救資訊網登錄的設置地點。縣市模式依場所分類列出台數。",
+      "use_case": "知道身邊哪裡有 AED。",
+      "dataset_ids": ["aed"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "台",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/12063"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM data.aed s\nWHERE s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.category AS x_axis, count(*) AS data\nFROM data.aed s\nWHERE s.county_code = :county\nGROUP BY s.category\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ],
+      "map_layers": [
+        {"title": "AED 台數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "toilet-by-county",
+      "name": "公廁數量",
+      "topic": "facility",
+      "short_desc": "各縣市環境部列管的公廁數",
+      "long_desc": "環境部全國公廁建檔資料，男廁、女廁、無障礙廁所等分開計算。縣市模式依廁所類型列出數量。",
+      "use_case": "了解各地的公廁設置。",
+      "dataset_ids": ["public_toilet"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "間",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/30794"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM data.public_toilet s\nWHERE s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.type AS x_axis, count(*) AS data\nFROM data.public_toilet s\nWHERE s.county_code = :county\nGROUP BY s.type\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "公廁數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "toilet-accessible",
+      "name": "無障礙與親子廁所",
+      "topic": "facility",
+      "short_desc": "各縣市每十萬人的無障礙廁所數",
+      "long_desc": "環境部全國公廁建檔資料中的無障礙廁所，除以縣市人口。縣市模式列出各類廁所中有尿布台的比率。",
+      "use_case": "了解行動不便者與帶小孩的家長是否方便。",
+      "dataset_ids": ["public_toilet", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "間",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/30794"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(count(*) * 1e5 / max(p.population), 1) AS data\nFROM data.public_toilet s\nJOIN data.population_year p ON p.county_code = s.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE s.type LIKE '%無障礙%'\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.type AS x_axis, round(100.0 * count(*) FILTER (WHERE s.diaper) / count(*), 1) AS data\nFROM data.public_toilet s\nWHERE s.county_code = :county\nGROUP BY s.type\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "每十萬人無障礙廁所", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "library-by-county",
+      "name": "公共圖書館",
+      "topic": "facility",
+      "short_desc": "各縣市公共圖書館（含分館）數",
+      "long_desc": "國立公共資訊圖書館的公共圖書館基本資料。縣市模式依鄉鎮市區列出館數。",
+      "use_case": "找住家附近的圖書館。",
+      "dataset_ids": ["library"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "館",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/99567"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM data.library s\nWHERE s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.town AS x_axis, count(*) AS data\nFROM data.library s\nWHERE s.county_code = :county\nGROUP BY s.town\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "圖書館數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "sports-by-county",
+      "name": "運動場館",
+      "topic": "facility",
+      "short_desc": "各縣市的運動場館數",
+      "long_desc": "運動部全國運動場館資訊，含學校場館。縣市模式依場館分類列出數量。",
+      "use_case": "找附近可以運動的地方。",
+      "dataset_ids": ["sports_venue"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "座",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/22849"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM data.sports_venue s\nWHERE s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.category AS x_axis, count(*) AS data\nFROM data.sports_venue s\nWHERE s.county_code = :county\nGROUP BY s.category\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ],
+      "map_layers": [
+        {"title": "運動場館數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "permit-by-county",
+      "name": "各縣市建造執照",
+      "topic": "building",
+      "short_desc": "各縣市最近 12 個月核發的建造執照件數",
+      "long_desc": "內政部統計處的核發建造執照統計，可看出各地新建案的多寡。縣市模式顯示近三年每月件數。",
+      "use_case": "了解哪裡蓋最多房子。",
+      "dataset_ids": ["building_permit"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/13481"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, sum(s.cases) AS data\nFROM data.building_permit s\nWHERE s.area <> 'TW' AND s.month > (SELECT max(month) FROM data.building_permit) - interval '12 months'\nGROUP BY s.area\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(s.month, 'YYYY/MM') AS x_axis, s.cases AS data\nFROM data.building_permit s\nWHERE s.area = :county\nORDER BY s.month"
+        }
+      ],
+      "map_layers": [
+        {"title": "建造執照件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "permit-trend",
+      "name": "建造執照走勢",
+      "topic": "building",
+      "short_desc": "全國每月核發的建造執照與住宅件數",
+      "long_desc": "內政部統計處的核發建造執照統計。住宅件數是住宿類中的住宅。",
+      "use_case": "看營建景氣的變化。",
+      "dataset_ids": ["building_permit"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/13481"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, v.value AS data\nFROM data.building_permit s\nCROSS JOIN LATERAL (VALUES ('全部', s.cases), ('住宅', s.home_cases)) AS v(name, value)\nWHERE s.area = 'TW'\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, v.value AS data\nFROM data.building_permit s\nCROSS JOIN LATERAL (VALUES ('全部', s.cases), ('住宅', s.home_cases)) AS v(name, value)\nWHERE s.area = :county\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "permit-floor-area",
+      "name": "新建樓地板面積",
+      "topic": "building",
+      "short_desc": "各縣市最近 12 個月建造執照的總樓地板面積",
+      "long_desc": "內政部統計處的核發建造執照統計，單位是萬平方公尺。",
+      "use_case": "比較各地新建建築的規模。",
+      "dataset_ids": ["building_permit"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "萬平方公尺",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/13481"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, round(sum(s.floor_area) / 1e4, 1) AS data\nFROM data.building_permit s\nWHERE s.area <> 'TW' AND s.month > (SELECT max(month) FROM data.building_permit) - interval '12 months'\nGROUP BY s.area\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(s.month, 'YYYY/MM') AS x_axis, round(s.floor_area / 1e4, 1) AS data\nFROM data.building_permit s\nWHERE s.area = :county\nORDER BY s.month"
+        }
+      ],
+      "map_layers": [
+        {"title": "總樓地板面積", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "low-income-trend",
+      "name": "低收入戶人數",
+      "topic": "welfare",
+      "short_desc": "全國低收入戶與中低收入戶的人數",
+      "long_desc": "衛福部的低收入戶及中低收入戶統計，每年底的人數。",
+      "use_case": "了解需要社會救助的人有多少。",
+      "dataset_ids": ["low_income"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/160963"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(s.year, 12, 31)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, v.value AS data\nFROM data.low_income s\nCROSS JOIN LATERAL (VALUES ('低收入戶', s.li_persons), ('中低收入戶', s.mli_persons)) AS v(name, value)\nWHERE v.value IS NOT NULL\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "welfare-fac-by-county",
+      "name": "社會福利機構",
+      "topic": "welfare",
+      "short_desc": "各縣市的社會福利機構數",
+      "long_desc": "衛福部登錄的社會福利機構，包含兒少、身障、老人福利機構與社福中心等。縣市模式依機構類別代碼列出數量。",
+      "use_case": "了解各地的社福資源。",
+      "dataset_ids": ["welfare_facility"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/165355"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM data.welfare_facility s\nWHERE s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.subcategory AS x_axis, count(*) AS data\nFROM data.welfare_facility s\nWHERE s.county_code = :county\nGROUP BY s.subcategory\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ],
+      "map_layers": [
+        {"title": "社福機構數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "parental-leave-trend",
+      "name": "育嬰留停津貼人數",
+      "topic": "welfare",
+      "short_desc": "每月請領育嬰留職停薪津貼的男女人數",
+      "long_desc": "勞保局就業保險育嬰留職停薪津貼的每月核付人數，可看出爸爸請育嬰假的比例。",
+      "use_case": "了解育嬰假的使用情況。",
+      "dataset_ids": ["parental_leave"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/40328"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, v.value AS data\nFROM data.parental_leave s\nCROSS JOIN LATERAL (VALUES ('男性', s.male), ('女性', s.female)) AS v(name, value)\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "death-top",
+      "name": "十大死因",
+      "topic": "death",
+      "short_desc": "最新一年死亡人數最多的死因",
+      "long_desc": "衛福部死因統計的 138 分類，依死亡人數排序。分類比官方公布的十大死因更細，例如肺癌與肝癌分開計算。",
+      "use_case": "了解國人主要的死亡原因。",
+      "dataset_ids": ["death_cause"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/46077"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.cause AS x_axis, sum(s.deaths) AS data\nFROM data.death_cause s\nWHERE s.year = (SELECT max(year) FROM data.death_cause) AND s.cause <> '其餘的症狀、徵候與他處未歸類之異常臨床及實驗室發現'\nGROUP BY s.cause\nORDER BY data DESC, x_axis\nLIMIT 10"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.cause AS x_axis, s.deaths AS data\nFROM data.death_cause s\nWHERE s.county_code = :county AND s.year = (SELECT max(year) FROM data.death_cause) AND s.cause <> '其餘的症狀、徵候與他處未歸類之異常臨床及實驗室發現'\nORDER BY data DESC, x_axis\nLIMIT 10"
+        }
+      ]
+    },
+    {
+      "slug": "death-rate-by-county",
+      "name": "各縣市死亡率",
+      "topic": "death",
+      "short_desc": "各縣市最新一年每十萬人的死亡人數",
+      "long_desc": "衛福部死因統計的死亡人數除以年底人口，沒有做年齡標準化，所以老年人口多的縣市會比較高。縣市模式顯示近五年的變化。",
+      "use_case": "比較各地的死亡率。",
+      "dataset_ids": ["death_cause", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/46077"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(sum(s.deaths) * 1e5 / max(p.population)) AS data\nFROM data.death_cause s\nJOIN data.population_year p ON p.county_code = s.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE s.year = (SELECT max(year) FROM data.death_cause)\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.year::text AS x_axis, sum(s.deaths) AS data\nFROM data.death_cause s\nWHERE s.county_code = :county\nGROUP BY s.year\nORDER BY s.year"
+        }
+      ],
+      "map_layers": [
+        {"title": "每十萬人死亡數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "cancer-top",
+      "name": "最常見的癌症",
+      "topic": "death",
+      "short_desc": "最新一年新診斷人數最多的癌症",
+      "long_desc": "國健署癌症登記的發生統計，約晚兩年公布。",
+      "use_case": "了解哪些癌症最常見。",
+      "dataset_ids": ["cancer_incidence"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6399"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.cancer AS x_axis, s.cases AS data\nFROM data.cancer_incidence s\nWHERE s.area = 'TW' AND s.sex = '全' AND s.cancer <> '全癌症' AND s.year = (SELECT max(year) FROM data.cancer_incidence)\nORDER BY data DESC, x_axis\nLIMIT 10"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.cancer AS x_axis, s.cases AS data\nFROM data.cancer_incidence s\nWHERE s.area = :county AND s.sex = '全' AND s.cancer <> '全癌症' AND s.year = (SELECT max(year) FROM data.cancer_incidence)\nORDER BY data DESC, x_axis\nLIMIT 10"
+        }
+      ]
+    },
+    {
+      "slug": "cancer-rate-by-county",
+      "name": "各縣市癌症發生率",
+      "topic": "death",
+      "short_desc": "各縣市年齡標準化的癌症發生率",
+      "long_desc": "國健署癌症登記的全癌症年齡標準化發生率（每十萬人），已排除年齡結構的影響，可以直接比較。縣市模式顯示近十年的變化。",
+      "use_case": "比較各地的癌症風險。",
+      "dataset_ids": ["cancer_incidence"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/6399"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, s.asr AS data\nFROM data.cancer_incidence s\nWHERE s.area <> 'TW' AND s.sex = '全' AND s.cancer = '全癌症' AND s.year = (SELECT max(year) FROM data.cancer_incidence)\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.year::text AS x_axis, s.asr AS data\nFROM data.cancer_incidence s\nWHERE s.area = :county AND s.sex = '全' AND s.cancer = '全癌症'\nORDER BY s.year"
+        }
+      ],
+      "map_layers": [
+        {"title": "癌症發生率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "parking-by-county",
+      "name": "路外停車場車位",
+      "topic": "traffic",
+      "short_desc": "各縣市路外停車場的總車位數",
+      "long_desc": "交通部 TDX 的路外停車場名冊與車位數，包含公有與部分民營停車場。沒有登錄車位數的停車場不列入。縣市模式列出車位最多的停車場。",
+      "use_case": "了解各地的停車供給。",
+      "dataset_ids": ["car_park"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "格",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://tdx.transportdata.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, sum(s.total_spaces) AS data\nFROM data.car_park s\nWHERE s.county_code IS NOT NULL AND s.total_spaces IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name AS x_axis, s.total_spaces AS data\nFROM data.car_park s\nWHERE s.county_code = :county AND s.total_spaces IS NOT NULL\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ],
+      "map_layers": [
+        {"title": "停車場車位數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "bus-stop-by-county",
+      "name": "公車站密度",
+      "topic": "traffic",
+      "short_desc": "各縣市每萬人的市區公車站位數",
+      "long_desc": "交通部 TDX 的市區公車站牌，同一個站位的多個站牌只算一次，再除以縣市人口。縣市模式列出站牌最多的站名。",
+      "use_case": "比較各地搭公車的方便程度。",
+      "dataset_ids": ["bus_stop", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "站",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://tdx.transportdata.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(count(DISTINCT coalesce(nullif(s.station_id, ''), s.stop_uid)) * 1e4 / max(p.population), 1) AS data\nFROM data.bus_stop s\nJOIN data.population_year p ON p.county_code = s.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name AS x_axis, count(*) AS data\nFROM data.bus_stop s\nWHERE s.county_code = :county\nGROUP BY s.name\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ],
+      "map_layers": [
+        {"title": "每萬人公車站位數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "fx-trend",
+      "name": "新台幣匯率",
+      "topic": "trade",
+      "short_desc": "美元、日圓、歐元、人民幣兌新台幣的每日匯率",
+      "long_desc": "期交所公布的每日外幣參考匯率，是 1 單位外幣可換多少新台幣。日圓與歐元由美元匯率換算。來源只提供當月，本站從 2026 年 10 月開始逐日累積。",
+      "use_case": "出國換匯、看新台幣強弱。",
+      "dataset_ids": ["market_daily"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "元",
+      "decimals": 3,
+      "links": ["https://data.gov.tw/dataset/11339"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.date::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.series AS y_axis, s.value AS data\nFROM data.market_daily s\nWHERE s.series IN ('美元', '日圓', '歐元', '人民幣')\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "taiex-trend",
+      "name": "加權股價指數",
+      "topic": "trade",
+      "short_desc": "臺灣證券交易所發行量加權股價指數的每日收盤",
+      "long_desc": "證交所每日公布的加權指數收盤點數。來源只提供當月，本站從 2026 年 11 月開始逐日累積。",
+      "use_case": "看台股的漲跌。",
+      "dataset_ids": ["market_daily"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "點",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/11755"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.date::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.series AS y_axis, s.value AS data\nFROM data.market_daily s\nWHERE s.series = '加權指數'\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "slug": "trade-trend",
+      "name": "每月進出口",
+      "topic": "trade",
+      "short_desc": "臺灣每月的出口與進口金額",
+      "long_desc": "財政部的進出口貿易值，單位是億美元。出口減進口就是貿易順差。",
+      "use_case": "看臺灣對外貿易的變化。",
+      "dataset_ids": ["trade"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "億美元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/8378"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, round(v.value / 100) AS data\nFROM data.trade_month s\nCROSS JOIN LATERAL (VALUES ('出口', s.exports), ('進口', s.imports)) AS v(name, value)\nWHERE s.month > (SELECT max(month) FROM data.trade_month) - interval '5 years'\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "export-by-country",
+      "name": "主要出口國",
+      "topic": "trade",
+      "short_desc": "最近 12 個月出口金額最多的國家",
+      "long_desc": "財政部按國別統計的出口值，加總最近 12 個月，單位是億美元。",
+      "use_case": "看臺灣的貨主要賣到哪裡。",
+      "dataset_ids": ["trade"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "億美元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/15392"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.country AS x_axis, round(sum(s.value) / 1e5) AS data\nFROM data.trade_country s\nWHERE s.flow = '出口' AND s.country NOT IN ('總計', '亞洲', '中東', '歐洲', '北美洲', '中美洲', '南美洲', '中南美洲', '大洋洲', '非洲', '其他', '東協', '新南向國家', '歐盟', '東南亞') AND s.month > (SELECT max(month) FROM data.trade_country) - interval '12 months'\nGROUP BY s.country\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ]
+    },
+    {
+      "slug": "import-by-country",
+      "name": "主要進口國",
+      "topic": "trade",
+      "short_desc": "最近 12 個月進口金額最多的國家",
+      "long_desc": "財政部按國別統計的進口值，加總最近 12 個月，單位是億美元。",
+      "use_case": "看臺灣主要從哪裡買東西。",
+      "dataset_ids": ["trade"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "億美元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/15392"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.country AS x_axis, round(sum(s.value) / 1e5) AS data\nFROM data.trade_country s\nWHERE s.flow = '進口' AND s.country NOT IN ('總計', '亞洲', '中東', '歐洲', '北美洲', '中美洲', '南美洲', '中南美洲', '大洋洲', '非洲', '其他', '東協', '新南向國家', '歐盟', '東南亞') AND s.month > (SELECT max(month) FROM data.trade_country) - interval '12 months'\nGROUP BY s.country\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ]
+    },
+    {
+      "slug": "export-orders-trend",
+      "name": "外銷訂單",
+      "topic": "trade",
+      "short_desc": "每月接到的外銷訂單金額",
+      "long_desc": "經濟部統計處的外銷訂單金額，單位是億美元。外銷訂單通常領先實際出口一到三個月。",
+      "use_case": "預估未來出口的好壞。",
+      "dataset_ids": ["industry_stat"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "億美元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6845"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '外銷訂單' AS y_axis, round(s.usd_million / 100) AS data\nFROM data.export_orders s\nWHERE s.month > (SELECT max(month) FROM data.export_orders) - interval '5 years'\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "slug": "ipi-trend",
+      "name": "工業生產指數",
+      "topic": "trade",
+      "short_desc": "工業、製造業與電子零組件業的生產指數",
+      "long_desc": "經濟部統計處的工業生產指數，以 110 年為 100。指數越高代表生產越多。",
+      "use_case": "看工廠的生產景氣。",
+      "dataset_ids": ["industry_stat"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/6607"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.industry AS y_axis, s.value AS data\nFROM data.industry_index s\nWHERE s.industry IN ('工業', '製造業', '電子零組件製造業') AND s.month > (SELECT max(month) FROM data.industry_index) - interval '5 years'\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "visitors-by-country",
+      "name": "來台旅客國籍",
+      "topic": "tourism",
+      "short_desc": "最新一年來台旅客最多的國家",
+      "long_desc": "觀光署的來台旅客國籍統計，每年公布一次。",
+      "use_case": "看哪些國家的旅客最多。",
+      "dataset_ids": ["visitor_arrival"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "人次",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/45537"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.country AS x_axis, s.visitors AS data\nFROM data.visitor_year s\nWHERE s.year = (SELECT max(year) FROM data.visitor_year) AND s.country !~ '(計|其他|未列明|華僑)'\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ]
+    },
+    {
+      "slug": "visitors-trend",
+      "name": "來台旅客人次",
+      "topic": "tourism",
+      "short_desc": "歷年來台旅客總人次",
+      "long_desc": "觀光署的來台旅客統計。2020 到 2022 年因疫情邊境管制大幅減少。",
+      "use_case": "看觀光客回來了沒有。",
+      "dataset_ids": ["visitor_arrival"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人次",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/45537"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(s.year, 12, 31)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '來台旅客' AS y_axis, s.visitors AS data\nFROM data.visitor_year s\nWHERE s.country = '總計'\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "slug": "crop-top",
+      "name": "主要農產品產值",
+      "topic": "agri",
+      "short_desc": "最新一年產值最高的農作物",
+      "long_desc": "農業部的農產品生產量值統計，單位是億元。",
+      "use_case": "了解臺灣最重要的農作物。",
+      "dataset_ids": ["crop_output"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "億元",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/94999"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.crop AS x_axis, round(s.value / 1e5, 1) AS data\nFROM data.crop_output s\nWHERE s.year = (SELECT max(year) FROM data.crop_output) AND s.value IS NOT NULL\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ]
+    },
+    {
+      "slug": "president-latest",
+      "name": "最近一次總統選舉",
+      "topic": "election",
+      "short_desc": "最近一次總統大選各組候選人的得票率",
+      "long_desc": "中選會選舉資料庫的總統選舉結果，由各投開票所的票數加總。縣市模式顯示該縣市的得票率。",
+      "use_case": "回顧總統大選的結果。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["CandidateChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name || chr(10) || s.party || CASE WHEN s.elected THEN chr(10) || '當選' ELSE '' END AS x_axis, s.pct AS data\nFROM data.election_result s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'president' ORDER BY year DESC LIMIT 1) AND s.area = 'TW'\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name || chr(10) || s.party || CASE WHEN w.elected THEN chr(10) || '當選' ELSE '' END AS x_axis, s.pct AS data\nFROM data.election_result s\nJOIN data.election_result w ON w.election_id = s.election_id AND w.area = 'TW' AND w.cand_no = s.cand_no\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'president' ORDER BY year DESC LIMIT 1) AND s.area = :county\nORDER BY data DESC"
+        }
+      ]
+    },
+    {
+      "slug": "president-by-county",
+      "name": "總統當選人各縣市得票率",
+      "topic": "election",
+      "short_desc": "最近一次總統當選人在各縣市的得票率",
+      "long_desc": "中選會選舉資料庫的總統選舉結果，顯示全國當選人在各縣市拿到的得票率。縣市模式列出該縣市各組候選人的得票數。",
+      "use_case": "看各地的支持度。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, s.pct AS data\nFROM data.election_result s\nJOIN data.election_result w ON w.election_id = s.election_id AND w.area = 'TW' AND w.cand_no = s.cand_no AND w.elected\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'president' ORDER BY year DESC LIMIT 1) AND s.area <> 'TW'\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name || '（' || s.party || '）' AS x_axis, s.votes AS data\nFROM data.election_result s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'president' ORDER BY year DESC LIMIT 1) AND s.area = :county\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": [
+        {"title": "當選人得票率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "president-history",
+      "name": "歷屆總統選舉政黨得票率",
+      "topic": "election",
+      "short_desc": "2012 年起歷屆總統選舉各政黨的得票率",
+      "long_desc": "中選會選舉資料庫的總統選舉結果，依候選人的推薦政黨歸類，小黨與無黨籍合併為其他。",
+      "use_case": "看各政黨支持度的長期變化。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(e.year, 1, 15)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE WHEN s.party IN ('民主進步黨', '中國國民黨', '台灣民眾黨', '親民黨', '時代力量') THEN s.party ELSE '其他' END AS y_axis, sum(s.pct) AS data\nFROM data.election_result s\nJOIN data.election e ON e.election_id = s.election_id\nWHERE e.kind = 'president' AND s.area = 'TW'\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(e.year, 1, 15)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE WHEN s.party IN ('民主進步黨', '中國國民黨', '台灣民眾黨', '親民黨', '時代力量') THEN s.party ELSE '其他' END AS y_axis, sum(s.pct) AS data\nFROM data.election_result s\nJOIN data.election e ON e.election_id = s.election_id\nWHERE e.kind = 'president' AND s.area = :county\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "party-vote-latest",
+      "name": "立委政黨票",
+      "topic": "election",
+      "short_desc": "最近一次立委選舉不分區政黨票的得票率",
+      "long_desc": "中選會選舉資料庫的不分區政黨票結果。得票率超過 5% 的政黨才能分配不分區席次。",
+      "use_case": "看各政黨的支持度。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name AS x_axis, s.pct AS data\nFROM data.election_result s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'party' ORDER BY year DESC LIMIT 1) AND s.area = 'TW'\nORDER BY data DESC\nLIMIT 8"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name AS x_axis, s.pct AS data\nFROM data.election_result s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'party' ORDER BY year DESC LIMIT 1) AND s.area = :county\nORDER BY data DESC\nLIMIT 8"
+        }
+      ]
+    },
+    {
+      "slug": "party-vote-trend",
+      "name": "政黨票走勢",
+      "topic": "election",
+      "short_desc": "2012 年起歷屆立委不分區政黨票的得票率",
+      "long_desc": "中選會選舉資料庫的不分區政黨票結果，小黨合併為其他。",
+      "use_case": "看政黨版圖的變化。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(e.year, 1, 15)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE WHEN s.name IN ('民主進步黨', '中國國民黨', '台灣民眾黨', '親民黨', '時代力量') THEN s.name ELSE '其他' END AS y_axis, sum(s.pct) AS data\nFROM data.election_result s\nJOIN data.election e ON e.election_id = s.election_id\nWHERE e.kind = 'party' AND s.area = 'TW'\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(e.year, 1, 15)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE WHEN s.name IN ('民主進步黨', '中國國民黨', '台灣民眾黨', '親民黨', '時代力量') THEN s.name ELSE '其他' END AS y_axis, sum(s.pct) AS data\nFROM data.election_result s\nJOIN data.election e ON e.election_id = s.election_id\nWHERE e.kind = 'party' AND s.area = :county\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "mayor-party",
+      "name": "縣市長政黨分布",
+      "topic": "election",
+      "short_desc": "最近一次地方選舉各政黨拿下的縣市長席次",
+      "long_desc": "中選會選舉資料庫的直轄市長與縣市長選舉結果，依當選人的推薦政黨計算。縣市模式列出該縣市各候選人的得票率。",
+      "use_case": "看地方執政的版圖。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "席",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.party AS x_axis, count(*) AS data\nFROM data.election_result s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'mayor' ORDER BY year DESC LIMIT 1) AND s.elected\nGROUP BY s.party\nORDER BY data DESC, x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name || '（' || s.party || '）' AS x_axis, s.pct AS data\nFROM data.election_result s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'mayor' ORDER BY year DESC LIMIT 1) AND s.area = :county\nORDER BY data DESC"
+        }
+      ]
+    },
+    {
+      "slug": "mayor-by-county",
+      "name": "縣市長當選得票率",
+      "topic": "election",
+      "short_desc": "最近一次地方選舉各縣市長當選人的得票率",
+      "long_desc": "中選會選舉資料庫的直轄市長與縣市長選舉結果。縣市模式顯示該縣市歷屆當選人的得票率。",
+      "use_case": "看各地當選人贏得多穩。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, s.pct AS data\nFROM data.election_result s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'mayor' ORDER BY year DESC LIMIT 1) AND s.elected\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT e.year::text || ' ' || s.name AS x_axis, s.pct AS data\nFROM data.election_result s\nJOIN data.election e ON e.election_id = s.election_id\nWHERE e.kind = 'mayor' AND s.area = :county AND s.elected\nORDER BY e.year"
+        }
+      ],
+      "map_layers": [
+        {"title": "縣市長當選得票率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "turnout-by-county",
+      "name": "投票率",
+      "topic": "election",
+      "short_desc": "最近一次總統選舉各縣市的投票率",
+      "long_desc": "中選會選舉資料庫的投票數除以選舉人數。縣市模式顯示該縣市歷次選舉的投票率。",
+      "use_case": "看各地的投票熱度。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, s.turnout_pct AS data\nFROM data.election_turnout s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'president' ORDER BY year DESC LIMIT 1) AND s.area <> 'TW'\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT e.name AS x_axis, s.turnout_pct AS data\nFROM data.election_turnout s\nJOIN data.election e ON e.election_id = s.election_id\nWHERE s.area = :county\nORDER BY e.year, e.kind"
+        }
+      ],
+      "map_layers": [
+        {"title": "投票率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "dv-by-county",
+      "name": "家庭暴力通報",
+      "topic": "welfare",
+      "short_desc": "各縣市最新一年每萬人的家庭暴力通報件數",
+      "long_desc": "衛福部保護服務司的成人家庭暴力通報案件，除以縣市人口。縣市模式依雙方關係列出件數。",
+      "use_case": "了解各地家暴問題的嚴重程度。",
+      "dataset_ids": ["protection_case", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/157217"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(sum(s.cases) * 1e4 / max(p.population), 1) AS data\nFROM data.protection_case s\nJOIN data.population_year p ON p.county_code = s.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE s.kind = '家庭暴力' AND s.year = (SELECT max(year) FROM data.protection_case)\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.relation AS x_axis, sum(s.cases) AS data\nFROM data.protection_case s\nWHERE s.kind = '家庭暴力' AND s.county_code = :county AND s.year = (SELECT max(year) FROM data.protection_case)\nGROUP BY s.relation\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": [
+        {"title": "每萬人家暴通報", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "child-protection-by-county",
+      "name": "兒少保護通報",
+      "topic": "welfare",
+      "short_desc": "各縣市最新一年每萬人的兒少保護通報件數",
+      "long_desc": "衛福部保護服務司的兒童及少年保護通報案件，除以縣市總人口。縣市模式依被害兒少與相對人的關係列出件數。",
+      "use_case": "了解各地兒少受虐的通報情況。",
+      "dataset_ids": ["protection_case", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/157217"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(sum(s.cases) * 1e4 / max(p.population), 1) AS data\nFROM data.protection_case s\nJOIN data.population_year p ON p.county_code = s.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE s.kind = '兒少保護' AND s.year = (SELECT max(year) FROM data.protection_case)\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.relation AS x_axis, sum(s.cases) AS data\nFROM data.protection_case s\nWHERE s.kind = '兒少保護' AND s.county_code = :county AND s.year = (SELECT max(year) FROM data.protection_case)\nGROUP BY s.relation\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": [
+        {"title": "每萬人兒少保護通報", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "protection-trend",
+      "name": "保護通報走勢",
+      "topic": "welfare",
+      "short_desc": "歷年家庭暴力與兒少保護的通報件數",
+      "long_desc": "衛福部保護服務司的通報案件，每年公布一次。",
+      "use_case": "看保護案件是增加還是減少。",
+      "dataset_ids": ["protection_case"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/157217"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(s.year, 12, 31)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.kind AS y_axis, sum(s.cases) AS data\nFROM data.protection_case s\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(s.year, 12, 31)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.kind AS y_axis, sum(s.cases) AS data\nFROM data.protection_case s\nWHERE s.county_code = :county\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "dv-victim",
+      "name": "家暴被害人與加害關係",
+      "topic": "welfare",
+      "short_desc": "最新一年家暴被害人的性別與雙方關係",
+      "long_desc": "衛福部保護服務司的成人家庭暴力通報案件，依被害人性別與雙方關係統計。親密關係包含婚姻、離婚、同居與男女朋友。",
+      "use_case": "了解家暴主要發生在哪些關係中。",
+      "dataset_ids": ["protection_case"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/157217"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.gender || '・' || s.relation AS x_axis, sum(s.cases) AS data\nFROM data.protection_case s\nWHERE s.kind = '家庭暴力' AND s.year = (SELECT max(year) FROM data.protection_case) AND s.gender <> '不詳' AND s.relation <> '不詳'\nGROUP BY 1\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.gender || '・' || s.relation AS x_axis, sum(s.cases) AS data\nFROM data.protection_case s\nWHERE s.kind = '家庭暴力' AND s.county_code = :county AND s.year = (SELECT max(year) FROM data.protection_case) AND s.gender <> '不詳' AND s.relation <> '不詳'\nGROUP BY 1\nORDER BY data DESC"
+        }
+      ]
+    },
+    {
+      "slug": "fishery-by-county",
+      "name": "各縣市漁業產量",
+      "topic": "agri",
+      "short_desc": "各縣市最新一年的漁業生產量",
+      "long_desc": "農業部的漁業生產量，包含遠洋、近海、沿岸漁業與養殖，單位是萬公噸。縣市模式依漁業別列出產量。",
+      "use_case": "了解各地漁業的規模。",
+      "dataset_ids": ["fishery"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "萬公噸",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/87894"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, round(s.tons / 1e4, 2) AS data\nFROM data.fishery s\nWHERE s.area <> 'TW' AND s.fishery = '總計' AND s.year = (SELECT max(year) FROM data.fishery)\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.fishery AS x_axis, round(s.tons / 1e4, 2) AS data\nFROM data.fishery s\nWHERE s.area = :county AND s.fishery IN ('遠洋漁業', '近海漁業', '沿岸漁業', '海面養殖', '內陸漁撈', '內陸養殖') AND s.year = (SELECT max(year) FROM data.fishery)\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": [
+        {"title": "漁業生產量", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "fishery-trend",
+      "name": "漁業產量走勢",
+      "topic": "agri",
+      "short_desc": "近十年各漁業別的生產量",
+      "long_desc": "農業部的漁業生產量，單位是萬公噸。",
+      "use_case": "看漁業產量的長期變化。",
+      "dataset_ids": ["fishery"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "萬公噸",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/87894"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(s.year, 12, 31)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.fishery AS y_axis, round(s.tons / 1e4, 2) AS data\nFROM data.fishery s\nWHERE s.area = 'TW' AND s.fishery IN ('遠洋漁業', '近海漁業', '沿岸漁業', '海面養殖', '內陸漁撈', '內陸養殖')\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "mayor-elected",
+      "name": "縣市長當選人",
+      "topic": "election",
+      "short_desc": "最近一次地方選舉各縣市的直轄市長與縣市長",
+      "long_desc": "中選會選舉資料庫的直轄市長與縣市長選舉結果，列出各縣市當選人與得票率。縣市模式列出該縣市所有候選人。",
+      "use_case": "認識各地的縣市長。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["CandidateChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name || chr(10) || c.name || '・' || s.party || chr(10) || '當選' AS x_axis, s.pct AS data\nFROM data.election_result s\nJOIN ref.county c ON c.code = s.area\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'mayor' ORDER BY year DESC LIMIT 1) AND s.elected\nORDER BY c.code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name || chr(10) || s.party || CASE WHEN s.elected THEN chr(10) || '當選' ELSE '' END AS x_axis, s.pct AS data\nFROM data.election_result s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'mayor' ORDER BY year DESC LIMIT 1) AND s.area = :county\nORDER BY data DESC"
+        }
+      ]
+    },
+    {
+      "slug": "live-mayor",
+      "name": "縣市長開票",
+      "topic": "election",
+      "short_desc": "各縣市目前得票最多的縣市長候選人",
+      "long_desc": "投票日 16:00 投票截止後開始開票，顯示各縣市目前得票最多的候選人與得票率，中選會標示當選後會加上當選標記。縣市模式依得票數列出該縣市所有候選人，開票前依號次排列。資料來源：中央選舉委員會，經 dashboard.tw 整理，每分鐘更新，最終結果以中選會公告為準。",
+      "use_case": "選舉夜即時看各縣市開票。",
+      "dataset_ids": ["election_live"],
+      "time_range": "current",
+      "chart_types": ["CandidateChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://info.cec.gov.tw/vote2026/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name || chr(10) || c.name || '・' || s.party || chr(10) || CASE WHEN s.elected THEN '當選' ELSE '' END || chr(10) || s.photo AS x_axis, s.pct AS data\nFROM (SELECT DISTINCT ON (county_code) * FROM data.election_live WHERE votes > 0 ORDER BY county_code, votes DESC, cand_no) s\nJOIN ref.county c ON c.code = s.county_code\nORDER BY c.code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.name || chr(10) || s.party || chr(10) || CASE WHEN s.elected THEN '當選' ELSE '' END || chr(10) || s.photo AS x_axis, s.pct AS data\nFROM data.election_live s\nWHERE s.county_code = :county\nORDER BY s.votes DESC NULLS LAST, s.cand_no"
+        }
+      ]
+    },
+    {
+      "slug": "live-progress",
+      "name": "開票進度",
+      "topic": "election",
+      "short_desc": "各縣市投開票所已回報的比例",
+      "long_desc": "中選會開票網頁的投開票所已送數除以應送數。資料來源：中央選舉委員會，經 dashboard.tw 整理，每分鐘更新，最終結果以中選會公告為準。",
+      "use_case": "看各地開票開到哪裡。",
+      "dataset_ids": ["election_live"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://info.cec.gov.tw/vote2026/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(100.0 * s.sent / nullif(s.total, 0), 1) AS data\nFROM data.election_live_progress s\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.name AS x_axis, round(100.0 * s.sent / nullif(s.total, 0), 1) AS data\nFROM data.election_live_progress s\nJOIN ref.county c ON c.code = s.county_code\nWHERE s.county_code = :county"
+        }
+      ],
+      "map_layers": [
+        {"title": "開票進度", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "live-party",
+      "name": "各政黨領先縣市數",
+      "topic": "election",
+      "short_desc": "目前各政黨候選人得票最多的縣市數",
+      "long_desc": "依各縣市目前得票最多的縣市長候選人的推薦政黨計算，開票途中會變動。資料來源：中央選舉委員會，經 dashboard.tw 整理，每分鐘更新，最終結果以中選會公告為準。",
+      "use_case": "看開票途中的整體情勢。",
+      "dataset_ids": ["election_live"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "縣市",
+      "decimals": 0,
+      "links": ["https://info.cec.gov.tw/vote2026/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.party AS x_axis, count(*) AS data\nFROM (SELECT DISTINCT ON (county_code) * FROM data.election_live WHERE votes > 0 ORDER BY county_code, votes DESC, cand_no) s\nGROUP BY s.party\nORDER BY data DESC, x_axis"
+        }
+      ]
+    },
+    {
+      "slug": "vote-active",
+      "name": "選舉專區",
+      "topic": "election",
+      "short_desc": "目前是否有進行中的選舉專區",
+      "long_desc": "選舉期間（投票日當天到隔天）回傳選舉名稱，網站據此在側邊欄顯示選舉專區。",
+      "use_case": "決定是否顯示選舉專區。",
+      "dataset_ids": ["election_live"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://info.cec.gov.tw/vote2026/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT e.name AS x_axis, 1 AS data\nFROM data.election_event e\nWHERE now() BETWEEN e.starts_at AND e.ends_at\nORDER BY e.vote_date\nLIMIT 1"
+        }
+      ]
+    },
+    {
+      "slug": "referendum-result",
+      "name": "公投同意率",
+      "topic": "election",
+      "short_desc": "全國性公民投票各案同意票占有效票的比例",
+      "long_desc": "中選會全國性公民投票的計票結果。同意票多於不同意票，而且同意票達投票權人總數四分之一，才算通過。縣市模式顯示該縣市各案的同意率。",
+      "use_case": "回顧歷次公投的結果。",
+      "dataset_ids": ["referendum"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/95883"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT '第 ' || s.case_no || ' 案 ' || s.title || CASE WHEN s.passed THEN '（通過）' ELSE '（不通過）' END AS x_axis, s.agree_pct AS data\nFROM data.referendum s\nORDER BY s.case_no"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT '第 ' || s.case_no || ' 案 ' || r.title AS x_axis, s.agree_pct AS data\nFROM data.referendum_county s\nJOIN data.referendum r USING (case_no)\nWHERE s.county_code = :county\nORDER BY s.case_no"
+        }
+      ]
+    },
+    {
+      "slug": "referendum-turnout",
+      "name": "公投投票率",
+      "topic": "election",
+      "short_desc": "最近一次全國性公民投票各縣市的投票率",
+      "long_desc": "中選會全國性公民投票的投票人數除以投票權人數，同一天的各案投票率幾乎相同，地圖用該次的第一案。縣市模式顯示該縣市各案的投票率。",
+      "use_case": "看各地參與公投的熱度。",
+      "dataset_ids": ["referendum"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/95883"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, s.turnout_pct AS data\nFROM data.referendum_county s\nWHERE s.case_no = (SELECT min(case_no) FROM data.referendum WHERE year = (SELECT max(year) FROM data.referendum))\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT '第 ' || s.case_no || ' 案' AS x_axis, s.turnout_pct AS data\nFROM data.referendum_county s\nWHERE s.county_code = :county\nORDER BY s.case_no"
+        }
+      ],
+      "map_layers": [
+        {"title": "公投投票率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "legislator-seats",
+      "name": "區域立委席次",
+      "topic": "election",
+      "short_desc": "最近一次立委選舉各政黨拿下的區域與原住民席次",
+      "long_desc": "中選會選舉資料庫的區域立委與原住民立委當選人，依推薦政黨計算，不含依政黨票分配的不分區席次。縣市模式列出該縣市各選區的當選人與得票率。",
+      "use_case": "看國會的地方選區版圖。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "席",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.party AS x_axis, count(*) AS data\nFROM data.election_seat s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'legislator' ORDER BY year DESC LIMIT 1) AND s.elected\nGROUP BY s.party\nORDER BY data DESC, x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.district || ' ' || s.name || '（' || s.party || '）' AS x_axis, s.pct AS data\nFROM data.election_seat s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'legislator' ORDER BY year DESC LIMIT 1) AND s.elected AND s.county_code = :county\nORDER BY length(s.district), s.district"
+        }
+      ]
+    },
+    {
+      "slug": "legislator-history",
+      "name": "歷屆區域立委席次",
+      "topic": "election",
+      "short_desc": "2012 年起歷屆立委選舉各政黨的區域與原住民席次",
+      "long_desc": "中選會選舉資料庫的區域立委與原住民立委當選人，依推薦政黨計算，小黨與無黨籍合併為其他，不含不分區席次。縣市模式顯示該縣市的席次。",
+      "use_case": "看各政黨在選區的長期消長。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "席",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(e.year, CASE WHEN e.kind IN ('mayor', 'council') THEN 11 ELSE 1 END, 15)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE WHEN s.party IN ('民主進步黨', '中國國民黨', '台灣民眾黨', '時代力量', '親民黨') THEN s.party ELSE '其他' END AS y_axis, count(*) AS data\nFROM data.election_seat s\nJOIN data.election e USING (election_id)\nWHERE e.kind = 'legislator' AND s.elected\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(e.year, CASE WHEN e.kind IN ('mayor', 'council') THEN 11 ELSE 1 END, 15)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE WHEN s.party IN ('民主進步黨', '中國國民黨', '台灣民眾黨', '時代力量', '親民黨') THEN s.party ELSE '其他' END AS y_axis, count(*) AS data\nFROM data.election_seat s\nJOIN data.election e USING (election_id)\nWHERE e.kind = 'legislator' AND s.elected AND s.county_code = :county\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "council-seats",
+      "name": "縣市議員席次",
+      "topic": "election",
+      "short_desc": "最近一次地方選舉各政黨拿下的直轄市議員與縣市議員席次",
+      "long_desc": "中選會選舉資料庫的直轄市議員與縣市議員當選人，含原住民議員與婦女保障名額，依推薦政黨計算。縣市模式顯示該縣市議會的政黨席次。",
+      "use_case": "看地方議會的政黨版圖。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "席",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.party AS x_axis, count(*) AS data\nFROM data.election_seat s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'council' ORDER BY year DESC LIMIT 1) AND s.elected\nGROUP BY s.party\nORDER BY data DESC, x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.party AS x_axis, count(*) AS data\nFROM data.election_seat s\nWHERE s.election_id = (SELECT election_id FROM data.election WHERE kind = 'council' ORDER BY year DESC LIMIT 1) AND s.elected AND s.county_code = :county\nGROUP BY s.party\nORDER BY data DESC, x_axis"
+        }
+      ]
+    },
+    {
+      "slug": "turnout-trend",
+      "name": "歷屆投票率",
+      "topic": "election",
+      "short_desc": "2012 年起總統、立委與縣市長選舉的投票率",
+      "long_desc": "中選會選舉資料庫的投票數除以選舉人數。立委的投票率用政黨票計算，總統與立委同一天投票。縣市模式顯示該縣市的投票率。",
+      "use_case": "比較不同選舉的投票熱度。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(e.year, CASE WHEN e.kind IN ('mayor', 'council') THEN 11 ELSE 1 END, 15)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE e.kind WHEN 'president' THEN '總統' WHEN 'party' THEN '立法委員' ELSE '縣市長' END AS y_axis, t.turnout_pct AS data\nFROM data.election_turnout t\nJOIN data.election e USING (election_id)\nWHERE t.area = 'TW' AND e.kind IN ('president', 'party', 'mayor')\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(e.year, CASE WHEN e.kind IN ('mayor', 'council') THEN 11 ELSE 1 END, 15)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE e.kind WHEN 'president' THEN '總統' WHEN 'party' THEN '立法委員' ELSE '縣市長' END AS y_axis, t.turnout_pct AS data\nFROM data.election_turnout t\nJOIN data.election e USING (election_id)\nWHERE t.area = :county AND e.kind IN ('president', 'party', 'mayor')\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
+      "slug": "president-by-town",
+      "name": "總統選舉鄉鎮市區結果",
+      "topic": "election",
+      "short_desc": "最近一次總統選舉各鄉鎮市區得票最高的候選人",
+      "long_desc": "中選會選舉資料庫的總統選舉結果，由各投開票所的票數加總到鄉鎮市區。全國模式顯示各候選人領先的鄉鎮市區占全部的比例，縣市模式列出該縣市各鄉鎮市區得票最高的候選人與得票率。",
+      "use_case": "看更細的地方支持度。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH e AS (SELECT (SELECT election_id FROM data.election WHERE kind = 'president' ORDER BY year DESC LIMIT 1) AS id),\nt AS (SELECT DISTINCT ON (s.county_code, s.town) s.county_code, s.town, s.cand_no\n      FROM data.election_town s, e WHERE s.election_id = e.id\n      ORDER BY s.county_code, s.town, s.votes DESC)\nSELECT r.name || '（' || r.party || '）' AS x_axis, round(100.0 * count(*) / (SELECT count(*) FROM t), 2) AS data\nFROM t, e, data.election_result r\nWHERE r.election_id = e.id AND r.area = 'TW' AND r.cand_no = t.cand_no\nGROUP BY 1\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH e AS (SELECT (SELECT election_id FROM data.election WHERE kind = 'president' ORDER BY year DESC LIMIT 1) AS id),\nt AS (SELECT DISTINCT ON (s.town) s.town, s.cand_no, s.pct\n      FROM data.election_town s, e WHERE s.election_id = e.id AND s.county_code = :county\n      ORDER BY s.town, s.votes DESC)\nSELECT t.town || ' ' || r.name AS x_axis, t.pct AS data\nFROM t, e, data.election_result r\nWHERE r.election_id = e.id AND r.area = 'TW' AND r.cand_no = t.cand_no\nORDER BY data DESC"
+        }
+      ]
+    },
+    {
+      "slug": "mayor-by-town",
+      "name": "縣市長選舉鄉鎮市區結果",
+      "topic": "election",
+      "short_desc": "最近一次縣市長選舉各鄉鎮市區得票最高的候選人",
+      "long_desc": "中選會選舉資料庫的直轄市長與縣市長選舉結果，由各投開票所的票數加總到鄉鎮市區。全國模式顯示各政黨候選人領先的鄉鎮市區占全部的比例，縣市模式列出該縣市各鄉鎮市區得票最高的候選人與得票率。",
+      "use_case": "看縣市內各地的支持度。",
+      "dataset_ids": ["election"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/13119"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH e AS (SELECT (SELECT election_id FROM data.election WHERE kind = 'mayor' ORDER BY year DESC LIMIT 1) AS id),\nt AS (SELECT DISTINCT ON (s.county_code, s.town) s.county_code, s.town, s.cand_no\n      FROM data.election_town s, e WHERE s.election_id = e.id\n      ORDER BY s.county_code, s.town, s.votes DESC)\nSELECT r.party AS x_axis, round(100.0 * count(*) / (SELECT count(*) FROM t), 2) AS data\nFROM t, e, data.election_result r\nWHERE r.election_id = e.id AND r.area = t.county_code AND r.cand_no = t.cand_no\nGROUP BY 1\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH e AS (SELECT (SELECT election_id FROM data.election WHERE kind = 'mayor' ORDER BY year DESC LIMIT 1) AS id),\nt AS (SELECT DISTINCT ON (s.town) s.town, s.cand_no, s.pct\n      FROM data.election_town s, e WHERE s.election_id = e.id AND s.county_code = :county\n      ORDER BY s.town, s.votes DESC)\nSELECT t.town || ' ' || r.name AS x_axis, t.pct AS data\nFROM t, e, data.election_result r\nWHERE r.election_id = e.id AND r.area = :county AND r.cand_no = t.cand_no\nORDER BY data DESC"
+        }
+      ]
+    },
+    {
+      "slug": "disaster-active",
+      "name": "重大警報",
+      "topic": "warning",
+      "short_desc": "目前生效中的強震、海嘯警報、大豪雨與紅色燈號特報",
+      "long_desc": "列出 12 小時內最大震度 5 弱以上的地震、24 小時內的海嘯警報、生效中的大豪雨以上特報，以及紅色燈號的天氣特報。有任何一則時，側邊欄會出現警報專區。颱風另有颱風專區。資料來源：中央氣象署，經本站整理，實際狀況以官方發布為準。",
+      "use_case": "掌握正在發生的重大災害。",
+      "dataset_ids": ["earthquake", "earthquake_local", "weather_warning"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT z.x_axis, NULL::numeric AS data\nFROM (\n  SELECT 1 AS k, e.origin_time AS t,\n         '強震警報｜' || to_char(e.origin_time AT TIME ZONE 'Asia/Taipei', 'MM/DD HH24:MI') || ' '\n         || coalesce(substring(e.location from '位於([^)]+)'), e.location, '')\n         || coalesce(' 規模 ' || e.magnitude, '') || ' 最大震度 ' || e.max_intensity AS x_axis\n  FROM data.earthquake e\n  WHERE e.max_intensity_rank >= 5 AND e.origin_time >= now() - interval '12 hours'\n  UNION ALL\n  SELECT 2, s.issued_at,\n         s.report_type || '｜' || to_char(s.issued_at AT TIME ZONE 'Asia/Taipei', 'MM/DD HH24:MI')\n         || coalesce(' ' || s.location, '') || coalesce(' 規模 ' || s.magnitude, '')\n  FROM (SELECT DISTINCT ON (tsunami_no) * FROM data.tsunami\n        WHERE issued_at >= now() - interval '24 hours' ORDER BY tsunami_no, report_seq DESC) s\n  WHERE s.report_type IN ('海嘯警報', '海嘯警訊')\n  UNION ALL\n  SELECT 3, min(w.starts_at), w.phenomena || '特報｜' || string_agg(c.short_name, '、' ORDER BY c.sort_order)\n  FROM data.weather_warning w\n  JOIN ref.county c ON c.code = w.county_code\n  WHERE w.phenomena IN ('大豪雨', '超大豪雨') AND w.last_seen_at >= now() - interval '1 hour'\n    AND (w.ends_at IS NULL OR w.ends_at > now())\n  GROUP BY w.phenomena\n  UNION ALL\n  SELECT 4, a.effective, coalesce(a.headline, a.event) || '｜' || coalesce(a.level, '紅色燈號')\n  FROM data.weather_advisory a\n  WHERE a.color = '紅色' AND a.effective <= now() AND (a.expires IS NULL OR a.expires > now())\n) z\nORDER BY z.k, z.t DESC"
+        }
+      ]
+    },
+    {
+      "slug": "quake-latest-intensity",
+      "name": "最新顯著有感地震震度",
+      "topic": "earthquake",
+      "short_desc": "最近一次顯著有感地震各縣市的最大震度",
+      "long_desc": "中央氣象署最近一次顯著有感地震報告的各縣市最大震度，5 弱、5 強都算 5 級，6 弱、6 強都算 6 級。縣市模式顯示該縣市的震度。",
+      "use_case": "地震後快速看各地搖得多大。",
+      "dataset_ids": ["earthquake"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "級",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://scweb.cwa.gov.tw/zh-tw/earthquake/data"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT i.county_code, CASE WHEN i.intensity_rank >= 9 THEN 7 WHEN i.intensity_rank >= 7 THEN 6 WHEN i.intensity_rank >= 5 THEN 5 ELSE i.intensity_rank END AS data\nFROM data.earthquake_intensity i\nWHERE i.report_id = (SELECT report_id FROM data.earthquake WHERE kind = 'significant' ORDER BY origin_time DESC LIMIT 1)\nORDER BY i.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(e.origin_time AT TIME ZONE 'Asia/Taipei', 'MM/DD HH24:MI') || ' 最大震度 ' || i.intensity AS x_axis, CASE WHEN i.intensity_rank >= 9 THEN 7 WHEN i.intensity_rank >= 7 THEN 6 WHEN i.intensity_rank >= 5 THEN 5 ELSE i.intensity_rank END AS data\nFROM data.earthquake_intensity i\nJOIN data.earthquake e USING (report_id)\nWHERE i.report_id = (SELECT report_id FROM data.earthquake WHERE kind = 'significant' ORDER BY origin_time DESC LIMIT 1) AND i.county_code = :county"
+        }
+      ],
+      "map_layers": [
+        {"title": "最大震度", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "live-board",
+      "name": "開票看板",
+      "topic": "election",
+      "short_desc": "各縣市長候選人即時得票、開票進度與當選情形",
+      "long_desc": "投票日 16:00 投票截止後開始開票，每分鐘從中選會計票網站更新。各縣市依得票排序，顯示領先與次高的候選人、得票率與投開票所回報進度，中選會標示當選後加上當選標記。開票前依號次列出候選人，一律中性呈現。資料來源：中央選舉委員會，經本站整理，最終結果以中選會公告為準。",
+      "use_case": "選舉夜一次看完全國開票。",
+      "dataset_ids": ["election_live"],
+      "time_range": "current",
+      "chart_types": ["LiveBoardChart"],
+      "colors": [],
+      "unit": "票",
+      "decimals": 0,
+      "links": ["https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.county_code || '|' || c.name || '|' || s.cand_no || '|' || s.name || '|' || s.party || '|' || coalesce(s.photo, '') || '|'\n       || CASE WHEN s.elected THEN '1' ELSE '0' END || '|' || coalesce(p.sent, 0) || '|' || coalesce(p.total, 0) AS x_axis,\n       coalesce(s.votes, 0) AS data\nFROM data.election_live s\nJOIN ref.county c ON c.code = s.county_code\nLEFT JOIN data.election_live_progress p ON p.county_code = s.county_code\nORDER BY c.sort_order, s.cand_no"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.county_code || '|' || c.name || '|' || s.cand_no || '|' || s.name || '|' || s.party || '|' || coalesce(s.photo, '') || '|'\n       || CASE WHEN s.elected THEN '1' ELSE '0' END || '|' || coalesce(p.sent, 0) || '|' || coalesce(p.total, 0) AS x_axis,\n       coalesce(s.votes, 0) AS data\nFROM data.election_live s\nJOIN ref.county c ON c.code = s.county_code\nLEFT JOIN data.election_live_progress p ON p.county_code = s.county_code\nWHERE s.county_code = :county\nORDER BY s.cand_no"
+        }
+      ]
     }
   ],
   "dashboards": [
@@ -5269,7 +7743,9 @@
       "description": "沿海潮汐預報與各縣市日出、日沒、月出、月沒時刻",
       "components": [
         {"component": "tide-forecast", "size": "normal"},
-        {"component": "sun-moon", "size": "normal"}
+        {"component": "sun-moon", "size": "normal"},
+        {"component": "marine-wave", "size": "normal"},
+        {"component": "marine-sea-temp", "size": "normal"}
       ]
     },
     {
@@ -5312,6 +7788,7 @@
       "description": "各縣市最大震度、近期的有感地震、各縣市的有感次數與震度分布、海嘯資訊",
       "components": [
         {"component": "quake-max-intensity-by-county", "size": "normal"},
+        {"component": "quake-latest-intensity", "size": "normal"},
         {"component": "quake-recent", "size": "normal"},
         {"component": "quake-felt-by-county", "size": "normal"},
         {"component": "quake-intensity-dist", "size": "normal"},
@@ -5358,7 +7835,7 @@
     },
     {
       "slug": "sustain",
-      "name": "環境品質",
+      "name": "水質與廢棄物",
       "icon": "recycling",
       "description": "每人每日垃圾量、資源回收率、河川污染指數與水質",
       "components": [
@@ -5420,7 +7897,17 @@
         {"component": "medical-per-10k", "size": "normal"},
         {"component": "clinic-by-county", "size": "normal"},
         {"component": "pharmacy-by-county", "size": "normal"},
-        {"component": "ltc-by-county", "size": "normal"}
+        {"component": "ltc-by-county", "size": "normal"},
+        {"component": "er-crowding-by-county", "size": "normal"},
+        {"component": "er-crowding-top", "size": "normal"},
+        {"component": "er-triage-8h", "size": "normal"},
+        {"component": "hospice-by-county", "size": "normal"},
+        {"component": "imaging-by-county", "size": "normal"},
+        {"component": "home-care-by-county", "size": "normal"},
+        {"component": "self-pay-price", "size": "normal"},
+        {"component": "antibiotic-by-county", "size": "normal"},
+        {"component": "checkup-rate", "size": "normal"},
+        {"component": "drug-top", "size": "normal"}
       ]
     },
     {
@@ -5451,7 +7938,10 @@
         {"component": "livestock-summary", "size": "normal"},
         {"component": "egg-price-trend", "size": "normal"},
         {"component": "hog-price-trend", "size": "normal"},
-        {"component": "hog-by-market", "size": "normal"}
+        {"component": "hog-by-market", "size": "normal"},
+        {"component": "crop-top", "size": "normal"},
+        {"component": "fishery-by-county", "size": "normal"},
+        {"component": "fishery-trend", "size": "normal"}
       ]
     },
     {
@@ -5494,7 +7984,9 @@
         {"component": "accident-a1-rate", "size": "normal"},
         {"component": "accident-a1-monthly", "size": "normal"},
         {"component": "accident-a1-cause", "size": "normal"},
-        {"component": "accident-a1-vehicle", "size": "normal"}
+        {"component": "accident-a1-vehicle", "size": "normal"},
+        {"component": "parking-by-county", "size": "normal"},
+        {"component": "bus-stop-by-county", "size": "normal"}
       ]
     },
     {
@@ -5567,7 +8059,9 @@
         {"component": "household-size", "size": "normal"},
         {"component": "births-deaths-trend", "size": "normal"},
         {"component": "birth-rate-by-county", "size": "normal"},
-        {"component": "marriage-trend", "size": "normal"}
+        {"component": "marriage-trend", "size": "normal"},
+        {"component": "foreign-by-county", "size": "normal"},
+        {"component": "foreign-nationality", "size": "normal"}
       ]
     },
     {
@@ -5578,7 +8072,23 @@
       "components": [
         {"component": "school-by-county", "size": "normal"},
         {"component": "school-private-share", "size": "normal"},
-        {"component": "childcare-by-county", "size": "normal"}
+        {"component": "childcare-by-county", "size": "normal"},
+        {"component": "students-by-county", "size": "normal"},
+        {"component": "class-size", "size": "normal"},
+        {"component": "students-trend", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "crime",
+      "name": "治安",
+      "icon": "local_police",
+      "description": "各縣市刑事案件發生件數與發生率、主要案類、竊盜與詐欺的走勢",
+      "components": [
+        {"component": "crime-by-county", "size": "normal"},
+        {"component": "crime-rate", "size": "normal"},
+        {"component": "crime-trend", "size": "normal"},
+        {"component": "crime-category", "size": "normal"},
+        {"component": "fraud-by-county", "size": "normal"}
       ]
     },
     {
@@ -5623,7 +8133,9 @@
         {"component": "hotel-class-mix", "size": "normal"},
         {"component": "hotel-by-county", "size": "normal"},
         {"component": "attraction-by-county", "size": "normal"},
-        {"component": "hotel-rooms-by-county", "size": "normal"}
+        {"component": "hotel-rooms-by-county", "size": "normal"},
+        {"component": "visitors-trend", "size": "normal"},
+        {"component": "visitors-by-country", "size": "normal"}
       ]
     },
     {
@@ -5695,6 +8207,152 @@
         {"component": "flight-by-county", "size": "normal"},
         {"component": "flood-by-county", "size": "normal"},
         {"component": "ev-station-by-county", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "labor",
+      "name": "勞動與薪資",
+      "icon": "work",
+      "description": "各縣市失業率、薪資與重大職業災害",
+      "components": [
+        {"component": "unemp-by-county", "size": "normal"},
+        {"component": "wage-trend", "size": "normal"},
+        {"component": "wage-by-industry", "size": "normal"},
+        {"component": "injury-by-county", "size": "normal"},
+        {"component": "injury-type", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "finance",
+      "name": "財政稅收",
+      "icon": "account_balance",
+      "description": "全國與各縣市的稅收與主要稅目",
+      "components": [
+        {"component": "tax-trend", "size": "normal"},
+        {"component": "tax-by-type", "size": "normal"},
+        {"component": "tax-by-county", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "facility",
+      "name": "公共設施",
+      "icon": "wc",
+      "description": "AED、公廁、圖書館與運動場館的分布",
+      "components": [
+        {"component": "aed-by-county", "size": "normal"},
+        {"component": "toilet-by-county", "size": "normal"},
+        {"component": "toilet-accessible", "size": "normal"},
+        {"component": "library-by-county", "size": "normal"},
+        {"component": "sports-by-county", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "building",
+      "name": "建築執照",
+      "icon": "apartment",
+      "description": "各縣市核發的建造執照與新建樓地板面積",
+      "components": [
+        {"component": "permit-by-county", "size": "normal"},
+        {"component": "permit-trend", "size": "normal"},
+        {"component": "permit-floor-area", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "welfare",
+      "name": "社會福利",
+      "icon": "volunteer_activism",
+      "description": "低收入戶、社福機構與育嬰留職停薪",
+      "components": [
+        {"component": "low-income-trend", "size": "normal"},
+        {"component": "welfare-fac-by-county", "size": "normal"},
+        {"component": "parental-leave-trend", "size": "normal"},
+        {"component": "dv-by-county", "size": "normal"},
+        {"component": "child-protection-by-county", "size": "normal"},
+        {"component": "protection-trend", "size": "normal"},
+        {"component": "dv-victim", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "death",
+      "name": "死因與癌症",
+      "icon": "monitor_heart",
+      "description": "主要死因、各縣市死亡率與癌症發生",
+      "components": [
+        {"component": "death-top", "size": "normal"},
+        {"component": "death-rate-by-county", "size": "normal"},
+        {"component": "cancer-top", "size": "normal"},
+        {"component": "cancer-rate-by-county", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "trade",
+      "name": "金融與貿易",
+      "icon": "currency_exchange",
+      "description": "匯率、台股、進出口、外銷訂單與工業生產",
+      "components": [
+        {"component": "fx-trend", "size": "normal"},
+        {"component": "taiex-trend", "size": "normal"},
+        {"component": "trade-trend", "size": "normal"},
+        {"component": "export-by-country", "size": "normal"},
+        {"component": "import-by-country", "size": "normal"},
+        {"component": "export-orders-trend", "size": "normal"},
+        {"component": "ipi-trend", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "election",
+      "name": "選舉",
+      "icon": "how_to_vote",
+      "description": "總統、立委、縣市長、縣市議員與全國性公投的歷屆結果，可細到鄉鎮市區",
+      "components": [
+        {"component": "president-latest", "size": "normal"},
+        {"component": "president-by-county", "size": "normal"},
+        {"component": "president-history", "size": "normal"},
+        {"component": "party-vote-latest", "size": "normal"},
+        {"component": "party-vote-trend", "size": "normal"},
+        {"component": "mayor-elected", "size": "wide"},
+        {"component": "mayor-party", "size": "normal"},
+        {"component": "mayor-by-county", "size": "normal"},
+        {"component": "mayor-by-town", "size": "normal"},
+        {"component": "president-by-town", "size": "normal"},
+        {"component": "legislator-seats", "size": "normal"},
+        {"component": "legislator-history", "size": "normal"},
+        {"component": "council-seats", "size": "normal"},
+        {"component": "turnout-by-county", "size": "normal"},
+        {"component": "turnout-trend", "size": "normal"},
+        {"component": "referendum-result", "size": "wide"},
+        {"component": "referendum-turnout", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "vote",
+      "name": "選舉專區",
+      "icon": "how_to_vote",
+      "description": "選舉期間即時顯示開票結果、開票進度與各政黨領先情形，結束後併入選舉頁的歷屆統計",
+      "components": [
+        {"component": "live-board", "size": "wide"},
+        {"component": "live-progress", "size": "normal"},
+        {"component": "live-party", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "alert",
+      "name": "警報專區",
+      "icon": "warning",
+      "description": "強震、海嘯警報、大豪雨等重大警報期間，集中顯示震度、警特報、停班停課、避難與停電停水情形",
+      "components": [
+        {"component": "disaster-active", "size": "wide"},
+        {"component": "quake-latest-intensity", "size": "normal"},
+        {"component": "quake-recent", "size": "normal"},
+        {"component": "tsunami-recent", "size": "normal"},
+        {"component": "weather-warning-by-county", "size": "normal"},
+        {"component": "weather-warning-list", "size": "normal"},
+        {"component": "disaster-alert-list", "size": "normal"},
+        {"component": "work-closure-by-county", "size": "normal"},
+        {"component": "shelter-open", "size": "normal"},
+        {"component": "power-outage-by-county", "size": "normal"},
+        {"component": "water-outage-by-county", "size": "normal"},
+        {"component": "rail-alert-list", "size": "normal"}
       ]
     }
   ]

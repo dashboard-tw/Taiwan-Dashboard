@@ -109,6 +109,7 @@ func NewRouter(deps Deps) *gin.Engine {
 		screenGroup.POST("/presence", newPresence(deps.Screen.App).handle)
 		if deps.ImageDir != "" {
 			registerImages(screenGroup, deps.ImageDir)
+			registerAlertSounds(screenGroup, deps.ImageDir)
 		} else if deps.ImageProxy != nil {
 			registerImageProxy(screenGroup, deps.ImageProxy)
 		}

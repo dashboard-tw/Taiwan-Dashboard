@@ -36,6 +36,7 @@ export function formatObserved(iso: string | null | undefined, now = new Date())
 }
 
 export function formatFreq(seconds: number | undefined): string {
+  if (seconds === 0) return '不定期更新'
   if (!seconds) return ''
   const m = seconds / 60
   if (m < 60) return `每${m}分鐘更新`
