@@ -26,7 +26,13 @@ import (
 	"dashboard.tw/backend/internal/opendata"
 )
 
-const ownerKey = "dtw.key"
+const (
+	ownerKey   = "dtw.key"
+	usedKey    = "dtw.used"
+	prepaidKey = "dtw.prepaid"
+	// MaxConcurrent is how many API requests one account may have in flight.
+	MaxConcurrent = 4
+)
 
 var (
 	siteRe   = regexp.MustCompile(`^[A-Za-z0-9-]{1,40}$`)
@@ -34,9 +40,39 @@ var (
 )
 
 type keyLimits struct {
-	mu     sync.Mutex
-	byTi   map[int]*limiter
-	notify *notify.Notifier
+	mu       sync.Mutex
+	byTi     map[int]*limiter
+	inflight map[int64]int
+	notify   *notify.Notifier
+}
+
+func (k *keyLimits) enter(owner *auth.KeyOwner) bool {
+	if owner.Tier.Unlimited {
+		return true
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.inflight == nil {
+		k.inflight = map[int64]int{}
+	}
+	if k.inflight[owner.UserID] >= MaxConcurrent {
+		return false
+	}
+	k.inflight[owner.UserID]++
+	return true
+}
+
+func (k *keyLimits) leave(owner *auth.KeyOwner) {
+	if owner.Tier.Unlimited {
+		return
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.inflight[owner.UserID] <= 1 {
+		delete(k.inflight, owner.UserID)
+	} else {
+		k.inflight[owner.UserID]--
+	}
 }
 
 func (k *keyLimits) allow(owner *auth.KeyOwner) (bool, time.Duration) {
@@ -94,6 +130,14 @@ func requireKey(store *auth.Store, limits *keyLimits) gin.HandlerFunc {
 				fmt.Sprintf("每分鐘最多 %d 次，請稍後再試", owner.Tier.PerMinute))
 			return
 		}
+		if !limits.enter(owner) {
+			countRejected(c, store, owner)
+			c.Header("Retry-After", "1")
+			writeError(c, http.StatusTooManyRequests, "too_many_concurrent",
+				fmt.Sprintf("同時最多 %d 個請求，請等前面的請求完成", MaxConcurrent))
+			return
+		}
+		defer limits.leave(owner)
 		used, ok, err := store.UseAPIKey(ctx, owner)
 		if err != nil {
 			openFail(c, err)
@@ -118,10 +162,11 @@ func requireKey(store *auth.Store, limits *keyLimits) gin.HandlerFunc {
 			return
 		}
 		c.Set(ownerKey, owner)
+		c.Set(usedKey, used)
 		c.Next()
-		n := max(c.Writer.Size(), 0)
-		if n > 0 {
-			if err := store.AddTraffic(context.WithoutCancel(ctx), owner, int64(n)); err != nil {
+		n := int64(max(c.Writer.Size(), 0)) - c.GetInt64(prepaidKey)
+		if n != 0 {
+			if err := store.AddTraffic(context.WithoutCancel(ctx), owner, n); err != nil {
 				slog.Error("count api traffic", "error", err)
 			}
 		}
@@ -507,11 +552,33 @@ func (h openHandlers) history(c *gin.Context) {
 
 func registerDownloads(r *gin.Engine, store *auth.Store, dir string, limits *keyLimits) {
 	g := r.Group("/downloads", openCORS(), noStoreMiddleware(), newLimiter(60, 30).middleware(), requireKey(store, limits))
-	g.GET("/:dataset/:file", func(c *gin.Context) { serveDownload(c, dir) })
+	g.GET("/:dataset/:file", func(c *gin.Context) { serveDownload(c, store, dir) })
 	r.OPTIONS("/downloads/:dataset/:file", openCORS())
 }
 
-func serveDownload(c *gin.Context, dir string) {
+func prepay(c *gin.Context, store *auth.Store, size int64) bool {
+	owner, _ := c.Get(ownerKey)
+	o, _ := owner.(*auth.KeyOwner)
+	if o == nil || size <= 0 {
+		return true
+	}
+	ok, err := store.ReserveTraffic(c.Request.Context(), o, size)
+	if err != nil {
+		openFail(c, err)
+		return false
+	}
+	if !ok {
+		countRejected(c, store, o)
+		c.Header("Retry-After", strconv.Itoa(secondsToTaipeiMidnight(time.Now())))
+		writeError(c, http.StatusTooManyRequests, "traffic_exceeded",
+			fmt.Sprintf("這個檔案超過今天剩下的流量，每天 %d MB，臺灣時間午夜重新計算", o.Tier.BytesPerDay>>20))
+		return false
+	}
+	c.Set(prepaidKey, size)
+	return true
+}
+
+func serveDownload(c *gin.Context, store *auth.Store, dir string) {
 	id, file := c.Param("dataset"), c.Param("file")
 	m := opendata.MonthFile.FindStringSubmatch(file)
 	if opendata.Find(id) == nil || (file != opendata.IndexFile && m == nil) {
@@ -535,6 +602,9 @@ func serveDownload(c *gin.Context, dir string) {
 	st, err := f.Stat()
 	if err != nil {
 		openFail(c, err)
+		return
+	}
+	if !prepay(c, store, st.Size()) {
 		return
 	}
 	if file == opendata.IndexFile {

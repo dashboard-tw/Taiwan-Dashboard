@@ -30,6 +30,10 @@ type Deps struct {
 	Indexable                bool
 }
 
+// APIVersion is the public API version shown in the OpenAPI spec and to MCP clients.
+// The build version stays private and is only shown to administrators.
+const APIVersion = "1.0.0"
+
 func NewRouter(deps Deps) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery(), clientInfo(strings.EqualFold(deps.ClientIPHeader, "CF-Connecting-IP")))
@@ -67,13 +71,13 @@ func NewRouter(deps Deps) *gin.Engine {
 	}
 
 	v1 := r.Group("/api/v1")
-	v1.GET("/health", health(deps.DB, deps.Version))
+	v1.GET("/health", health(deps.DB))
 
 	if deps.Auth.Store != nil {
 		deps.Auth.ImageDir = deps.ImageDir
 		registerAuth(v1, deps.Auth)
 		registerMe(v1, deps.Auth)
-		registerAdmin(v1, deps.Auth, deps.Admin)
+		registerAdmin(v1, deps.Auth, deps.Admin, deps.Version)
 		v1.GET("/apps", publicApps(deps.Auth.Store.DB))
 		if deps.Auth.MailWebhookToken != "" && deps.Auth.Notify.Enabled() {
 			v1.POST("/hooks/brevo", newLimiter(600, 300).middleware(), brevoWebhook(deps.Auth.Notify, deps.Auth.MailWebhookToken))
@@ -85,7 +89,7 @@ func NewRouter(deps Deps) *gin.Engine {
 		if deps.OpenData != nil {
 			free, partner := auth.Tiers[auth.TierFree], auth.Tiers[auth.TierPartner]
 			spec := opendata.SpecOptions{
-				Version: deps.Version, PerDay: free.PerDay, PerMinute: free.PerMinute,
+				Version: APIVersion, PerDay: free.PerDay, PerMinute: free.PerMinute,
 				MBPerDay: int(free.BytesPerDay >> 20), TokenHours: int(auth.TokenTTL.Hours()),
 				PartnerPerDay: partner.PerDay, PartnerPerMinute: partner.PerMinute,
 				PartnerMBPerDay: int(partner.BytesPerDay >> 20),
@@ -95,7 +99,7 @@ func NewRouter(deps Deps) *gin.Engine {
 			if deps.Screen != nil {
 				site := siteOf(deps.Auth.Origins)
 				registerMCPOAuth(r, v1, deps.Auth, site)
-				registerMCP(r, deps.Auth.Store, deps.OpenData, deps.Screen, limits, spec, site, deps.Version)
+				registerMCP(r, deps.Auth.Store, deps.OpenData, deps.Screen, limits, spec, site, APIVersion)
 			}
 		}
 		if deps.DownloadDir != "" {

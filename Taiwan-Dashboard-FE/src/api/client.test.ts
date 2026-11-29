@@ -40,7 +40,7 @@ describe('getJson', () => {
 describe('getHealth', () => {
   it('returns degraded status instead of throwing when the database is down', async () => {
     mockFetch(503, {
-      data: { status: 'degraded', database: 'unavailable', version: 'dev' },
+      data: { status: 'degraded', database: 'unavailable' },
       meta: {},
     })
     const res = await getHealth()

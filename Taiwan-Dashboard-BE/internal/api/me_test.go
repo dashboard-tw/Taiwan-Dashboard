@@ -80,6 +80,15 @@ func TestDeleteAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	for _, q := range []string{
+		`INSERT INTO app.user_identity (user_id, provider, subject) VALUES ($1, 'github', 'gh-123')`,
+		`INSERT INTO app.api_usage_daily (api_key_id, day, requests, bytes)
+		 SELECT id, (now() AT TIME ZONE 'Asia/Taipei')::date, 5, 4096 FROM app.api_key WHERE user_id = $1`,
+	} {
+		if _, err := e.db.Exec(q, aID); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if w := e.send("DELETE", "/api/v1/me", a, map[string]any{}); w.Code != http.StatusBadRequest {
 		t.Errorf("without confirm: %d, want 400", w.Code)
 	}
@@ -119,6 +128,20 @@ func TestDeleteAccount(t *testing.T) {
 	}
 	if w := e.send("GET", "/api/v1/me", b, nil); w.Code != http.StatusOK {
 		t.Errorf("user B was signed out too: %d", w.Code)
+	}
+
+	var again int64
+	if err := e.db.QueryRow(`
+		WITH u AS (INSERT INTO app.users (display_name, role, status) VALUES ('重新註冊', 'user', 'active') RETURNING id)
+		INSERT INTO app.user_identity (user_id, provider, subject) SELECT id, 'github', 'gh-123' FROM u RETURNING user_id`).Scan(&again); err != nil {
+		t.Fatal(err)
+	}
+	used, err := e.store.UsedToday(context.Background(), again)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if used.Requests != 5 || used.Bytes != 4096 {
+		t.Errorf("signing up again reset the quota: %+v", used)
 	}
 }
 

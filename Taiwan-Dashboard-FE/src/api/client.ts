@@ -80,7 +80,6 @@ function isErrorBody(v: unknown): v is ApiErrorBody {
 export interface HealthStatus {
   status: 'ok' | 'degraded'
   database: 'ok' | 'unavailable'
-  version: string
 }
 
 export function getHealth(): Promise<ApiEnvelope<HealthStatus>> {

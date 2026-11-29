@@ -24,8 +24,9 @@ type AdminDeps struct {
 	Reader     component.QueryFunc
 }
 
-func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps) {
+func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps, version string) {
 	g := v1.Group("/admin", private(), a.sameOrigin(), a.session(), requireAdmin())
+	g.GET("/version", func(c *gin.Context) { writeData(c, http.StatusOK, gin.H{"version": version}, nil) })
 	h := adminHandlers{db: a.Store.DB, store: a.Store, run: ad.RunDataset, query: ad.Reader, order: ad.RunOrder,
 		all: &runAll{}, imageDir: a.ImageDir, notify: a.Notify, hooks: a.Hooks, sealer: sealerOf(a.Store), site: siteOf(a.Origins)}
 	g.GET("/overview", h.overview)

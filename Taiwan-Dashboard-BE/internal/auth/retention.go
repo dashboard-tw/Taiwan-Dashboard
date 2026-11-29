@@ -77,6 +77,9 @@ func Purge(ctx context.Context, sqlDB *sql.DB, now time.Time) (Purged, error) {
 			now.Add(-MailRetention), now.Add(-RunRetention)); err != nil {
 			return err
 		}
+		if _, err = tx.ExecContext(ctx, `DELETE FROM app.carried_usage WHERE day < $1::date`, now.Add(-24*time.Hour)); err != nil {
+			return err
+		}
 		if _, err = tx.ExecContext(ctx, `DELETE FROM app.api_usage_warning WHERE day < $1::date`, now.Add(-7*24*time.Hour)); err != nil {
 			return err
 		}
