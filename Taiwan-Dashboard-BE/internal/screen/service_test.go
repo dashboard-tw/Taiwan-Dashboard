@@ -43,7 +43,7 @@ func setup(t *testing.T) (*sql.DB, *screen.Service, *countingQuerier) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := component.Import(context.Background(), database, bundle, "test", false); err != nil {
+	if _, err := component.Import(context.Background(), database, nil, bundle, "test", false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := database.Exec(`

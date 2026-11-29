@@ -17,6 +17,7 @@ const query = window.location.search
 const here = window.location.pathname + query
 const info = ref<OAuthRequestInfo | null>(null)
 const error = ref('')
+const back = ref<{ url: string; host: string } | null>(null)
 const busy = ref<'approve' | 'deny' | null>(null)
 const leaving = ref(false)
 const ready = ref(false)
@@ -38,12 +39,9 @@ function leave(url: string) {
 async function loadRequest() {
   try {
     const r = await getOAuthRequest(query)
-    if (r.error && r.redirect) {
-      leave(r.redirect)
-      return
-    }
     if (r.error) {
       error.value = r.message || '此授權請求有問題，請重新連接。'
+      if (r.redirect) back.value = { url: r.redirect, host: r.redirect_host || '應用' }
       return
     }
     info.value = r
@@ -124,6 +122,7 @@ function close() {
         <p v-if="info.client.verified_host" class="from">
           <span class="mi" aria-hidden="true">verified</span>{{ info.client.verified_host }}
         </p>
+        <p v-else class="from unverified">未驗證的應用</p>
         <ul class="can">
           <li><span class="mi" aria-hidden="true">storage</span>查詢開放資料和圖表元件</li>
           <li><span class="mi" aria-hidden="true">data_usage</span>使用你的帳號獲取資料</li>
@@ -149,6 +148,7 @@ function close() {
 
       <template v-else-if="mode === 'error'">
         <p class="warn center" role="alert">{{ error }}</p>
+        <a v-if="back" :href="back.url" class="deny home" rel="noopener">回到 {{ back.host }}</a>
         <RouterLink to="/" class="deny home">回首頁</RouterLink>
       </template>
 
@@ -231,6 +231,9 @@ function close() {
   margin-top: -10px;
   color: var(--text-muted);
   font-size: 0.8rem;
+}
+.unverified {
+  color: var(--text-secondary);
 }
 .from .mi {
   color: var(--accent);

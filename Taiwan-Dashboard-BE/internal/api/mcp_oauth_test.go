@@ -275,3 +275,14 @@ func TestMCPOAuth(t *testing.T) {
 		t.Errorf("missing PKCE: %v", info)
 	}
 }
+
+func TestReservedClientName(t *testing.T) {
+	for name, want := range map[string]bool{
+		"臺灣儀表板": true, "台灣 儀表板 官方": true, "Dashboard.TW Login": true, "Taiwan Dashboard": true,
+		"Claude": false, "Cursor": false,
+	} {
+		if got := reservedClientName(name); got != want {
+			t.Errorf("reservedClientName(%q) = %v", name, got)
+		}
+	}
+}

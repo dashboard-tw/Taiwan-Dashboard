@@ -62,6 +62,9 @@ func queryAll(ctx context.Context, tx *sql.Tx, q Compiled, p Params) (Rows, erro
 		}
 	}
 	for rows.Next() {
+		if len(out.Values) >= MaxRows {
+			return Rows{}, ErrTooManyRows
+		}
 		vals := make([]any, len(cols))
 		ptrs := make([]any, len(cols))
 		for i := range vals {
@@ -101,6 +104,10 @@ func VerifyReader(ctx context.Context, db *sql.DB) error {
 	}
 	return nil
 }
+
+const MaxRows = 200000
+
+var ErrTooManyRows = errors.New("query returned too many rows")
 
 var ErrUnsafeReader = errors.New("component queries need the dashboard_reader role")
 

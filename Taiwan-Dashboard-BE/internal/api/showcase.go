@@ -182,7 +182,7 @@ func appParam(c *gin.Context) (int64, bool) {
 func (h meHandlers) loadApps(c *gin.Context) ([]*myApp, error) {
 	list := []*myApp{}
 	err := h.asUser(c, func(tx *sql.Tx) error {
-		rows, err := tx.QueryContext(c.Request.Context(), `SELECT `+appColumns+` FROM app.showcase_app ORDER BY id`)
+		rows, err := tx.QueryContext(c.Request.Context(), `SELECT `+appColumns+` FROM app.showcase_app WHERE user_id = $1 ORDER BY id`, h.user(c).ID)
 		if err != nil {
 			return err
 		}
@@ -222,7 +222,7 @@ func (h meHandlers) createApp(c *gin.Context) {
 		return h.asUser(c, func(tx *sql.Tx) error {
 			var hasClient bool
 			if err := tx.QueryRowContext(ctx,
-				`SELECT EXISTS (SELECT 1 FROM app.api_key WHERE revoked_at IS NULL AND kind = 'client')`).Scan(&hasClient); err != nil {
+				`SELECT EXISTS (SELECT 1 FROM app.api_key WHERE user_id = $1 AND revoked_at IS NULL AND kind = 'client')`, u.ID).Scan(&hasClient); err != nil {
 				return err
 			}
 			if !hasClient {
@@ -274,7 +274,7 @@ func (h meHandlers) updateApp(c *gin.Context) {
 			   SET name = $2, description = $3, web_url = $4, ios_url = $5, android_url = $6,
 			       topics = $7, show_author = $8, category = $9, status = 'pending', review_note = '', updated_at = now(),
 			       screenshot = CASE WHEN $9 = 'web' THEN screenshot ELSE '' END
-			 WHERE id = $1`, id, in.Name, in.Description, in.WebURL, in.IOSURL, in.AndroidURL, in.Topics, in.ShowAuthor, in.Category)
+			 WHERE id = $1 AND user_id = $10`, id, in.Name, in.Description, in.WebURL, in.IOSURL, in.AndroidURL, in.Topics, in.ShowAuthor, in.Category, u.ID)
 			if err != nil {
 				return err
 			}
@@ -315,7 +315,7 @@ func (h meHandlers) deleteApp(c *gin.Context) {
 		var draft, shot string
 		var published, publishedShot sql.NullString
 		if err := tx.QueryRowContext(ctx, `
-			DELETE FROM app.showcase_app WHERE id = $1 RETURNING image, screenshot, published->>'image', published->>'screenshot'`, id).
+			DELETE FROM app.showcase_app WHERE id = $1 AND user_id = $2 RETURNING image, screenshot, published->>'image', published->>'screenshot'`, id, u.ID).
 			Scan(&draft, &shot, &published, &publishedShot); err != nil {
 			return err
 		}
@@ -366,7 +366,7 @@ func (h meHandlers) uploadImage(c *gin.Context, k imageKind) {
 		}
 		return h.asUser(c, func(tx *sql.Tx) error {
 			var category string
-			if err := tx.QueryRowContext(ctx, `SELECT `+k.column+`, category FROM app.showcase_app WHERE id = $1 FOR UPDATE`, id).
+			if err := tx.QueryRowContext(ctx, `SELECT `+k.column+`, category FROM app.showcase_app WHERE id = $1 AND user_id = $2 FOR UPDATE`, id, h.user(c).ID).
 				Scan(&old, &category); err != nil {
 				return err
 			}

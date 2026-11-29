@@ -159,7 +159,7 @@ func (s *Store) CreateClient(ctx context.Context, userID int64, name, ip string)
 			return err
 		}
 		var n int
-		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM app.api_key WHERE revoked_at IS NULL AND kind = 'client'`).Scan(&n); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM app.api_key WHERE user_id = $1 AND revoked_at IS NULL AND kind = 'client'`, userID).Scan(&n); err != nil {
 			return err
 		}
 		if !dev && n >= MaxClients {
@@ -184,7 +184,7 @@ func (s *Store) Clients(ctx context.Context, userID int64) ([]APIClient, error) 
 	err := db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, `
 			SELECT id, name, prefix, coalesce(secret_hint, ''), disabled_at IS NULL, created_at, last_used_at
-			  FROM app.api_key WHERE revoked_at IS NULL AND kind = 'client' ORDER BY id`)
+			  FROM app.api_key WHERE user_id = $1 AND revoked_at IS NULL AND kind = 'client' ORDER BY id`, userID)
 		if err != nil {
 			return err
 		}
@@ -209,7 +209,7 @@ func (s *Store) changeClient(ctx context.Context, userID, id int64, action, ip s
 func (s *Store) changeClientNamed(ctx context.Context, userID, id int64, action, ip string, fn func(tx *sql.Tx) error) (name [2]string, err error) {
 	err = db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
 		var found int64
-		err := tx.QueryRowContext(ctx, `SELECT id, name, prefix FROM app.api_key WHERE id = $1 AND revoked_at IS NULL AND kind = 'client' FOR UPDATE`, id).
+		err := tx.QueryRowContext(ctx, `SELECT id, name, prefix FROM app.api_key WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL AND kind = 'client' FOR UPDATE`, id, userID).
 			Scan(&found, &name[0], &name[1])
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrClientNotFound

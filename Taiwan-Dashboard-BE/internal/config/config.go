@@ -204,6 +204,20 @@ func (c Config) RequireDatabase() error {
 	return nil
 }
 
+// RequireProductionEnv refuses a public https site that forgot APP_ENV=production.
+func (c Config) RequireProductionEnv() error {
+	if c.Env == EnvProduction {
+		return nil
+	}
+	for _, o := range c.Origins {
+		u, err := neturl.Parse(o)
+		if err == nil && u.Scheme == "https" && u.Hostname() != "localhost" && !strings.HasSuffix(u.Hostname(), ".localhost") {
+			return fmt.Errorf("PUBLIC_ORIGINS has %s but APP_ENV is not production", o)
+		}
+	}
+	return nil
+}
+
 var ErrSharedDatabase = errors.New("DATABASE_SHARED is set")
 
 func (c Config) RefuseShared(action string) error {

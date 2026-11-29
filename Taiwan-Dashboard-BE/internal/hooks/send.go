@@ -30,7 +30,7 @@ func SafeClient() *http.Client {
 			return err
 		}
 		ip := net.ParseIP(host)
-		if ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() {
+		if !PublicIP(ip) {
 			return fmt.Errorf("blocked address %s", host)
 		}
 		return nil

@@ -29,7 +29,10 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-      if (location.hostname === 'dashboard.tw' && location.pathname.indexOf('/embed/') !== 0) {
+      if (
+        location.hostname === 'dashboard.tw' &&
+        !/^\/(embed|me|oauth|admin)(\/|$)/.test(location.pathname)
+      ) {
         window.dataLayer = window.dataLayer || []
         window.gtag = function () {
           dataLayer.push(arguments)

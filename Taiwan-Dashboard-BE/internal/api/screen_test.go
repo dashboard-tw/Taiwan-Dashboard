@@ -88,7 +88,7 @@ func seededRouter(t *testing.T) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := component.Import(context.Background(), db, bundle, "test", false); err != nil {
+	if _, err := component.Import(context.Background(), db, nil, bundle, "test", false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`

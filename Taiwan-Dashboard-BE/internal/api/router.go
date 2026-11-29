@@ -34,8 +34,15 @@ func NewRouter(deps Deps) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery(), clientInfo(strings.EqualFold(deps.ClientIPHeader, "CF-Connecting-IP")))
 	_ = r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
+	r.Use(func(c *gin.Context) {
+		if c.Request.Body != nil {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 8<<20)
+		}
+		c.Next()
+	})
+	r.RemoteIPHeaders = nil
 	if deps.ClientIPHeader != "" {
-		r.TrustedPlatform = deps.ClientIPHeader
+		r.RemoteIPHeaders = []string{deps.ClientIPHeader}
 	}
 
 	if !deps.Indexable {

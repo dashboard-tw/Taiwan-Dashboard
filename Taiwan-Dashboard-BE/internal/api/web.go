@@ -1,10 +1,14 @@
 package api
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
+	"net"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -71,9 +75,30 @@ func webHandler(dir, base string, catalog catalogFunc) gin.HandlerFunc {
 		if catalog != nil {
 			cat = catalog(c.Request.Context())
 		}
+		out := injectBody(renderIndex(page, lookupPage(cat, p), base, p), root, p, cat)
 		c.Header("Cache-Control", "no-cache")
-		c.Data(http.StatusOK, "text/html; charset=utf-8", injectBody(renderIndex(page, lookupPage(cat, p), base, p), root, p, cat))
+		c.Header("Content-Security-Policy", pageCSP(out, p))
+		if strings.HasPrefix(base, "https://") {
+			c.Header("Strict-Transport-Security", "max-age=31536000")
+		}
+		c.Data(http.StatusOK, "text/html; charset=utf-8", out)
 	}
+}
+
+var inlineScript = regexp.MustCompile(`(?s)<script>(.*?)</script>`)
+
+func pageCSP(page []byte, p string) string {
+	src := []string{"'self'"}
+	for _, m := range inlineScript.FindAllSubmatch(page, -1) {
+		sum := sha256.Sum256(m[1])
+		src = append(src, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
+	}
+	src = append(src, "https://www.googletagmanager.com", "https://*.google-analytics.com")
+	csp := "script-src " + strings.Join(src, " ") + "; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
+	if !strings.HasPrefix(p, "/embed/") {
+		csp += "; frame-ancestors 'self'"
+	}
+	return csp
 }
 
 func webHeaders(c *gin.Context, p string) {
@@ -89,10 +114,19 @@ func webHeaders(c *gin.Context, p string) {
 	}
 }
 
+func fromLoopback(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		host = addr
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
 func clientInfo(behindCloudflare bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		info := auth.Client{UserAgent: c.Request.UserAgent()}
-		if behindCloudflare {
+		if behindCloudflare && fromLoopback(c.Request.RemoteAddr) {
 			h := c.Request.Header
 			info.Country, info.Region, info.City = h.Get("CF-IPCountry"), h.Get("CF-Region"), h.Get("CF-IPCity")
 		}

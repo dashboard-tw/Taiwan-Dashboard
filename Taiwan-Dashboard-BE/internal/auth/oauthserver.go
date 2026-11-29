@@ -275,15 +275,26 @@ func (s *Store) RefreshOAuth(ctx context.Context, c *OAuthClient, refresh string
 		return nil, ErrOAuthGrant
 	}
 	var out *OAuthTokens
+	reused := false
 	err := db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
 		var keyID int64
 		var expires time.Time
-		err := tx.QueryRowContext(ctx, `DELETE FROM app.oauth_refresh WHERE token_hash = $1 RETURNING api_key_id, expires_at`,
-			hashOf(refresh)).Scan(&keyID, &expires)
+		var used sql.NullTime
+		err := tx.QueryRowContext(ctx, `
+			SELECT api_key_id, expires_at, used_at FROM app.oauth_refresh WHERE token_hash = $1 FOR UPDATE`,
+			hashOf(refresh)).Scan(&keyID, &expires, &used)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrOAuthGrant
 		}
 		if err != nil {
+			return err
+		}
+		if used.Valid {
+			reused = true
+			return revokeGrant(ctx, tx, keyID)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE app.oauth_refresh SET used_at = $2 WHERE token_hash = $1`,
+			hashOf(refresh), s.now()); err != nil {
 			return err
 		}
 		var ok bool
@@ -305,6 +316,9 @@ func (s *Store) RefreshOAuth(ctx context.Context, c *OAuthClient, refresh string
 	})
 	if err != nil {
 		return nil, err
+	}
+	if reused {
+		return nil, ErrOAuthGrant
 	}
 	s.touchOAuthClient(ctx, c.ID)
 	return out, nil
@@ -358,7 +372,7 @@ func (s *Store) OAuthApps(ctx context.Context, userID int64) ([]OAuthApp, error)
 	err := db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, `
 			SELECT id, name, created_at, last_used_at FROM app.api_key
-			 WHERE kind = 'oauth' AND revoked_at IS NULL ORDER BY created_at`)
+			 WHERE user_id = $1 AND kind = 'oauth' AND revoked_at IS NULL ORDER BY created_at`, userID)
 		if err != nil {
 			return err
 		}
@@ -392,7 +406,7 @@ func (s *Store) RevokeOAuthApp(ctx context.Context, userID, id int64, ip string)
 	return db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
 		var found int64
 		err := tx.QueryRowContext(ctx, `
-			SELECT id FROM app.api_key WHERE id = $1 AND kind = 'oauth' AND revoked_at IS NULL FOR UPDATE`, id).Scan(&found)
+			SELECT id FROM app.api_key WHERE id = $1 AND user_id = $2 AND kind = 'oauth' AND revoked_at IS NULL FOR UPDATE`, id, userID).Scan(&found)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNoOAuthApp
 		}
