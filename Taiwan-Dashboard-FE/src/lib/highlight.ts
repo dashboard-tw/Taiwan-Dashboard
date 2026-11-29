@@ -1,7 +1,7 @@
 export type Lang = 'shell' | 'json' | 'python' | 'js' | 'text'
 
 const KEYWORDS: Record<Lang, string[]> = {
-  shell: ['curl'],
+  shell: ['curl', 'npx', 'npm', 'claude'],
   json: ['true', 'false', 'null'],
   python: [
     'import',
@@ -87,6 +87,7 @@ export function detectLang(code: string, tab?: string): Lang {
   if (t === 'json') return 'json'
   const s = code.trimStart()
   if (s.startsWith('{') || s.startsWith('[')) return 'json'
-  if (/^(#|curl\b)/m.test(s)) return 'shell'
+  if (/^(#|curl\b|npx\b|npm\b|claude\b)/m.test(s)) return 'shell'
+  if (/^\s*(?:import |export |const |let |await |\/\/)/m.test(s)) return 'js'
   return 'text'
 }
