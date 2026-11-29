@@ -3,7 +3,15 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisasterAlert } from '../../composables/useDisasterAlert'
 import { useTyphoonAlert } from '../../composables/useTyphoonAlert'
 import { useMediaQuery } from '../../composables/useMediaQuery'
-import { alertKind, playEffect, primeSpeech, speak, spokenText, stopAll, unlockAudio } from '../../lib/alertSound'
+import {
+  alertKind,
+  playEffect,
+  primeSpeech,
+  speak,
+  spokenText,
+  stopAll,
+  unlockAudio,
+} from '../../lib/alertSound'
 import AlertDialog from './AlertDialog.vue'
 
 // 重大警報跑馬燈。無障礙：可暫停（WCAG 2.2.2）、滑鼠移入或鍵盤聚焦時停住、
@@ -14,9 +22,15 @@ const typhoon = useTyphoonAlert()
 const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
 
 const items = computed(() => {
-  const out: { text: string; to: string }[] = disaster.items.value.map((text) => ({ text, to: '/alert' }))
+  const out: { text: string; to: string }[] = disaster.items.value.map((text) => ({
+    text,
+    to: '/alert',
+  }))
   if (typhoon.active.value) {
-    out.push({ text: `${typhoon.title.value.replace(/專區$/, '')}｜${typhoon.detail.value}`, to: '/typhoon' })
+    out.push({
+      text: `${typhoon.title.value.replace(/專區$/, '')}｜${typhoon.detail.value}`,
+      to: '/typhoon',
+    })
   }
   return out
 })
@@ -58,7 +72,8 @@ const visible = computed(() => items.value.length > 0 && key.value !== dismissed
 watch(
   visible,
   (v) => {
-    if (typeof document !== 'undefined') document.documentElement.classList.toggle('has-alert-bar', v)
+    if (typeof document !== 'undefined')
+      document.documentElement.classList.toggle('has-alert-bar', v)
     if (!v) stopAll() // 警報結束或被關掉時，聲音一起停
   },
   { immediate: true },

@@ -106,7 +106,9 @@ function topicActive(slug: string) {
         :title="`警報專區（${disaster.detail.value}）`"
       >
         <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.alert }}</span
-        ><span class="alert-label">警報專區<small>{{ disaster.detail.value }}</small></span>
+        ><span class="alert-label"
+          >警報專區<small>{{ disaster.detail.value }}</small></span
+        >
       </RouterLink>
     </nav>
     <nav v-if="election.active.value" class="alert vote" aria-label="選舉專區">
@@ -116,7 +118,9 @@ function topicActive(slug: string) {
         :title="`選舉專區（${election.name.value}）`"
       >
         <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.vote }}</span
-        ><span class="alert-label">選舉專區<small>{{ election.name.value }}</small></span>
+        ><span class="alert-label"
+          >選舉專區<small>{{ election.name.value }}</small></span
+        >
       </RouterLink>
     </nav>
     <nav>
