@@ -154,7 +154,6 @@ export const router = createRouter({
     },
     { path: '/docs/api', redirect: '/developers' },
     // 交通安全併入道路交通
-    { path: '/safety/:rest(.*)*', redirect: (to) => to.fullPath.replace(/^\/safety/, '/traffic') },
     // 婦幼與家庭拆到人口、教育與托育
     {
       path: '/family/:rest(.*)*',

@@ -23,7 +23,7 @@ var (
 	surveyPurposes   = []string{"research", "journalism", "app", "analysis", "teaching", "personal", "other"}
 	surveyTopics     = []string{"aqi", "reservoir", "power", "outage", "earthquake", "weather", "warning", "traffic", "resources", "population", "tourism", "rail", "bike", "safety", "family", "sustain", "agri", "food", "fire", "housing", "disease", "aviation", "economy", "animal",
 		"forecast", "health", "ocean", "flood", "fuel", "power-use", "education", "crime",
-		"labor", "finance", "facility", "building", "welfare", "death", "trade", "election"}
+		"labor", "finance", "facility", "building", "welfare", "death", "trade", "election", "closure", "er", "farming"}
 )
 
 type survey struct {

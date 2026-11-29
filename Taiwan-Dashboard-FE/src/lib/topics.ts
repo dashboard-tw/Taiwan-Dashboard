@@ -17,10 +17,15 @@ export type TopicGroup =
   | 'utilities'
   | 'medical'
   | 'transport'
-  | 'facility'
-  | 'land'
   | 'business'
+  | 'labor'
+  | 'agriculture'
+  | 'land'
+  | 'facility'
+  | 'population'
   | 'society'
+  | 'election'
+  | 'tourism'
 
 export const TOPIC_GROUPS: { id: TopicGroup; label: string }[] = [
   { id: 'weather', label: '天氣' },
@@ -30,10 +35,15 @@ export const TOPIC_GROUPS: { id: TopicGroup; label: string }[] = [
   { id: 'utilities', label: '民生' },
   { id: 'medical', label: '醫療衛生' },
   { id: 'transport', label: '交通' },
+  { id: 'business', label: '經濟' },
+  { id: 'labor', label: '勞動' },
+  { id: 'agriculture', label: '農業' },
+  { id: 'land', label: '住宅與建設' },
   { id: 'facility', label: '公共設施' },
-  { id: 'land', label: '國土與建設' },
-  { id: 'business', label: '經濟與就業' },
-  { id: 'society', label: '人口與社會' },
+  { id: 'population', label: '人口' },
+  { id: 'society', label: '社會' },
+  { id: 'election', label: '選舉' },
+  { id: 'tourism', label: '觀光' },
 ]
 
 export const TOPICS: TopicInfo[] = [
@@ -78,12 +88,12 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'weather-warning-by-county',
   },
   {
-    slug: 'flood',
-    label: '土石流淹水',
-    title: '土石流與淹水',
+    slug: 'closure',
+    label: '停班課避難',
+    title: '停班課與避難',
     group: 'disaster',
-    mapComponent: 'flood-by-county',
-    statusComponent: 'flood-summary',
+    mapComponent: 'work-closure-by-county',
+    statusComponent: 'work-closure-by-county',
   },
   {
     slug: 'earthquake',
@@ -92,6 +102,14 @@ export const TOPICS: TopicInfo[] = [
     group: 'disaster',
     mapComponent: 'quake-felt-by-county',
     statusComponent: 'quake-recent',
+  },
+  {
+    slug: 'flood',
+    label: '土石流淹水',
+    title: '土石流與淹水',
+    group: 'disaster',
+    mapComponent: 'flood-by-county',
+    statusComponent: 'flood-summary',
   },
   {
     slug: 'fire',
@@ -142,6 +160,14 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'power-sales-mix',
   },
   {
+    slug: 'fuel',
+    label: '加油充電',
+    title: '加油與充電',
+    group: 'energy',
+    mapComponent: 'fuel-station-by-county',
+    statusComponent: 'fuel-price-now',
+  },
+  {
     slug: 'outage',
     label: '停水停電',
     title: '停水停電',
@@ -151,11 +177,19 @@ export const TOPICS: TopicInfo[] = [
   },
   {
     slug: 'resources',
-    label: '醫療長照',
-    title: '醫療與長照',
+    label: '醫療資源',
+    title: '醫療資源',
     group: 'medical',
     mapComponent: 'hospital-by-county',
     statusComponent: 'hospital-by-county',
+  },
+  {
+    slug: 'er',
+    label: '醫療品質',
+    title: '醫療品質',
+    group: 'medical',
+    mapComponent: 'er-crowding-by-county',
+    statusComponent: 'er-crowding-by-county',
   },
   {
     slug: 'disease',
@@ -164,14 +198,6 @@ export const TOPICS: TopicInfo[] = [
     group: 'medical',
     mapComponent: 'dengue-by-county',
     statusComponent: 'dengue-summary',
-  },
-  {
-    slug: 'agri',
-    label: '農產價格',
-    title: '農產品價格',
-    group: 'utilities',
-    mapComponent: null,
-    statusComponent: 'farm-summary',
   },
   {
     slug: 'food',
@@ -198,12 +224,12 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'freeway-congestion',
   },
   {
-    slug: 'fuel',
-    label: '加油充電',
-    title: '加油與充電',
-    group: 'energy',
-    mapComponent: 'fuel-station-by-county',
-    statusComponent: 'fuel-price-now',
+    slug: 'safety',
+    label: '交通安全',
+    title: '交通安全',
+    group: 'transport',
+    mapComponent: 'accident-a1-by-county',
+    statusComponent: 'accident-a1-total',
   },
   {
     slug: 'rail',
@@ -230,52 +256,12 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'youbike-summary',
   },
   {
-    slug: 'facility',
-    label: '公共設施',
-    title: '公共設施',
-    group: 'facility',
-    mapComponent: 'aed-by-county',
-    statusComponent: 'aed-by-county',
-  },
-  {
-    slug: 'building',
-    label: '建築',
-    title: '建築執照',
-    group: 'land',
-    mapComponent: 'permit-by-county',
-    statusComponent: 'permit-by-county',
-  },
-  {
-    slug: 'housing',
-    label: '房價',
-    title: '房價',
-    group: 'land',
-    mapComponent: 'housing-price-by-county',
-    statusComponent: 'housing-price-by-county',
-  },
-  {
     slug: 'economy',
-    label: '經濟就業',
-    title: '經濟與就業',
+    label: '景氣物價',
+    title: '景氣與物價',
     group: 'business',
     mapComponent: 'income-by-county',
     statusComponent: 'econ-summary',
-  },
-  {
-    slug: 'labor',
-    label: '勞動薪資',
-    title: '勞動與薪資',
-    group: 'business',
-    mapComponent: 'unemp-by-county',
-    statusComponent: 'unemp-by-county',
-  },
-  {
-    slug: 'finance',
-    label: '財政稅收',
-    title: '財政稅收',
-    group: 'business',
-    mapComponent: 'tax-by-county',
-    statusComponent: 'tax-trend',
   },
   {
     slug: 'trade',
@@ -286,10 +272,66 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'fx-trend',
   },
   {
+    slug: 'finance',
+    label: '財政稅收',
+    title: '財政稅收',
+    group: 'business',
+    mapComponent: 'tax-by-county',
+    statusComponent: 'tax-trend',
+  },
+  {
+    slug: 'labor',
+    label: '勞動薪資',
+    title: '勞動與薪資',
+    group: 'labor',
+    mapComponent: 'unemp-by-county',
+    statusComponent: 'unemp-by-county',
+  },
+  {
+    slug: 'agri',
+    label: '農產價格',
+    title: '農產品價格',
+    group: 'agriculture',
+    mapComponent: null,
+    statusComponent: 'farm-summary',
+  },
+  {
+    slug: 'farming',
+    label: '農漁業生產',
+    title: '農漁業生產',
+    group: 'agriculture',
+    mapComponent: 'fishery-by-county',
+    statusComponent: 'crop-top',
+  },
+  {
+    slug: 'housing',
+    label: '房價',
+    title: '房價',
+    group: 'land',
+    mapComponent: 'housing-price-by-county',
+    statusComponent: 'housing-price-by-county',
+  },
+  {
+    slug: 'building',
+    label: '建築',
+    title: '建築執照',
+    group: 'land',
+    mapComponent: 'permit-by-county',
+    statusComponent: 'permit-by-county',
+  },
+  {
+    slug: 'facility',
+    label: '公共設施',
+    title: '公共設施',
+    group: 'facility',
+    mapComponent: 'aed-by-county',
+    statusComponent: 'aed-by-county',
+  },
+  {
     slug: 'population',
     label: '人口',
     title: '人口',
-    group: 'society',
+    group: 'population',
     mapComponent: 'population-by-county',
     statusComponent: 'population-by-county',
   },
@@ -297,7 +339,7 @@ export const TOPICS: TopicInfo[] = [
     slug: 'education',
     label: '教育托育',
     title: '教育與托育',
-    group: 'society',
+    group: 'population',
     mapComponent: 'school-by-county',
     statusComponent: 'school-by-county',
   },
@@ -318,14 +360,6 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'crime-by-county',
   },
   {
-    slug: 'election',
-    label: '選舉',
-    title: '選舉',
-    group: 'society',
-    mapComponent: 'president-by-county',
-    statusComponent: 'president-latest',
-  },
-  {
     slug: 'animal',
     label: '動物保護',
     title: '動物保護',
@@ -334,10 +368,18 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'animal-summary',
   },
   {
+    slug: 'election',
+    label: '選舉',
+    title: '選舉',
+    group: 'election',
+    mapComponent: 'president-by-county',
+    statusComponent: 'president-latest',
+  },
+  {
     slug: 'tourism',
     label: '觀光',
     title: '觀光',
-    group: 'society',
+    group: 'tourism',
     mapComponent: 'hotel-by-county',
     statusComponent: 'attraction-by-county',
   },
@@ -379,6 +421,10 @@ export const REFRESH_MINUTES: Record<string, number> = {
   ocean: 60,
   flood: 10,
   fuel: 60,
+  closure: 10,
+  er: 60,
+  safety: 60,
+  farming: 60,
 }
 
 export function refreshMs(slug: string | undefined): number {
@@ -425,6 +471,9 @@ export const DASHBOARD_ICONS: Record<string, string> = {
   rail: 'train',
   bike: 'pedal_bike',
   safety: 'car_crash',
+  closure: 'night_shelter',
+  er: 'emergency',
+  farming: 'set_meal',
   resources: 'local_hospital',
   population: 'groups',
   tourism: 'luggage',

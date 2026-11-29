@@ -17,16 +17,21 @@ var siteGroups = []struct {
 	Slugs []string
 }{
 	{"天氣", []string{"weather", "forecast", "health", "ocean"}},
-	{"防災", []string{"warning", "flood", "earthquake", "fire"}},
+	{"防災", []string{"warning", "closure", "earthquake", "flood", "fire"}},
 	{"環境", []string{"aqi", "reservoir", "sustain"}},
 	{"能源", []string{"power", "power-use", "fuel"}},
-	{"民生", []string{"outage", "agri"}},
-	{"醫療衛生", []string{"resources", "disease", "food", "death"}},
-	{"交通", []string{"traffic", "rail", "aviation", "bike"}},
+	{"民生", []string{"outage"}},
+	{"醫療衛生", []string{"resources", "er", "disease", "food", "death"}},
+	{"交通", []string{"traffic", "safety", "rail", "aviation", "bike"}},
+	{"經濟", []string{"economy", "trade", "finance"}},
+	{"勞動", []string{"labor"}},
+	{"農業", []string{"agri", "farming"}},
+	{"住宅與建設", []string{"housing", "building"}},
 	{"公共設施", []string{"facility"}},
-	{"國土與建設", []string{"building", "housing"}},
-	{"經濟與就業", []string{"economy", "labor", "finance", "trade"}},
-	{"人口與社會", []string{"population", "education", "welfare", "crime", "election", "animal", "tourism"}},
+	{"人口", []string{"population", "education"}},
+	{"社會", []string{"welfare", "crime", "animal"}},
+	{"選舉", []string{"election"}},
+	{"觀光", []string{"tourism"}},
 }
 
 func llmsTxt(svc *screen.Service, base string) gin.HandlerFunc {
