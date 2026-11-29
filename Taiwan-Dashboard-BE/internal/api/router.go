@@ -110,10 +110,10 @@ func NewRouter(deps Deps) *gin.Engine {
 	if deps.Screen != nil {
 		perMinute, burst := deps.RatePerMinute, deps.RateBurst
 		if perMinute <= 0 {
-			perMinute = 120
+			perMinute = 600
 		}
 		if burst <= 0 {
-			burst = 60
+			burst = 300
 		}
 		screenGroup := v1.Group("", newLimiter(perMinute, burst).middleware())
 		registerScreen(screenGroup, deps.Screen, siteURL)
