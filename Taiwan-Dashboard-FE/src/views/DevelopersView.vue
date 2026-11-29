@@ -38,6 +38,7 @@ const PER_MINUTE = 30
 const MB_PER_DAY = 300
 const PARTNER_PER_DAY = 3000
 const SAMPLES_URL = 'https://github.com/dashboard-tw/SampleCode'
+const SDK_URL = 'https://github.com/dashboard-tw/js-sdk'
 
 const datasets = computed(() => catalog.value?.datasets ?? [])
 const topics = computed(() => catalog.value?.topics ?? [])
@@ -482,6 +483,11 @@ const HEADERS = [
                       <p class="more-samples">
                         Rust、Go、C、C++、Java、C#、PHP 等 15 種語言的完整範例，請見
                         <a :href="SAMPLES_URL" target="_blank" rel="noopener">GitHub 範例程式</a>。
+                      </p>
+                      <p class="more-samples">
+                        JavaScript 與 TypeScript 可以用官方套件
+                        <a :href="SDK_URL" target="_blank" rel="noopener">@dashboard-tw/sdk</a
+                        >，也能在 Vue 與 React 嵌入圖表。
                       </p>
                     </div>
                     <CodeBlock :code="quickstart" />
