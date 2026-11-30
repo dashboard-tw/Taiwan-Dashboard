@@ -439,8 +439,9 @@ export async function reviewApp(
   id: number,
   action: 'approve' | 'reject' | 'remove',
   note = '',
+  updatedAt = '',
 ): Promise<void> {
-  await sendJson('POST', `/admin/apps/${id}/review`, { action, note })
+  await sendJson('POST', `/admin/apps/${id}/review`, { action, note, updated_at: updatedAt })
 }
 
 export interface MailVar {

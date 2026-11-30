@@ -450,20 +450,26 @@ func (s *Store) UseAPIKey(ctx context.Context, o *KeyOwner) (used Usage, ok bool
 
 // AddTraffic adds bytes to today's usage. A negative value refunds part of a reservation.
 func (s *Store) AddTraffic(ctx context.Context, o *KeyOwner, bytes int64) error {
+	return s.AddTrafficOn(ctx, o, s.taipeiDay(), bytes)
+}
+
+// AddTrafficOn records traffic on a given Taipei day, so a refund lands on the day it was charged.
+func (s *Store) AddTrafficOn(ctx context.Context, o *KeyOwner, day string, bytes int64) error {
 	if bytes == 0 {
 		return nil
 	}
 	return db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO app.api_usage_daily AS u (api_key_id, day, bytes) VALUES ($1, $2, greatest($3, 0))
-			ON CONFLICT (api_key_id, day) DO UPDATE SET bytes = greatest(u.bytes + $3, 0)`, o.KeyID, s.taipeiDay(), bytes)
+			ON CONFLICT (api_key_id, day) DO UPDATE SET bytes = greatest(u.bytes + $3, 0)`, o.KeyID, day, bytes)
 		return err
 	})
 }
 
 // ReserveTraffic charges bytes up front and reports false when they do not fit in today's traffic.
-func (s *Store) ReserveTraffic(ctx context.Context, o *KeyOwner, bytes int64) (ok bool, err error) {
-	day := s.taipeiDay()
+// It returns the Taipei day that was charged.
+func (s *Store) ReserveTraffic(ctx context.Context, o *KeyOwner, bytes int64) (day string, ok bool, err error) {
+	day = s.taipeiDay()
 	err = db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM app.users WHERE id = $1 FOR UPDATE`, o.UserID); err != nil {
 			return err
@@ -485,7 +491,7 @@ func (s *Store) ReserveTraffic(ctx context.Context, o *KeyOwner, bytes int64) (o
 		ok = true
 		return nil
 	})
-	return ok, err
+	return day, ok, err
 }
 
 func (s *Store) MarkUsageWarned(ctx context.Context, userID int64) (bool, error) {

@@ -510,10 +510,15 @@ func (h adminHandlers) reviewApp(c *gin.Context) {
 		return
 	}
 	var in struct {
-		Action string `json:"action"`
-		Note   string `json:"note"`
+		Action    string    `json:"action"`
+		Note      string    `json:"note"`
+		UpdatedAt time.Time `json:"updated_at"`
 	}
 	if !bindJSON(c, &in) {
+		return
+	}
+	if in.Action == "approve" && in.UpdatedAt.IsZero() {
+		writeError(c, http.StatusBadRequest, "updated_at_required", "缺少作品的更新時間，請重新整理")
 		return
 	}
 	in.Note = strings.TrimSpace(in.Note)
@@ -531,7 +536,7 @@ func (h adminHandlers) reviewApp(c *gin.Context) {
 			                                      'web_url', web_url, 'ios_url', ios_url, 'android_url', android_url,
 			                                      'image', image, 'screenshot', screenshot, 'topics', to_jsonb(topics), 'show_author', show_author),
 			       published_at = COALESCE(published_at, now())
-			 WHERE id = $1 AND status = 'pending'`
+			 WHERE id = $1 AND status = 'pending' AND updated_at = $2`
 	case "reject":
 		if in.Note == "" {
 			writeError(c, http.StatusBadRequest, "note_required", "請填寫原因")
@@ -565,9 +570,9 @@ func (h adminHandlers) reviewApp(c *gin.Context) {
 			Scan(&oldImage, &oldShot, &owner, &name, &firstPublish); err != nil {
 			return err
 		}
-		args := []any{id}
-		if in.Action != "approve" {
-			args = append(args, in.Note)
+		args := []any{id, in.Note}
+		if in.Action == "approve" {
+			args[1] = in.UpdatedAt
 		}
 		res, err := tx.ExecContext(ctx, query, args...)
 		if err != nil {

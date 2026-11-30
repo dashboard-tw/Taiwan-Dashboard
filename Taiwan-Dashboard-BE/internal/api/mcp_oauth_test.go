@@ -32,6 +32,9 @@ func TestRedirectURIRules(t *testing.T) {
 		"vscode://vscode.github-authentication/did-authenticate": true,
 		"http://example.com/cb":                                  false,
 		"javascript:alert(1)":                                    false,
+		"ms-msdt:/id PCWDiagnostic":                              false,
+		"search-ms:query=x":                                      false,
+		"com.example.app:/oauth/cb":                              true,
 		"data:text/html,hi":                                      false,
 		"https://example.com/cb#frag":                            false,
 		"https://user:pw@example.com/cb":                         false,
@@ -76,6 +79,10 @@ func TestClientMetadataDocument(t *testing.T) {
 	c, err := fetchClientDoc(context.Background(), ts.Client(), id)
 	if err != nil || c.Name != "Test Tool" || c.AuthMethod != "none" {
 		t.Fatalf("doc = %+v, %v", c, err)
+	}
+	body = fmt.Sprintf(`{"client_id":%q,"client_name":"臺灣儀表板 官方","redirect_uris":["http://127.0.0.1/cb"]}`, id)
+	if c, err := fetchClientDoc(context.Background(), ts.Client(), id); err != nil || c.Name != "127.0.0.1" {
+		t.Errorf("reserved name: doc = %+v, %v", c, err)
 	}
 	body = `{"client_id":"https://evil.example/x","redirect_uris":["http://127.0.0.1/cb"]}`
 	if _, err := fetchClientDoc(context.Background(), ts.Client(), id); err == nil {

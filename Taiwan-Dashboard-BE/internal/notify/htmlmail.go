@@ -4,6 +4,7 @@ import (
 	"html"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -28,12 +29,36 @@ var (
 	bulletRe = regexp.MustCompile(`^[•・\-*]\s*([^：:]{1,20})[：:]\s*(.*)$`)
 )
 
-func linkify(s, color string) string {
+// 信件內文可能含使用者輸入，只把本站與官方社群的網址轉成連結
+var trustedHosts = []string{"discord.gg", "github.com"}
+
+func trustedLink(target, site string) bool {
+	if site == "" {
+		return true
+	}
+	if !strings.HasPrefix(target, "http") {
+		return strings.HasSuffix(strings.ToLower(target), "@dashboard.tw")
+	}
+	u, err := url.Parse(target)
+	if err != nil {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	if base, err := url.Parse(site); err == nil && host == strings.ToLower(base.Hostname()) {
+		return true
+	}
+	return slices.Contains(trustedHosts, host)
+}
+
+func linkify(s, color, site string) string {
 	var b strings.Builder
 	last := 0
 	for _, m := range linkRe.FindAllStringIndex(s, -1) {
-		b.WriteString(html.EscapeString(s[last:m[0]]))
 		target := s[m[0]:m[1]]
+		if !trustedLink(target, site) {
+			continue
+		}
+		b.WriteString(html.EscapeString(s[last:m[0]]))
 		href := target
 		if !strings.HasPrefix(target, "http") {
 			href = "mailto:" + target
@@ -65,13 +90,13 @@ func textStyle(margin string) string {
 	return `margin:` + margin + `;font-size:15px;line-height:1.75;color:#1f2933;`
 }
 
-func infoTable(rows [][2]string) string {
+func infoTable(rows [][2]string, site string) string {
 	var b strings.Builder
 	b.WriteString(`<table role="presentation" class="info" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f8;border-radius:6px;margin:0 0 20px;"><tr><td style="padding:14px 18px;">`)
 	b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.9;">`)
 	for _, r := range rows {
 		b.WriteString(`<tr><td class="label" width="96" valign="top" style="color:#5b6675;padding-right:12px;white-space:nowrap;">` + html.EscapeString(r[0]) +
-			`</td><td class="val" style="color:#1f2933;word-break:break-all;">` + linkify(r[1], "#2468cc") + `</td></tr>`)
+			`</td><td class="val" style="color:#1f2933;word-break:break-all;">` + linkify(r[1], "#2468cc", site) + `</td></tr>`)
 	}
 	b.WriteString(`</table></td></tr></table>`)
 	return b.String()
@@ -94,7 +119,7 @@ func bodyHTML(body, site string) (string, string) {
 	lastURL, lastText := -1, -1
 	for i, l := range lines {
 		l = strings.TrimSpace(l)
-		if isURLLine(l) {
+		if isURLLine(l) && trustedLink(l, site) {
 			lastURL = i
 		}
 		if l != "" {
@@ -115,14 +140,14 @@ func bodyHTML(body, site string) (string, string) {
 		}
 		parts := make([]string, len(para))
 		for i, p := range para {
-			parts[i] = linkify(p, "#2468cc")
+			parts[i] = linkify(p, "#2468cc", site)
 		}
 		b.WriteString(`<p class="text" style="` + textStyle("0 0 14px") + `">` + strings.Join(parts, "<br>") + `</p>`)
 		para = nil
 	}
 	flushRows := func() {
 		if len(rows) > 0 {
-			b.WriteString(infoTable(rows))
+			b.WriteString(infoTable(rows, site))
 			rows = nil
 		}
 	}
@@ -161,7 +186,7 @@ func footerHTML(footer string) string {
 		if l == "" || strings.Trim(l, "-—–_ ") == "" {
 			continue
 		}
-		lines = append(lines, linkify(l, "#6b7480"))
+		lines = append(lines, linkify(l, "#6b7480", ""))
 	}
 	return strings.Join(lines, "<br>")
 }

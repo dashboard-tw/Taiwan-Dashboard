@@ -41,8 +41,18 @@ type Deps struct {
 }
 
 type Meter interface {
-	Charge(ctx context.Context, req *mcp.CallToolRequest, bytes int) error
+	Admit(ctx context.Context, req *mcp.CallToolRequest) (Charge, error)
 }
+
+type Charge interface {
+	Traffic(bytes int)
+	Release()
+}
+
+type noCharge struct{}
+
+func (noCharge) Traffic(int) {}
+func (noCharge) Release()    {}
 
 type server struct{ Deps }
 
@@ -307,6 +317,11 @@ func (s *server) fetch(ctx context.Context, req *mcp.CallToolRequest, in fetchIn
 		if err != nil {
 			return nil, nil, err
 		}
+		c, err := s.admit(ctx, req)
+		if err != nil {
+			return nil, nil, err
+		}
+		defer c.Release()
 		t, _, err := s.Open.LatestPage(ctx, d, nil, nil, "", fetchRows+1)
 		if err != nil {
 			return nil, nil, err
@@ -317,16 +332,21 @@ func (s *server) fetch(ctx context.Context, req *mcp.CallToolRequest, in fetchIn
 		}
 		text := fmt.Sprintf("%s\n%s\nSource: %s (%s)\nLatest observation: %s\n\nLatest rows:\n%s",
 			sum.Name, sum.Description, sum.Agency, sum.License, observed(sum.LastObservedAt), textTable(cols, t.Rows, fetchRows))
-		return s.bill(ctx, req, fetchOut{ID: in.ID, Title: sum.Name, Text: text, URL: s.datasetURL(d.ID),
+		return bill(c, fetchOut{ID: in.ID, Title: sum.Name, Text: text, URL: s.datasetURL(d.ID),
 			Metadata: map[string]any{"source": sourceOf(sum), "status": sum.Status}})
 	case "component":
+		c, err := s.admit(ctx, req)
+		if err != nil {
+			return nil, nil, err
+		}
+		defer c.Release()
 		res, comp, err := s.componentData(ctx, key, "")
 		if err != nil {
 			return nil, nil, err
 		}
 		text := fmt.Sprintf("%s\n%s\n%s\n\nCurrent values (%s):\n%s",
 			comp.Name, comp.ShortDesc, comp.LongDesc, strOr(res.Meta.ObservedAt), textTable(res.Rows.Columns, res.Rows.Values, fetchRows))
-		return s.bill(ctx, req, fetchOut{ID: in.ID, Title: comp.Name, Text: text, URL: s.componentURL(comp.Slug),
+		return bill(c, fetchOut{ID: in.ID, Title: comp.Name, Text: text, URL: s.componentURL(comp.Slug),
 			Metadata: map[string]any{"sources": res.Meta.Sources, "unit": comp.Unit}})
 	}
 	return nil, nil, errors.New("id must start with dataset: or component:")
@@ -417,6 +437,11 @@ func (s *server) getLatest(ctx context.Context, req *mcp.CallToolRequest, in lat
 	if err != nil {
 		return nil, nil, err
 	}
+	c, err := s.admit(ctx, req)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer c.Release()
 	limit := rowsLimit(in.Limit)
 	t, next, err := s.Open.LatestPage(ctx, d, county, site, in.Cursor, limit)
 	if errors.Is(err, opendata.ErrBadCursor) {
@@ -434,7 +459,7 @@ func (s *server) getLatest(ctx context.Context, req *mcp.CallToolRequest, in lat
 	if next != "" {
 		out["next_cursor"] = next
 	}
-	return s.bill(ctx, req, out)
+	return bill(c, out)
 }
 
 type historyIn struct {
@@ -486,6 +511,11 @@ func (s *server) getHistory(ctx context.Context, req *mcp.CallToolRequest, in hi
 	if to.Sub(from) > opendata.MaxRange {
 		return nil, nil, errors.New("the range can be at most 31 days")
 	}
+	c, err := s.admit(ctx, req)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer c.Release()
 	t, next, err := s.Open.History(ctx, d, opendata.HistoryQuery{County: county, Site: site, From: from, To: to,
 		Cursor: in.Cursor, Limit: rowsLimit(in.Limit)})
 	if errors.Is(err, opendata.ErrBadCursor) {
@@ -500,7 +530,7 @@ func (s *server) getHistory(ctx context.Context, req *mcp.CallToolRequest, in hi
 	if next != "" {
 		out["next_cursor"] = next
 	}
-	return s.bill(ctx, req, out)
+	return bill(c, out)
 }
 
 type componentIn struct {
@@ -537,6 +567,11 @@ func (s *server) componentData(ctx context.Context, slug, countyIn string) (*scr
 }
 
 func (s *server) getComponent(ctx context.Context, req *mcp.CallToolRequest, in componentIn) (*mcp.CallToolResult, any, error) {
+	c, err := s.admit(ctx, req)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer c.Release()
 	res, comp, err := s.componentData(ctx, in.Slug, in.County)
 	if err != nil {
 		return nil, nil, err
@@ -555,19 +590,22 @@ func (s *server) getComponent(ctx context.Context, req *mcp.CallToolRequest, in 
 	if truncated {
 		out["truncated"] = true
 	}
-	return s.bill(ctx, req, out)
+	return bill(c, out)
 }
 
-func (s *server) bill(ctx context.Context, req *mcp.CallToolRequest, out any) (*mcp.CallToolResult, any, error) {
-	if s.Meter != nil {
-		raw, err := json.Marshal(out)
-		if err != nil {
-			return nil, nil, err
-		}
-		if err := s.Meter.Charge(ctx, req, len(raw)); err != nil {
-			return nil, nil, err
-		}
+func (s *server) admit(ctx context.Context, req *mcp.CallToolRequest) (Charge, error) {
+	if s.Meter == nil {
+		return noCharge{}, nil
 	}
+	return s.Meter.Admit(ctx, req)
+}
+
+func bill(c Charge, out any) (*mcp.CallToolResult, any, error) {
+	raw, err := json.Marshal(out)
+	if err != nil {
+		return nil, nil, err
+	}
+	c.Traffic(len(raw))
 	return nil, out, nil
 }
 
