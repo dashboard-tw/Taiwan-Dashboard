@@ -367,7 +367,7 @@ const shown = computed(() => {
         圖表可以下載與嵌入，資料也能透過
         <RouterLink to="/developers">開放資料 API</RouterLink> 免費取得。
       </p>
-      <IntroVideo class="video" />
+      <IntroVideo class="video" place="about" />
 
       <h2 id="sources">資料來源與授權</h2>
       <p>
