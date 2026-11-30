@@ -79,7 +79,7 @@ func registerMCPOAuth(r *gin.Engine, v1 *gin.RouterGroup, a AuthDeps, site strin
 
 	g := v1.Group("/oauth", private(), newLimiter(60, 30).middleware(), a.sameOrigin(), a.session())
 	g.GET("/authorize", o.authorizeInfo)
-	g.POST("/authorize", requireUser(), o.authorizeDecide)
+	g.POST("/authorize", requireUser(), a.turnstile("authorize"), o.authorizeDecide)
 	return o
 }
 

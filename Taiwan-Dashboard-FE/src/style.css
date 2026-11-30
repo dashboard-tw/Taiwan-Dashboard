@@ -417,3 +417,15 @@ button {
 main:focus:not(:focus-visible) {
   outline: none;
 }
+
+.turnstile-box {
+  margin-top: 0.75rem;
+}
+.turnstile-float {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 200;
+  margin: 0;
+  transform: translateX(-50%);
+}

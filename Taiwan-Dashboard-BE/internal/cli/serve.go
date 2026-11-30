@@ -214,6 +214,8 @@ func newServeCmd(version string) *cobra.Command {
 					Notify:           notifier,
 					Hooks:            dispatcher,
 					MailWebhookToken: cfg.Mail.WebhookToken,
+					TurnstileSiteKey: cfg.TurnstileSiteKey,
+					TurnstileSecret:  cfg.TurnstileSecret,
 					Providers:        auth.Providers(cfg.AuthDevLogin, cfg.Env == config.EnvProduction, oauth...),
 					OAuth:            oauth,
 					Origins:          cfg.Origins,

@@ -7,7 +7,7 @@ const panel = ref<HTMLElement | null>(null)
 let previous: Element | null = null
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])'
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') {
