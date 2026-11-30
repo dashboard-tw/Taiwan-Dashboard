@@ -17,6 +17,7 @@ const { t } = useI18n()
       <RouterLink to="/showcase/app">{{ t('footer.apps') }}</RouterLink>
       <RouterLink to="/privacy">{{ t('footer.privacy') }}</RouterLink>
       <RouterLink to="/terms">{{ t('footer.terms') }}</RouterLink>
+      <a href="https://www.youtube.com/watch?v=RBH7fTgMCIU" rel="noopener">介紹影片</a>
       <a href="https://github.com/dashboard-tw" rel="noopener">GitHub</a>
       <a href="https://discord.gg/gU5gndueZH" rel="noopener">Discord</a>
     </nav>
