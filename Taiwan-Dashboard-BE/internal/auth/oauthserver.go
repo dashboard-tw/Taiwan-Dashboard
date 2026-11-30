@@ -182,13 +182,22 @@ func (s *Store) ExchangeOAuthCode(ctx context.Context, c *OAuthClient, code, red
 	var clientID, redirect, challenge, scope, res string
 	var userID int64
 	var expires time.Time
+	var used sql.NullTime
 	err := db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
-		return tx.QueryRowContext(ctx, `
-			DELETE FROM app.oauth_code WHERE code_hash = $1
-			RETURNING client_id, user_id, redirect_uri, code_challenge, scope, resource, expires_at`, hashOf(code)).
-			Scan(&clientID, &userID, &redirect, &challenge, &scope, &res, &expires)
+		if err := tx.QueryRowContext(ctx, `
+			SELECT client_id, user_id, redirect_uri, code_challenge, scope, resource, expires_at, used_at
+			  FROM app.oauth_code WHERE code_hash = $1 FOR UPDATE`, hashOf(code)).
+			Scan(&clientID, &userID, &redirect, &challenge, &scope, &res, &expires, &used); err != nil {
+			return err
+		}
+		if used.Valid {
+			// 授權碼被重複使用，依 RFC 6749 §4.1.2 撤銷這組授權已發出的權杖
+			return revokeClientGrant(ctx, tx, userID, clientID)
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE app.oauth_code SET used_at = now() WHERE code_hash = $1`, hashOf(code))
+		return err
 	})
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || used.Valid {
 		return nil, ErrOAuthGrant
 	}
 	if err != nil {
@@ -347,7 +356,39 @@ func (s *Store) RevokeOAuthToken(ctx context.Context, c *OAuthClient, token stri
 	})
 }
 
+func revokeClientGrant(ctx context.Context, tx *sql.Tx, userID int64, clientID string) error {
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id FROM app.api_key WHERE user_id = $1 AND oauth_client_id = $2 AND kind = 'oauth' AND revoked_at IS NULL`, userID, clientID)
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := revokeGrant(ctx, tx, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func revokeGrant(ctx context.Context, tx *sql.Tx, keyID int64) error {
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM app.oauth_code c USING app.api_key k
+		 WHERE k.id = $1 AND c.user_id = k.user_id AND c.client_id = k.oauth_client_id`, keyID); err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE app.api_key SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL`, keyID); err != nil {
 		return err
 	}

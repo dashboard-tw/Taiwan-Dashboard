@@ -4,6 +4,7 @@ import { siteStats } from '../../lib/presence'
 import { formatNumber } from '../../lib/format'
 
 const { t } = useI18n()
+const badge = '/badges/accessibility-aa.png'
 </script>
 
 <template>
@@ -27,7 +28,7 @@ const { t } = useI18n()
         title="無障礙網站"
         rel="noopener"
       >
-        <img src="/badges/accessibility-aa.png" width="88" height="31" alt="通過AA無障礙網頁檢測" />
+        <img :src="badge" width="88" height="31" alt="通過AA無障礙網頁檢測" />
       </a>
     </p>
     <p v-if="siteStats" class="stats">

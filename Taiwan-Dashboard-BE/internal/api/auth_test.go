@@ -97,6 +97,21 @@ func TestDevLoginDisabled(t *testing.T) {
 	}
 }
 
+func TestDevLoginLocalOnly(t *testing.T) {
+	e := newAuthEnv(t, true)
+	if _, err := e.store.CreateAdmin(context.Background(), "管理員"); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("POST", "/api/v1/auth/dev/start", nil)
+	req.RemoteAddr = "8.8.8.8:5555"
+	req.Header.Set("Origin", testOrigin)
+	w := httptest.NewRecorder()
+	e.router.ServeHTTP(w, req)
+	if w.Code != http.StatusForbidden {
+		t.Errorf("dev sign-in from a public address: %d, want 403", w.Code)
+	}
+}
+
 func TestDevLoginNeedsAdministrator(t *testing.T) {
 	e := newAuthEnv(t, true)
 	if w := e.call("POST", "/api/v1/auth/dev/start", "", testOrigin); w.Code != http.StatusConflict {

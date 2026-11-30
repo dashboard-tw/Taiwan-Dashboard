@@ -14,6 +14,7 @@ import {
 } from '../../api/me'
 import { usePageTitle } from '../../composables/usePageTitle'
 import { useAuth } from '../../stores/auth'
+import { askReauth } from '../../lib/reauth'
 
 usePageTitle('我的帳號')
 const auth = useAuth()
@@ -155,6 +156,7 @@ async function remove() {
     auth.me = null
     void router.replace('/')
   } catch (e) {
+    if (askReauth(e, route.fullPath)) return
     deleteError.value = e instanceof ApiError ? e.message : '刪除失敗，請再試一次。'
   } finally {
     deleting.value = false

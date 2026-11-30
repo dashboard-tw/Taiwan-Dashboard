@@ -279,6 +279,36 @@ func TestMCPOAuth(t *testing.T) {
 		t.Error("the access token still works after refresh token reuse")
 	}
 
+	fourth := approve(q, true)
+	code, tok = exchange(fourth.Query().Get("code"), verifier)
+	if code != 200 {
+		t.Fatalf("fourth grant = %d %v", code, tok)
+	}
+	if code, _ := exchange(fourth.Query().Get("code"), verifier); code != 400 {
+		t.Errorf("a replayed code was accepted: %d", code)
+	}
+	if _, err := callMCP(fmt.Sprint(tok["access_token"])); err == nil {
+		t.Error("tokens from a replayed code still work")
+	}
+
+	pending := approve(q, true)
+	fifth := approve(q, true)
+	if code, tok := exchange(fifth.Query().Get("code"), verifier); code != 200 {
+		t.Fatalf("fifth grant = %d %v", code, tok)
+	}
+	_, apps, _ = do("GET", "/api/v1/me/oauth-apps", "", "", session)
+	list, _ = apps["data"].([]any)
+	if len(list) != 1 {
+		t.Fatalf("oauth apps = %v", apps)
+	}
+	id = fmt.Sprint(list[0].(map[string]any)["id"])
+	if code, _, _ := do("DELETE", "/api/v1/me/oauth-apps/"+id, "", "", session); code != 204 {
+		t.Fatalf("revoke = %d", code)
+	}
+	if code, _ := exchange(pending.Query().Get("code"), verifier); code != 400 {
+		t.Errorf("a code issued before the revoke still works: %d", code)
+	}
+
 	bad := url.Values{}
 	for k, v := range q {
 		bad[k] = v

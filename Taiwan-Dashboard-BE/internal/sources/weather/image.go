@@ -89,6 +89,9 @@ func ParseImageMeta(body []byte) (ImageMeta, error) {
 }
 
 func Shrink(src []byte, max int) ([]byte, int, int, error) {
+	if err := pipeline.CheckImageSize(src, pipeline.MaxImagePixels); err != nil {
+		return nil, 0, 0, err
+	}
 	img, _, err := image.Decode(bytes.NewReader(src))
 	if err != nil {
 		return nil, 0, 0, fmt.Errorf("decode image: %w", err)
