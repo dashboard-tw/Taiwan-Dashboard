@@ -30,7 +30,7 @@ function close() {
   >
     <div class="intro">
       <h2>臺灣儀表板使用說明</h2>
-      <IntroVideo />
+      <IntroVideo place="intro" />
       <p>
         歡迎使用臺灣儀表板。這裡整理了全臺的天氣、空氣、水情、電力、交通等政府開放資料，可以看現在的狀況，也能看以前的紀錄，方便比較和研究。
       </p>

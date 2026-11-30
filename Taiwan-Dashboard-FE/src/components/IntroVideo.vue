@@ -1,8 +1,72 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+
+const props = defineProps<{ place: string }>()
+
+const VIDEO = 'RBH7fTgMCIU'
+const YOUTUBE = 'https://www.youtube.com'
+const frame = ref<HTMLIFrameElement | null>(null)
+const src = computed(() => {
+  const q = new URLSearchParams({ rel: '0', enablejsapi: '1' })
+  if (typeof window !== 'undefined') q.set('origin', window.location.origin)
+  return `${YOUTUBE}/embed/${VIDEO}?${q}`
+})
+
+function send(message: Record<string, unknown>) {
+  frame.value?.contentWindow?.postMessage(JSON.stringify(message), YOUTUBE)
+}
+
+let counted = false
+
+function onMessage(e: MessageEvent) {
+  if (e.origin !== YOUTUBE || e.source !== frame.value?.contentWindow || typeof e.data !== 'string')
+    return
+  let data: { event?: string; info?: unknown }
+  try {
+    data = JSON.parse(e.data)
+  } catch {
+    return
+  }
+  ready = true
+  const state =
+    data.event === 'onStateChange'
+      ? data.info
+      : data.event === 'infoDelivery' && typeof data.info === 'object' && data.info
+        ? (data.info as { playerState?: number }).playerState
+        : undefined
+  if (state === 1 && !counted) {
+    counted = true
+    const w = window as Window & { dataLayer?: unknown[] }
+    w.dataLayer?.push({ event: 'intro_video_play', video_id: VIDEO, video_place: props.place })
+  }
+}
+
+let ready = false
+let timer: ReturnType<typeof setInterval> | undefined
+
+function listen() {
+  let tries = 0
+  clearInterval(timer)
+  timer = setInterval(() => {
+    if (ready || ++tries > 20) return clearInterval(timer)
+    send({ event: 'listening', id: VIDEO, channel: 'widget' })
+  }, 250)
+}
+
+onMounted(() => window.addEventListener('message', onMessage))
+onBeforeUnmount(() => {
+  clearInterval(timer)
+  send({ event: 'command', func: 'pauseVideo', args: [] })
+  window.removeEventListener('message', onMessage)
+})
+</script>
+
 <template>
   <div class="intro-video">
     <div class="frame">
       <iframe
-        src="https://www.youtube.com/embed/RBH7fTgMCIU"
+        ref="frame"
+        :src="src"
         title="臺灣儀表板介紹影片"
         loading="lazy"
         allow="
@@ -16,6 +80,7 @@
         "
         referrerpolicy="strict-origin-when-cross-origin"
         allowfullscreen
+        @load="listen"
       ></iframe>
     </div>
     <details class="transcript">
