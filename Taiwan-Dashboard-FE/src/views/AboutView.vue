@@ -366,6 +366,24 @@ const shown = computed(() => {
         圖表可以下載與嵌入，資料也能透過
         <RouterLink to="/developers">開放資料 API</RouterLink> 免費取得。
       </p>
+      <div class="video">
+        <iframe
+          src="https://www.youtube.com/embed/RBH7fTgMCIU"
+          title="臺灣儀表板介紹影片"
+          loading="lazy"
+          allow="
+            accelerometer;
+            autoplay;
+            clipboard-write;
+            encrypted-media;
+            gyroscope;
+            picture-in-picture;
+            web-share;
+          "
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
 
       <h2 id="sources">資料來源與授權</h2>
       <p>
@@ -460,6 +478,17 @@ const shown = computed(() => {
 </template>
 
 <style scoped>
+.video {
+  max-width: 40em;
+  margin: 1rem 0;
+  aspect-ratio: 16 / 9;
+}
+.video iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0.5rem;
+}
 .credit {
   display: flex;
   flex-wrap: wrap;
