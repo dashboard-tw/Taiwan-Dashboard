@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ApexOptions } from 'apexcharts'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ApiError } from '../../api/client'
 import {
   createApiClient,
@@ -19,10 +20,12 @@ import ApiTerms from '../../components/ApiTerms.vue'
 import ApiUsageCard from '../../components/ApiUsageCard.vue'
 import FillableCommand, { type CommandPart } from '../../components/FillableCommand.vue'
 import { usePageTitle } from '../../composables/usePageTitle'
+import { askReauth } from '../../lib/reauth'
 import { IDENTITIES, PURPOSES, PUSH, topicNames } from '../../lib/apiSurvey'
 import { useDatasets } from '../../lib/datasets'
 
 usePageTitle('API 憑證')
+const route = useRoute()
 const { datasets } = useDatasets()
 const downloadable = computed(() => datasets.value.filter((d) => d.has_downloads).length)
 
@@ -147,6 +150,7 @@ async function rotate(c: ApiClient) {
     fresh.value = { name: c.name, clientId: c.client_id, secret }
     copied.value = ''
   } catch (e) {
+    if (askReauth(e, route.fullPath)) return
     error.value = e instanceof ApiError ? e.message : '重新產生失敗，請稍後再試'
   } finally {
     busy.value = false

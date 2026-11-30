@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { usePageTitle } from '../composables/usePageTitle'
+import IntroVideo from '../components/IntroVideo.vue'
 
 usePageTitle('關於')
 
@@ -354,7 +355,7 @@ const shown = computed(() => {
 
     <div class="doc">
       <p class="doc-alert">
-        本站是雲際科技工作室發起與維護的公益專案，與政府機關無關。資料可能延遲或有誤，重要決定請以各機關公告為準。
+        本站是雲際科技工作室發起與維護的公益專案，不隸屬於任何政府機關。資料可能延遲或有誤，重要決定請以各機關公告為準。
       </p>
 
       <h2>關於本站</h2>
@@ -366,24 +367,7 @@ const shown = computed(() => {
         圖表可以下載與嵌入，資料也能透過
         <RouterLink to="/developers">開放資料 API</RouterLink> 免費取得。
       </p>
-      <div class="video">
-        <iframe
-          src="https://www.youtube.com/embed/RBH7fTgMCIU"
-          title="臺灣儀表板介紹影片"
-          loading="lazy"
-          allow="
-            accelerometer;
-            autoplay;
-            clipboard-write;
-            encrypted-media;
-            gyroscope;
-            picture-in-picture;
-            web-share;
-          "
-          referrerpolicy="strict-origin-when-cross-origin"
-          allowfullscreen
-        ></iframe>
-      </div>
+      <IntroVideo class="video" />
 
       <h2 id="sources">資料來源與授權</h2>
       <p>
@@ -479,15 +463,7 @@ const shown = computed(() => {
 
 <style scoped>
 .video {
-  max-width: 40em;
   margin: 1rem 0;
-  aspect-ratio: 16 / 9;
-}
-.video iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 0.5rem;
 }
 .credit {
   display: flex;

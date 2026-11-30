@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"slices"
 	"time"
@@ -179,6 +180,10 @@ func (a AuthDeps) start(c *gin.Context) {
 	p := a.provider(c.Param("provider"))
 	if p == nil || !p.Dev {
 		writeError(c, http.StatusNotFound, "provider_not_found", "不支援這個登入方式")
+		return
+	}
+	if hooks.PublicIP(net.ParseIP(c.ClientIP())) {
+		writeError(c, http.StatusForbidden, "dev_login_local_only", "開發用登入只能從本機或內網使用")
 		return
 	}
 	ctx := c.Request.Context()

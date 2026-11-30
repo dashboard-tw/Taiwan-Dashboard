@@ -100,6 +100,14 @@ func (h meHandlers) signOutOthers(c *gin.Context) {
 
 func (h meHandlers) user(c *gin.Context) *auth.User { return currentUser(c) }
 
+func (h meHandlers) needRecentSignIn(c *gin.Context) bool {
+	if h.store.SignedInRecently(h.user(c)) {
+		return true
+	}
+	writeError(c, http.StatusForbidden, "reauth_required", "請重新登入，再操作一次")
+	return false
+}
+
 func (h meHandlers) asUser(c *gin.Context, fn func(*sql.Tx) error) error {
 	return db.AsUser(c.Request.Context(), h.db, h.user(c).ID, fn)
 }
@@ -212,6 +220,9 @@ func (h meHandlers) deleteAccount(c *gin.Context) {
 	}
 	if !in.Confirm {
 		writeError(c, http.StatusBadRequest, "confirm_required", "請確認要刪除帳號")
+		return
+	}
+	if !h.needRecentSignIn(c) {
 		return
 	}
 	if u.IsAdmin() {
@@ -333,7 +344,7 @@ func (h meHandlers) createClient(c *gin.Context) {
 
 func (h meHandlers) rotateSecret(c *gin.Context) {
 	id, ok := clientID(c)
-	if !ok {
+	if !ok || !h.needRecentSignIn(c) {
 		return
 	}
 	done, err := h.surveyDone(c)

@@ -265,6 +265,9 @@ func (p *CloudPipeline) frame(ctx context.Context, env pipeline.Env, t time.Time
 			if err != nil {
 				return false, err
 			}
+			if err := pipeline.CheckImageSize(b, 1024*1024); err != nil {
+				return false, fmt.Errorf("cloud tile %s: %w", u, err)
+			}
 			tile, err := png.Decode(bytes.NewReader(b))
 			if err != nil {
 				return false, fmt.Errorf("decode cloud tile %s: %w", u, err)

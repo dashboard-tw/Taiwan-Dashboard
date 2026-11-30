@@ -3,8 +3,6 @@ package mcpserver
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/url"
 	"sort"
 	"strings"
@@ -17,13 +15,13 @@ func (s *server) addDocs(srv *mcp.Server, ro func(string) *mcp.ToolAnnotations) 
 		return
 	}
 	mcp.AddTool(srv, &mcp.Tool{Name: "get_api_overview", Annotations: ro("API overview"),
-		Description: "How to use the Taiwan Dashboard open data REST API: base URL, getting an access token, quotas, ETag, pagination, errors and links to the full docs. Free."}, s.apiOverview)
+		Description: "How to use the Taiwan Dashboard open data REST API: base URL, getting an access token, quotas, ETag, pagination, errors and links to the full docs. Free."}, safe(s.apiOverview))
 	mcp.AddTool(srv, &mcp.Tool{Name: "list_api_endpoints", Annotations: ro("List API endpoints"),
-		Description: "List REST API endpoints with method, full URL and summary. Filter by dataset id (e.g. aqi_obs) or keyword. Free."}, s.listEndpoints)
+		Description: "List REST API endpoints with method, full URL and summary. Filter by dataset id (e.g. aqi_obs) or keyword. Free."}, safe(s.listEndpoints))
 	mcp.AddTool(srv, &mcp.Tool{Name: "get_api_endpoint", Annotations: ro("API endpoint details"),
-		Description: "Full details of one REST API endpoint: parameters, request body, responses and error codes, with referenced schemas inlined. Free."}, s.getEndpoint)
+		Description: "Full details of one REST API endpoint: parameters, request body, responses and error codes, with referenced schemas inlined. Free."}, safe(s.getEndpoint))
 	mcp.AddTool(srv, &mcp.Tool{Name: "get_openapi_spec", Annotations: ro("OpenAPI spec"),
-		Description: "Get an OpenAPI 3 spec for generating API clients. With a dataset id, returns only that dataset's endpoints plus authentication. Without one, returns the full spec URL and the dataset list, because the full spec is large. Free."}, s.openAPISpec)
+		Description: "Get an OpenAPI 3 spec for generating API clients. With a dataset id, returns only that dataset's endpoints plus authentication. Without one, returns the full spec URL and the dataset list, because the full spec is large. Free."}, safe(s.openAPISpec))
 	srv.AddResource(&mcp.Resource{
 		URI: s.Site + "/api/v1/openapi.json", Name: "openapi", Title: "Taiwan Dashboard OpenAPI spec",
 		Description: "The full OpenAPI 3 spec of the open data REST API.", MIMEType: "application/json",
@@ -183,11 +181,11 @@ func (s *server) getEndpoint(ctx context.Context, _ *mcp.CallToolRequest, in end
 	sp := s.spec(ctx)
 	item := asMap(asMap(sp["paths"])[p])
 	if item == nil {
-		return nil, nil, fmt.Errorf("no endpoint %s; use list_api_endpoints", p)
+		return nil, nil, UserErrorf("no endpoint %s; use list_api_endpoints", p)
 	}
 	op := asMap(item[m])
 	if op == nil {
-		return nil, nil, fmt.Errorf("%s does not support %s", p, strings.ToUpper(m))
+		return nil, nil, UserErrorf("%s does not support %s", p, strings.ToUpper(m))
 	}
 	resolved := resolveRefs(sp, op, 0, map[string]bool{})
 	return nil, map[string]any{"method": strings.ToUpper(m), "path": p, "url": s.baseURL() + p,
@@ -272,7 +270,7 @@ func (s *server) openAPISpec(ctx context.Context, _ *mcp.CallToolRequest, in spe
 		}, nil
 	}
 	if !datasetRe.MatchString(ds) {
-		return nil, nil, errors.New("invalid dataset id; see list_datasets")
+		return nil, nil, UserErrorf("invalid dataset id; see list_datasets")
 	}
 	paths := asMap(sp["paths"])
 	sub := map[string]any{}
@@ -283,7 +281,7 @@ func (s *server) openAPISpec(ctx context.Context, _ *mcp.CallToolRequest, in spe
 		}
 	}
 	if len(sub) <= 2 {
-		return nil, nil, fmt.Errorf("dataset %s has no endpoints; see list_datasets", ds)
+		return nil, nil, UserErrorf("dataset %s has no endpoints; see list_datasets", ds)
 	}
 	used := map[string]bool{}
 	collectRefs(sp, sub, used)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"regexp"
 	"sort"
 	"strings"
@@ -72,21 +73,21 @@ func New(d Deps) *mcp.Server {
 		return &mcp.ToolAnnotations{Title: title, ReadOnlyHint: true, IdempotentHint: true, DestructiveHint: &f, OpenWorldHint: &f}
 	}
 	mcp.AddTool(srv, &mcp.Tool{Name: "search", Annotations: ro("Search datasets and charts"),
-		Description: "Search Taiwan Dashboard datasets and charts by keyword, in English or Chinese (e.g. air quality, reservoir, typhoon, 停電). Pass a returned id to fetch to read it."}, s.search)
+		Description: "Search Taiwan Dashboard datasets and charts by keyword, in English or Chinese (e.g. air quality, reservoir, typhoon, 停電). Pass a returned id to fetch to read it."}, safe(s.search))
 	mcp.AddTool(srv, &mcp.Tool{Name: "fetch", Annotations: ro("Read a dataset or chart"),
-		Description: "Read an id returned by search: a dataset's description with its latest rows, or a chart's current values. Counts toward the daily API quota."}, s.fetch)
+		Description: "Read an id returned by search: a dataset's description with its latest rows, or a chart's current values. Counts toward the daily API quota."}, safe(s.fetch))
 	mcp.AddTool(srv, &mcp.Tool{Name: "list_datasets", Annotations: ro("List datasets"),
-		Description: "List all datasets with update frequency, latest observation time and whether they can be filtered by county. Optional topic: weather, disaster, environment, energy, living, medical, transport, society."}, s.listDatasets)
+		Description: "List all datasets with update frequency, latest observation time and whether they can be filtered by county. Optional topic: weather, disaster, environment, energy, living, medical, transport, society."}, safe(s.listDatasets))
 	mcp.AddTool(srv, &mcp.Tool{Name: "describe_dataset", Annotations: ro("Describe a dataset"),
-		Description: "Get a dataset's fields, units, source agency, license and history query limits."}, s.describeDataset)
+		Description: "Get a dataset's fields, units, source agency, license and history query limits."}, safe(s.describeDataset))
 	mcp.AddTool(srv, &mcp.Tool{Name: "get_latest", Annotations: ro("Latest data"),
-		Description: "Get the latest rows of a dataset. Filter by county (code like 63000, Chinese name like 臺北市, or English name like Taipei) or by site. For one station, reservoir or site, find its id with list_sites and pass site instead of fetching every row. Use next_cursor to page through large results. Counts toward the daily API quota."}, s.getLatest)
+		Description: "Get the latest rows of a dataset. Filter by county (code like 63000, Chinese name like 臺北市, or English name like Taipei) or by site. For one station, reservoir or site, find its id with list_sites and pass site instead of fetching every row. Use next_cursor to page through large results. Counts toward the daily API quota."}, safe(s.getLatest))
 	mcp.AddTool(srv, &mcp.Tool{Name: "get_history", Annotations: ro("Historical data"),
-		Description: "Get historical rows of a dataset for a time range of up to 31 days. Times are ISO 8601, e.g. 2026-11-01T00:00:00+08:00 (Taiwan time if no offset). Defaults to the last 24 hours. For one station, reservoir or site, find its id with list_sites and pass site. Counts toward the daily API quota."}, s.getHistory)
+		Description: "Get historical rows of a dataset for a time range of up to 31 days. Times are ISO 8601, e.g. 2026-11-01T00:00:00+08:00 (Taiwan time if no offset). Defaults to the last 24 hours. For one station, reservoir or site, find its id with list_sites and pass site. Counts toward the daily API quota."}, safe(s.getHistory))
 	mcp.AddTool(srv, &mcp.Tool{Name: "list_sites", Annotations: ro("List sites"),
-		Description: "List the stations, reservoirs or other sites of a dataset with their ids, names and counties. Filter by county or by name (e.g. 石門, 中壢). Use the id as site in get_latest or get_history. Free."}, s.listSites)
+		Description: "List the stations, reservoirs or other sites of a dataset with their ids, names and counties. Filter by county or by name (e.g. 石門, 中壢). Use the id as site in get_latest or get_history. Free."}, safe(s.listSites))
 	mcp.AddTool(srv, &mcp.Tool{Name: "get_component", Annotations: ro("Chart data"),
-		Description: "Get the current values behind a chart on the website, with its page URL and embed code URL. Find slugs with search, e.g. aqi-by-county. Counts toward the daily API quota."}, s.getComponent)
+		Description: "Get the current values behind a chart on the website, with its page URL and embed code URL. Find slugs with search, e.g. aqi-by-county. Counts toward the daily API quota."}, safe(s.getComponent))
 	s.addDocs(srv, ro)
 	return srv
 }
@@ -121,7 +122,7 @@ func (s *server) county(ctx context.Context, in string) (string, error) {
 			return c.Code, nil
 		}
 	}
-	return "", fmt.Errorf("county %q not found; use a code like 63000, a Chinese name like 臺北市 or an English name like Taipei", in)
+	return "", UserErrorf("county %q not found; use a code like 63000, a Chinese name like 臺北市 or an English name like Taipei", in)
 }
 
 func rowsLimit(n int) int {
@@ -166,18 +167,18 @@ func tableRows(t opendata.Table) []map[string]any {
 func (s *server) dataset(ctx context.Context, id string) (*opendata.Dataset, *opendata.Summary, error) {
 	id = strings.TrimSpace(id)
 	if !datasetRe.MatchString(id) {
-		return nil, nil, fmt.Errorf("invalid dataset id %q; see list_datasets", id)
+		return nil, nil, UserErrorf("invalid dataset id %q; see list_datasets", id)
 	}
 	d := opendata.Find(id)
 	if d == nil {
-		return nil, nil, fmt.Errorf("dataset %s not found; see list_datasets", id)
+		return nil, nil, UserErrorf("dataset %s not found; see list_datasets", id)
 	}
 	sum, err := s.Open.Get(ctx, id)
 	if err != nil {
 		return nil, nil, err
 	}
 	if sum == nil {
-		return nil, nil, fmt.Errorf("dataset %s has no data yet", id)
+		return nil, nil, UserErrorf("dataset %s has no data yet", id)
 	}
 	return d, sum, nil
 }
@@ -185,7 +186,7 @@ func (s *server) dataset(ctx context.Context, id string) (*opendata.Dataset, *op
 func (s *server) filters(ctx context.Context, d *opendata.Dataset, countyIn, siteIn string) (county, site *string, err error) {
 	if countyIn != "" {
 		if !d.HasCounty {
-			return nil, nil, fmt.Errorf("dataset %s cannot be filtered by county", d.ID)
+			return nil, nil, UserErrorf("dataset %s cannot be filtered by county", d.ID)
 		}
 		code, err := s.county(ctx, countyIn)
 		if err != nil {
@@ -195,10 +196,10 @@ func (s *server) filters(ctx context.Context, d *opendata.Dataset, countyIn, sit
 	}
 	if siteIn != "" {
 		if !d.HasSite {
-			return nil, nil, fmt.Errorf("dataset %s has no sites", d.ID)
+			return nil, nil, UserErrorf("dataset %s has no sites", d.ID)
 		}
 		if !siteRe.MatchString(siteIn) {
-			return nil, nil, errors.New("invalid site id")
+			return nil, nil, UserErrorf("invalid site id")
 		}
 		site = &siteIn
 	}
@@ -235,7 +236,7 @@ func score(q []string, fields ...string) int {
 func (s *server) search(ctx context.Context, _ *mcp.CallToolRequest, in searchIn) (*mcp.CallToolResult, any, error) {
 	q := expandQuery(in.Query)
 	if len(q) == 0 {
-		return nil, nil, errors.New("query is empty")
+		return nil, nil, UserErrorf("query is empty")
 	}
 	type hit struct {
 		searchHit
@@ -309,7 +310,7 @@ func textTable(cols []string, rows [][]any, limit int) string {
 func (s *server) fetch(ctx context.Context, req *mcp.CallToolRequest, in fetchIn) (*mcp.CallToolResult, any, error) {
 	kind, key, ok := strings.Cut(strings.TrimSpace(in.ID), ":")
 	if !ok {
-		return nil, nil, errors.New("id must look like dataset:aqi_obs or component:aqi-by-county")
+		return nil, nil, UserErrorf("id must look like dataset:aqi_obs or component:aqi-by-county")
 	}
 	switch kind {
 	case "dataset":
@@ -349,7 +350,7 @@ func (s *server) fetch(ctx context.Context, req *mcp.CallToolRequest, in fetchIn
 		return bill(c, fetchOut{ID: in.ID, Title: comp.Name, Text: text, URL: s.componentURL(comp.Slug),
 			Metadata: map[string]any{"sources": res.Meta.Sources, "unit": comp.Unit}})
 	}
-	return nil, nil, errors.New("id must start with dataset: or component:")
+	return nil, nil, UserErrorf("id must start with dataset: or component:")
 }
 
 func strOr(p *string) string {
@@ -445,7 +446,7 @@ func (s *server) getLatest(ctx context.Context, req *mcp.CallToolRequest, in lat
 	limit := rowsLimit(in.Limit)
 	t, next, err := s.Open.LatestPage(ctx, d, county, site, in.Cursor, limit)
 	if errors.Is(err, opendata.ErrBadCursor) {
-		return nil, nil, errors.New("invalid cursor; use next_cursor from the previous call")
+		return nil, nil, UserErrorf("invalid cursor; use next_cursor from the previous call")
 	}
 	if err != nil {
 		return nil, nil, err
@@ -478,7 +479,7 @@ func parseTime(v string) (time.Time, error) {
 			return t, nil
 		}
 	}
-	return time.Time{}, fmt.Errorf("invalid time %q; use ISO 8601, e.g. 2026-11-01T00:00:00+08:00", v)
+	return time.Time{}, UserErrorf("invalid time %q; use ISO 8601, e.g. 2026-11-01T00:00:00+08:00", v)
 }
 
 func (s *server) getHistory(ctx context.Context, req *mcp.CallToolRequest, in historyIn) (*mcp.CallToolResult, any, error) {
@@ -487,7 +488,7 @@ func (s *server) getHistory(ctx context.Context, req *mcp.CallToolRequest, in hi
 		return nil, nil, err
 	}
 	if !d.HasHistory() {
-		return nil, nil, fmt.Errorf("dataset %s has no history; use get_latest", d.ID)
+		return nil, nil, UserErrorf("dataset %s has no history; use get_latest", d.ID)
 	}
 	county, site, err := s.filters(ctx, d, in.County, in.Site)
 	if err != nil {
@@ -506,10 +507,10 @@ func (s *server) getHistory(ctx context.Context, req *mcp.CallToolRequest, in hi
 		}
 	}
 	if !from.Before(to) {
-		return nil, nil, errors.New("from must be before to")
+		return nil, nil, UserErrorf("from must be before to")
 	}
 	if to.Sub(from) > opendata.MaxRange {
-		return nil, nil, errors.New("the range can be at most 31 days")
+		return nil, nil, UserErrorf("the range can be at most 31 days")
 	}
 	c, err := s.admit(ctx, req)
 	if err != nil {
@@ -519,7 +520,7 @@ func (s *server) getHistory(ctx context.Context, req *mcp.CallToolRequest, in hi
 	t, next, err := s.Open.History(ctx, d, opendata.HistoryQuery{County: county, Site: site, From: from, To: to,
 		Cursor: in.Cursor, Limit: rowsLimit(in.Limit)})
 	if errors.Is(err, opendata.ErrBadCursor) {
-		return nil, nil, errors.New("invalid cursor; use next_cursor from the previous call")
+		return nil, nil, UserErrorf("invalid cursor; use next_cursor from the previous call")
 	}
 	if err != nil {
 		return nil, nil, err
@@ -541,7 +542,7 @@ type componentIn struct {
 func (s *server) componentData(ctx context.Context, slug, countyIn string) (*screen.Result, *component.Component, error) {
 	slug = strings.TrimSpace(slug)
 	if !slugRe.MatchString(slug) {
-		return nil, nil, fmt.Errorf("invalid chart slug %q", slug)
+		return nil, nil, UserErrorf("invalid chart slug %q", slug)
 	}
 	cat, err := s.catalog(ctx)
 	if err != nil {
@@ -549,7 +550,7 @@ func (s *server) componentData(ctx context.Context, slug, countyIn string) (*scr
 	}
 	comp := cat.Components[slug]
 	if comp == nil {
-		return nil, nil, fmt.Errorf("chart %s not found; try search", slug)
+		return nil, nil, UserErrorf("chart %s not found; try search", slug)
 	}
 	county, err := s.county(ctx, countyIn)
 	if err != nil {
@@ -558,7 +559,7 @@ func (s *server) componentData(ctx context.Context, slug, countyIn string) (*scr
 	res, err := s.Screen.Data(ctx, screen.Request{Slug: slug, County: county})
 	var se *screen.Error
 	if errors.As(err, &se) {
-		return nil, nil, errors.New(se.Message)
+		return nil, nil, &UserError{se.Message}
 	}
 	if err != nil {
 		return nil, nil, err
@@ -621,7 +622,7 @@ func (s *server) listSites(ctx context.Context, _ *mcp.CallToolRequest, in sites
 		return nil, nil, err
 	}
 	if !d.HasSite {
-		return nil, nil, fmt.Errorf("dataset %s has no sites", d.ID)
+		return nil, nil, UserErrorf("dataset %s has no sites", d.ID)
 	}
 	var county *string
 	if in.County != "" {
@@ -658,4 +659,29 @@ func (s *server) listSites(ctx context.Context, _ *mcp.CallToolRequest, in sites
 		out["truncated"] = true
 	}
 	return nil, out, nil
+}
+
+// UserError is a tool error whose message is meant for the caller. Other errors are logged and replaced
+// with a generic message, so database details do not leak.
+type UserError struct{ msg string }
+
+func (e *UserError) Error() string { return e.msg }
+
+func UserErrorf(format string, a ...any) error {
+	if len(a) == 0 {
+		return &UserError{format}
+	}
+	return &UserError{fmt.Sprintf(format, a...)}
+}
+
+func safe[In any](h mcp.ToolHandlerFor[In, any]) mcp.ToolHandlerFor[In, any] {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
+		res, out, err := h(ctx, req, in)
+		var ue *UserError
+		if err != nil && !errors.As(err, &ue) {
+			slog.Error("mcp tool", "error", err)
+			err = &UserError{"internal error, please retry later"}
+		}
+		return res, out, err
+	}
 }

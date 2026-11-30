@@ -1,11 +1,16 @@
 package mcpserver
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func TestPerUserStreamLimit(t *testing.T) {
@@ -54,4 +59,19 @@ func TestPerUserStreamLimit(t *testing.T) {
 		t.Fatal("post did not finish")
 	}
 	done.Wait()
+}
+
+func TestSafeHidesInternalErrors(t *testing.T) {
+	h := safe(func(_ context.Context, _ *mcp.CallToolRequest, in string) (*mcp.CallToolResult, any, error) {
+		if in == "db" {
+			return nil, nil, errors.New(`pq: relation "data.secret" does not exist`)
+		}
+		return nil, nil, UserErrorf("dataset %s not found", in)
+	})
+	if _, _, err := h(context.Background(), nil, "db"); err == nil || strings.Contains(err.Error(), "relation") {
+		t.Errorf("database error leaked: %v", err)
+	}
+	if _, _, err := h(context.Background(), nil, "x"); err == nil || err.Error() != "dataset x not found" {
+		t.Errorf("user error changed: %v", err)
+	}
 }

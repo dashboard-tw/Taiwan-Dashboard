@@ -4,7 +4,8 @@ export default {
     title: '臺灣儀表板',
     nameEn: 'Taiwan Dashboard',
     tagline: '臺灣儀表板',
-    unofficialNotice: '本站為雲際科技工作室的公益專案，與政府機關無關。資料來自政府開放資料。',
+    unofficialNotice:
+      '本站為雲際科技工作室的公益專案，不隸屬於任何政府機關。資料來自政府開放資料。',
   },
   nav: {
     main: '主要導覽',

@@ -146,6 +146,9 @@ func ParseLiveCount(b []byte) (counts []LiveCount, sent, total int, err error) {
 
 // shrinkJPEG 把照片等比例縮到寬度 w，原圖約 400 KB，頭像只需要小圖。
 func shrinkJPEG(b []byte, w int) ([]byte, error) {
+	if err := pipeline.CheckImageSize(b, pipeline.MaxImagePixels); err != nil {
+		return nil, err
+	}
 	src, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
 		return nil, err

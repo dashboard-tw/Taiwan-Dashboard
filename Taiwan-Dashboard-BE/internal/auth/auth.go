@@ -26,9 +26,17 @@ const (
 var ErrNoSession = errors.New("no valid session")
 
 type User struct {
-	ID          int64  `json:"id"`
-	DisplayName string `json:"display_name"`
-	Role        string `json:"role"`
+	ID          int64     `json:"id"`
+	DisplayName string    `json:"display_name"`
+	Role        string    `json:"role"`
+	SignedInAt  time.Time `json:"-"`
+}
+
+// RecentSignIn is how long after signing in a session may delete the account or rotate a secret.
+const RecentSignIn = 10 * time.Minute
+
+func (s *Store) SignedInRecently(u *User) bool {
+	return u != nil && !u.SignedInAt.IsZero() && s.now().Sub(u.SignedInAt) < RecentSignIn
 }
 
 func (u *User) IsAdmin() bool { return u != nil && u.Role == RoleAdmin }
@@ -122,13 +130,13 @@ func (s *Store) Lookup(ctx context.Context, token string) (*User, error) {
 	err := db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
 		var lastSeen sql.NullTime
 		if err := tx.QueryRowContext(ctx, `
-			SELECT u.id, u.display_name, u.role, s.last_seen_at
+			SELECT u.id, u.display_name, u.role, s.created_at, s.last_seen_at
 			  FROM app.session s
 			  JOIN app.users u ON u.id = s.user_id
 			 WHERE s.id_hash = $1
 			   AND s.revoked_at IS NULL
 			   AND s.expires_at > $2
-			   AND u.status = 'active'`, hash, now).Scan(&u.ID, &u.DisplayName, &u.Role, &lastSeen); err != nil {
+			   AND u.status = 'active'`, hash, now).Scan(&u.ID, &u.DisplayName, &u.Role, &u.SignedInAt, &lastSeen); err != nil {
 			return err
 		}
 		if lastSeen.Valid && now.Sub(lastSeen.Time) < LastSeenInterval {

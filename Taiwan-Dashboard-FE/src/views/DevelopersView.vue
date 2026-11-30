@@ -867,7 +867,7 @@ const HEADERS = [
         </section>
 
         <footer class="foot">
-          <span>dashboard.tw 是雲際科技工作室的公益專案，與政府機關無關。</span>
+          <span>dashboard.tw 是雲際科技工作室的公益專案，不隸屬於任何政府機關。</span>
           <span>
             <RouterLink to="/terms">使用條款</RouterLink>
             <RouterLink to="/privacy">隱私權政策</RouterLink>

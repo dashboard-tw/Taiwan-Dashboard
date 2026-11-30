@@ -95,6 +95,15 @@ func TestDeleteAccount(t *testing.T) {
 	if w := e.send("DELETE", "/api/v1/me", admin, map[string]any{"confirm": true}); w.Code != http.StatusForbidden {
 		t.Errorf("admin deleting themselves: %d, want 403", w.Code)
 	}
+	if _, err := e.db.Exec(`UPDATE app.session SET created_at = now() - interval '1 hour' WHERE user_id = $1`, aID); err != nil {
+		t.Fatal(err)
+	}
+	if w := e.send("DELETE", "/api/v1/me", a, map[string]any{"confirm": true}); w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "reauth_required") {
+		t.Errorf("old session deleting the account: %d %s", w.Code, w.Body)
+	}
+	if _, err := e.db.Exec(`UPDATE app.session SET created_at = now() WHERE user_id = $1`, aID); err != nil {
+		t.Fatal(err)
+	}
 	w := e.send("DELETE", "/api/v1/me", a, map[string]any{"confirm": true})
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("delete: %d %s", w.Code, w.Body)

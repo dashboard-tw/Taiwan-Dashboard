@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -31,7 +30,7 @@ func (m mcpMeter) Admit(ctx context.Context, req *mcp.CallToolRequest) (mcpserve
 		owner, _ = req.Extra.TokenInfo.Extra["owner"].(*auth.KeyOwner)
 	}
 	if owner == nil {
-		return nil, errors.New("this tool needs an API credential")
+		return nil, mcpserver.UserErrorf("this tool needs an API credential")
 	}
 	ctx = context.WithoutCancel(ctx)
 	reject := func() {
@@ -41,25 +40,25 @@ func (m mcpMeter) Admit(ctx context.Context, req *mcp.CallToolRequest) (mcpserve
 	}
 	if ok, wait := m.limits.allow(owner); !ok {
 		reject()
-		return nil, fmt.Errorf("per-minute API limit (%d) reached; retry in %d seconds", owner.Tier.PerMinute, int(wait.Seconds())+1)
+		return nil, mcpserver.UserErrorf("per-minute API limit (%d) reached; retry in %d seconds", owner.Tier.PerMinute, int(wait.Seconds())+1)
 	}
 	if !m.limits.enter(owner) {
 		reject()
-		return nil, fmt.Errorf("too many requests at once; at most %d may run at the same time", MaxConcurrent)
+		return nil, mcpserver.UserErrorf("too many requests at once; at most %d may run at the same time", MaxConcurrent)
 	}
 	used, ok, err := m.store.UseAPIKey(ctx, owner)
 	if err != nil {
 		m.limits.leave(owner)
 		slog.Error("count mcp call", "error", err)
-		return nil, errors.New("internal error, please retry later")
+		return nil, mcpserver.UserErrorf("internal error, please retry later")
 	}
 	if !ok {
 		m.limits.leave(owner)
 		reject()
 		if used.Bytes >= owner.Tier.BytesPerDay {
-			return nil, fmt.Errorf("today's API traffic (%d MB) is used up; it resets at midnight Taiwan time. search, list_datasets and describe_dataset still work", owner.Tier.BytesPerDay>>20)
+			return nil, mcpserver.UserErrorf("today's API traffic (%d MB) is used up; it resets at midnight Taiwan time. search, list_datasets and describe_dataset still work", owner.Tier.BytesPerDay>>20)
 		}
-		return nil, fmt.Errorf("today's API requests (%d) are used up; they reset at midnight Taiwan time. search, list_datasets and describe_dataset still work", owner.Tier.PerDay)
+		return nil, mcpserver.UserErrorf("today's API requests (%d) are used up; they reset at midnight Taiwan time. search, list_datasets and describe_dataset still work", owner.Tier.PerDay)
 	}
 	return &mcpCharge{ctx: ctx, m: m, owner: owner, used: used}, nil
 }
