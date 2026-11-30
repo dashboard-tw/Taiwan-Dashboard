@@ -21,6 +21,15 @@ const { t } = useI18n()
       <a href="https://github.com/dashboard-tw" rel="noopener">GitHub</a>
       <a href="https://discord.gg/gU5gndueZH" rel="noopener">Discord</a>
     </nav>
+    <p class="badge">
+      <a
+        href="https://accessibility.moda.gov.tw/Applications/Detail?category=20261122185312"
+        title="無障礙網站"
+        rel="noopener"
+      >
+        <img src="/badges/accessibility-aa.png" width="88" height="31" alt="通過AA無障礙網頁檢測" />
+      </a>
+    </p>
     <p v-if="siteStats" class="stats">
       瀏覽人次：{{ formatNumber(siteStats.visits, 0) }}｜目前在線：{{
         formatNumber(siteStats.online, 0)
@@ -40,6 +49,13 @@ const { t } = useI18n()
 }
 p {
   margin: 0 0 0.6rem;
+}
+.badge {
+  margin: 0.8rem 0 0;
+}
+.badge img {
+  display: inline-block;
+  vertical-align: middle;
 }
 .stats {
   margin: 0.8rem 0 0;
