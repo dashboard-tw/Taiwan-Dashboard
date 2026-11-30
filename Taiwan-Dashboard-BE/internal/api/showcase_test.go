@@ -2,9 +2,11 @@ package api
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"dashboard.tw/backend/internal/auth"
 )
@@ -100,10 +102,17 @@ func TestShowcaseApps(t *testing.T) {
 	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, map[string]any{"action": "reject"}); w.Code != http.StatusBadRequest {
 		t.Errorf("reject without a note: %d, want 400", w.Code)
 	}
-	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, map[string]any{"action": "approve"}); w.Code != http.StatusNoContent {
+	stale := map[string]any{"action": "approve", "updated_at": time.Now().Add(-time.Hour)}
+	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, stale); w.Code != http.StatusConflict {
+		t.Errorf("approve an older version: %d, want 409", w.Code)
+	}
+	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, map[string]any{"action": "approve"}); w.Code != http.StatusBadRequest {
+		t.Errorf("approve without updated_at: %d, want 400", w.Code)
+	}
+	if w := approveApp(t, e, admin, id); w.Code != http.StatusNoContent {
 		t.Fatalf("approve: %d %s", w.Code, w.Body)
 	}
-	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, map[string]any{"action": "approve"}); w.Code != http.StatusConflict {
+	if w := approveApp(t, e, admin, id); w.Code != http.StatusConflict {
 		t.Errorf("approve twice: %d, want 409", w.Code)
 	}
 	if tier() != auth.TierPartner {
@@ -136,7 +145,7 @@ func TestShowcaseApps(t *testing.T) {
 	if w := e.send("PUT", "/api/v1/me/apps/"+id, a, edit); w.Code != http.StatusOK {
 		t.Fatal(w.Body)
 	}
-	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, map[string]any{"action": "approve"}); w.Code != http.StatusNoContent {
+	if w := approveApp(t, e, admin, id); w.Code != http.StatusNoContent {
 		t.Fatal(w.Body)
 	}
 	if list := public(); len(list) != 1 || list[0].Name != "新名字" || list[0].Author != nil || list[0].Category != "innovation" {
@@ -190,4 +199,15 @@ func (e authEnv) userOf(t *testing.T, session string) int64 {
 	return decode[struct {
 		ID int64 `json:"id"`
 	}](t, e.send("GET", "/api/v1/me", session, nil)).ID
+}
+
+func approveApp(t *testing.T, e authEnv, admin, id string) *httptest.ResponseRecorder {
+	t.Helper()
+	body := map[string]any{"action": "approve"}
+	for _, a := range decode[[]myApp](t, e.send("GET", "/api/v1/admin/apps", admin, nil)) {
+		if strconv.FormatInt(a.ID, 10) == id {
+			body["updated_at"] = a.UpdatedAt
+		}
+	}
+	return e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, body)
 }

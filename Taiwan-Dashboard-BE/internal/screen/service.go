@@ -39,7 +39,12 @@ type Service struct {
 	typhoons *cache.Cache[[]Typhoon]
 	quakes   *cache.Cache[[]Quake]
 	quake    *cache.Cache[*QuakeDetail]
+
+	custom chan struct{}
 }
+
+// 自訂時間範圍的查詢不容易命中快取，限制同時執行的數量，保留讀取連線給一般圖表
+const maxCustomLoads = 4
 
 func New(app *sql.DB, reader Querier) *Service {
 	return &Service{
@@ -55,6 +60,8 @@ func New(app *sql.DB, reader Querier) *Service {
 		typhoons: cache.New[[]Typhoon](1),
 		quakes:   cache.New[[]Quake](1),
 		quake:    cache.New[*QuakeDetail](200),
+
+		custom: make(chan struct{}, maxCustomLoads),
 	}
 }
 
@@ -239,9 +246,22 @@ func (s *Service) Data(ctx context.Context, req Request) (*Result, error) {
 		params.Typhoon = &req.Typhoon
 	}
 
-	key := fmt.Sprintf("%s|%t|%s|%s|%s|%s|%s", c.Slug, req.History, req.County, timeKey(req.From), timeKey(req.To), req.Typhoon, asOfKey(asOf))
+	custom := req.From != nil || req.To != nil
+	span := ""
+	if custom && (compiled.Uses("from") || compiled.Uses("to") || compiled.Uses("step")) {
+		span = from.UTC().Format(time.RFC3339) + "/" + to.UTC().Format(time.RFC3339)
+	}
+	key := fmt.Sprintf("%s|%t|%s|%s|%s|%s", c.Slug, req.History, req.County, span, req.Typhoon, asOfKey(asOf))
 	res, info, err := s.data.Get(ctx, key, c.DatasetIDs, dataTTL(cat, c),
 		func(ctx context.Context) (*Result, error) {
+			if span != "" && s.custom != nil {
+				select {
+				case s.custom <- struct{}{}:
+					defer func() { <-s.custom }()
+				default:
+					return nil, &Error{Status: 503, Code: "busy", Message: "查詢的人比較多，請稍後再試"}
+				}
+			}
 			res, err := s.load(ctx, c, scope, shape, compiled, params)
 			if err == nil && !asOf.IsZero() {
 				at := formatTime(asOf)
@@ -273,13 +293,15 @@ func (s *Service) historyQuery(c *component.Component, scope string) *component.
 func (s *Service) timeRange(c *component.Component, req Request, now time.Time) (time.Time, time.Time, error) {
 	to := now.Truncate(time.Minute)
 	if req.To != nil {
-		to = *req.To
+		to = ceilHour(*req.To)
 	}
 	from := to.Add(-component.Ranges[c.TimeRange])
 	if req.From != nil {
-		from = *req.From
+		from = req.From.Truncate(time.Hour)
 	}
 	switch {
+	case to.After(now.Add(maxAhead)):
+		return time.Time{}, time.Time{}, badRequest("invalid_time_range", "to 不能超過現在 31 天以後")
 	case !from.Before(to):
 		return time.Time{}, time.Time{}, badRequest("invalid_time_range", "from 必須早於 to")
 	case to.Sub(from) > component.MaxRange:
@@ -356,11 +378,13 @@ func asOfKey(t time.Time) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
-func timeKey(t *time.Time) string {
-	if t == nil {
-		return ""
+const maxAhead = 31 * 24 * time.Hour
+
+func ceilHour(t time.Time) time.Time {
+	if f := t.Truncate(time.Hour); !f.Equal(t) {
+		return f.Add(time.Hour)
 	}
-	return t.UTC().Format(time.RFC3339)
+	return t
 }
 
 func IsClientError(err error) (*Error, bool) {

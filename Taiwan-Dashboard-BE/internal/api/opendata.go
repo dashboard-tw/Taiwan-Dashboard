@@ -30,6 +30,7 @@ const (
 	ownerKey   = "dtw.key"
 	usedKey    = "dtw.used"
 	prepaidKey = "dtw.prepaid"
+	prepaidDay = "dtw.prepaid_day"
 	// MaxConcurrent is how many API requests one account may have in flight.
 	MaxConcurrent = 4
 )
@@ -166,7 +167,11 @@ func requireKey(store *auth.Store, limits *keyLimits) gin.HandlerFunc {
 		c.Next()
 		n := int64(max(c.Writer.Size(), 0)) - c.GetInt64(prepaidKey)
 		if n != 0 {
-			if err := store.AddTraffic(context.WithoutCancel(ctx), owner, n); err != nil {
+			add := store.AddTraffic
+			if day := c.GetString(prepaidDay); day != "" {
+				add = func(ctx context.Context, o *auth.KeyOwner, b int64) error { return store.AddTrafficOn(ctx, o, day, b) }
+			}
+			if err := add(context.WithoutCancel(ctx), owner, n); err != nil {
 				slog.Error("count api traffic", "error", err)
 			}
 		}
@@ -562,7 +567,7 @@ func prepay(c *gin.Context, store *auth.Store, size int64) bool {
 	if o == nil || size <= 0 {
 		return true
 	}
-	ok, err := store.ReserveTraffic(c.Request.Context(), o, size)
+	day, ok, err := store.ReserveTraffic(c.Request.Context(), o, size)
 	if err != nil {
 		openFail(c, err)
 		return false
@@ -575,6 +580,7 @@ func prepay(c *gin.Context, store *auth.Store, size int64) bool {
 		return false
 	}
 	c.Set(prepaidKey, size)
+	c.Set(prepaidDay, day)
 	return true
 }
 

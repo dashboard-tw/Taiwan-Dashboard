@@ -126,7 +126,7 @@ func TestShowcaseImageUpload(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, appImageSubdir, first)); err != nil {
 		t.Fatalf("image not stored: %v", err)
 	}
-	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, map[string]any{"action": "approve"}); w.Code != http.StatusNoContent {
+	if w := approveApp(t, e, admin, id); w.Code != http.StatusNoContent {
 		t.Fatal(w.Body)
 	}
 	pub := decode[[]publicApp](t, e.send("GET", "/api/v1/apps", "", nil))
@@ -145,7 +145,7 @@ func TestShowcaseImageUpload(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, appImageSubdir, first)); err != nil {
 		t.Error("the published image was deleted while the new one waits for review")
 	}
-	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/review", admin, map[string]any{"action": "approve"}); w.Code != http.StatusNoContent {
+	if w := approveApp(t, e, admin, id); w.Code != http.StatusNoContent {
 		t.Fatal(w.Body)
 	}
 	if _, err := os.Stat(filepath.Join(dir, appImageSubdir, first)); !os.IsNotExist(err) {

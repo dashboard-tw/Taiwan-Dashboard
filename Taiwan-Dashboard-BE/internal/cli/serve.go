@@ -201,6 +201,9 @@ func newServeCmd(version string) *cobra.Command {
 			}()
 			notifier.Start(ctx)
 			dispatcher.Start(ctx)
+			if cfg.ClientIPHeader == "" && cfg.Env == config.EnvProduction {
+				slog.Warn("CLIENT_IP_HEADER is not set; behind a proxy every visitor shares one rate limit")
+			}
 			router := api.NewRouter(api.Deps{
 				DB:             gormPinger{gdb},
 				Version:        version,
@@ -240,6 +243,7 @@ func serveHTTP(ctx context.Context, addr string, handler http.Handler) error {
 		Addr:              addr,
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
 	}
 
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)

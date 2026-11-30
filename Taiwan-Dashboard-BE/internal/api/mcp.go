@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
@@ -24,13 +25,13 @@ type mcpMeter struct {
 	limits *keyLimits
 }
 
-func (m mcpMeter) Charge(ctx context.Context, req *mcp.CallToolRequest, bytes int) error {
+func (m mcpMeter) Admit(ctx context.Context, req *mcp.CallToolRequest) (mcpserver.Charge, error) {
 	var owner *auth.KeyOwner
 	if req != nil && req.Extra != nil && req.Extra.TokenInfo != nil {
 		owner, _ = req.Extra.TokenInfo.Extra["owner"].(*auth.KeyOwner)
 	}
 	if owner == nil {
-		return errors.New("this tool needs an API credential")
+		return nil, errors.New("this tool needs an API credential")
 	}
 	ctx = context.WithoutCancel(ctx)
 	reject := func() {
@@ -40,24 +41,46 @@ func (m mcpMeter) Charge(ctx context.Context, req *mcp.CallToolRequest, bytes in
 	}
 	if ok, wait := m.limits.allow(owner); !ok {
 		reject()
-		return fmt.Errorf("per-minute API limit (%d) reached; retry in %d seconds", owner.Tier.PerMinute, int(wait.Seconds())+1)
+		return nil, fmt.Errorf("per-minute API limit (%d) reached; retry in %d seconds", owner.Tier.PerMinute, int(wait.Seconds())+1)
+	}
+	if !m.limits.enter(owner) {
+		reject()
+		return nil, fmt.Errorf("too many requests at once; at most %d may run at the same time", MaxConcurrent)
 	}
 	used, ok, err := m.store.UseAPIKey(ctx, owner)
 	if err != nil {
-		return err
+		m.limits.leave(owner)
+		slog.Error("count mcp call", "error", err)
+		return nil, errors.New("internal error, please retry later")
 	}
 	if !ok {
+		m.limits.leave(owner)
 		reject()
 		if used.Bytes >= owner.Tier.BytesPerDay {
-			return fmt.Errorf("today's API traffic (%d MB) is used up; it resets at midnight Taiwan time. search, list_datasets and describe_dataset still work", owner.Tier.BytesPerDay>>20)
+			return nil, fmt.Errorf("today's API traffic (%d MB) is used up; it resets at midnight Taiwan time. search, list_datasets and describe_dataset still work", owner.Tier.BytesPerDay>>20)
 		}
-		return fmt.Errorf("today's API requests (%d) are used up; they reset at midnight Taiwan time. search, list_datasets and describe_dataset still work", owner.Tier.PerDay)
+		return nil, fmt.Errorf("today's API requests (%d) are used up; they reset at midnight Taiwan time. search, list_datasets and describe_dataset still work", owner.Tier.PerDay)
 	}
-	if err := m.store.AddTraffic(ctx, owner, int64(bytes)); err != nil {
+	return &mcpCharge{ctx: ctx, m: m, owner: owner, used: used}, nil
+}
+
+type mcpCharge struct {
+	ctx   context.Context
+	m     mcpMeter
+	owner *auth.KeyOwner
+	used  auth.Usage
+	once  sync.Once
+}
+
+func (c *mcpCharge) Traffic(bytes int) {
+	if err := c.m.store.AddTraffic(c.ctx, c.owner, int64(bytes)); err != nil {
 		slog.Error("count mcp traffic", "error", err)
 	}
-	m.limits.notify.UsageHigh(owner.UserID, auth.Usage{Requests: used.Requests, Bytes: used.Bytes + int64(bytes)}, owner.Tier)
-	return nil
+	c.m.limits.notify.UsageHigh(c.owner.UserID, auth.Usage{Requests: c.used.Requests, Bytes: c.used.Bytes + int64(bytes)}, c.owner.Tier)
+}
+
+func (c *mcpCharge) Release() {
+	c.once.Do(func() { c.m.limits.leave(c.owner) })
 }
 
 func registerMCP(r *gin.Engine, store *auth.Store, open *opendata.Service, scr *screen.Service, limits *keyLimits,

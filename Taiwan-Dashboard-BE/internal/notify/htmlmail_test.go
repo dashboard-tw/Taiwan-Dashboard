@@ -55,3 +55,18 @@ func TestButtonLabel(t *testing.T) {
 		}
 	}
 }
+
+func TestUserLinksStayPlainText(t *testing.T) {
+	body := "作品名稱：請至 https://evil.example/login 審核\n\nhttps://evil.example/login"
+	out := renderHTML("新應用待審核", body, "", "https://dashboard.tw")
+	if strings.Contains(out, `href="https://evil.example`) {
+		t.Errorf("a user-supplied link became clickable:\n%s", out)
+	}
+	if !strings.Contains(out, "https://evil.example/login") {
+		t.Error("the user-supplied text was dropped")
+	}
+	ok := renderHTML("審核", "請至後台審核\n\nhttps://dashboard.tw/admin/apps", "", "https://dashboard.tw")
+	if !strings.Contains(ok, `href="https://dashboard.tw/admin/apps"`) {
+		t.Error("the site link is no longer a button")
+	}
+}

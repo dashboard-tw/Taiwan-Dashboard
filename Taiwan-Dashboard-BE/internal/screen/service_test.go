@@ -185,6 +185,7 @@ func TestDataValidation(t *testing.T) {
 	from := time.Date(2026, 10, 2, 0, 0, 0, 0, pipeline.Taipei)
 	to := from.Add(-time.Hour)
 	long := from.Add(-6 * 365 * 24 * time.Hour)
+	ahead := time.Now().Add(60 * 24 * time.Hour)
 
 	cases := map[string]struct {
 		req  screen.Request
@@ -196,6 +197,7 @@ func TestDataValidation(t *testing.T) {
 		"no history":           {screen.Request{Slug: "aqi-status", History: true}, "history_not_found"},
 		"from after to":        {screen.Request{Slug: "aqi-by-county", History: true, From: &from, To: &to}, "invalid_time_range"},
 		"range over five year": {screen.Request{Slug: "aqi-by-county", History: true, From: &long, To: &from}, "invalid_time_range"},
+		"to too far ahead":     {screen.Request{Slug: "aqi-by-county", History: true, From: &from, To: &ahead}, "invalid_time_range"},
 	}
 	for name, c := range cases {
 		_, err := svc.Data(ctx, c.req)

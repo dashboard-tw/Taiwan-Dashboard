@@ -13,9 +13,13 @@ import (
 )
 
 const (
-	PerMinute     = 120
-	Burst         = 60
-	MaxConcurrent = 64
+	PerMinute      = 120
+	Burst          = 60
+	MaxConcurrent  = 64
+	MaxStreams     = 64
+	UserStreams    = 2
+	UserRequests   = 8
+	StreamLifetime = 30 * time.Minute
 )
 
 type HTTPOptions struct {
@@ -52,7 +56,7 @@ func Handler(srv *mcp.Server, o HTTPOptions) http.Handler {
 	protected := auth.RequireBearerToken(o.Verify, &auth.RequireBearerTokenOptions{
 		ResourceMetadataURL:    o.ResourceMetadataURL,
 		AllowMissingExpiration: true,
-	})(limit(mux))
+	})(limit(perUser(mux)))
 	return cors(concurrency(challenge(protected)))
 }
 
@@ -99,17 +103,79 @@ func cors(next http.Handler) http.Handler {
 	})
 }
 
+func isStream(r *http.Request) bool { return r.Method == http.MethodGet }
+
+func busy(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "5")
+	http.Error(w, "server busy, retry shortly", http.StatusServiceUnavailable)
+}
+
 func concurrency(next http.Handler) http.Handler {
-	slots := make(chan struct{}, MaxConcurrent)
+	requests := make(chan struct{}, MaxConcurrent)
+	streams := make(chan struct{}, MaxStreams)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		slots := requests
+		if isStream(r) {
+			slots = streams
+		}
 		select {
 		case slots <- struct{}{}:
 			defer func() { <-slots }()
 			next.ServeHTTP(w, r)
 		default:
-			w.Header().Set("Retry-After", "5")
-			http.Error(w, "server busy, retry shortly", http.StatusServiceUnavailable)
+			busy(w)
 		}
+	})
+}
+
+type userSlots struct {
+	mu   sync.Mutex
+	used map[string]int
+}
+
+func (u *userSlots) take(key string, max int) bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.used[key] >= max {
+		return false
+	}
+	u.used[key]++
+	return true
+}
+
+func (u *userSlots) give(key string) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.used[key] <= 1 {
+		delete(u.used, key)
+	} else {
+		u.used[key]--
+	}
+}
+
+func perUser(next http.Handler) http.Handler {
+	u := &userSlots{used: map[string]int{}}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user := ""
+		if ti := auth.TokenInfoFromContext(r.Context()); ti != nil {
+			user = ti.UserID
+		}
+		key, max := "r:"+user, UserRequests
+		if isStream(r) {
+			key, max = "s:"+user, UserStreams
+		}
+		if !u.take(key, max) {
+			w.Header().Set("Retry-After", "5")
+			http.Error(w, "too many open connections for this account", http.StatusTooManyRequests)
+			return
+		}
+		defer u.give(key)
+		if isStream(r) {
+			ctx, cancel := context.WithTimeout(r.Context(), StreamLifetime)
+			defer cancel()
+			r = r.WithContext(ctx)
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

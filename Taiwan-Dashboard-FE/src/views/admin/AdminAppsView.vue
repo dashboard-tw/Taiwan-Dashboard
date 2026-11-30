@@ -50,7 +50,7 @@ async function act(a: AdminApp, action: 'approve' | 'reject' | 'remove') {
   if (action === 'remove' && !confirm(`確定要下架「${a.published?.name ?? a.name}」嗎？`)) return
   busy.value = a.id
   try {
-    await reviewApp(a.id, action, note)
+    await reviewApp(a.id, action, note, a.updated_at)
     notes.value[a.id] = ''
     await load()
   } catch (e) {

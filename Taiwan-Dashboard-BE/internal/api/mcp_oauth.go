@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -117,7 +118,8 @@ func (o *oauthServer) serverMetadata(c *gin.Context) {
 	})
 }
 
-var badSchemes = []string{"javascript", "data", "vbscript", "file", "about", "blob", "ftp", "ws", "wss", "mailto", "tel", "chrome", "intent"}
+// 自訂協定只接受 RFC 8252 的反向網域格式，以及常見 AI 編輯器的協定
+var appSchemes = []string{"cursor", "vscode", "vscode-insiders", "windsurf", "claude", "zed"}
 
 func loopbackHost(host string) bool {
 	return host == "localhost" || host == "127.0.0.1" || host == "[::1]" || host == "::1"
@@ -137,7 +139,9 @@ func validRedirectURI(raw string) bool {
 		return u.Host != ""
 	case scheme == "http":
 		return loopbackHost(u.Hostname())
-	case scheme == "" || slices.Contains(badSchemes, scheme):
+	case scheme == "":
+		return false
+	case !strings.Contains(scheme, ".") && !slices.Contains(appSchemes, scheme):
 		return false
 	}
 	for _, r := range scheme {
@@ -318,8 +322,49 @@ var metadataHTTP = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
+var metadataFetches = make(chan struct{}, 4)
+
+// 抓取失敗的網址在一段時間內不再重抓
+type failedFetches struct {
+	mu   sync.Mutex
+	when map[string]time.Time
+}
+
+const failedFetchTTL = 5 * time.Minute
+
+func (f *failedFetches) recent(id string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	t, ok := f.when[id]
+	return ok && time.Since(t) < failedFetchTTL
+}
+
+func (f *failedFetches) add(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.when == nil || len(f.when) >= 1000 {
+		f.when = map[string]time.Time{}
+	}
+	f.when[id] = time.Now()
+}
+
+var failedMetadata failedFetches
+
 func (o *oauthServer) fetchMetadataDoc(ctx context.Context, id string) (*auth.OAuthClient, error) {
-	return fetchClientDoc(ctx, metadataHTTP, id)
+	if failedMetadata.recent(id) {
+		return nil, errors.New("fetch failed recently")
+	}
+	select {
+	case metadataFetches <- struct{}{}:
+		defer func() { <-metadataFetches }()
+	default:
+		return nil, errors.New("too many metadata fetches")
+	}
+	cl, err := fetchClientDoc(ctx, metadataHTTP, id)
+	if err != nil {
+		failedMetadata.add(id)
+	}
+	return cl, err
 }
 
 func fetchClientDoc(ctx context.Context, hc *http.Client, id string) (*auth.OAuthClient, error) {
@@ -362,7 +407,7 @@ func fetchClientDoc(ctx context.Context, hc *http.Client, id string) (*auth.OAut
 		}
 	}
 	name := strings.TrimSpace(doc.ClientName)
-	if name == "" {
+	if name == "" || reservedClientName(name) {
 		name = hostOf(id)
 	}
 	clientURI := ""
