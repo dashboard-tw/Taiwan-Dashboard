@@ -32,6 +32,7 @@ type Config struct {
 	TdxClientSecret3                   string
 	GitHubClientID, GitHubClientSecret string
 	GoogleClientID, GoogleClientSecret string
+	TurnstileSiteKey, TurnstileSecret  string
 	EmailKey                           []byte
 	ReaderDatabaseURL                  string
 	ClientIPHeader                     string
@@ -85,6 +86,8 @@ func load(getenv func(string) string) (Config, error) {
 		GitHubClientSecret: getenv("GITHUB_CLIENT_SECRET"),
 		GoogleClientID:     getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
+		TurnstileSiteKey:   getenv("TURNSTILE_SITE_KEY"),
+		TurnstileSecret:    getenv("TURNSTILE_SECRET"),
 
 		ReaderDatabaseURL: getenv("READER_DATABASE_URL"),
 		DownloadDir:       getenv("DOWNLOAD_DIR"),

@@ -26,7 +26,10 @@ type AuthDeps struct {
 	Notify           *notify.Notifier
 	Hooks            *hooks.Dispatcher
 	MailWebhookToken string
+	TurnstileSiteKey string
+	TurnstileSecret  string
 	oauthStore       oauthStore
+	turnstileURL     string
 }
 
 const userKey = "dtw.user"
@@ -152,15 +155,22 @@ func registerAuth(v1 *gin.RouterGroup, a AuthDeps) {
 		}
 		writeData(c, http.StatusOK, providers, nil)
 	})
+	g.GET("/config", func(c *gin.Context) {
+		key := ""
+		if a.turnstileOn() {
+			key = a.TurnstileSiteKey
+		}
+		writeData(c, http.StatusOK, gin.H{"turnstile_site_key": key}, nil)
+	})
 	g.GET("/session", func(c *gin.Context) {
 		writeData(c, http.StatusOK, currentUser(c), nil)
 	})
-	g.POST("/:provider/start", a.start)
+	g.POST("/:provider/start", a.turnstile("login"), a.start)
 	g.GET("/:provider/callback", a.callback)
 	g.POST("/logout", a.logout)
 	g.GET("/link", a.linkInfo)
 	g.DELETE("/link", a.cancelLink)
-	g.POST("/:provider/link", requireUser(), a.startLink)
+	g.POST("/:provider/link", requireUser(), a.turnstile("link"), a.startLink)
 }
 
 func (a AuthDeps) provider(id string) *auth.Provider {

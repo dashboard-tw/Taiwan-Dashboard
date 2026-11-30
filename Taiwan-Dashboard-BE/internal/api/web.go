@@ -93,7 +93,7 @@ func pageCSP(page []byte, p string) string {
 		sum := sha256.Sum256(m[1])
 		src = append(src, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
 	}
-	src = append(src, "https://www.googletagmanager.com", "https://*.google-analytics.com", "https://static.cloudflareinsights.com")
+	src = append(src, "https://www.googletagmanager.com", "https://*.google-analytics.com", "https://static.cloudflareinsights.com", "https://challenges.cloudflare.com")
 	csp := "script-src " + strings.Join(src, " ") + "; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
 	if !strings.HasPrefix(p, "/embed/") {
 		csp += "; frame-ancestors 'self'"

@@ -8,6 +8,7 @@ import type {
 } from './types'
 import { markRaw } from 'vue'
 import { pageTyphoon } from '../lib/pageContext'
+import { turnstileAction, turnstileToken } from '../lib/turnstile'
 
 export interface ApiEnvelope<T> {
   data: T
@@ -51,11 +52,25 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<ApiE
 }
 
 export async function sendJson<T>(method: string, path: string, body?: unknown): Promise<T | null> {
+  let token = ''
+  const action = turnstileAction(method, path)
+  if (action) {
+    try {
+      token = await turnstileToken(action)
+    } catch (e) {
+      throw new ApiError(
+        0,
+        'turnstile_failed',
+        e instanceof Error ? e.message : '人機驗證沒有通過，請再試一次',
+      )
+    }
+  }
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers: {
       Accept: 'application/json',
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { 'X-Turnstile-Token': token } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin',

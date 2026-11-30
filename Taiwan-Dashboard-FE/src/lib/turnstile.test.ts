@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { turnstileAction } from './turnstile'
+
+describe('turnstileAction', () => {
+  it('covers account and permission changes', () => {
+    for (const [m, p, action] of [
+      ['POST', '/auth/github/start', 'login'],
+      ['POST', '/auth/google/link', 'link'],
+      ['POST', '/oauth/authorize', 'authorize'],
+      ['PUT', '/me/account', 'account'],
+      ['DELETE', '/me', 'account'],
+      ['DELETE', '/me/identities/github', 'account'],
+      ['POST', '/me/api-clients', 'account'],
+      ['POST', '/me/api-clients/3/secret', 'account'],
+      ['PATCH', '/me/api-clients/3', 'account'],
+      ['DELETE', '/me/api-clients/3', 'account'],
+      ['DELETE', '/me/oauth-apps/7', 'account'],
+      ['DELETE', '/me/devices', 'account'],
+      ['DELETE', '/me/devices/12', 'account'],
+    ] as const) {
+      expect(turnstileAction(m, p), `${m} ${p}`).toBe(action)
+    }
+  })
+
+  it('leaves reads and other actions alone', () => {
+    for (const [m, p] of [
+      ['GET', '/me/account'],
+      ['GET', '/me/devices'],
+      ['POST', '/auth/logout'],
+      ['PUT', '/me/api-survey'],
+      ['POST', '/me/apps'],
+    ] as const) {
+      expect(turnstileAction(m, p), `${m} ${p}`).toBe('')
+    }
+  })
+})
