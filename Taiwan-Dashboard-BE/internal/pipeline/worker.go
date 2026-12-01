@@ -23,7 +23,9 @@ func PipelineJob(r *Runner, p Pipeline, s Schedule) Job {
 		Schedule:   s,
 		RunAtStart: true,
 		Run: func(ctx context.Context) error {
-			_, _ = r.Run(ctx, p)
+			if _, err := r.Run(ctx, p); err != nil && !errors.Is(err, ErrAlreadyRunning) {
+				return ErrRunFailed
+			}
 			return nil
 		},
 		LastRun: func(ctx context.Context) (time.Time, error) {
@@ -36,6 +38,38 @@ func PipelineJob(r *Runner, p Pipeline, s Schedule) Job {
 	}
 }
 
+// ErrRunFailed 表示管線這次失敗，錯誤已經記在 pipeline_run
+var ErrRunFailed = errors.New("pipeline run failed")
+
+// 連續失敗幾次後開始拉長間隔，最長等到 backoffCap 或原本的間隔
+const (
+	backoffAfter = 3
+	backoffCap   = time.Hour
+)
+
+func backoff(every time.Duration, streak int) time.Duration {
+	if streak < backoffAfter {
+		return 0
+	}
+	limit := max(backoffCap, every)
+	d := every
+	for i := backoffAfter - 1; i < streak && d < limit; i++ {
+		d *= 2
+	}
+	return min(d, limit)
+}
+
+// nextRun 是下一次要跑的排程時間。連續失敗時跳過太近的時段
+func nextRun(s Schedule, now, lastAttempt time.Time, streak int) time.Time {
+	next := s.Next(now)
+	if d := backoff(s.Every, streak); d > 0 {
+		for next.Before(lastAttempt.Add(d)) {
+			next = s.Next(next)
+		}
+	}
+	return next
+}
+
 type Worker struct {
 	Jobs   []Job
 	Now    func() time.Time
@@ -43,36 +77,50 @@ type Worker struct {
 }
 
 func (w *Worker) Start(ctx context.Context) {
+	failedAtStart := map[string]bool{}
 	for _, j := range w.Jobs {
 		if ctx.Err() != nil {
 			return
 		}
 		if j.RunAtStart && !w.ranSinceLastSlot(ctx, j) {
-			w.runOnce(ctx, j)
+			failedAtStart[j.Name] = w.runOnce(ctx, j)
 		}
 	}
 
 	var wg sync.WaitGroup
 	for _, j := range w.Jobs {
 		wg.Add(1)
-		go func(j Job) {
+		go func(j Job, failed bool) {
 			defer wg.Done()
-			w.loop(ctx, j)
-		}(j)
+			w.loop(ctx, j, failed)
+		}(j, failedAtStart[j.Name])
 	}
 	wg.Wait()
 }
 
-func (w *Worker) loop(ctx context.Context, j Job) {
+func (w *Worker) loop(ctx context.Context, j Job, failed bool) {
+	streak := 0
+	if failed {
+		streak = 1
+	}
+	last := w.Now()
 	for {
-		next := j.Schedule.Next(w.Now())
+		next := nextRun(j.Schedule, w.Now(), last, streak)
+		if streak == backoffAfter {
+			w.Logger.Warn("job keeps failing, retrying less often", "job", j.Name, "next", next)
+		}
 		timer := time.NewTimer(time.Until(next))
 		select {
 		case <-ctx.Done():
 			timer.Stop()
 			return
 		case <-timer.C:
-			w.runOnce(ctx, j)
+			if w.runOnce(ctx, j) {
+				streak++
+			} else {
+				streak = 0
+			}
+			last = w.Now()
 		}
 	}
 }
@@ -91,13 +139,20 @@ func (w *Worker) ranSinceLastSlot(ctx context.Context, j Job) bool {
 	return !last.Before(prev) || now.Sub(last) < j.Schedule.Every
 }
 
-func (w *Worker) runOnce(ctx context.Context, j Job) {
+// runOnce 回傳這次是否失敗
+func (w *Worker) runOnce(ctx context.Context, j Job) (failed bool) {
 	defer func() {
 		if p := recover(); p != nil {
 			w.Logger.Error("job panicked", "job", j.Name, "panic", p)
+			failed = true
 		}
 	}()
-	if err := j.Run(ctx); err != nil && !errors.Is(err, ErrAlreadyRunning) && ctx.Err() == nil {
+	err := j.Run(ctx)
+	if err == nil || errors.Is(err, ErrAlreadyRunning) || ctx.Err() != nil {
+		return false
+	}
+	if !errors.Is(err, ErrRunFailed) {
 		w.Logger.Error("job failed", "job", j.Name, "error", err)
 	}
+	return true
 }
