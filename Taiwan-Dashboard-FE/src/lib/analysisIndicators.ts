@@ -38,6 +38,7 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'housing-price-by-county', name: '房價', group: '經濟與居住' },
   { slug: 'unemp-by-county', name: '失業率', group: '經濟與居住' },
   { slug: 'labor-violation-by-county', name: '每萬家違反勞動法令件數', group: '經濟與居住' },
+  { slug: 'migrant-per-1k', name: '每千人移工數', group: '經濟與居住' },
 
   { slug: 'crime-rate', name: '刑案發生率', group: '安全' },
   { slug: 'accident-a1-rate', name: '交通事故死亡率', group: '安全' },
