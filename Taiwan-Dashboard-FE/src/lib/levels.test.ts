@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   AQI_LEVELS,
+  autoLevels,
   OUTAGE_COUNT_LEVELS,
   QUAKE_COUNT_LEVELS,
   QUAKE_MAX_INTENSITY_LEVELS,
@@ -185,5 +186,42 @@ describe('facility levels', () => {
     expect(levelIn(rate, 9.5).label).toBe('8–10 家')
     expect(levelIn(rate, 10).label).toBe('10–13 家')
     expect(levelIn(levelsFor('hotel-by-county', 'tourism', '家')!, 499).label).toBe('200–499 家')
+  })
+})
+
+describe('auto levels', () => {
+  it('splits counts at rounded quartiles', () => {
+    const permit = [
+      1840, 1580, 960, 1020, 610, 540, 430, 410, 300, 280, 260, 250, 240, 220, 200, 190, 160, 120,
+      90, 60, 186, 15,
+    ]
+    const ls = autoLevels(permit, '件')!
+    expect(ls.map((l) => l.label)).toEqual([
+      '未滿 190 件',
+      '190–259 件',
+      '260–539 件',
+      '540 件以上',
+    ])
+    expect(levelIn(ls, 1840).label).toBe('540 件以上')
+    expect(levelIn(ls, 15).label).toBe('未滿 190 件')
+  })
+
+  it('keeps decimals and drops repeated breaks', () => {
+    expect(autoLevels([3.1, 3.4, 3.6, 3.9, 4.2], '%')!.map((l) => l.label)).toEqual([
+      '未滿 3.4 %',
+      '3.4–3.6 %',
+      '3.6–3.9 %',
+      '3.9 %以上',
+    ])
+    expect(autoLevels([5, 5, 5, 9], '台')!.map((l) => l.label)).toEqual(['未滿 9 台', '9 台以上'])
+    expect(autoLevels([7, 7], '人')!.map((l) => l.label)).toEqual(['7 人'])
+    expect(autoLevels([8, 9, 10, 11, 12, 13], '度')!.map((l) => l.label)).toEqual([
+      '未滿 9 度',
+      '9–10 度',
+      '11 度',
+      '12 度以上',
+    ])
+    expect(levelsFor('quake-latest-intensity', 'earthquake', '級')).toBe(QUAKE_MAX_INTENSITY_LEVELS)
+    expect(autoLevels([null], '人')).toBeNull()
   })
 })

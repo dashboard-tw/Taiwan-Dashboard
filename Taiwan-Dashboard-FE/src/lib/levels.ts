@@ -304,6 +304,52 @@ export const FACILITY_LEVELS: Record<string, Level[]> = {
   'typhoon-event-shelter': countLevels(50, 200, 1000, '人次', WARNING_RAMP),
 }
 
+function niceBreak(x: number): number {
+  if (x <= 0) return Math.round(x)
+  const step = 10 ** (Math.floor(Math.log10(x)) - 1)
+  return Number((Math.round(x / step) * step).toPrecision(12))
+}
+
+export function autoLevels(values: readonly (number | null)[], unit: string): Level[] | null {
+  const v = values
+    .filter((x): x is number => x !== null && Number.isFinite(x))
+    .sort((a, b) => a - b)
+  if (v.length === 0) return null
+  const at = (p: number) => v[Math.round(p * (v.length - 1))]!
+  const breaks = [...new Set([at(0.25), at(0.5), at(0.75)].map(niceBreak))].filter((b) => b > v[0]!)
+  const max = v[v.length - 1]!
+  if (breaks.length === 0 && max > v[0]!) breaks.push(max)
+  const u = unit ? ` ${unit}` : ''
+  if (breaks.length === 0)
+    return [{ min: 0, label: `${v[0]}${u}`, color: FACILITY_RAMP[1], ink: '#ffffff' }]
+  const continuous = v.some((x) => !Number.isInteger(x)) || breaks.some((b) => !Number.isInteger(b))
+  const top = (b: number) => (continuous ? b : b - 1)
+  const ramp =
+    breaks.length === 1
+      ? [FACILITY_RAMP[0], FACILITY_RAMP[3]]
+      : breaks.length === 2
+        ? [FACILITY_RAMP[0], FACILITY_RAMP[1], FACILITY_RAMP[3]]
+        : [...FACILITY_RAMP]
+  const levels: Level[] = [
+    { min: 0, label: `未滿 ${breaks[0]}${u}`, color: ramp[0]!, ink: '#1c1917' },
+  ]
+  breaks.forEach((b, i) => {
+    const next = breaks[i + 1]
+    levels.push({
+      min: b,
+      label:
+        next === undefined
+          ? `${b}${u}以上`
+          : top(next) === b
+            ? `${b}${u}`
+            : `${b}–${top(next)}${u}`,
+      color: ramp[i + 1]!,
+      ink: i + 1 >= 2 ? '#ffffff' : '#1c1917',
+    })
+  })
+  return levels
+}
+
 export const SHELTER_PEOPLE_LEVELS: Level[] = [
   { min: 0, label: '沒有', color: 'var(--map-empty)', ink: 'var(--text-primary)' },
   { min: 1, label: '1–49 人', color: WARNING_RAMP[0], ink: '#1c1917' },
@@ -328,7 +374,8 @@ export const STATUS_LEVELS: Record<string, Level[]> = {
 
 export function levelsFor(slug: string, topic: string, unit: string): Level[] | null {
   if (slug === 'river-alert-margin') return RIVER_MARGIN_LEVELS
-  if (slug === 'quake-max-intensity-by-county') return QUAKE_MAX_INTENSITY_LEVELS
+  if (slug === 'quake-max-intensity-by-county' || slug === 'quake-latest-intensity')
+    return QUAKE_MAX_INTENSITY_LEVELS
   if (topic === 'earthquake' && unit === '規模') return QUAKE_MAGNITUDE_LEVELS
   if (slug === 'rain-by-county') return RAIN_24H_LEVELS
   if (slug === 'rain-1hr-top') return RAIN_1H_LEVELS

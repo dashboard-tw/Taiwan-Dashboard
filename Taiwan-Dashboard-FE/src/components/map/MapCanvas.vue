@@ -14,7 +14,7 @@ import type { ByCountyItem, ComponentInfo, MapLayerInfo } from '../../api/types'
 import { applyBasemapTheme, basemapStyle, TAIWAN } from '../../lib/basemap'
 import { formatNumber } from '../../lib/format'
 import { rewind } from '../../lib/geo'
-import { levelIn, levelsFor } from '../../lib/levels'
+import { autoLevels, levelIn, levelsFor, type Level } from '../../lib/levels'
 import { resolvedTheme } from '../../theme'
 import { loadWindGrid, WindAnimation, type WindGrid } from '../../lib/windField'
 
@@ -35,6 +35,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [info: { title: string; rows: [string, string][] } | null]
+  levels: [slug: string, levels: Level[]]
 }>()
 
 const el = ref<HTMLDivElement | null>(null)
@@ -124,7 +125,10 @@ async function countyCollection(
   const res = await getComponentData(a.component.slug, 'data', {}, force)
   if (res.meta.data_shape !== 'by_county') return null
   const values = new Map((res.data as ByCountyItem[]).map((d) => [d.county_code, d.data]))
-  const levels = levelsFor(a.component.slug, a.component.topic, a.component.unit)
+  const levels =
+    levelsFor(a.component.slug, a.component.topic, a.component.unit) ??
+    autoLevels([...values.values()], a.component.unit)
+  if (levels) emit('levels', a.component.slug, levels)
   const empty = color('var(--map-empty)')
   return {
     type: 'FeatureCollection',

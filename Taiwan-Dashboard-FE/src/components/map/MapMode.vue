@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ComponentInfo, Dashboard } from '../../api/types'
 import { formatFreq } from '../../lib/format'
-import { levelsFor } from '../../lib/levels'
+import { levelsFor, type Level } from '../../lib/levels'
 import ComponentCard from '../ComponentCard.vue'
 import MapCanvas, { type ActiveLayer } from './MapCanvas.vue'
 
@@ -36,10 +36,16 @@ const active = computed<ActiveLayer[]>(() =>
     .flatMap((c) => (c.map_layers ?? []).map((layer) => ({ component: c, layer }))),
 )
 
+const autoLegend = ref<Record<string, Level[]>>({})
+
 const legends = computed(() =>
   props.dashboard.components
     .filter((c) => open.value.includes(c.slug) && (c.map_layers?.length ?? 0) > 0)
-    .map((c) => ({ title: c.name, unit: c.unit, levels: levelsFor(c.slug, c.topic, c.unit) ?? [] }))
+    .map((c) => ({
+      title: c.name,
+      unit: c.unit,
+      levels: levelsFor(c.slug, c.topic, c.unit) ?? autoLegend.value[c.slug] ?? [],
+    }))
     .filter((l) => l.levels.length > 0),
 )
 
@@ -153,6 +159,7 @@ function freq(c: ComponentInfo) {
         :basemap="basemap"
         :inset-bottom="insetBottom"
         @select="selected = $event"
+        @levels="(slug, ls) => (autoLegend[slug] = ls)"
       />
       <div class="basemap" role="group" aria-label="底圖">
         <button type="button" :class="{ active: basemap === 'emap' }" @click="basemap = 'emap'">

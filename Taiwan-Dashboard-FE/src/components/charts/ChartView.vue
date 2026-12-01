@@ -8,6 +8,7 @@ import {
   POWER_COLORS,
   SERIES_COLORS,
   STATUS_LEVELS,
+  autoLevels,
   levelIn,
   levelsFor,
   waterLevel,
@@ -58,8 +59,12 @@ const flat = computed<{ labels: string[]; values: (number | null)[] }>(() => {
   return { labels: s?.data.map((p) => p.x) ?? [], values: s?.data.map((p) => p.y) ?? [] }
 })
 
-const levels = computed(() =>
-  levelsFor(props.component.slug, props.component.topic, props.component.unit),
+const levels = computed(
+  () =>
+    levelsFor(props.component.slug, props.component.topic, props.component.unit) ??
+    (shape.value === 'by_county' && props.component.chart_types.includes('CountyMapChart')
+      ? autoLevels(flat.value.values, props.component.unit)
+      : null),
 )
 const levelOf = computed<((v: number) => Level) | null>(() => {
   const ls = levels.value
