@@ -21,7 +21,7 @@
   <a href="docker"><img src="https://img.shields.io/badge/PostgreSQL-PostGIS-4169e1?logo=postgresql&logoColor=white" alt="PostgreSQL + PostGIS"></a>
   <a href="https://www.npmjs.com/package/@dashboard-tw/sdk"><img src="https://img.shields.io/npm/v/@dashboard-tw/sdk?label=%40dashboard-tw%2Fsdk&logo=npm" alt="npm"></a>
   <br>
-  <a href="https://accessibility.moda.gov.tw/Applications/Detail?category=20261122185312" title="無障礙網站"><img src="Taiwan-Dashboard-FE/public/badges/accessibility-aa.png" width="132" height="47" alt="通過AA無障礙網頁檢測"></a>
+  <a href="https://accessibility.moda.gov.tw/Applications/Detail?category=20261122185312" title="無障礙網站"><img src="Taiwan-Dashboard-FE/public/badges/accessibility-aa.png" width="88" height="31" alt="通過AA無障礙網頁檢測"></a>
 </p>
 
 <p align="center">
