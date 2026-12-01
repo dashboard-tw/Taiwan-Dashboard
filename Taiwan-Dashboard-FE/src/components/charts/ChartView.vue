@@ -329,6 +329,7 @@ const donutOptions = computed<ApexOptions>(() => {
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
     plotOptions: {
       pie: {
+        dataLabels: { minAngleToShowLabel: 18, offset: -4 },
         donut: {
           labels: {
             show: true,
