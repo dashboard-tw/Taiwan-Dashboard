@@ -43,6 +43,7 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'accident-a1-rate', name: '交通事故死亡率', group: '安全' },
   { slug: 'dv-by-county', name: '家暴通報率', group: '安全' },
   { slug: 'child-protection-by-county', name: '兒少保護通報率', group: '安全' },
+  { slug: 'dui-rate-by-county', name: '每萬人取締酒駕', group: '安全' },
 
   { slug: 'medical-per-10k', name: '每萬人醫療院所', group: '醫療與照顧' },
   { slug: 'cancer-rate-by-county', name: '癌症發生率', group: '醫療與照顧' },
@@ -52,6 +53,8 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'ili-by-county', name: '類流感就診比例', group: '醫療與照顧' },
   { slug: 'toilet-accessible', name: '每十萬人無障礙廁所', group: '醫療與照顧' },
   { slug: 'tb-rate-by-county', name: '結核病發生率', group: '醫療與照顧' },
+  { slug: 'ems-rate-by-county', name: '每千人救護出勤', group: '醫療與照顧' },
+  { slug: 'elder-home-per-1k-elderly', name: '每千名長者機構收容', group: '醫療與照顧' },
 
   { slug: 'class-size', name: '平均每班學生數', group: '教育' },
   { slug: 'cram-per-students', name: '每千名學生補習班數', group: '教育' },
@@ -112,6 +115,11 @@ export const ANALYSIS_PAIRS: AnalysisPair[] = [
   },
   { x: 'bus-stop-by-county', y: 'motorcycles-per-1000', title: '公車站多的縣市，機車就比較少嗎？' },
   { x: 'income-by-county', y: 'cram-per-students', title: '所得高的縣市，補習班也比較多嗎？' },
+  {
+    x: 'aging-index-by-county',
+    y: 'ems-rate-by-county',
+    title: '越老化的縣市，救護車也出動得比較多嗎？',
+  },
 ]
 
 export const DEFAULT_PAIR = ANALYSIS_PAIRS[0]!
