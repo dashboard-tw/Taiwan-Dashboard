@@ -9495,6 +9495,7 @@
         {"component": "river-quality-status", "size": "normal"},
         {"component": "river-quality-worst", "size": "normal"},
         {"component": "recycling-trend", "size": "wide"},
+        {"component": "pollution-complaint-mix-by-county", "size": "wide"},
         {"component": "water-use-by-county", "size": "normal"},
         {"component": "water-use-trend", "size": "normal"},
         {"component": "water-coverage-national", "size": "normal"},
@@ -9503,7 +9504,6 @@
         {"component": "recycling-mix", "size": "normal"},
         {"component": "pollution-complaint-rate", "size": "normal"},
         {"component": "pollution-complaint-types", "size": "normal"},
-        {"component": "pollution-complaint-mix-by-county", "size": "wide"},
         {"component": "env-fine-amount", "size": "normal"},
         {"component": "complaint-fine-ratio", "size": "normal"}
       ]
@@ -9636,7 +9636,7 @@
       "slug": "food",
       "name": "食品安全",
       "icon": "restaurant",
-      "description": "邊境查驗不合格的輸入食品：產地、原因與最新公告",
+      "description": "邊境查驗不合格食品、藥品回收、違規食品廣告與市售商品檢查",
       "components": [
         {"component": "food-rejection-summary", "size": "normal"},
         {"component": "food-rejection-latest", "size": "normal"},
