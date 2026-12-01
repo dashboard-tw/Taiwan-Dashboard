@@ -9308,6 +9308,310 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "population-projection",
+      "name": "臺灣人口會怎麼變",
+      "topic": "population",
+      "short_desc": "1970 年到 2070 年的人口，分成三個年齡層",
+      "long_desc": "國家發展委員會的人口推估，採中推估。較早的年份是實際人口，之後是推估。孩子越來越少，65 歲以上越來越多。",
+      "use_case": "看未來幾十年人口結構怎麼變。",
+      "dataset_ids": ["population_projection"],
+      "time_range": "current",
+      "chart_types": ["TimelineStackedChart", "TimelineSeparateChart"],
+      "colors": [],
+      "unit": "萬人",
+      "decimals": 1,
+      "links": ["https://pop-proj.ndc.gov.tw/", "https://data.gov.tw/dataset/6101"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(p.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, s.y_axis, round(s.v / 1e4, 1) AS data\nFROM data.population_projection p,\n     LATERAL (VALUES (1, '0 到 14 歲', p.age_0_14), (2, '15 到 64 歲', p.age_15_64), (3, '65 歲以上', p.age_65_plus)) AS s (n, y_axis, v)\nWHERE p.scenario = 'medium'\nORDER BY p.year, s.n"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "elderly-support-ratio",
+      "name": "幾位工作人口扶養一位老人",
+      "topic": "population",
+      "short_desc": "15 到 64 歲人口除以 65 歲以上人口",
+      "long_desc": "國家發展委員會的人口推估，採中推估。數字越小，每位工作年齡的人負擔越重。",
+      "use_case": "看高齡化帶來的扶養壓力。",
+      "dataset_ids": ["population_projection"],
+      "time_range": "current",
+      "chart_types": ["NumberChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 1,
+      "links": ["https://pop-proj.ndc.gov.tw/", "https://data.gov.tw/dataset/6101"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT p.year || ' 年' AS x_axis, round(p.age_15_64::numeric / p.age_65_plus, 1) AS data\nFROM data.population_projection p\nWHERE p.scenario = 'medium'\n  AND p.year IN (extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int, 2030, 2040, 2050, 2070)\nORDER BY p.year"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "age18-projection",
+      "name": "18 歲人口推估",
+      "topic": "education",
+      "short_desc": "大學新生大多是 18 歲",
+      "long_desc": "國家發展委員會的人口推估，採中推估，每年年底的 18 歲人口。較早的年份是實際人數。人數越少，大學越難招生。",
+      "use_case": "看少子化什麼時候衝擊大學。",
+      "dataset_ids": ["population_projection"],
+      "time_range": "current",
+      "chart_types": ["ColumnChart"],
+      "colors": [],
+      "unit": "萬人",
+      "decimals": 1,
+      "links": ["https://pop-proj.ndc.gov.tw/", "https://data.gov.tw/dataset/6101"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT p.year::text AS x_axis, round(p.age_18 / 1e4, 1) AS data\nFROM data.population_projection p\nWHERE p.scenario = 'medium'\n  AND p.year BETWEEN extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int - 4 AND extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int + 18\nORDER BY p.year"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "age6-projection",
+      "name": "6 歲人口推估",
+      "topic": "education",
+      "short_desc": "國小一年級新生大多是 6 歲",
+      "long_desc": "國家發展委員會的人口推估，有高、中、低三種情境。每年年底的 6 歲人口，實際值到推估起始年為止。",
+      "use_case": "看未來國小新生會少多少。",
+      "dataset_ids": ["population_projection"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://pop-proj.ndc.gov.tw/", "https://data.gov.tw/dataset/6101"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "WITH base AS (SELECT max(year) AS y FROM data.population_projection WHERE NOT projected)\nSELECT make_timestamptz(p.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, '實際' AS y_axis, p.age_6 AS data\nFROM data.population_projection p\nWHERE p.scenario = 'medium' AND NOT p.projected AND p.year >= 2000\nUNION ALL\nSELECT make_timestamptz(p.year, 1, 1, 0, 0, 0, 'Asia/Taipei'), CASE p.scenario WHEN 'high' THEN '高推估' WHEN 'medium' THEN '中推估' ELSE '低推估' END, p.age_6\nFROM data.population_projection p, base\nWHERE p.projected OR p.year = base.y\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "solar-capacity-county",
+      "name": "各縣市太陽光電容量",
+      "topic": "power",
+      "short_desc": "各縣市賣電給台電的太陽光電容量",
+      "long_desc": "台電每年公布，統計到當年 12 月底，單位為 MW。只含賣電給台電的案場。自發自用和綠電轉供不在內。縣市模式顯示該縣市各類再生能源的容量。",
+      "use_case": "看哪些縣市的太陽光電最多。",
+      "dataset_ids": ["renewable_county"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "MW",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/29936"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT r.county_code, round(r.capacity_kw / 1e3, 1) AS data\nFROM data.renewable_county r\nWHERE r.source = 'solar' AND r.year = (SELECT max(year) FROM data.renewable_county)\nORDER BY 1"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE r.source WHEN 'solar' THEN '太陽光電' WHEN 'wind' THEN '風力' ELSE '水力與其他' END AS x_axis,\n       round(r.capacity_kw / 1e3, 1) AS data\nFROM data.renewable_county r\nWHERE r.county_code = :county AND r.year = (SELECT max(year) FROM data.renewable_county)\nORDER BY CASE r.source WHEN 'solar' THEN 1 WHEN 'wind' THEN 2 ELSE 3 END"
+        }
+      ],
+      "map_layers": [
+        {"title": "太陽光電容量", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "solar-density-county",
+      "name": "太陽光電設置密度",
+      "topic": "power",
+      "short_desc": "各縣市每平方公里的太陽光電容量",
+      "long_desc": "賣電給台電的太陽光電容量，除以縣市面積，單位為瓩每平方公里。統計到當年 12 月底。",
+      "use_case": "比較大小不同的縣市，光電設置有多密集。",
+      "dataset_ids": ["renewable_county"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "瓩/平方公里",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/29936"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT r.county_code, round(r.capacity_kw / (ST_Area(c.boundary::geography) / 1e6)) AS data\nFROM data.renewable_county r\nJOIN ref.county c ON c.code = r.county_code\nWHERE r.source = 'solar' AND r.year = (SELECT max(year) FROM data.renewable_county)\nORDER BY 1"
+        }
+      ],
+      "map_layers": [
+        {"title": "太陽光電設置密度", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "solar-capacity-yearly",
+      "name": "太陽光電容量成長",
+      "topic": "power",
+      "short_desc": "賣電給台電的太陽光電容量逐年變化",
+      "long_desc": "每年 12 月底的累計容量，單位為 MW。只含賣電給台電的案場。縣市模式顯示該縣市的數字。",
+      "use_case": "看太陽光電這幾年長了多少。",
+      "dataset_ids": ["renewable_county"],
+      "time_range": "current",
+      "chart_types": ["ColumnChart"],
+      "colors": [],
+      "unit": "MW",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/29936"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT r.year::text AS x_axis, round(sum(r.capacity_kw) / 1e3) AS data\nFROM data.renewable_county r\nWHERE r.source = 'solar'\nGROUP BY r.year\nORDER BY r.year"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT r.year::text AS x_axis, round(r.capacity_kw / 1e3, 1) AS data\nFROM data.renewable_county r\nWHERE r.source = 'solar' AND r.county_code = :county\nORDER BY r.year"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "renewable-self-sufficiency",
+      "name": "再生能源自給率",
+      "topic": "power-use",
+      "short_desc": "台電在各縣市買到的再生能源電，占當地用電的比例",
+      "long_desc": "台電向該縣市再生能源案場購入的電量，除以同年該縣市的售電量。只含賣電給台電的案場。離岸風電算在鄰近的縣市，所以彰化縣特別高。顯示售電量資料完整的最近一年。縣市模式顯示該縣市每年的比例。",
+      "use_case": "看哪些縣市自己發的綠電比較多，哪些主要靠外地供電。",
+      "dataset_ids": ["renewable_county", "power_sales"],
+      "time_range": "current",
+      "chart_types": ["BarChart", "CountyMapChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/29936", "https://data.gov.tw/dataset/29935"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH s AS (\n  SELECT county_code, extract(year FROM month)::int AS year, sum(kwh) AS kwh, count(DISTINCT month) AS months\n  FROM data.power_sales_month\n  GROUP BY 1, 2\n), y AS (\n  SELECT max(r.year) AS year FROM data.renewable_county r JOIN s ON s.year = r.year AND s.months = 12\n)\nSELECT r.county_code, round(sum(r.purchased_kwh) * 100.0 / s.kwh, 1) AS data\nFROM data.renewable_county r\nJOIN y ON y.year = r.year\nJOIN s ON s.county_code = r.county_code AND s.year = r.year AND s.months = 12\nGROUP BY r.county_code, s.kwh\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH s AS (\n  SELECT county_code, extract(year FROM month)::int AS year, sum(kwh) AS kwh, count(DISTINCT month) AS months\n  FROM data.power_sales_month\n  GROUP BY 1, 2\n)\nSELECT r.year::text AS x_axis, round(sum(r.purchased_kwh) * 100.0 / s.kwh, 1) AS data\nFROM data.renewable_county r\nJOIN s ON s.county_code = r.county_code AND s.year = r.year AND s.months = 12\nWHERE r.county_code = :county\nGROUP BY r.year, s.kwh\nORDER BY r.year"
+        }
+      ],
+      "map_layers": [
+        {"title": "再生能源自給率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "spot-visitors-by-county",
+      "name": "各縣市遊憩據點人次",
+      "topic": "tourism",
+      "short_desc": "最新一年各縣市主要遊憩據點的遊客人次",
+      "long_desc": "觀光署統計的主要觀光遊憩據點人次，每年公布一次。人次由各據點自行計算，有些是估計值。",
+      "use_case": "看哪些縣市的景點最熱門。",
+      "dataset_ids": ["tourism_spot_visitors"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人次",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/8116"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT v.county_code, sum(v.visitors) AS data\nFROM data.tourism_spot_visitors v\nWHERE v.year = (SELECT max(year) FROM data.tourism_spot_visitors)\nGROUP BY v.county_code\nORDER BY v.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT v.spot AS x_axis, sum(v.visitors) AS data\nFROM data.tourism_spot_visitors v\nWHERE v.county_code = :county\n  AND v.year = (SELECT max(year) FROM data.tourism_spot_visitors WHERE county_code = :county)\nGROUP BY v.spot\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "spot-visitors-season",
+      "name": "旅遊淡旺季",
+      "topic": "tourism",
+      "short_desc": "各縣市每個月的遊客占全年多少",
+      "long_desc": "用觀光署主要遊憩據點的最新一年人次計算。顏色越深代表那個月遊客越多。",
+      "use_case": "挑人比較少的月份出遊。",
+      "dataset_ids": ["tourism_spot_visitors"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/8116"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "WITH m AS (\n  SELECT v.county_code, v.month, sum(v.visitors) AS n\n  FROM data.tourism_spot_visitors v\n  WHERE v.year = (SELECT max(year) FROM data.tourism_spot_visitors)\n  GROUP BY v.county_code, v.month\n)\nSELECT m.month || '月' AS x_axis, c.short_name AS y_axis,\n       round(100 * m.n / nullif(sum(m.n) OVER (PARTITION BY m.county_code), 0), 1) AS data\nFROM m\nJOIN ref.county c ON c.code = m.county_code\nORDER BY m.month, c.sort_order"
+        },
+        {
+          "scope": "county",
+          "data_shape": "three_d",
+          "chart_sql": "WITH y AS (\n  SELECT max(year) AS year FROM data.tourism_spot_visitors WHERE county_code = :county\n), top AS (\n  SELECT v.spot\n  FROM data.tourism_spot_visitors v, y\n  WHERE v.county_code = :county AND v.year = y.year\n  GROUP BY v.spot\n  ORDER BY sum(v.visitors) DESC, v.spot\n  LIMIT 10\n), m AS (\n  SELECT v.spot, v.month, sum(v.visitors) AS n\n  FROM data.tourism_spot_visitors v, y\n  WHERE v.county_code = :county AND v.year = y.year AND v.spot IN (SELECT spot FROM top)\n  GROUP BY v.spot, v.month\n)\nSELECT m.month || '月' AS x_axis, m.spot AS y_axis,\n       round(100 * m.n / nullif(sum(m.n) OVER (PARTITION BY m.spot), 0), 1) AS data\nFROM m\nORDER BY m.month, m.spot"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "spot-visitors-trend",
+      "name": "遊憩據點人次走勢",
+      "topic": "tourism",
+      "short_desc": "主要遊憩據點每月的遊客人次",
+      "long_desc": "觀光署統計的主要觀光遊憩據點人次。每年列入統計的據點不完全相同。",
+      "use_case": "看國內旅遊的季節起伏和疫情後的恢復。",
+      "dataset_ids": ["tourism_spot_visitors"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人次",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/8116"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(v.year, v.month, 1)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '遊客人次' AS y_axis, sum(v.visitors) AS data\nFROM data.tourism_spot_visitors v\nGROUP BY v.year, v.month\nORDER BY 1"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(v.year, v.month, 1)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '遊客人次' AS y_axis, sum(v.visitors) AS data\nFROM data.tourism_spot_visitors v\nWHERE v.county_code = :county\nGROUP BY v.year, v.month\nORDER BY 1"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -9524,7 +9828,10 @@
         {"component": "renewable-monthly", "size": "normal"},
         {"component": "renewable-mix", "size": "normal"},
         {"component": "power-util-gauge", "size": "normal"},
-        {"component": "energy-consumption-mix", "size": "normal"}
+        {"component": "energy-consumption-mix", "size": "normal"},
+        {"component": "solar-capacity-county", "size": "normal"},
+        {"component": "solar-density-county", "size": "normal"},
+        {"component": "solar-capacity-yearly", "size": "normal"}
       ]
     },
     {
@@ -9536,7 +9843,8 @@
         {"component": "power-sales-mix", "size": "normal"},
         {"component": "residential-power-per-household", "size": "normal"},
         {"component": "power-sales-trend", "size": "normal"},
-        {"component": "residential-power-heatmap", "size": "wide"}
+        {"component": "residential-power-heatmap", "size": "wide"},
+        {"component": "renewable-self-sufficiency", "size": "normal"}
       ]
     },
     {
@@ -9773,7 +10081,9 @@
         {"component": "marriage-rate-by-county", "size": "normal"},
         {"component": "aging-index-by-county", "size": "normal"},
         {"component": "aging-index-trend", "size": "normal"},
-        {"component": "dependency-by-county", "size": "normal"}
+        {"component": "dependency-by-county", "size": "normal"},
+        {"component": "population-projection", "size": "wide"},
+        {"component": "elderly-support-ratio", "size": "normal"}
       ]
     },
     {
@@ -9787,7 +10097,9 @@
         {"component": "childcare-by-county", "size": "normal"},
         {"component": "students-by-county", "size": "normal"},
         {"component": "class-size", "size": "normal"},
-        {"component": "students-trend", "size": "normal"}
+        {"component": "students-trend", "size": "normal"},
+        {"component": "age18-projection", "size": "wide"},
+        {"component": "age6-projection", "size": "normal"}
       ]
     },
     {
@@ -9854,7 +10166,10 @@
         {"component": "attraction-by-county", "size": "normal"},
         {"component": "hotel-rooms-by-county", "size": "normal"},
         {"component": "visitors-trend", "size": "normal"},
-        {"component": "visitors-by-country", "size": "normal"}
+        {"component": "visitors-by-country", "size": "normal"},
+        {"component": "spot-visitors-by-county", "size": "normal"},
+        {"component": "spot-visitors-season", "size": "wide"},
+        {"component": "spot-visitors-trend", "size": "normal"}
       ]
     },
     {

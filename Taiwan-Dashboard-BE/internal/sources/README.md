@@ -163,6 +163,9 @@ TDX 管線的排程以每天約 120 次來分配：
 | `food_ad_violation` | `consumer/` | 食藥署 違規食品廣告（不存廠商） | 每天 |
 | `product_inspection` | `consumer/` | 標檢局 市場監督檢查案件 | 每週 |
 | `labor_violation` | `labor/` | 勞動部 違反勞動法令事業單位公布名單（勞基法、性平法、職安法，最近三年，不存負責人姓名） | 每週 |
+| `population_projection` | `projection/` | 國發會 人口推計（data.gov.tw 6101，單齡、高中低推估） | 每週（來源每兩年） |
+| `renewable_county` | `solar/` | 台電 各縣市再生能源別購入情形 `d007011` | 每週（來源每年） |
+| `tourism_spot_visitors` | `tourism/` | 觀光署 主要觀光遊憩據點遊客人數月別統計 | 每週（來源每年） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

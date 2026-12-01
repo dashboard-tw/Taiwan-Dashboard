@@ -49,11 +49,13 @@ import (
 	"dashboard.tw/backend/internal/sources/outage"
 	"dashboard.tw/backend/internal/sources/population"
 	"dashboard.tw/backend/internal/sources/power"
+	"dashboard.tw/backend/internal/sources/projection"
 	"dashboard.tw/backend/internal/sources/rail"
 	"dashboard.tw/backend/internal/sources/reservoir"
 	"dashboard.tw/backend/internal/sources/resources"
 	"dashboard.tw/backend/internal/sources/river"
 	"dashboard.tw/backend/internal/sources/school"
+	"dashboard.tw/backend/internal/sources/solar"
 	"dashboard.tw/backend/internal/sources/stats"
 	"dashboard.tw/backend/internal/sources/tdx"
 	"dashboard.tw/backend/internal/sources/tourism"
@@ -186,6 +188,11 @@ func registry(cfg config.Config) []scheduled {
 		{&consumer.FoodAdPipeline{URL: consumer.DefaultFoodAdURL}, pipeline.Schedule{Every: 24 * h, Offset: 13*h + 23*m}},
 		{&consumer.InspectionPipeline{URL: consumer.DefaultInspectionURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 33*m}},
 		{&labor.Pipeline{Sources: labor.DefaultSources}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 14*h + 43*m}},
+		{&projection.Pipeline{}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 23*m}},
+		{&solar.Pipeline{URL: solar.DefaultURL},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 47*m}},
+		{&tourism.SpotPipeline{URL: tourism.DefaultSpotURL},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 6*h + 36*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

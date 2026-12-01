@@ -445,6 +445,24 @@ const sources = [
     url: 'https://data.gov.tw/dataset/109896',
     freq: '每天',
   },
+  {
+    name: '中華民國人口推估',
+    agency: '國家發展委員會',
+    url: 'https://data.gov.tw/dataset/6101',
+    freq: '每兩年',
+  },
+  {
+    name: '各縣市再生能源別購入情形',
+    agency: '台灣電力公司',
+    url: 'https://data.gov.tw/dataset/29936',
+    freq: '每年',
+  },
+  {
+    name: '主要觀光遊憩據點遊客人次',
+    agency: '交通部觀光署',
+    url: 'https://data.gov.tw/dataset/8116',
+    freq: '每年',
+  },
 ]
 
 const MINISTRIES = [
