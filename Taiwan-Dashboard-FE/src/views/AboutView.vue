@@ -11,6 +11,19 @@ import IntroVideo from '../components/IntroVideo.vue'
 
 usePageTitle('關於')
 
+const archive = [
+  { name: '全國用電量與供電能力', official: '只有當天', since: '2026/10/22' },
+  { name: '各機組發電量', official: '只有當下', since: '2026/10/21' },
+  { name: '停電戶數', official: '只有當下', since: '2026/10/23' },
+  { name: '水庫水情', official: '只有最新一筆', since: '2026/10/20' },
+  { name: '河川水位', official: '只有最新一筆', since: '2026/9/17' },
+  { name: '淹水感測器', official: '只有最新一筆', since: '2026/10/24' },
+  { name: '空氣品質測站', official: '只有最新一小時', since: '2026/10/21' },
+  { name: '氣象站與雨量站', official: '只有最新一筆', since: '2026/10/22' },
+  { name: '國道路段車速', official: '只有當下', since: '2026/10/23' },
+  { name: '臺鐵列車誤點', official: '只有當下', since: '2026/10/24' },
+]
+
 const sources = [
   {
     name: '空氣品質指標（AQI）',
@@ -447,6 +460,28 @@ const shown = computed(() => {
       </p>
       <IntroVideo class="video" place="about" />
 
+      <h2 id="archive">本站保存的歷史紀錄</h2>
+      <p>
+        下面這些資料，官方只公布最新的數值。本站從開站起每天自動保存，可以看過去的變化，也能用開放資料
+        API 下載。
+      </p>
+      <table class="doc-table archive">
+        <thead>
+          <tr>
+            <th scope="col">資料</th>
+            <th scope="col">官方公布</th>
+            <th scope="col">本站開始保存</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in archive" :key="r.name">
+            <td>{{ r.name }}</td>
+            <td>{{ r.official }}</td>
+            <td>{{ r.since }}</td>
+          </tr>
+        </tbody>
+      </table>
+
       <h2 id="sources">資料來源與授權</h2>
       <p>
         政府開放資料依<a href="https://data.gov.tw/license" rel="noopener"
@@ -607,8 +642,8 @@ const shown = computed(() => {
   display: none;
 }
 @media (max-width: 37.5em) {
-  .doc-table th:not(:first-child),
-  .doc-table td:not(:first-child) {
+  .doc-table:not(.archive) th:not(:first-child),
+  .doc-table:not(.archive) td:not(:first-child) {
     display: none;
   }
   .meta {
@@ -621,5 +656,8 @@ const shown = computed(() => {
   padding: 1.5rem 0.75rem;
   color: var(--text-muted);
   text-align: center;
+}
+.archive {
+  margin: 0.5rem 0 1rem;
 }
 </style>
