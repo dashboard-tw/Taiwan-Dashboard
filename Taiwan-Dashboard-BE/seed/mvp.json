@@ -10145,6 +10145,96 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "dui-rate-by-county",
+      "name": "每萬人取締酒駕",
+      "topic": "safety",
+      "short_desc": "最近 12 個月各縣市每萬人取締酒駕件數",
+      "long_desc": "警政署每月的取締酒後駕車件數除以縣市戶籍人口。115 年起包含慢車酒駕。國道公路警察局取締的件數不列入縣市。",
+      "use_case": "比較各縣市取締酒駕的多寡。",
+      "dataset_ids": ["traffic_enforcement", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件/萬人",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH last AS (SELECT max(month) AS m FROM data.traffic_enforcement_month WHERE item = '酒後駕車'),\nd AS (\n  SELECT e.county_code, sum(e.cases) AS n FROM data.traffic_enforcement_month e, last\n  WHERE e.item = '酒後駕車' AND e.month > last.m - interval '12 months' GROUP BY 1)\nSELECT p.county_code, round(coalesce(d.n, 0) * 1e4 / p.population, 1) AS data\nFROM data.population_year p\nLEFT JOIN d ON d.county_code = p.county_code\nWHERE p.year = (SELECT max(year) FROM data.population_year)\nORDER BY p.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH last AS (SELECT max(month) AS m FROM data.traffic_enforcement_month WHERE item = '酒後駕車'),\nd AS (\n  SELECT e.county_code, sum(e.cases) AS n FROM data.traffic_enforcement_month e, last\n  WHERE e.item = '酒後駕車' AND e.month > last.m - interval '12 months' GROUP BY 1),\nr AS (\n  SELECT p.county_code, d.n, p.population FROM data.population_year p\n  JOIN d ON d.county_code = p.county_code\n  WHERE p.year = (SELECT max(year) FROM data.population_year))\nSELECT s.x_axis, s.data FROM (\n  SELECT 1 AS k, c.name AS x_axis, round(r.n * 1e4 / r.population, 1) AS data\n  FROM r JOIN ref.county c ON c.code = r.county_code WHERE r.county_code = :county\n  UNION ALL\n  SELECT 2, '全國', round(sum(r.n) * 1e4 / sum(r.population), 1) FROM r\n) s\nORDER BY s.k"
+        }
+      ],
+      "map_layers": [
+        {"title": "每萬人取締酒駕件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "traffic-violation-items",
+      "name": "交通違規舉發最多的項目",
+      "topic": "safety",
+      "short_desc": "最近 12 個月各項交通違規的舉發件數",
+      "long_desc": "警政署每月舉發違反道路交通管理事件的件數。只列主要項目，酒駕和其他違規不列入。超速指超過速限 40 公里以下。",
+      "use_case": "知道最常被開單的交通違規。",
+      "dataset_ids": ["traffic_enforcement"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH last AS (SELECT max(month) AS m FROM data.traffic_enforcement_national)\nSELECT e.item AS x_axis, sum(e.cases) AS data\nFROM data.traffic_enforcement_national e, last\nWHERE e.item NOT IN ('酒後駕車', '其他') AND e.month > last.m - interval '12 months'\nGROUP BY 1\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH last AS (SELECT max(month) AS m FROM data.traffic_enforcement_month)\nSELECT e.item AS x_axis, sum(e.cases) AS data\nFROM data.traffic_enforcement_month e, last\nWHERE e.county_code = :county AND e.item NOT IN ('酒後駕車', '其他') AND e.month > last.m - interval '12 months'\nGROUP BY 1\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "dui-monthly",
+      "name": "取締酒駕每月件數",
+      "topic": "safety",
+      "short_desc": "近兩年每月取締酒駕件數",
+      "long_desc": "警政署每月的取締酒後駕車件數。全國含國道公路警察局。115 年起包含慢車酒駕。",
+      "use_case": "看取締酒駕的變化趨勢。",
+      "dataset_ids": ["traffic_enforcement"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT e.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '取締酒駕' AS y_axis, e.cases AS data\nFROM data.traffic_enforcement_national e\nWHERE e.item = '酒後駕車' AND e.month > (SELECT max(month) FROM data.traffic_enforcement_national) - interval '24 months'\nORDER BY 1"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT e.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '取締酒駕' AS y_axis, e.cases AS data\nFROM data.traffic_enforcement_month e\nWHERE e.county_code = :county AND e.item = '酒後駕車' AND e.month > (SELECT max(month) FROM data.traffic_enforcement_month) - interval '24 months'\nORDER BY 1"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10529,14 +10619,17 @@
       "slug": "safety",
       "name": "交通安全",
       "icon": "car_crash",
-      "description": "A1 類交通事故的死亡人數、肇因與車種",
+      "description": "交通事故的死傷、肇因與取締酒駕",
       "components": [
         {"component": "accident-a1-total", "size": "normal"},
         {"component": "accident-a1-by-county", "size": "normal"},
         {"component": "accident-a1-rate", "size": "normal"},
         {"component": "accident-a1-monthly", "size": "normal"},
         {"component": "accident-a1-cause", "size": "normal"},
-        {"component": "accident-a1-vehicle", "size": "normal"}
+        {"component": "accident-a1-vehicle", "size": "normal"},
+        {"component": "dui-rate-by-county", "size": "normal"},
+        {"component": "traffic-violation-items", "size": "normal"},
+        {"component": "dui-monthly", "size": "normal"}
       ]
     },
     {
