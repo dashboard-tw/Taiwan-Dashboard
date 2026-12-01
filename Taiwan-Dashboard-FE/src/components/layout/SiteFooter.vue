@@ -5,6 +5,7 @@ import { formatNumber } from '../../lib/format'
 
 const { t } = useI18n()
 const badge = '/badges/accessibility-aa.png'
+const agplBadge = '/badges/agplv3.png'
 </script>
 
 <template>
@@ -31,6 +32,13 @@ const badge = '/badges/accessibility-aa.png'
       >
         <img :src="badge" width="88" height="31" alt="通過AA無障礙網頁檢測" />
       </a>
+      <a
+        href="https://github.com/dashboard-tw/Taiwan-Dashboard"
+        title="原始碼以 AGPLv3 授權公開"
+        rel="noopener"
+      >
+        <img :src="agplBadge" width="88" height="31" alt="以 AGPLv3 授權的自由軟體" />
+      </a>
     </p>
     <p v-if="siteStats" class="stats">
       瀏覽人次：{{ formatNumber(siteStats.visits, 0) }}｜目前在線：{{
@@ -54,6 +62,12 @@ p {
 }
 .badge {
   margin: 0.8rem 0 0;
+}
+.badge {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
 }
 .badge img {
   display: inline-block;
