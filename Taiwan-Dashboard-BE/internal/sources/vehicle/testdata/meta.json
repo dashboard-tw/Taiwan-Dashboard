@@ -1,0 +1,14 @@
+{
+ "success": true,
+ "result": {
+  "identifier": "A41000000G-000036",
+  "title": "6-3-2 交通費用、汽車數及機車數",
+  "distribution": [
+   {
+    "resourceFormat": "CSV",
+    "resourceDownloadUrl": "{{BASE}}/vehicle.csv",
+    "resourceDescription": "都市及區域發展統計彙編，原則以前一年底資料為主，如無前一年底資料則採用最新一期資料"
+   }
+  ]
+ }
+}
