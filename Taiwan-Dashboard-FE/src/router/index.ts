@@ -88,6 +88,13 @@ export const router = createRouter({
       props: (r) => ({ slug: r.params.topic, county: r.params.county, map: true }),
     },
     { path: '/compare', redirect: '/compare/63000/64000' },
+    { path: '/analysis', redirect: '/analysis/income-by-county/housing-price-by-county' },
+    {
+      path: '/analysis/:x/:y',
+      name: 'analysis',
+      component: () => import('../views/AnalysisView.vue'),
+      props: true,
+    },
     {
       path: '/compare/:a(\\d{5})/:b(\\d{5})',
       name: 'compare',

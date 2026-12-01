@@ -19,6 +19,7 @@ import { freshness } from '../lib/freshness'
 import ChartView from './charts/ChartView.vue'
 import ChartSkeleton from './skeleton/ChartSkeleton.vue'
 import TagTooltip from './TagTooltip.vue'
+import { ANALYSIS_PAIRS, findIndicator } from '../lib/analysisIndicators'
 
 const props = withDefaults(
   defineProps<{
@@ -75,6 +76,8 @@ const CHART_LABELS: Record<string, string> = {
   TreemapChart: '矩形樹狀圖',
   GaugeChart: '環形量表',
   HeatmapChart: '熱度矩陣',
+  CalendarChart: '日曆熱圖',
+  WaterTankChart: '水位桶',
   NumberChart: '數字',
   ListChart: '清單',
   CandidateChart: '候選人',
@@ -128,6 +131,14 @@ const pausedTitle = computed(
 const scopeLabel = computed(() =>
   effectiveCounty.value ? catalog.countyName(effectiveCounty.value) : '全國',
 )
+
+const analysisHref = computed(() => {
+  const slug = props.component.slug
+  if (props.mode !== 'default' || !findIndicator(slug)) return null
+  const pair = ANALYSIS_PAIRS.find((p) => p.x === slug || p.y === slug)
+  if (pair) return `/analysis/${pair.x}/${pair.y}`
+  return `/analysis/${slug}/${slug === 'income-by-county' ? 'housing-price-by-county' : 'income-by-county'}`
+})
 
 const detailHref = computed(
   () =>
@@ -267,6 +278,13 @@ function openInfo() {
         :has-map-layer="!!component.has_map_layers"
         :has-history="component.has_history"
       />
+      <RouterLink
+        v-if="analysisHref"
+        class="info analysis"
+        :to="analysisHref"
+        :aria-label="`交叉分析：${component.name}`"
+        >交叉分析<span class="mi" aria-hidden="true">scatter_plot</span></RouterLink
+      >
       <a v-if="mode === 'embed'" class="info" :href="detailHref" target="_blank" rel="noopener"
         >dashboard.tw<span class="mi" aria-hidden="true">arrow_circle_right</span></a
       >
@@ -506,5 +524,15 @@ h2 .tag {
 }
 .info:hover {
   opacity: 0.8;
+}
+.info.analysis {
+  margin-left: auto;
+  margin-right: 0.75rem;
+  color: var(--text-secondary);
+}
+@container foot (max-width: 22rem) {
+  .info.analysis {
+    display: none;
+  }
 }
 </style>

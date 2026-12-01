@@ -19,7 +19,7 @@ import (
 
 var sitemapPages = []string{
 	"/about", "/developers", "/developers/sdk", "/showcase/app", "/showcase/web", "/showcase/innovation",
-	"/typhoons", "/nearby", "/compare/63000/64000", "/components", "/mapdata/map", "/sitemap", "/privacy", "/terms",
+	"/typhoons", "/nearby", "/compare/63000/64000", "/analysis/income-by-county/housing-price-by-county", "/components", "/mapdata/map", "/sitemap", "/privacy", "/terms",
 }
 
 var sitemapSkipDashboards = []string{"home", "typhoon", "typhoon-event", "mapdata"}
