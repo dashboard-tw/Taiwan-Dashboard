@@ -92,8 +92,8 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		Name:         "邊境查驗不合格食品",
 		SourceAgency: "衛生福利部食品藥物管理署",
 		SourceURL:    "https://data.fda.gov.tw/",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   14 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   20 * 24 * time.Hour,
 	}
 }
 

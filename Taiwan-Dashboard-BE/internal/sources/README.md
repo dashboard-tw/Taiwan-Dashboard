@@ -6,119 +6,119 @@
 |---|---|---|---|
 | `aqi_obs` | `aqi/` | 環境部 空氣品質指標（AQI）`aqx_p_432` | 每小時 |
 | `uv_obs` | `aqi/` | 環境部 紫外線即時監測資料 `uv_s_01` | 每小時 |
-| `aqi_forecast` | `aqi/` | 環境部 空氣品質預報資料 `aqf_p_01` | 每天三次 |
+| `aqi_forecast` | `aqi/` | 環境部 空氣品質預報資料 `aqf_p_01` | 每小時 |
 | `reservoir_ref` | `reservoir/` | 水利署 水庫每日營運狀況、水庫基本資料 | 每日 |
-| `reservoir_obs` | `reservoir/` | 水利署 水庫水情資料 | 每小時 |
-| `river_station` | `river/` | 水利署 河川水位測站站況（含警戒水位） | 每日 |
-| `river_level` | `river/` | 水利署 即時水位資料 | 每 10 分鐘 |
-| `water_outage` | `outage/` | 台灣自來水 停水資訊 | 每 30 分鐘 |
-| `water_outage_taipei` | `outage/` | 臺北自來水事業處 停水公告 | 每 30 分鐘 |
-| `power_outage` | `outage/` | 台電 電力維生管線災情資訊 `d006012`（災害期間） | 每 20 分鐘 |
+| `reservoir_obs` | `reservoir/` | 水利署 水庫水情資料 | 每 2 小時 |
+| `river_station` | `river/` | 水利署 河川水位測站站況（含警戒水位） | 每週 |
+| `river_level` | `river/` | 水利署 即時水位資料 | 每 15 分鐘 |
+| `water_outage` | `outage/` | 台灣自來水 停水資訊 | 每小時 |
+| `water_outage_taipei` | `outage/` | 臺北自來水事業處 停水公告 | 每小時 |
+| `power_outage` | `outage/` | 台電 電力維生管線災情資訊 `d006012`（災害期間） | 每小時 |
 | `earthquake` | `earthquake/` | 中央氣象署 顯著有感地震報告 `E-A0015-001` | 每分鐘 |
 | `earthquake_local` | `earthquake/` | 中央氣象署 小區域有感地震報告 `E-A0016-001` | 每分鐘 |
 | `tsunami` | `earthquake/` | 中央氣象署 海嘯資訊 `E-A0014-001` | 每分鐘 |
-| `typhoon_track` | `weather/` | 中央氣象署 熱帶氣旋路徑 `W-C0034-005` | 每 10 分鐘 |
+| `typhoon_track` | `weather/` | 中央氣象署 熱帶氣旋路徑 `W-C0034-005` | 每小時 |
 | `typhoon_warning` | `weather/` | 中央氣象署 颱風警報 `W-C0034-001` | 每分鐘 |
 | `weather_warning` | `weather/` | 中央氣象署 各縣市天氣警特報 `W-C0033-001` | 每分鐘 |
-| `rain_obs` | `weather/` | 中央氣象署 自動雨量站雨量 `O-A0002-001` | 每 5 分鐘 |
-| `weather_obs` | `weather/` | 中央氣象署 自動氣象站 `O-A0001-001` 與現在天氣觀測 `O-A0003-001`（合併） | 每 5 分鐘 |
-| `county_forecast` | `weather/` | 中央氣象署 今明 36 小時天氣預報 `F-C0032-001` | 每 15 分鐘 |
-| `town_forecast` | `weather/` | 中央氣象署 鄉鎮未來 3 天天氣預報 `F-D0047-093`（22 縣市一次抓，結束兩天後刪除） | 每小時 |
-| `town_forecast_week` | `weather/` | 中央氣象署 鄉鎮未來 1 週天氣預報 `F-D0047-093`（含紫外線指數，結束兩天後刪除） | 每 3 小時 |
-| `tide_forecast` | `weather/` | 中央氣象署 潮汐預報 `F-A0021-001`（未來一個月，兩天前的刪除） | 每天 |
-| `sun_moon` | `weather/` | 中央氣象署 日出日沒 `A-B0062-001` 與月出月沒 `A-B0063-001`（未來 30 天） | 每天 |
-| `weather_advisory` | `weather/` | 中央氣象署 低溫特報 `W-C0033-004`、高溫資訊 `W-C0033-005`、濃霧特報 `W-C0033-010` | 每分鐘 |
-| `health_weather` | `weather/` | 中央氣象署 健康氣象：熱傷害 `M-A0085-001`、冷傷害 `F-A0085-002`、溫差提醒 `F-A0085-004`（結束兩天後刪除） | 每 3 小時 |
+| `rain_obs` | `weather/` | 中央氣象署 自動雨量站雨量 `O-A0002-001` | 每 10 分鐘 |
+| `weather_obs` | `weather/` | 中央氣象署 自動氣象站 `O-A0001-001` 與現在天氣觀測 `O-A0003-001`（合併） | 每 10 分鐘 |
+| `county_forecast` | `weather/` | 中央氣象署 今明 36 小時天氣預報 `F-C0032-001` | 每小時 |
+| `town_forecast` | `weather/` | 中央氣象署 鄉鎮未來 3 天天氣預報 `F-D0047-093`（22 縣市一次抓，結束兩天後刪除） | 每 3 小時 |
+| `town_forecast_week` | `weather/` | 中央氣象署 鄉鎮未來 1 週天氣預報 `F-D0047-093`（含紫外線指數，結束兩天後刪除） | 每 6 小時 |
+| `tide_forecast` | `weather/` | 中央氣象署 潮汐預報 `F-A0021-001`（未來一個月，兩天前的刪除） | 每週 |
+| `sun_moon` | `weather/` | 中央氣象署 日出日沒 `A-B0062-001` 與月出月沒 `A-B0063-001`（未來 30 天） | 每週 |
+| `weather_advisory` | `weather/` | 中央氣象署 低溫特報 `W-C0033-004`、高溫資訊 `W-C0033-005`、濃霧特報 `W-C0033-010` | 每 30 分鐘 |
+| `health_weather` | `weather/` | 中央氣象署 健康氣象：熱傷害 `M-A0085-001`、冷傷害 `F-A0085-002`、溫差提醒 `F-A0085-004`（結束兩天後刪除） | 每 6 小時 |
 | `climate` | `weather/` | 中央氣象署 有人氣象站月平年值 `C-B0027-001` 與今年每日雨量 `C-B0025-001` | 每天 |
-| `marine_obs` | `weather/` | 中央氣象署 浮標站與潮位站海況 `O-B0075-001`，測站座標取自氣象署網站的測站清單（保留兩天） | 每小時 |
-| `foreign_resident` | `population/` | 內政部統計處 外僑居留人數（按區域別國籍別分，最近五年） | 每週（來源每年） |
-| `school_students` | `school/` | 教育部統計處 國小、國中、高中職校別資料，彙總成各縣市班級數、學生數、教師數 | 每週（來源每學年） |
-| `crime_month` | `crime/` | 內政部統計處 刑事案件發生件數（按機關別分，各縣市警察局、各案類，最近兩年） | 每天（來源每月） |
-| `er_crowding` | `resources/` | 健保署 急診轉住院暫留急診超過 48 小時案件比率（每季、每家醫院） | 每週（來源每季） |
-| `nhi_indicator` | `nhi/` | 健保署 醫療品質指標：檢傷分級急診轉入病房、安寧意願、基層抗生素使用率、健檢普及率（每季、每家院所） | 每週（來源每季） |
-| `imaging_device` | `nhi/` | 健保署 醫院 CT、MRI 設備廠牌、型號、機齡 | 每週（來源不定期） |
-| `self_pay_item` | `nhi/` | 健保署 民眾自付差額特材各院所收費 | 每天 |
-| `home_care` | `nhi/` | 健保署 居家醫療整合照護計畫參與院所 | 每天 |
-| `unemp_county` | `stats/` | 主計總處 人力資源調查縣市別失業率（年、半年） | 每天（來源每半年） |
-| `wage_month` | `stats/` | 主計總處 受僱員工每人每月總薪資（各行業、男女） | 每天（來源每月） |
-| `occ_injury` | `stats/` | 勞動部 重大職業災害（最近三個年度） | 每天 |
-| `tax_revenue` | `stats/` | 財政部 賦稅收入實徵淨額（每月按稅目、每年按縣市） | 每天（來源每月） |
-| `aed` | `stats/` | 衛福部 AED 設置地點 | 每天 |
-| `public_toilet` | `stats/` | 環境部 全國公廁建檔資料 | 每週 |
-| `library` | `stats/` | 國立公共資訊圖書館 公共圖書館基本資料 | 每週 |
-| `sports_venue` | `stats/` | 運動部 全國運動場館 | 每週 |
-| `building_permit` | `stats/` | 內政部統計處 核發建造執照（各縣市每月） | 每天（來源每月） |
+| `marine_obs` | `weather/` | 中央氣象署 浮標站與潮位站海況 `O-B0075-001`，測站座標取自氣象署網站的測站清單（保留兩天） | 每 2 小時 |
+| `foreign_resident` | `population/` | 內政部統計處 外僑居留人數（按區域別國籍別分，最近五年） | 每月（來源每年） |
+| `school_students` | `school/` | 教育部統計處 國小、國中、高中職校別資料，彙總成各縣市班級數、學生數、教師數 | 每月（來源每學年） |
+| `crime_month` | `crime/` | 內政部統計處 刑事案件發生件數（按機關別分，各縣市警察局、各案類，最近兩年） | 每週（來源每月） |
+| `er_crowding` | `resources/` | 健保署 急診轉住院暫留急診超過 48 小時案件比率（每季、每家醫院） | 每月（來源每季） |
+| `nhi_indicator` | `nhi/` | 健保署 醫療品質指標：檢傷分級急診轉入病房、安寧意願、基層抗生素使用率、健檢普及率（每季、每家院所） | 每月（來源每季） |
+| `imaging_device` | `nhi/` | 健保署 醫院 CT、MRI 設備廠牌、型號、機齡 | 每月（來源不定期） |
+| `self_pay_item` | `nhi/` | 健保署 民眾自付差額特材各院所收費 | 每週 |
+| `home_care` | `nhi/` | 健保署 居家醫療整合照護計畫參與院所 | 每週 |
+| `unemp_county` | `stats/` | 主計總處 人力資源調查縣市別失業率（年、半年） | 每週（來源每半年） |
+| `wage_month` | `stats/` | 主計總處 受僱員工每人每月總薪資（各行業、男女） | 每週（來源每月） |
+| `occ_injury` | `stats/` | 勞動部 重大職業災害（最近三個年度） | 每週 |
+| `tax_revenue` | `stats/` | 財政部 賦稅收入實徵淨額（每月按稅目、每年按縣市） | 每週（來源每月） |
+| `aed` | `stats/` | 衛福部 AED 設置地點 | 每週 |
+| `public_toilet` | `stats/` | 環境部 全國公廁建檔資料 | 每月 |
+| `library` | `stats/` | 國立公共資訊圖書館 公共圖書館基本資料 | 每月 |
+| `sports_venue` | `stats/` | 運動部 全國運動場館 | 每月 |
+| `building_permit` | `stats/` | 內政部統計處 核發建造執照（各縣市每月） | 每週（來源每月） |
 | `company_county` | `stats/` | 經濟部商業發展署 公司登記家數異動（各縣市每月，最近三年，只下載還沒有的月份） | 每天（來源每月） |
-| `low_income` | `stats/` | 衛福部 低收入戶及中低收入戶戶數與人數 | 每週（來源每年） |
-| `welfare_facility` | `stats/` | 衛福部 社會福利機構 | 每週 |
-| `parental_leave` | `stats/` | 勞保局 就業保險育嬰留職停薪津貼核付（按性別） | 每週（來源每月） |
-| `death_cause` | `stats/` | 衛福部 死因統計 138 分類（按縣市，最近五年） | 每週（來源每年） |
-| `cancer_incidence` | `stats/` | 國健署 癌症發生統計（縣市、性別、癌別） | 每週（來源每年） |
+| `low_income` | `stats/` | 衛福部 低收入戶及中低收入戶戶數與人數 | 每月（來源每年） |
+| `welfare_facility` | `stats/` | 衛福部 社會福利機構 | 每月 |
+| `parental_leave` | `stats/` | 勞保局 就業保險育嬰留職停薪津貼核付（按性別） | 每月（來源每月） |
+| `death_cause` | `stats/` | 衛福部 死因統計 138 分類（按縣市，最近五年） | 每月（來源每年） |
+| `cancer_incidence` | `stats/` | 國健署 癌症發生統計（縣市、性別、癌別） | 每月（來源每年） |
 | `car_park` | `transit/` | TDX 路外停車場與總車位數 | 每月 |
 | `bus_stop` | `transit/` | TDX 市區公車站牌 | 每月 |
 | `market_daily` | `stats/` | 期交所每日外幣參考匯率、證交所加權指數（逐日累積） | 每天 |
-| `trade` | `stats/` | 財政部 進出口貿易值（總額與各國別） | 每天（來源每月） |
-| `industry_stat` | `stats/` | 經濟部 工業生產指數與外銷訂單 | 每天（來源每月） |
-| `visitor_arrival` | `stats/` | 觀光署 來台旅客國籍統計 | 每週（來源每年） |
-| `crop_output` | `stats/` | 農業部 農產品生產量值 | 每週（來源每年） |
+| `trade` | `stats/` | 財政部 進出口貿易值（總額與各國別） | 每週（來源每月） |
+| `industry_stat` | `stats/` | 經濟部 工業生產指數與外銷訂單 | 每週（來源每月） |
+| `visitor_arrival` | `stats/` | 觀光署 來台旅客國籍統計 | 每月（來源每年） |
+| `crop_output` | `stats/` | 農業部 農產品生產量值 | 每月（來源每年） |
 | `election` | `stats/` | 中選會 選舉資料庫：總統、立委（政黨票與區域）、縣市長、縣市議員（全國、縣市與鄉鎮市區） | 每月 |
 | `referendum` | `stats/` | 中選會 全國性公民投票計票結果（全國與各縣市） | 每月 |
-| `protection_case` | `stats/` | 衛福部 家庭暴力與兒少保護通報（彙總到縣市、性別、關係） | 每週（來源每年） |
-| `fishery` | `stats/` | 農業部 漁業生產量（按縣市、漁業別） | 每週（來源每年） |
+| `protection_case` | `stats/` | 衛福部 家庭暴力與兒少保護通報（彙總到縣市、性別、關係） | 每月（來源每年） |
+| `fishery` | `stats/` | 農業部 漁業生產量（按縣市、漁業別） | 每月（來源每年） |
 | `election_live` | `stats/` | 中選會 選舉日縣市長即時開票（投票日起三天內每分鐘） | 每分鐘（只在選舉期間） |
-| `drug_claim` | `nhi/` | 健保署 健保藥品申報量（依分類分組加總，每年） | 每週（來源每月更新年檔） |
-| `wind_layer` | `weather/` | 中央氣象署 WRF 數值預報 `M-A0061`（GRIB2，只讀 10 公尺風，保留 7 天） | 每 30 分鐘 |
-| `radar_image` | `weather/` | 中央氣象署 雷達合成回波圖 `O-A0058-003`（存成檔案，保留 7 天） | 每 5 分鐘 |
-| `satellite_image` | `weather/` | 中央氣象署 衛星雲圖 `O-B0032-002`（存成檔案，保留 7 天） | 每 5 分鐘 |
-| `radar_layer` | `weather/` | 中央氣象署 雷達合成回波格點 `O-A0059-001`（自己上色成地圖圖層，保留 7 天） | 每 5 分鐘 |
+| `drug_claim` | `nhi/` | 健保署 健保藥品申報量（依分類分組加總，每年） | 每月（來源每月更新年檔） |
+| `wind_layer` | `weather/` | 中央氣象署 WRF 數值預報 `M-A0061`（GRIB2，只讀 10 公尺風，保留 7 天） | 每小時 |
+| `radar_image` | `weather/` | 中央氣象署 雷達合成回波圖 `O-A0058-003`（存成檔案，保留 7 天） | 每 10 分鐘 |
+| `satellite_image` | `weather/` | 中央氣象署 衛星雲圖 `O-B0032-002`（存成檔案，保留 7 天） | 每 10 分鐘 |
+| `radar_layer` | `weather/` | 中央氣象署 雷達合成回波格點 `O-A0059-001`（自己上色成地圖圖層，保留 7 天） | 每 10 分鐘 |
 | `cloud_layer` | `weather/` | NASA GIBS 向日葵衛星紅外線 Band 13 圖磚（拼接後畫成雲，保留 7 天） | 每 10 分鐘 |
-| `disaster_alert` | `alerts/` | 國家災害防救科技中心 民生示警（土石流、淹水、淹水感測、道路封閉、水庫放流） | 每 5 分鐘 |
-| `work_closure` | `alerts/` | 人事行政總處 天然災害停止上班及上課情形 | 每 10 分鐘 |
-| `freeway_section` | `traffic/` | 高速公路局 路段與線形 | 每天 |
-| `freeway_traffic` | `traffic/` | 高速公路局 路段旅行速率 | 每 5 分鐘 |
-| `fuel_price` | `fuel/` | 台灣中油 汽柴油歷史牌價 | 每 12 小時 |
-| `traffic_accident` | `traffic/` | 警政署 A1 類道路交通事故（當年，不存當事人資料） | 每天（來源約每月） |
-| `medical_facility` | `resources/` | 健保署 健保特約醫事機構（醫院、診所、藥局五個檔案） | 每天 |
-| `ltc_facility` | `resources/` | 衛福部 長照 ABC 據點（不存負責人資料） | 每週 |
-| `shelter` | `resources/` | 消防署 避難收容處所 | 每 30 分鐘 |
-| `shelter_report` | `resources/` | 消防署 收容所開設通報（災害期間） | 每 10 分鐘 |
-| `population_year` | `population/` | 戶政司 村里戶數、人口數按戶別及性別 `ODRP019`（加總成縣市） | 每週（來源每年） |
-| `tourism_attraction` | `tourism/` | 觀光署 觀光資訊資料庫 景點 | 每天 |
-| `tourism_hotel` | `tourism/` | 觀光署 觀光資訊資料庫 旅館民宿 | 每天 |
-| `river_quality` | `river/` | 環境部 河川水質監測資料 `wqx_p_01`（只取 RPI） | 每天（來源每月） |
-| `renewable_month` | `power/` | 能源署 再生能源發電量 | 每天（來源每月） |
-| `school` | `school/` | 教育部統計處 國小、國中、高中、大專校院名錄 | 每週（來源每學年） |
+| `disaster_alert` | `alerts/` | 國家災害防救科技中心 民生示警（土石流、淹水、淹水感測、道路封閉、水庫放流） | 每 15 分鐘 |
+| `work_closure` | `alerts/` | 人事行政總處 天然災害停止上班及上課情形 | 每 30 分鐘 |
+| `freeway_section` | `traffic/` | 高速公路局 路段與線形 | 每週 |
+| `freeway_traffic` | `traffic/` | 高速公路局 路段旅行速率 | 每 15 分鐘 |
+| `fuel_price` | `fuel/` | 台灣中油 汽柴油歷史牌價 | 每天 |
+| `traffic_accident` | `traffic/` | 警政署 A1 類道路交通事故（當年，不存當事人資料） | 每週（來源約每月） |
+| `medical_facility` | `resources/` | 健保署 健保特約醫事機構（醫院、診所、藥局五個檔案） | 每週 |
+| `ltc_facility` | `resources/` | 衛福部 長照 ABC 據點（不存負責人資料） | 每月 |
+| `shelter` | `resources/` | 消防署 避難收容處所 | 每小時 |
+| `shelter_report` | `resources/` | 消防署 收容所開設通報（災害期間） | 每 15 分鐘 |
+| `population_year` | `population/` | 戶政司 村里戶數、人口數按戶別及性別 `ODRP019`（加總成縣市） | 每月（來源每年） |
+| `tourism_attraction` | `tourism/` | 觀光署 觀光資訊資料庫 景點 | 每週 |
+| `tourism_hotel` | `tourism/` | 觀光署 觀光資訊資料庫 旅館民宿 | 每週 |
+| `river_quality` | `river/` | 環境部 河川水質監測資料 `wqx_p_01`（只取 RPI） | 每週（來源每月） |
+| `renewable_month` | `power/` | 能源署 再生能源發電量 | 每週（來源每月） |
+| `school` | `school/` | 教育部統計處 國小、國中、高中、大專校院名錄 | 每月（來源每學年） |
 | `rail_alert` | `rail/` | TDX 臺鐵與高鐵營運通阻 | 每 2 小時 |
-| `tra_station` | `rail/` | TDX 臺鐵車站 | 每週 |
+| `tra_station` | `rail/` | TDX 臺鐵車站 | 每月 |
 | `tra_live` | `rail/` | TDX 臺鐵列車即時位置與誤點 | 每小時 |
-| `bike_station` | `bike/` | TDX 公共自行車站點（15 個縣市） | 每週 |
+| `bike_station` | `bike/` | TDX 公共自行車站點（15 個縣市） | 每月 |
 | `bike_availability` | `bike/` | TDX 公共自行車即時車位 | 每天 8:12、20:12 |
-| `vital_month` | `population/` | 戶政司 各村(里)戶籍人口統計月報表 `ODRP010`（出生、死亡、結婚、離婚，加總成縣市） | 每天（來源每月） |
-| `childcare_center` | `welfare/` | 衛福部 社會福利機構名冊中的托嬰中心 | 每週 |
-| `power_sales` | `power/` | 台電 各縣市住宅、服務業及機關用電統計 `d007012` | 每天（來源每月） |
-| `waste` | `waste/` | 環境部 執行機關一般廢棄物產生量 `stat_p_127` | 每天（來源每月） |
-| `farm_price` | `agri/` | 農業部 農產品交易行情（果菜、花卉批發市場） | 每 8 小時 |
-| `food_rejection` | `food/` | 食藥署 邊境查驗不合格食品（不存進口商） | 每天 |
-| `fire_incident` | `fire/` | 消防署 火災事件資料（每年一個檔案） | 每週（來源每年） |
-| `real_estate` | `housing/` | 內政部 不動產實價登錄，保留最近四季，不存門牌 | 每天（來源每季，每旬補登錄） |
-| `fuel_station` | `fuel/` | 台灣中油 加油站服務資訊（不存電話） | 每天 |
-| `dengue_daily` | `disease/` | 疾管署 登革熱近 12 個月每日確定病例（只存每天各鄉鎮的病例數） | 每 6 小時 |
-| `nhi_visit` | `disease/` | 疾管署 健保門診、急診與住院就診人次（類流感、腸病毒、新冠） | 每天（來源每週） |
-| `econ_indicator` | `economy/` | 主計總處 消費者物價、失業率，國發會 景氣指標及燈號 | 每天（來源每月） |
-| `income_town` | `economy/` | 財政部 綜稅綜合所得總額各縣市鄉鎮村里統計（只存鄉鎮合計） | 每週（來源每年） |
-| `shelter_animal` | `animal/` | 農業部 動物認領養（不轉載照片） | 每 6 小時 |
-| `shelter_stats` | `animal/` | 農業部 全國公立動物收容所收容處理情形統計 | 每天（來源每月） |
-| `airport` | `aviation/` | TDX 機場與航空公司 | 每週 |
+| `vital_month` | `population/` | 戶政司 各村(里)戶籍人口統計月報表 `ODRP010`（出生、死亡、結婚、離婚，加總成縣市） | 每週（來源每月） |
+| `childcare_center` | `welfare/` | 衛福部 社會福利機構名冊中的托嬰中心 | 每月 |
+| `power_sales` | `power/` | 台電 各縣市住宅、服務業及機關用電統計 `d007012` | 每週（來源每月） |
+| `waste` | `waste/` | 環境部 執行機關一般廢棄物產生量 `stat_p_127` | 每週（來源每月） |
+| `farm_price` | `agri/` | 農業部 農產品交易行情（果菜、花卉批發市場） | 每天 |
+| `food_rejection` | `food/` | 食藥署 邊境查驗不合格食品（不存進口商） | 每週 |
+| `fire_incident` | `fire/` | 消防署 火災事件資料（每年一個檔案） | 每月（來源每年） |
+| `real_estate` | `housing/` | 內政部 不動產實價登錄，保留最近四季，不存門牌 | 每 3 天（來源每季，每旬補登錄） |
+| `fuel_station` | `fuel/` | 台灣中油 加油站服務資訊（不存電話） | 每週 |
+| `dengue_daily` | `disease/` | 疾管署 登革熱近 12 個月每日確定病例（只存每天各鄉鎮的病例數） | 每天 |
+| `nhi_visit` | `disease/` | 疾管署 健保門診、急診與住院就診人次（類流感、腸病毒、新冠） | 每週（來源每週） |
+| `econ_indicator` | `economy/` | 主計總處 消費者物價、失業率，國發會 景氣指標及燈號 | 每週（來源每月） |
+| `income_town` | `economy/` | 財政部 綜稅綜合所得總額各縣市鄉鎮村里統計（只存鄉鎮合計） | 每月（來源每年） |
+| `shelter_animal` | `animal/` | 農業部 動物認領養（不轉載照片） | 每 12 小時 |
+| `shelter_stats` | `animal/` | 農業部 全國公立動物收容所收容處理情形統計 | 每週（來源每月） |
+| `airport` | `aviation/` | TDX 機場與航空公司 | 每月 |
 | `flight` | `aviation/` | TDX 全國各機場航班動態 | 每 3 小時 |
-| `debris_alert` | `debris/` | 農村水保署 土石流及大規模崩塌警戒 | 每 10 分鐘 |
-| `flood_sensor` | `flood/` | 水利署 淹水感測器（民生公共物聯網 SensorThings） | 每 10 分鐘 |
-| `ev_station` | `ev/` | TDX 電動車充電站 | 每週 |
+| `debris_alert` | `debris/` | 農村水保署 土石流及大規模崩塌警戒 | 每 30 分鐘 |
+| `flood_sensor` | `flood/` | 水利署 淹水感測器（民生公共物聯網 SensorThings） | 每 15 分鐘 |
+| `ev_station` | `ev/` | TDX 電動車充電站 | 每月 |
 | `ev_live` | `ev/` | TDX 電動車充電槍即時狀態 | 每天 12:22 |
 | `poultry_price` | `agri/` | 農業部 家禽交易行情（雞蛋、白肉雞） | 每天 |
 | `hog_trade` | `agri/` | 農業部 毛豬交易行情 | 每天 |
-| `power_gen` | `power/` | 台電 各機組發電量即時資訊 | 每 10 分鐘 |
-| `power_region` | `power/` | 台電 今日區域別用電情況 `d006019` | 每 10 分鐘 |
-| `power_load` | `power/` | 台電 今日系統供需狀況 `d006020` | 每 10 分鐘 |
+| `power_gen` | `power/` | 台電 各機組發電量即時資訊 | 每 15 分鐘 |
+| `power_region` | `power/` | 台電 今日區域別用電情況 `d006019` | 每 15 分鐘 |
+| `power_load` | `power/` | 台電 今日系統供需狀況 `d006020` | 每 15 分鐘 |
 | `power_peak_daily` | `power/` | 台電 今日系統供需狀況 `d006020` 的昨日尖峰 | 每天 |
 | `power_supply_daily` | `power/` | 台電 過去電力供需資訊 | 每月 |
 | `power_supply_forecast` | `power/` | 台電 未來二個月電力供需預測 | 每 10 天 |

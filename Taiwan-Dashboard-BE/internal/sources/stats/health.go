@@ -29,7 +29,7 @@ var deathCounty = map[string]string{
 type DeathPipeline struct{ URL string }
 
 func (p *DeathPipeline) Dataset() pipeline.Dataset {
-	return ds("death_cause", "死因統計（按縣市、138 分類）", "衛生福利部統計處", "https://data.gov.tw/dataset/46077", 30*day, 500*day)
+	return ds("death_cause", "死因統計（按縣市、138 分類）", "衛生福利部統計處", "https://data.gov.tw/dataset/46077", 30*day, 523*day)
 }
 
 var deathFileRe = regexp.MustCompile(`^opendata(\d+)\.csv$`)
@@ -125,7 +125,7 @@ const DefaultCancerURL = "https://www.hpa.gov.tw/Pages/ashx/GetFile.ashx?lang=c&
 type CancerPipeline struct{ URL string }
 
 func (p *CancerPipeline) Dataset() pipeline.Dataset {
-	return ds("cancer_incidence", "癌症發生統計（縣市、性別、癌別）", "衛生福利部國民健康署", "https://data.gov.tw/dataset/6399", 30*day, 800*day)
+	return ds("cancer_incidence", "癌症發生統計（縣市、性別、癌別）", "衛生福利部國民健康署", "https://data.gov.tw/dataset/6399", 30*day, 823*day)
 }
 
 // ParseCancer 讀 Big5 的癌症發生檔，只留最近 years 個年度。

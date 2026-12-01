@@ -210,7 +210,7 @@ type IndicatorPipeline struct{ Base string }
 func (p *IndicatorPipeline) Dataset() pipeline.Dataset {
 	return pipeline.Dataset{ID: "nhi_indicator", Name: "健保醫療品質指標（急診轉入病房、安寧、抗生素、健檢普及率）",
 		SourceAgency: "衛生福利部中央健康保險署", SourceURL: srcPage,
-		UpdateFreq: 91 * 24 * time.Hour, StaleAfter: 270 * 24 * time.Hour}
+		UpdateFreq: 91 * 24 * time.Hour, StaleAfter: 293 * 24 * time.Hour}
 }
 
 func (p *IndicatorPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
@@ -285,7 +285,7 @@ type ImagingPipeline struct{ Base string }
 func (p *ImagingPipeline) Dataset() pipeline.Dataset {
 	return pipeline.Dataset{ID: "imaging_device", Name: "醫院電腦斷層（CT）與磁振造影（MRI）設備",
 		SourceAgency: "衛生福利部中央健康保險署", SourceURL: srcPage,
-		StaleAfter: 400 * 24 * time.Hour} // 不定期更新
+		StaleAfter: 423 * 24 * time.Hour} // 不定期更新
 }
 
 // ParseImaging：分區、縣市、院所代碼、名稱、特約類別、廠牌、型號、切數或磁場強度、機齡、備註。
@@ -340,7 +340,7 @@ type SelfPayPipeline struct{ Base string }
 func (p *SelfPayPipeline) Dataset() pipeline.Dataset {
 	return pipeline.Dataset{ID: "self_pay_item", Name: "民眾自付差額特材收費情形",
 		SourceAgency: "衛生福利部中央健康保險署", SourceURL: srcPage,
-		UpdateFreq: 24 * time.Hour, StaleAfter: 10 * 24 * time.Hour}
+		UpdateFreq: 7 * 24 * time.Hour, StaleAfter: 16 * 24 * time.Hour}
 }
 
 // ParseSelfPay：縣市、特約類別、院所代碼、名稱、簡稱、品項類別、功能分類、中文名稱、英文名稱、品項代碼、許可證、健保給付點數、院所收費……
@@ -393,7 +393,7 @@ type HomeCarePipeline struct{ Base string }
 func (p *HomeCarePipeline) Dataset() pipeline.Dataset {
 	return pipeline.Dataset{ID: "home_care", Name: "居家醫療整合照護計畫參與院所",
 		SourceAgency: "衛生福利部中央健康保險署", SourceURL: srcPage,
-		UpdateFreq: 24 * time.Hour, StaleAfter: 10 * 24 * time.Hour}
+		UpdateFreq: 7 * 24 * time.Hour, StaleAfter: 16 * 24 * time.Hour}
 }
 
 func (p *HomeCarePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
@@ -442,7 +442,7 @@ type DrugPipeline struct{ Base string }
 func (p *DrugPipeline) Dataset() pipeline.Dataset {
 	return pipeline.Dataset{ID: "drug_claim", Name: "健保藥品申報量（依藥品分類分組）",
 		SourceAgency: "衛生福利部中央健康保險署", SourceURL: srcPage,
-		UpdateFreq: 30 * 24 * time.Hour, StaleAfter: 200 * 24 * time.Hour}
+		UpdateFreq: 30 * 24 * time.Hour, StaleAfter: 223 * 24 * time.Hour}
 }
 
 var spaceRe = regexp.MustCompile(`\s+`)

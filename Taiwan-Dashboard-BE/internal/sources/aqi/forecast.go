@@ -36,7 +36,7 @@ func (p *ForecastPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "環境部",
 		SourceURL:    "https://data.moenv.gov.tw/dataset/detail/AQF_P_01",
 		UpdateFreq:   8 * time.Hour,
-		StaleAfter:   15 * time.Hour,
+		StaleAfter:   16 * time.Hour,
 	}
 }
 

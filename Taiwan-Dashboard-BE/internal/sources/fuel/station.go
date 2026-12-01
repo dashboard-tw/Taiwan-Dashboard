@@ -78,8 +78,8 @@ func (p *StationPipeline) Dataset() pipeline.Dataset {
 		Name:         "台灣中油加油站",
 		SourceAgency: "台灣中油",
 		SourceURL:    "https://data.gov.tw/dataset/6065",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   7 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   13 * 24 * time.Hour,
 	}
 }
 

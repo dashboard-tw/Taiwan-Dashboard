@@ -120,9 +120,9 @@ func (p *AdvisoryPipeline) Dataset() pipeline.Dataset {
 		Name:         "低溫特報、高溫資訊與濃霧特報",
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://opendata.cwa.gov.tw/dataset/warning/W-C0033-004",
-		UpdateFreq:   10 * time.Minute,
+		UpdateFreq:   30 * time.Minute,
 		// 平常沒有特報，資料本來就可能很久沒有新的
-		StaleAfter: 365 * 24 * time.Hour,
+		StaleAfter: 366 * 24 * time.Hour,
 	}
 }
 

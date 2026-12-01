@@ -198,8 +198,8 @@ func (p *GenPipeline) Dataset() pipeline.Dataset {
 		Name:         "各機組發電量（每 10 分鐘）",
 		SourceAgency: "台灣電力公司",
 		SourceURL:    "https://data.gov.tw/dataset/8931",
-		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   40 * time.Minute,
+		UpdateFreq:   15 * time.Minute,
+		StaleAfter:   45 * time.Minute,
 	}
 }
 

@@ -73,7 +73,7 @@ func (p *ERPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "衛生福利部中央健康保險署",
 		SourceURL:    "https://info.nhi.gov.tw/IODE0000/IODE0000S09?id=A21030000I-E3000Y",
 		UpdateFreq:   91 * 24 * time.Hour,
-		StaleAfter:   300 * 24 * time.Hour, // 健保署約晚半年才公布一季
+		StaleAfter:   323 * 24 * time.Hour, // 健保署約晚半年才公布一季
 	}
 }
 

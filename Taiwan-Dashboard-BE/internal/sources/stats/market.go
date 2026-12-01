@@ -143,7 +143,7 @@ const (
 type TradePipeline struct{ TotalURL, ExportsURL, ImportsURL string }
 
 func (p *TradePipeline) Dataset() pipeline.Dataset {
-	return ds("trade", "進出口貿易值（總額與主要國家）", "財政部統計處", "https://data.gov.tw/dataset/8378", day, 60*day)
+	return ds("trade", "進出口貿易值（總額與主要國家）", "財政部統計處", "https://data.gov.tw/dataset/8378", 7*day, 66*day)
 }
 
 // ParseTradeTotal：「90年 1月」的出口、進口總值（百萬美元）。
@@ -256,7 +256,7 @@ const (
 type IndustryPipeline struct{ IPIURL, OrdersURL string }
 
 func (p *IndustryPipeline) Dataset() pipeline.Dataset {
-	return ds("industry_stat", "工業生產指數與外銷訂單", "經濟部統計處", "https://data.gov.tw/dataset/6607", day, 75*day)
+	return ds("industry_stat", "工業生產指數與外銷訂單", "經濟部統計處", "https://data.gov.tw/dataset/6607", 7*day, 81*day)
 }
 
 // rocMonth：「11509」→ 2025-09-01。
@@ -353,7 +353,7 @@ const DefaultVisitorURL = "https://stat.taiwan.net.tw/data/opendata/11"
 type VisitorPipeline struct{ URL string }
 
 func (p *VisitorPipeline) Dataset() pipeline.Dataset {
-	return ds("visitor_arrival", "來台旅客人次（按國籍，每年）", "交通部觀光署", "https://data.gov.tw/dataset/45537", 30*day, 500*day)
+	return ds("visitor_arrival", "來台旅客人次（按國籍，每年）", "交通部觀光署", "https://data.gov.tw/dataset/45537", 30*day, 523*day)
 }
 
 var asciiRe = regexp.MustCompile(`\s*[A-Za-z][A-Za-z .,'&()-]*$`)
@@ -432,7 +432,7 @@ const DefaultCropURL = "https://data.moa.gov.tw/Service/OpenData/TransService.as
 type CropPipeline struct{ URL string }
 
 func (p *CropPipeline) Dataset() pipeline.Dataset {
-	return ds("crop_output", "農產品生產量值（每年）", "農業部", "https://data.gov.tw/dataset/94999", 30*day, 500*day)
+	return ds("crop_output", "農產品生產量值（每年）", "農業部", "https://data.gov.tw/dataset/94999", 30*day, 523*day)
 }
 
 func ParseCrops(b []byte) ([][]any, error) {

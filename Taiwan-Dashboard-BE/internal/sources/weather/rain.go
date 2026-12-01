@@ -127,7 +127,7 @@ func (p *RainPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://opendata.cwa.gov.tw/dataset/observation/O-A0002-001",
 		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   time.Hour,
+		StaleAfter:   65 * time.Minute,
 	}
 }
 

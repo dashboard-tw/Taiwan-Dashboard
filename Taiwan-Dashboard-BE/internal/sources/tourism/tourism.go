@@ -223,8 +223,8 @@ func dataset(id, name, page string) pipeline.Dataset {
 		Name:         name,
 		SourceAgency: "交通部觀光署",
 		SourceURL:    page,
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   7 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   13 * 24 * time.Hour,
 	}
 }
 

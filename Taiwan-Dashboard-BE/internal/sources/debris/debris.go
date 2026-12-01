@@ -76,8 +76,8 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		Name:         "土石流及大規模崩塌警戒",
 		SourceAgency: "農業部農村發展及水土保持署",
 		SourceURL:    "https://data.gov.tw/dataset/148402",
-		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   time.Hour,
+		UpdateFreq:   30 * time.Minute,
+		StaleAfter:   80 * time.Minute,
 	}
 }
 

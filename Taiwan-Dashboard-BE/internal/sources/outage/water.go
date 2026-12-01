@@ -210,8 +210,8 @@ func (p *WaterPipeline) Dataset() pipeline.Dataset {
 			Name:         "臺北自來水停水公告",
 			SourceAgency: "臺北自來水事業處",
 			SourceURL:    "https://data.gov.tw/dataset/128236",
-			UpdateFreq:   30 * time.Minute,
-			StaleAfter:   3 * time.Hour,
+			UpdateFreq:   time.Hour,
+			StaleAfter:   4 * time.Hour,
 		}
 	}
 	return pipeline.Dataset{
@@ -219,8 +219,8 @@ func (p *WaterPipeline) Dataset() pipeline.Dataset {
 		Name:         "台灣自來水停水資訊",
 		SourceAgency: "台灣自來水公司",
 		SourceURL:    "https://data.gov.tw/dataset/6050",
-		UpdateFreq:   30 * time.Minute,
-		StaleAfter:   3 * time.Hour,
+		UpdateFreq:   time.Hour,
+		StaleAfter:   4 * time.Hour,
 	}
 }
 

@@ -99,8 +99,8 @@ func (p *DenguePipeline) Dataset() pipeline.Dataset {
 		Name:         "登革熱每日確定病例",
 		SourceAgency: "衛生福利部疾病管制署",
 		SourceURL:    "https://data.cdc.gov.tw/dataset/dengue-daily-last12m",
-		UpdateFreq:   6 * time.Hour,
-		StaleAfter:   3 * 24 * time.Hour,
+		UpdateFreq:   24 * time.Hour,
+		StaleAfter:   4 * 24 * time.Hour,
 	}
 }
 
@@ -238,8 +238,8 @@ func (p *VisitPipeline) Dataset() pipeline.Dataset {
 		Name:         "健保門急診與住院就診人次（類流感、腸病毒、新冠）",
 		SourceAgency: "衛生福利部疾病管制署",
 		SourceURL:    "https://data.cdc.gov.tw/dataset/hi-outpatient-emergency-visit-influenza-like-illness",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   15 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   21 * 24 * time.Hour,
 	}
 }
 

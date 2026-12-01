@@ -97,7 +97,7 @@ func EachODSRow(body []byte, fn func(cells []string) error) error {
 type ProtectionPipeline struct{ Base string }
 
 func (p *ProtectionPipeline) Dataset() pipeline.Dataset {
-	return ds("protection_case", "家庭暴力與兒少保護通報（按縣市、性別、關係）", "衛生福利部保護服務司", "https://data.gov.tw/dataset/157217", 30*day, 600*day)
+	return ds("protection_case", "家庭暴力與兒少保護通報（按縣市、性別、關係）", "衛生福利部保護服務司", "https://data.gov.tw/dataset/157217", 30*day, 623*day)
 }
 
 func (p *ProtectionPipeline) RunTimeout() time.Duration { return 30 * time.Minute }
@@ -218,7 +218,7 @@ const DefaultFisheryURL = "https://data.moa.gov.tw/service/opendata/agrstatUnit.
 type FisheryPipeline struct{ URL string }
 
 func (p *FisheryPipeline) Dataset() pipeline.Dataset {
-	return ds("fishery", "漁業生產量（按縣市、漁業別）", "農業部", "https://data.gov.tw/dataset/87894", 30*day, 500*day)
+	return ds("fishery", "漁業生產量（按縣市、漁業別）", "農業部", "https://data.gov.tw/dataset/87894", 30*day, 523*day)
 }
 
 type fishRow struct {

@@ -71,7 +71,7 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "台灣中油",
 		SourceURL:    "https://vipmbr.cpc.com.tw/cpcstn/listpricewebservice.asmx",
 		UpdateFreq:   7 * 24 * time.Hour,
-		StaleAfter:   10 * 24 * time.Hour,
+		StaleAfter:   11 * 24 * time.Hour,
 	}
 }
 

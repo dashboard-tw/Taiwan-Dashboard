@@ -165,8 +165,8 @@ func (p *MarinePipeline) Dataset() pipeline.Dataset {
 		Name:         "浮標站與潮位站海況監測",
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://data.gov.tw/dataset/122138",
-		UpdateFreq:   time.Hour,
-		StaleAfter:   6 * time.Hour,
+		UpdateFreq:   2 * time.Hour,
+		StaleAfter:   7 * time.Hour,
 	}
 }
 

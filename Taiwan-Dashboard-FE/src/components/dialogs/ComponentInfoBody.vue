@@ -126,7 +126,9 @@ function hostname(link: string): string {
         </div>
 
         <h2>相關資料</h2>
-        <div class="notice">資料可能因更新時間不同，與原始來源略有差異。</div>
+        <div class="notice">
+          政府資料多數不是即時公布，有些每月或每季才更新一次。本站會配合各機關的公布時間更新，與原始來源可能略有差異。
+        </div>
         <ul class="links">
           <li v-for="s in component.sources" :key="s.dataset">
             <a :href="s.url" target="_blank" rel="noreferrer">{{ s.name }}（{{ s.agency }}）</a>

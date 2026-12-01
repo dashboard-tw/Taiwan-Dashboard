@@ -147,7 +147,7 @@ func (p *HealthPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://opendata.cwa.gov.tw/dataset/forecast/M-A0085-001",
 		UpdateFreq:   6 * time.Hour,
-		StaleAfter:   24 * time.Hour,
+		StaleAfter:   27 * time.Hour,
 	}
 }
 

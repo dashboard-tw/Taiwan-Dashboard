@@ -95,8 +95,8 @@ func (p *SectionPipeline) Dataset() pipeline.Dataset {
 		Name:         "高速公路路段與線形",
 		SourceAgency: "交通部高速公路局",
 		SourceURL:    "https://tisvcloud.freeway.gov.tw/",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   72 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   15 * 24 * time.Hour,
 	}
 }
 
@@ -227,8 +227,8 @@ func (p *LivePipeline) Dataset() pipeline.Dataset {
 		Name:         "高速公路即時路況（路段旅行速率）",
 		SourceAgency: "交通部高速公路局",
 		SourceURL:    "https://tisvcloud.freeway.gov.tw/",
-		UpdateFreq:   5 * time.Minute,
-		StaleAfter:   30 * time.Minute,
+		UpdateFreq:   15 * time.Minute,
+		StaleAfter:   40 * time.Minute,
 	}
 }
 

@@ -149,8 +149,8 @@ func (p *StationPipeline) Dataset() pipeline.Dataset {
 		Name:         "河川水位站與警戒水位",
 		SourceAgency: "經濟部水利署",
 		SourceURL:    "https://data.gov.tw/dataset/22227",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   4 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   15 * 24 * time.Hour,
 	}
 }
 
@@ -282,8 +282,8 @@ func (p *LevelPipeline) Dataset() pipeline.Dataset {
 		Name:         "河川即時水位（每 10 分鐘）",
 		SourceAgency: "經濟部水利署",
 		SourceURL:    "https://data.gov.tw/dataset/25768",
-		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   time.Hour,
+		UpdateFreq:   15 * time.Minute,
+		StaleAfter:   65 * time.Minute,
 	}
 }
 

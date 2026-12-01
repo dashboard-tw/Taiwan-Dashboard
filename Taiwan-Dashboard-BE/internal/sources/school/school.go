@@ -104,7 +104,7 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "教育部統計處",
 		SourceURL:    "https://data.gov.tw/dataset/6087",
 		UpdateFreq:   365 * 24 * time.Hour,
-		StaleAfter:   500 * 24 * time.Hour,
+		StaleAfter:   523 * 24 * time.Hour,
 	}
 }
 

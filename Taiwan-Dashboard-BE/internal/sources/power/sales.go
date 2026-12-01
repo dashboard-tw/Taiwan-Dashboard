@@ -76,7 +76,7 @@ func (p *SalesPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "台灣電力公司",
 		SourceURL:    "https://data.gov.tw/dataset/29935",
 		UpdateFreq:   30 * 24 * time.Hour,
-		StaleAfter:   100 * 24 * time.Hour,
+		StaleAfter:   106 * 24 * time.Hour,
 	}
 }
 

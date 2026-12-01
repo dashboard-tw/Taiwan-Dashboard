@@ -121,7 +121,7 @@ func (p *AccidentPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "內政部警政署",
 		SourceURL:    "https://data.gov.tw/dataset/12818",
 		UpdateFreq:   30 * 24 * time.Hour,
-		StaleAfter:   75 * 24 * time.Hour,
+		StaleAfter:   81 * 24 * time.Hour,
 	}
 }
 

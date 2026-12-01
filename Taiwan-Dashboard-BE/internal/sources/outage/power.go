@@ -135,7 +135,7 @@ func (p *PowerPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "台灣電力公司",
 		SourceURL:    "https://data.gov.tw/dataset/44799",
 		UpdateFreq:   time.Hour,
-		StaleAfter:   3 * time.Hour,
+		StaleAfter:   4 * time.Hour,
 	}
 }
 

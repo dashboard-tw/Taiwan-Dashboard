@@ -77,8 +77,8 @@ func (p *AdoptPipeline) Dataset() pipeline.Dataset {
 		Name:         "公立動物收容所開放認養動物",
 		SourceAgency: "農業部",
 		SourceURL:    "https://data.gov.tw/dataset/85903",
-		UpdateFreq:   6 * time.Hour,
-		StaleAfter:   2 * 24 * time.Hour,
+		UpdateFreq:   12 * time.Hour,
+		StaleAfter:   3 * 24 * time.Hour,
 	}
 }
 
@@ -198,8 +198,8 @@ func (p *StatsPipeline) Dataset() pipeline.Dataset {
 		Name:         "全國公立動物收容所收容處理情形統計",
 		SourceAgency: "農業部",
 		SourceURL:    "https://data.gov.tw/dataset/41236",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   75 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   81 * 24 * time.Hour,
 	}
 }
 

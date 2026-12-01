@@ -100,7 +100,7 @@ func (p *RenewablePipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "經濟部能源署",
 		SourceURL:    DefaultRenewableURL,
 		UpdateFreq:   30 * 24 * time.Hour,
-		StaleAfter:   100 * 24 * time.Hour,
+		StaleAfter:   106 * 24 * time.Hour,
 	}
 }
 

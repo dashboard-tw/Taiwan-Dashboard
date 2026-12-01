@@ -172,7 +172,7 @@ func (p *ObsPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://opendata.cwa.gov.tw/dataset/observation/O-A0001-001",
 		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   2 * time.Hour,
+		StaleAfter:   3 * time.Hour,
 	}
 }
 

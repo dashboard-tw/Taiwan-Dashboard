@@ -100,8 +100,8 @@ func (p *ShelterPipeline) Dataset() pipeline.Dataset {
 		Name:         "避難收容處所與開設狀態",
 		SourceAgency: "內政部消防署",
 		SourceURL:    "https://data.gov.tw/dataset/12849",
-		UpdateFreq:   30 * time.Minute,
-		StaleAfter:   6 * time.Hour,
+		UpdateFreq:   time.Hour,
+		StaleAfter:   7 * time.Hour,
 	}
 }
 
@@ -241,8 +241,8 @@ func (p *ShelterReportPipeline) Dataset() pipeline.Dataset {
 		Name:         "收容所開設通報（災害期間）",
 		SourceAgency: "內政部消防署（各直轄市、縣市政府通報）",
 		SourceURL:    "https://data.gov.tw/dataset/77133",
-		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   time.Hour,
+		UpdateFreq:   15 * time.Minute,
+		StaleAfter:   65 * time.Minute,
 	}
 }
 

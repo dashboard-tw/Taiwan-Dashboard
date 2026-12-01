@@ -232,8 +232,8 @@ func (p *NCDRPipeline) Dataset() pipeline.Dataset {
 		Name:         "防災示警（土石流、淹水、道路封閉、水庫放流）",
 		SourceAgency: "國家災害防救科技中心（彙整農村發展及水土保持署、水利署、公路局等）",
 		SourceURL:    "https://alerts.ncdr.nat.gov.tw/",
-		UpdateFreq:   5 * time.Minute,
-		StaleAfter:   time.Hour,
+		UpdateFreq:   15 * time.Minute,
+		StaleAfter:   70 * time.Minute,
 		License:      "公眾領域（民生示警公開資料平台）",
 	}
 }

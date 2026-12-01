@@ -133,8 +133,8 @@ func (p *ClosurePipeline) Dataset() pipeline.Dataset {
 		Name:         "天然災害停止上班及上課情形",
 		SourceAgency: "行政院人事行政總處（資料來源：各縣市政府）",
 		SourceURL:    DefaultClosureURL,
-		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   time.Hour,
+		UpdateFreq:   30 * time.Minute,
+		StaleAfter:   80 * time.Minute,
 	}
 }
 

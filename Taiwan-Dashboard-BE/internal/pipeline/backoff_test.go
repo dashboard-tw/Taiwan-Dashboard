@@ -32,3 +32,27 @@ func TestNextRunSkipsSlotsWhileFailing(t *testing.T) {
 		t.Errorf("9 failures: %s", got.In(Taipei))
 	}
 }
+
+func TestLongJobsRetrySoonAfterFailing(t *testing.T) {
+	week := Schedule{7 * 24 * time.Hour, 9 * time.Hour}
+	last := at(9, 0)
+	regular := week.Next(last)
+	if got := nextRun(week, last, last, 0); !got.Equal(regular) {
+		t.Errorf("no failures: %s, want %s", got.In(Taipei), regular.In(Taipei))
+	}
+	for streak, want := range map[int]time.Duration{
+		1: time.Hour, 2: 3 * time.Hour, 3: 6 * time.Hour, 4: 12 * time.Hour, 5: 24 * time.Hour, 20: 24 * time.Hour,
+	} {
+		if got := nextRun(week, last, last, streak); !got.Equal(last.Add(want)) {
+			t.Errorf("%d failures: %s, want %s", streak, got.In(Taipei), last.Add(want).In(Taipei))
+		}
+	}
+	nearSlot := regular.Add(-30 * time.Minute)
+	if got := nextRun(week, nearSlot, nearSlot, 1); !got.Equal(regular) {
+		t.Errorf("a retry never goes past the regular slot: %s", got.In(Taipei))
+	}
+	daily := Schedule{24 * time.Hour, 9 * time.Hour}
+	if got := nextRun(daily, last, last, 1); !got.Equal(daily.Next(last)) {
+		t.Errorf("daily jobs wait for their next slot: %s", got.In(Taipei))
+	}
+}

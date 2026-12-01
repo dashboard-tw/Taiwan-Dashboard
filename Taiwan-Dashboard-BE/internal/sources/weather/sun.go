@@ -113,8 +113,8 @@ func (p *SunMoonPipeline) Dataset() pipeline.Dataset {
 		Name:         "日出日沒及月出月沒時刻",
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://opendata.cwa.gov.tw/dataset/astronomy/A-B0062-001",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   3 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   15 * 24 * time.Hour,
 	}
 }
 

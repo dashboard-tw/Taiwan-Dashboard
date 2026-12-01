@@ -99,8 +99,8 @@ func (p *LTCPipeline) Dataset() pipeline.Dataset {
 		Name:         "長照服務據點（ABC 據點）",
 		SourceAgency: "衛生福利部",
 		SourceURL:    "https://data.gov.tw/dataset/88270",
-		UpdateFreq:   7 * 24 * time.Hour,
-		StaleAfter:   40 * 24 * time.Hour,
+		UpdateFreq:   30 * 24 * time.Hour,
+		StaleAfter:   63 * 24 * time.Hour,
 	}
 }
 

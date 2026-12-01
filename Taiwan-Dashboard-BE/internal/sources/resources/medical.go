@@ -100,8 +100,8 @@ func (p *MedicalPipeline) Dataset() pipeline.Dataset {
 		Name:         "健保特約醫事機構（醫院、診所、藥局）",
 		SourceAgency: "衛生福利部中央健康保險署",
 		SourceURL:    "https://data.gov.tw/dataset/39283",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   72 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   15 * 24 * time.Hour,
 	}
 }
 

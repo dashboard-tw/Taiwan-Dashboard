@@ -227,8 +227,8 @@ func (p *IndicatorPipeline) Dataset() pipeline.Dataset {
 		Name:         "經濟指標（消費者物價、失業率、景氣對策信號）",
 		SourceAgency: "行政院主計總處、國家發展委員會",
 		SourceURL:    "https://data.gov.tw/dataset/6019",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   75 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   81 * 24 * time.Hour,
 	}
 }
 
@@ -342,8 +342,8 @@ func (p *IncomePipeline) Dataset() pipeline.Dataset {
 		Name:         "綜合所得稅所得總額（各鄉鎮市區）",
 		SourceAgency: "財政部財政資訊中心",
 		SourceURL:    "https://data.gov.tw/dataset/103066",
-		UpdateFreq:   7 * 24 * time.Hour,
-		StaleAfter:   4 * 365 * 24 * time.Hour, // 來源大約落後兩年半
+		UpdateFreq:   30 * 24 * time.Hour,
+		StaleAfter:   1483 * 24 * time.Hour, // 來源大約落後兩年半
 	}
 }
 

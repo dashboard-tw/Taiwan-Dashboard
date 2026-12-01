@@ -70,7 +70,7 @@ func (p *QualityPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "環境部",
 		SourceURL:    "https://data.moenv.gov.tw/dataset/detail/WQX_P_01",
 		UpdateFreq:   30 * 24 * time.Hour,
-		StaleAfter:   120 * 24 * time.Hour,
+		StaleAfter:   126 * 24 * time.Hour,
 	}
 }
 

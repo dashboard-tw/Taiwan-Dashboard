@@ -234,8 +234,8 @@ func (p *RegionPipeline) Dataset() pipeline.Dataset {
 		Name:         "各區發電與用電（每 10 分鐘）",
 		SourceAgency: "台灣電力公司",
 		SourceURL:    "https://data.gov.tw/dataset/162596",
-		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   40 * time.Minute,
+		UpdateFreq:   15 * time.Minute,
+		StaleAfter:   45 * time.Minute,
 	}
 }
 
@@ -286,8 +286,8 @@ func (p *LoadPipeline) Dataset() pipeline.Dataset {
 		Name:         "今日用電量與供電能力（每 10 分鐘）",
 		SourceAgency: "台灣電力公司",
 		SourceURL:    "https://data.gov.tw/dataset/162595",
-		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   40 * time.Minute,
+		UpdateFreq:   15 * time.Minute,
+		StaleAfter:   45 * time.Minute,
 	}
 }
 
@@ -336,7 +336,7 @@ func (p *PeakPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "台灣電力公司",
 		SourceURL:    "https://data.gov.tw/dataset/162595",
 		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   3 * 24 * time.Hour,
+		StaleAfter:   4 * 24 * time.Hour,
 	}
 }
 

@@ -241,7 +241,7 @@ func (p *TyphoonPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://opendata.cwa.gov.tw/dataset/warning/W-C0034-005",
 		UpdateFreq:   time.Hour,
-		StaleAfter:   3 * time.Hour,
+		StaleAfter:   4 * time.Hour,
 	}
 }
 

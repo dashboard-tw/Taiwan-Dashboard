@@ -127,7 +127,7 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "內政部消防署",
 		SourceURL:    "https://data.gov.tw/dataset/13764",
 		UpdateFreq:   365 * 24 * time.Hour,
-		StaleAfter:   800 * 24 * time.Hour,
+		StaleAfter:   823 * 24 * time.Hour,
 	}
 }
 

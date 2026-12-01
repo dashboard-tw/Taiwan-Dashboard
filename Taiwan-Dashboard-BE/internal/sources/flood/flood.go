@@ -90,8 +90,8 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		Name:         "淹水感測器即時淹水深度",
 		SourceAgency: "經濟部水利署（民生公共物聯網）",
 		SourceURL:    "https://colife.org.tw/",
-		UpdateFreq:   10 * time.Minute,
-		StaleAfter:   time.Hour,
+		UpdateFreq:   15 * time.Minute,
+		StaleAfter:   65 * time.Minute,
 	}
 }
 

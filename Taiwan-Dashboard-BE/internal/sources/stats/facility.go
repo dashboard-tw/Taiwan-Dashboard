@@ -36,7 +36,7 @@ const DefaultAEDURL = "https://tw-aed.mohw.gov.tw/openData?t=csv"
 type AEDPipeline struct{ URL string }
 
 func (p *AEDPipeline) Dataset() pipeline.Dataset {
-	return ds("aed", "AED 設置地點", "衛生福利部", "https://data.gov.tw/dataset/12063", day, 10*day)
+	return ds("aed", "AED 設置地點", "衛生福利部", "https://data.gov.tw/dataset/12063", 7*day, 16*day)
 }
 
 func ParseAED(b []byte, c *pipeline.Counties) ([][]any, error) {
@@ -96,7 +96,7 @@ type ToiletPipeline struct {
 }
 
 func (p *ToiletPipeline) Dataset() pipeline.Dataset {
-	return ds("public_toilet", "全國公廁", "環境部環境管理署", "https://data.gov.tw/dataset/30794", 7*day, 60*day)
+	return ds("public_toilet", "全國公廁", "環境部環境管理署", "https://data.gov.tw/dataset/30794", 30*day, 83*day)
 }
 
 func ParseToilets(b []byte) ([][]any, error) {
@@ -182,7 +182,7 @@ const DefaultLibraryURL = "https://plisnet.nlpi.edu.tw/api/API/LibraryInfoData"
 type LibraryPipeline struct{ URL string }
 
 func (p *LibraryPipeline) Dataset() pipeline.Dataset {
-	return ds("library", "公共圖書館", "國立公共資訊圖書館", "https://data.gov.tw/dataset/99567", 0, 90*day)
+	return ds("library", "公共圖書館", "國立公共資訊圖書館", "https://data.gov.tw/dataset/99567", 0, 113*day)
 }
 
 func ParseLibraries(b []byte, c *pipeline.Counties) ([][]any, error) {
@@ -241,7 +241,7 @@ const DefaultSportsURL = "https://ws.sports.gov.tw/FS01/FilePath/1/relfile/164/1
 type SportsPipeline struct{ URL string }
 
 func (p *SportsPipeline) Dataset() pipeline.Dataset {
-	return ds("sports_venue", "全國運動場館", "運動部", "https://data.gov.tw/dataset/22849", 0, 500*day)
+	return ds("sports_venue", "全國運動場館", "運動部", "https://data.gov.tw/dataset/22849", 0, 523*day)
 }
 
 func ParseSports(b []byte, known map[string]bool) ([][]any, error) {
@@ -309,7 +309,7 @@ const DefaultWelfareFacURL = "https://www.opendata.mohw.gov.tw/dataset/opendata/
 type WelfareFacPipeline struct{ URL string }
 
 func (p *WelfareFacPipeline) Dataset() pipeline.Dataset {
-	return ds("welfare_facility", "社會福利機構", "衛生福利部", "https://data.gov.tw/dataset/165355", 0, 90*day)
+	return ds("welfare_facility", "社會福利機構", "衛生福利部", "https://data.gov.tw/dataset/165355", 0, 113*day)
 }
 
 func ParseWelfareFac(b []byte, c *pipeline.Counties) ([][]any, error) {

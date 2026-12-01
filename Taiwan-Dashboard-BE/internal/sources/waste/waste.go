@@ -78,7 +78,7 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "環境部",
 		SourceURL:    "https://data.gov.tw/dataset/89040",
 		UpdateFreq:   30 * 24 * time.Hour,
-		StaleAfter:   200 * 24 * time.Hour, // 環境部約晚四到五個月公布
+		StaleAfter:   206 * 24 * time.Hour, // 環境部約晚四到五個月公布
 	}
 }
 

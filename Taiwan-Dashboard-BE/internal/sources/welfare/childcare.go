@@ -79,7 +79,7 @@ func (p *ChildcarePipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "衛生福利部",
 		SourceURL:    "https://data.gov.tw/dataset/165355",
 		UpdateFreq:   30 * 24 * time.Hour,
-		StaleAfter:   75 * 24 * time.Hour,
+		StaleAfter:   98 * 24 * time.Hour,
 	}
 }
 

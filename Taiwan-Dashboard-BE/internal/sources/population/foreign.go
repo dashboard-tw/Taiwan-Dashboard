@@ -89,7 +89,7 @@ func (p *ForeignPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "內政部統計處",
 		SourceURL:    "https://data.gov.tw/dataset/13506",
 		UpdateFreq:   365 * 24 * time.Hour,
-		StaleAfter:   500 * 24 * time.Hour,
+		StaleAfter:   523 * 24 * time.Hour,
 	}
 }
 

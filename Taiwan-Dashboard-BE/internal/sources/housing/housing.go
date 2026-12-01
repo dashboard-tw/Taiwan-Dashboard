@@ -170,7 +170,7 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "內政部",
 		SourceURL:    "https://plvr.land.moi.gov.tw/DownloadOpenData",
 		UpdateFreq:   90 * 24 * time.Hour,
-		StaleAfter:   130 * 24 * time.Hour,
+		StaleAfter:   132 * 24 * time.Hour,
 	}
 }
 

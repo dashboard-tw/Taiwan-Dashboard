@@ -108,8 +108,8 @@ func (p *TidePipeline) Dataset() pipeline.Dataset {
 		Name:         "潮汐預報",
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://opendata.cwa.gov.tw/dataset/forecast/F-A0021-001",
-		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   3 * 24 * time.Hour,
+		UpdateFreq:   7 * 24 * time.Hour,
+		StaleAfter:   15 * 24 * time.Hour,
 	}
 }
 

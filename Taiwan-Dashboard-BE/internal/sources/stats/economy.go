@@ -19,7 +19,7 @@ const DefaultUnempURL = "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/23
 type UnempPipeline struct{ URL string }
 
 func (p *UnempPipeline) Dataset() pipeline.Dataset {
-	return ds("unemp_county", "人力資源調查縣市別失業率", "行政院主計總處", "https://data.gov.tw/dataset/6640", 30*day, 240*day)
+	return ds("unemp_county", "人力資源調查縣市別失業率", "行政院主計總處", "https://data.gov.tw/dataset/6640", 30*day, 246*day)
 }
 
 var periodRe = regexp.MustCompile(`^(\d{4})(Jan\.-June|July-Dec\.)?$`)
@@ -108,7 +108,7 @@ const DefaultWageURL = "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/230
 type WagePipeline struct{ URL string }
 
 func (p *WagePipeline) Dataset() pipeline.Dataset {
-	return ds("wage_month", "受僱員工每人每月總薪資", "行政院主計總處", "https://data.gov.tw/dataset/9634", 7*day, 100*day)
+	return ds("wage_month", "受僱員工每人每月總薪資", "行政院主計總處", "https://data.gov.tw/dataset/9634", 7*day, 106*day)
 }
 
 var ymRe = regexp.MustCompile(`^(\d{4})(\d{2})`)
@@ -160,7 +160,7 @@ func (p *WagePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 type InjuryPipeline struct{ Base string }
 
 func (p *InjuryPipeline) Dataset() pipeline.Dataset {
-	return ds("occ_injury", "重大職業災害", "勞動部職業安全衛生署", "https://data.gov.tw/dataset/126835", day, 10*day)
+	return ds("occ_injury", "重大職業災害", "勞動部職業安全衛生署", "https://data.gov.tw/dataset/126835", 7*day, 16*day)
 }
 
 func ParseInjury(b []byte, counties *pipeline.Counties) ([][]any, error) {
@@ -246,7 +246,7 @@ const (
 type TaxPipeline struct{ RegionURL, MonthURL string }
 
 func (p *TaxPipeline) Dataset() pipeline.Dataset {
-	return ds("tax_revenue", "全國賦稅收入實徵淨額（按稅目、按地區）", "財政部統計處", "https://data.gov.tw/dataset/6671", 7*day, 75*day)
+	return ds("tax_revenue", "全國賦稅收入實徵淨額（按稅目、按地區）", "財政部統計處", "https://data.gov.tw/dataset/6671", 7*day, 81*day)
 }
 
 // 長照基金等拆帳欄位與小計不存
@@ -360,7 +360,7 @@ const DefaultPermitURL = "https://statis.moi.gov.tw/micst/webMain.aspx?sys=220&k
 type PermitPipeline struct{ URL string }
 
 func (p *PermitPipeline) Dataset() pipeline.Dataset {
-	return ds("building_permit", "核發建築物建造執照（各縣市每月）", "內政部統計處", "https://data.gov.tw/dataset/13481", 7*day, 120*day)
+	return ds("building_permit", "核發建築物建造執照（各縣市每月）", "內政部統計處", "https://data.gov.tw/dataset/13481", 7*day, 126*day)
 }
 
 // ParsePermit：「114年 1月/ 新北市」的件數、住宅件數、總樓地板面積。
@@ -444,7 +444,7 @@ const DefaultLowIncomeURL = "https://www.mohw.gov.tw/dl-90020-7030b9b8-4621-4f91
 type LowIncomePipeline struct{ URL string }
 
 func (p *LowIncomePipeline) Dataset() pipeline.Dataset {
-	return ds("low_income", "低收入戶及中低收入戶戶數與人數", "衛生福利部社會救助及社工司", "https://data.gov.tw/dataset/160963", 30*day, 500*day)
+	return ds("low_income", "低收入戶及中低收入戶戶數與人數", "衛生福利部社會救助及社工司", "https://data.gov.tw/dataset/160963", 30*day, 523*day)
 }
 
 func ParseLowIncome(b []byte) ([][]any, error) {
@@ -492,7 +492,7 @@ func (p *LowIncomePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline
 type ParentalPipeline struct{ Base string }
 
 func (p *ParentalPipeline) Dataset() pipeline.Dataset {
-	return ds("parental_leave", "就業保險育嬰留職停薪津貼核付人數（按性別）", "勞動部勞工保險局", "https://data.gov.tw/dataset/40328", 7*day, 100*day)
+	return ds("parental_leave", "就業保險育嬰留職停薪津貼核付人數（按性別）", "勞動部勞工保險局", "https://data.gov.tw/dataset/40328", 30*day, 123*day)
 }
 
 func ParseParental(b []byte) ([][]any, error) {

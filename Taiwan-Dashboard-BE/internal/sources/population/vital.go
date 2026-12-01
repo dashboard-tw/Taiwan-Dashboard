@@ -72,7 +72,7 @@ func (p *VitalPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "內政部戶政司",
 		SourceURL:    "https://data.gov.tw/dataset/77140",
 		UpdateFreq:   30 * 24 * time.Hour,
-		StaleAfter:   75 * 24 * time.Hour,
+		StaleAfter:   81 * 24 * time.Hour,
 	}
 }
 

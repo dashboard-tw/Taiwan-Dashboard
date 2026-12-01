@@ -22,8 +22,8 @@ func (p *ObsPipeline) Dataset() pipeline.Dataset {
 		Name:         "水庫水情（每小時）",
 		SourceAgency: "經濟部水利署",
 		SourceURL:    "https://data.gov.tw/dataset/45501",
-		UpdateFreq:   time.Hour,
-		StaleAfter:   3 * time.Hour,
+		UpdateFreq:   2 * time.Hour,
+		StaleAfter:   4 * time.Hour,
 	}
 }
 

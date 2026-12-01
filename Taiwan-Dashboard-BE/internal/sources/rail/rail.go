@@ -345,8 +345,8 @@ func (p *StationPipeline) Dataset() pipeline.Dataset {
 		Name:         "臺鐵車站",
 		SourceAgency: "交通部（TDX 運輸資料流通服務）",
 		SourceURL:    "https://tdx.transportdata.tw/",
-		UpdateFreq:   7 * 24 * time.Hour,
-		StaleAfter:   21 * 24 * time.Hour,
+		UpdateFreq:   30 * 24 * time.Hour,
+		StaleAfter:   61 * 24 * time.Hour,
 	}
 }
 

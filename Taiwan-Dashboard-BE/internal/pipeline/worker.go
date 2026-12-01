@@ -87,9 +87,24 @@ func backoff(every time.Duration, streak int) time.Duration {
 	return min(d, limit)
 }
 
+var retryDelays = []time.Duration{time.Hour, 3 * time.Hour, 6 * time.Hour, 12 * time.Hour, 24 * time.Hour}
+
+// 超過一天一次的工作失敗後，不等下一個排程，依 retryDelays 重試
+func retryDelay(streak int) time.Duration {
+	return retryDelays[min(streak, len(retryDelays))-1]
+}
+
 // nextRun 是下一次要跑的排程時間。連續失敗時跳過太近的時段
 func nextRun(s Schedule, now, lastAttempt time.Time, streak int) time.Time {
 	next := s.Next(now)
+	if s.Every > 24*time.Hour {
+		if streak > 0 {
+			if retry := lastAttempt.Add(retryDelay(streak)); retry.Before(next) {
+				return retry
+			}
+		}
+		return next
+	}
 	if d := backoff(s.Every, streak); d > 0 {
 		for next.Before(lastAttempt.Add(d)) {
 			next = s.Next(next)

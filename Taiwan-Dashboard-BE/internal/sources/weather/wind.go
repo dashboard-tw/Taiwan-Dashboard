@@ -82,7 +82,7 @@ func (p *WindPipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "交通部中央氣象署",
 		SourceURL:    "https://opendata.cwa.gov.tw/dataset/mathematics/M-A0061-000",
 		UpdateFreq:   6 * time.Hour,
-		StaleAfter:   18 * time.Hour,
+		StaleAfter:   19 * time.Hour,
 	}
 }
 
