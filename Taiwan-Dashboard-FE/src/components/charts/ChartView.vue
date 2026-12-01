@@ -157,7 +157,9 @@ const barOptions = computed<ApexOptions>(() => {
       categories: labels,
       ...barRange(values, labelRoom(values)),
       ...(values.some((v) => Math.abs(v ?? 0) >= 1e5) ? { tickAmount: 4 } : {}),
-      labels: { formatter: (v: string) => axisNumber(Number(v), axisDecimals(values)) },
+      labels: {
+        formatter: (v: string) => axisNumber(Number(v), axisDecimals(values), isBig(values)),
+      },
     },
     yaxis: { labels: { maxWidth: labels.some((l) => l.length > 7) ? 150 : 110 } },
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
@@ -175,12 +177,16 @@ function labelRoom(values: (number | null)[]): number {
   return Math.max(1.15, 1 + len * 0.04)
 }
 
-function axisNumber(v: number, digits: number): string {
+function axisNumber(v: number, digits: number, big = Math.abs(v) >= 1e5): string {
   const a = Math.abs(v)
-  if (a >= 1e8) return `${formatNumber(v / 1e8, a % 1e8 ? 1 : 0)} 億`
-  if (a >= 1e5) return `${formatNumber(v / 1e4, 0)} 萬`
+  if (big && a >= 1e8) return `${formatNumber(v / 1e8, a % 1e8 ? 1 : 0)} 億`
+  if (big && a > 0) return `${formatNumber(v / 1e4, (v / 1e4) % 1 ? 1 : 0)} 萬`
   const r = Number(v.toFixed(digits))
   return formatNumber(r === 0 ? 0 : r, Number.isInteger(r) ? 0 : digits)
+}
+
+function isBig(values: (number | null)[]): boolean {
+  return values.some((v) => Math.abs(v ?? 0) >= 1e5)
 }
 
 function barRange(values: (number | null)[], room = 1.15): { min?: number; max?: number } {
@@ -229,7 +235,7 @@ const columnOptions = computed<ApexOptions>(() => {
     },
     yaxis: {
       ...barRange(values),
-      labels: { formatter: (v: number) => axisNumber(v, axisDecimals(values)) },
+      labels: { formatter: (v: number) => axisNumber(v, axisDecimals(values), isBig(values)) },
     },
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
   }
@@ -409,7 +415,16 @@ const timeOptions = computed<ApexOptions>(() => {
           ts ? formatAxisTime(new Date(ts).toISOString(), step) : '',
       },
     },
-    yaxis: { labels: { formatter: (v: number) => axisNumber(v, decimals.value) } },
+    yaxis: {
+      labels: {
+        formatter: (v: number) =>
+          axisNumber(
+            v,
+            decimals.value,
+            isBig(timeSeries.value.flatMap((s) => s.data.map((p) => p.y))),
+          ),
+      },
+    },
     tooltip: {
       x: {
         formatter: (ts: number) =>
