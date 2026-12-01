@@ -103,7 +103,7 @@ func TopicOf(id string) string {
 	return "society"
 }
 
-var Datasets = append(append(append([]Dataset{}, coreDatasets...), moreDatasets...), cwaDatasets...)
+var Datasets = append(append(append(append([]Dataset{}, coreDatasets...), moreDatasets...), cwaDatasets...), newDatasets...)
 
 const (
 	typhoonFixCols = `f.typhoon_id, t.name_zh, t.name_en, t.ty_no, f.kind, f.issued_at, f.forecast_hour, f.valid_at,
