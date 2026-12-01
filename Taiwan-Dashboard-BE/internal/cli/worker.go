@@ -6,11 +6,13 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	"dashboard.tw/backend/internal/analytics"
 	"dashboard.tw/backend/internal/auth"
 	"dashboard.tw/backend/internal/config"
 	"dashboard.tw/backend/internal/db"
@@ -355,6 +357,13 @@ func newWorkerCmd(version string) *cobra.Command {
 				jobs = append(jobs, pipeline.PipelineJob(runner, s.pipeline, s.schedule))
 			}
 			jobs = append(jobs, maintenanceJobs(runner)...)
+			if ga, err := gaClient(cmd.Context(), cfg); err != nil {
+				return err
+			} else if ga != nil {
+				jobs = append(jobs, visitSyncJob(runner, ga))
+			} else {
+				slog.Warn("GA_PROPERTY_ID or GA_KEY_FILE is not set; past days keep the site's own visit counts")
+			}
 			if cfg.DownloadDir != "" {
 				jobs = append(jobs, exportJob(runner, cfg.DownloadDir))
 			} else {
@@ -382,6 +391,29 @@ func exportJob(r *pipeline.Runner, dir string) pipeline.Job {
 			res, err := e.Run(ctx)
 			if res.Written > 0 {
 				slog.Info("bulk files updated", "written", res.Written, "current", res.Current)
+			}
+			return err
+		},
+	}
+}
+
+func gaClient(ctx context.Context, cfg config.Config) (*analytics.Client, error) {
+	key := cfg.GAKeyFile
+	if dir := os.Getenv("CREDENTIALS_DIRECTORY"); key != "" && dir != "" && !filepath.IsAbs(key) {
+		key = filepath.Join(dir, key)
+	}
+	return analytics.New(ctx, cfg.GAPropertyID, key)
+}
+
+// visitSyncJob 每天 03:00 用 GA 的網頁瀏覽次數取代過去每天的計數，今天仍由網站自己即時累計
+func visitSyncJob(r *pipeline.Runner, ga *analytics.Client) pipeline.Job {
+	return pipeline.Job{
+		Name:     "sync_site_visits",
+		Schedule: pipeline.Schedule{Every: 24 * time.Hour, Offset: 3 * time.Hour},
+		Run: func(ctx context.Context) error {
+			n, err := analytics.Sync(ctx, r.DB, ga, time.Now())
+			if n > 0 {
+				slog.Info("site visits synced from GA", "days", n)
 			}
 			return err
 		},

@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"time"
 
 	"github.com/spf13/cobra"
 
+	"dashboard.tw/backend/internal/analytics"
 	"dashboard.tw/backend/internal/auth"
 	"dashboard.tw/backend/internal/component"
 	"dashboard.tw/backend/internal/config"
@@ -24,7 +26,7 @@ func newAdminCmd(version string) *cobra.Command {
 			return cmd.Help()
 		},
 	}
-	cmd.AddCommand(newAdminImportCmd(version), newAdminCreateCmd(), newAdminCheckEmailCmd(), newAdminDevCmd(), newAdminReportCmd(), newAdminProcessingCmd())
+	cmd.AddCommand(newAdminImportCmd(version), newAdminCreateCmd(), newAdminCheckEmailCmd(), newAdminDevCmd(), newAdminReportCmd(), newAdminProcessingCmd(), newAdminSyncVisitsCmd())
 	return cmd
 }
 
@@ -236,4 +238,36 @@ func newAdminProcessingCmd() *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&off, "off", false, "resume fetching")
 	return cmd
+}
+
+func newAdminSyncVisitsCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "sync-visits",
+		Short: "Replace past daily visit counts with Google Analytics page views now, as the worker does at 03:00",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			cfg, err := config.Load()
+			if err != nil {
+				return err
+			}
+			ga, err := gaClient(cmd.Context(), cfg)
+			if err != nil {
+				return err
+			}
+			if ga == nil {
+				return fmt.Errorf("set GA_PROPERTY_ID and GA_KEY_FILE first")
+			}
+			sqlDB, gdb, err := openDatabase(cmd.Context())
+			if err != nil {
+				return err
+			}
+			defer db.Close(gdb)
+			n, err := analytics.Sync(cmd.Context(), sqlDB, ga, time.Now())
+			if err != nil {
+				return err
+			}
+			fmt.Printf("%d days synced from GA\n", n)
+			return nil
+		},
+	}
 }
