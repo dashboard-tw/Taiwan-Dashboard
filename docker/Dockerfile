@@ -14,20 +14,20 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/dashboardtw ./cmd/
 
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata postgresql16-client \
-    && adduser -D -H dashboardtw \
+    && adduser -D -H app \
     && mkdir -p /data/images /data/downloads \
-    && chown dashboardtw /data/images /data/downloads
+    && chown app /data/images /data/downloads
 COPY --from=be /out/dashboardtw /usr/local/bin/dashboardtw
 COPY --from=fe /src/dist /web
 COPY db-sample-data/ /sample/
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
-USER dashboardtw
+USER app
 ENV TZ=Asia/Taipei \
-    HTTP_ADDR=0.0.0.0:8080 \
+    HTTP_ADDR=0.0.0.0:3000 \
     WEB_DIR=/web \
     IMAGE_DIR=/data/images \
     DOWNLOAD_DIR=/data/downloads
-EXPOSE 8080
+EXPOSE 3000
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["serve"]

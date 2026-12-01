@@ -63,7 +63,7 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Env != EnvDevelopment {
 		t.Errorf("Env = %q, want %q", cfg.Env, EnvDevelopment)
 	}
-	if cfg.HTTPAddr != "127.0.0.1:8080" {
+	if cfg.HTTPAddr != "127.0.0.1:3000" {
 		t.Errorf("HTTPAddr = %q", cfg.HTTPAddr)
 	}
 	if cfg.AuthDevLogin {
@@ -110,18 +110,18 @@ func TestRequireDatabase(t *testing.T) {
 }
 
 func TestReaderURL(t *testing.T) {
-	dev, _ := load(envFrom(map[string]string{"DATABASE_URL": "postgres://u:p@127.0.0.1:5432/dashboardtw?sslmode=disable"}))
+	dev, _ := load(envFrom(map[string]string{"DATABASE_URL": "postgres://u:p@127.0.0.1:5432/appdb?sslmode=disable"}))
 	url, fallback, err := dev.ReaderURL()
-	if err != nil || !fallback || url != "postgres://u:p@127.0.0.1:5432/dashboardtw?role=dashboard_reader&sslmode=disable" {
+	if err != nil || !fallback || url != "postgres://u:p@127.0.0.1:5432/appdb?role=dashboard_reader&sslmode=disable" {
 		t.Errorf("development fallback = %q, %v, %v", url, fallback, err)
 	}
 
-	prod, _ := load(envFrom(map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres:///dashboardtw"}))
+	prod, _ := load(envFrom(map[string]string{"APP_ENV": "production", "DATABASE_URL": "postgres:///appdb"}))
 	if _, _, err := prod.ReaderURL(); !errors.Is(err, ErrNoReaderURL) {
 		t.Errorf("production without READER_DATABASE_URL: err = %v", err)
 	}
 
-	prod.ReaderDatabaseURL = "postgres:///dashboardtw?user=dashboard_reader"
+	prod.ReaderDatabaseURL = "postgres:///appdb?user=dashboard_reader"
 	if url, fallback, err := prod.ReaderURL(); err != nil || fallback || url != prod.ReaderDatabaseURL {
 		t.Errorf("explicit reader URL = %q, %v, %v", url, fallback, err)
 	}

@@ -71,7 +71,7 @@ func Load() (Config, error) {
 func load(getenv func(string) string) (Config, error) {
 	cfg := Config{
 		Env:         Env(withDefault(getenv("APP_ENV"), string(EnvDevelopment))),
-		HTTPAddr:    withDefault(getenv("HTTP_ADDR"), "127.0.0.1:8080"),
+		HTTPAddr:    withDefault(getenv("HTTP_ADDR"), "127.0.0.1:3000"),
 		DatabaseURL: getenv("DATABASE_URL"),
 		MoenvAPIKey: getenv("MOENV_API_KEY"),
 		CwaAPIKey:   getenv("CWA_API_KEY"),

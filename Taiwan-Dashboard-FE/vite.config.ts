@@ -1,7 +1,7 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-const backendUrl = process.env.DASHBOARD_BE_URL ?? 'http://127.0.0.1:8080'
+const backendUrl = process.env.DASHBOARD_BE_URL ?? 'http://127.0.0.1:3000'
 
 const apexchartsRem = {
   postcssPlugin: 'apexcharts-rem',

@@ -1,5 +1,7 @@
 # 縣市界線資料
 
+網站的縣市地圖、縣市篩選與各縣市統計，都用同一份縣市界線。
+
 `Taiwan-Dashboard-BE/migrations/00003_seed_counties.sql` 是用這個資料夾的 `county-seed.sql` 產生的。
 
 ## 資料來源
@@ -18,25 +20,24 @@
 
 1. 下載 SHP 版本並解壓縮到一個空資料夾
 2. 設定 `DATABASE_URL`，指到要匯入的資料庫
-
 3. 在解壓縮的資料夾裡，匯入到暫存 schema：
 
-```bash
+```powershell
 psql -c "DROP SCHEMA IF EXISTS import_tmp CASCADE; CREATE SCHEMA import_tmp;" -d $env:DATABASE_URL
 ```
 
-```bash
+```powershell
 shp2pgsql -s 4326 -W UTF-8 -g geom COUNTY_MOI_1140318.shp import_tmp.county | psql -q -v ON_ERROR_STOP=1 -d $env:DATABASE_URL
 ```
 
 4. 產生 INSERT 內容，放進一個新的 migration。不要修改已經套用的 `00003`：
 
-```bash
+```powershell
 psql -tA -f scripts\geo\county-seed.sql -d $env:DATABASE_URL
 ```
 
 5. 清除暫存 schema：
 
-```bash
+```powershell
 psql -c "DROP SCHEMA import_tmp CASCADE;" -d $env:DATABASE_URL
 ```

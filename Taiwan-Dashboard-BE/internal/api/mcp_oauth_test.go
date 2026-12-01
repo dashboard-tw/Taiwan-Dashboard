@@ -27,7 +27,7 @@ func TestRedirectURIRules(t *testing.T) {
 		"https://chat.example/api/mcp/auth_callback":             true,
 		"http://127.0.0.1:33418/callback":                        true,
 		"http://localhost/cb":                                    true,
-		"http://[::1]:8080/cb":                                   true,
+		"http://[::1]:3000/cb":                                   true,
 		"cursor://anysphere.cursor-retrieval/oauth/callback":     true,
 		"vscode://vscode.github-authentication/did-authenticate": true,
 		"http://example.com/cb":                                  false,

@@ -4,6 +4,9 @@
 
 Client Secret 請當成密碼保管，不要貼到 Issue 或程式碼裡。外洩時到同一個頁面重新產生。
 
+只在本機開發的話，不用設定 OAuth，用網站上的開發用登入就好，做法見 [README 的快速開始](../README.md#快速開始)。
+
+
 ## 回呼網址
 
 登入後 GitHub 和 Google 會把瀏覽器帶回這個網址，登記的網址要完全一樣。開發和正式環境各登記一個：
@@ -14,6 +17,9 @@ Client Secret 請當成密碼保管，不要貼到 Issue 或程式碼裡。外�
 | 本機開發 | `http://127.0.0.1:5173/api/v1/auth/github/callback` | `http://127.0.0.1:5173/api/v1/auth/google/callback` |
 
 本機開發請用 `http://127.0.0.1:5173` 開網站，不要用 `localhost`。
+
+用 Docker 啟動時，網站在 `http://localhost:3000`。回呼網址改成 `http://localhost:3000/api/v1/auth/github/callback` 與 `http://localhost:3000/api/v1/auth/google/callback`，Google 的 JavaScript 來源也改成 `http://localhost:3000`。
+
 
 ## GitHub
 
@@ -58,7 +64,7 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 ```
 
-- 本機開發：寫在 `docker/.env`，用開發用的 App
+- 本機開發：用 Docker 時寫在 `docker/.env`，分開啟動時用 `export` 設定。請用開發用的 App
 - 正式環境：寫在 API 的環境變數檔，權限設成 600。正式環境不能設定 `AUTH_DEV_LOGIN`
 
 設定成功時，API 啟動會記錄 `sign-in provider enabled provider=github`。

@@ -41,6 +41,6 @@
 
 臺灣島放大 1.36 倍置中，深色底用 `#ffffff`，淺色底用 `#0d1b2e`。
 
-修改時先改 `logo.svg` 與 `docs/brand` 裡的 SVG，再執行 `node scripts/windows/render-logo.mjs` 重新產生各尺寸 PNG。
+修改時先改 `logo.svg` 與 `docs/brand` 裡的 SVG，再重新產生各尺寸的 PNG。
 
 長方形 Logo 的文字用 Noto Sans TC（SIL Open Font License）：「臺灣儀表板」粗體 700、高度的 40%，「Taiwan Dashboard」中等 500、高度的 17.5%，顏色深色底用 `#ffffff` 與 `#b8c2ce`，淺色底用 `#0d1b2e` 與 `#5b6675`。圖示與文字之間留高度的 20%。

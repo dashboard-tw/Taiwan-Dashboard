@@ -1,20 +1,50 @@
 # 資安政策
 
+## 支援的版本
+
+只有 `main` 分支與 [dashboard.tw](https://dashboard.tw) 正在運作的版本會修正資安問題。
+
 ## 回報方式
 
-發現資安問題請不要開公開的 issue。請寄信到 support@dashboard.tw，或使用 GitHub 的[私下回報](https://github.com/dashboard-tw/Taiwan-Dashboard/security/advisories/new)。
+發現資安問題請不要開公開的 issue。可以用以下方式私下回報：
 
-請附上問題說明、重現步驟，以及相關的網址或檔案。修好之前請不要公開細節。
+- GitHub 的[私下回報](https://github.com/dashboard-tw/Taiwan-Dashboard/security/advisories/new)
+- 寄信到 support@dashboard.tw
+
+請附上：
+
+- 問題說明與可能的影響
+- 重現步驟
+- 相關的網址、檔案或程式碼位置
+- 你的聯絡方式
+
+## 回報之後
+
+我們會盡快確認並回覆。確認問題後會修正，並告訴你處理進度。
+
+修好之前請不要公開細節。修好之後，你可以自己決定要不要公開。
 
 ## 範圍
 
+範圍內：
+
 - dashboard.tw 網站與開放資料 API
+- MCP 伺服器與 OAuth 授權
 - 這個倉庫的程式碼
 
-各機關的開放資料平臺不在範圍內，請直接聯絡該機關。
+不在範圍內：
+
+- 各機關的開放資料平臺，請直接聯絡該機關
+- 第三方服務，例如 Cloudflare、GitHub、Google
+- 需要實體接觸裝置，或已經取得對方帳號才能做到的攻擊
+- 只缺少安全標頭、沒有實際影響的回報
 
 ## 測試規則
 
 - 只用自己的帳號和 API 憑證
 - 不要做阻斷服務攻擊或大量掃描
-- 不要存取或修改別人的資料
+- 不要存取、修改或刪除別人的資料
+- 不要用社交工程或釣魚
+- 發現個人資料時，停止測試並立刻回報
+
+依照這份政策進行的研究與回報，我們會視為對專案的協助。
