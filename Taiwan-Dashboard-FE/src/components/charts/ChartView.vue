@@ -38,6 +38,7 @@ import LiveBoard from './LiveBoard.vue'
 import HeatGrid from './HeatGrid.vue'
 import CalendarGrid from './CalendarGrid.vue'
 import WaterTanks from './WaterTanks.vue'
+import WaffleGrid from './WaffleGrid.vue'
 
 const props = defineProps<{
   type: string
@@ -478,7 +479,7 @@ onBeforeUnmount(() => viewObserver?.disconnect())
 const skeletonKind = computed<'bar' | 'donut' | 'line' | 'map' | null>(() => {
   const t = resolved.value
   if (t === 'map' || t === 'donut') return t
-  if (t === 'gauge') return 'donut'
+  if (t === 'gauge' || t === 'waffle') return 'donut'
   if (t === 'heatmap' || t === 'calendar' || t === 'tanks') return 'bar'
   if (t === 'bar' || t === 'column' || t === 'treemap') return 'bar'
   if (t === 'number' || t === 'list' || t === 'image') return null
@@ -507,6 +508,7 @@ const resolved = computed(() => {
   if (props.type === 'ImageChart' && shape.value === 'time') return 'image'
   if (props.type === 'CalendarChart' && shape.value === 'time') return 'calendar'
   if (props.type === 'WaterTankChart' && shape.value !== 'time') return 'tanks'
+  if (props.type === 'WaffleChart' && shape.value !== 'time') return 'waffle'
   if (shape.value === 'time') return 'time'
   if (props.type === 'HeatmapChart' && shape.value === 'three_d') return 'heatmap'
   if (props.type === 'GaugeChart') return 'gauge'
@@ -764,6 +766,15 @@ defineExpose({ pngDataUrl })
       :unit="unit"
       :label="component.name"
       :levels="levels ?? undefined"
+    />
+    <WaffleGrid
+      v-else-if="resolved === 'waffle'"
+      :labels="flat.labels"
+      :values="flat.values"
+      :colors="pointColors(flat.labels, flat.values, true)"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
     />
     <WaterTanks
       v-else-if="resolved === 'tanks'"

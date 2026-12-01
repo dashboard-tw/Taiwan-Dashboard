@@ -62,6 +62,7 @@ const cases: [string, string, (n: number) => unknown][] = [
   ['CalendarChart', 'time', time],
   ['WaterTankChart', 'two_d', twoD],
   ['ChangeChart', 'two_d', twoD],
+  ['WaffleChart', 'two_d', twoD],
   ['TimelineSeparateChart', 'time', time],
   ['TimelineStackedChart', 'time', time],
 ]

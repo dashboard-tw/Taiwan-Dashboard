@@ -79,6 +79,7 @@ const CHART_LABELS: Record<string, string> = {
   CalendarChart: '日曆熱圖',
   WaterTankChart: '水位桶',
   ChangeChart: '增減長條圖',
+  WaffleChart: '百格圖',
   NumberChart: '數字',
   ListChart: '清單',
   CandidateChart: '候選人',
