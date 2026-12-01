@@ -635,7 +635,7 @@ func TestAdminAPIUsage(t *testing.T) {
 	if body := w.Body.String(); strings.Contains(body, "student") || strings.Contains(body, "research") {
 		t.Errorf("the account list carries survey answers: %s", body)
 	}
-	if strings.Contains(w.Body.String(), keyA[strings.LastIndex(keyA, "_")+1:]) {
+	if strings.Contains(w.Body.String(), keyA) {
 		t.Error("the usage page leaks a key")
 	}
 

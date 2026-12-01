@@ -5,8 +5,11 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"fmt"
 	"net/url"
 	"os"
+	"regexp"
+	"strconv"
 	"testing"
 	"time"
 
@@ -28,9 +31,10 @@ func NewEmpty(t *testing.T) *sql.DB {
 	}
 	t.Cleanup(func() { admin.Close() })
 
-	name := "dtw_test_" + randomSuffix(t)
+	name := fmt.Sprintf("dtw_test_%d_%s", time.Now().Unix(), randomSuffix(t))
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	dropStale(ctx, admin, time.Now().Add(-staleAfter))
 	ensureReaderRole(t, ctx, admin)
 	if _, err := admin.ExecContext(ctx, `CREATE DATABASE "`+name+`"`); err != nil {
 		t.Fatalf("create test database: %v", err)
@@ -196,6 +200,44 @@ func withDatabase(t *testing.T, base, name string) string {
 	}
 	u.Path = "/" + name
 	return u.String()
+}
+
+// 測試被中途停掉時清理不會執行，下次建立時刪掉留下來的
+const staleAfter = time.Hour
+
+var staleName = regexp.MustCompile(`^dtw_test_(\d+)_[0-9a-f]+$`)
+
+func dropStale(ctx context.Context, admin *sql.DB, before time.Time) {
+	rows, err := admin.QueryContext(ctx, `
+		SELECT d.datname FROM pg_database d
+		 WHERE d.datname LIKE 'dtw_test\_%'
+		   AND NOT EXISTS (SELECT 1 FROM pg_stat_activity a WHERE a.datname = d.datname)`)
+	if err != nil {
+		return
+	}
+	var names []string
+	for rows.Next() {
+		var n string
+		if rows.Scan(&n) == nil {
+			names = append(names, n)
+		}
+	}
+	rows.Close()
+	for _, n := range names {
+		if StaleName(n, before) {
+			_, _ = admin.ExecContext(ctx, `DROP DATABASE IF EXISTS "`+n+`"`)
+		}
+	}
+}
+
+// StaleName 判斷暫時資料庫的名稱是不是在 before 之前建立的
+func StaleName(name string, before time.Time) bool {
+	m := staleName.FindStringSubmatch(name)
+	if m == nil {
+		return false
+	}
+	sec, err := strconv.ParseInt(m[1], 10, 64)
+	return err == nil && time.Unix(sec, 0).Before(before)
 }
 
 func randomSuffix(t *testing.T) string {
