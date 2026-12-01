@@ -157,6 +157,12 @@ func (p *SpotPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 	if unknown > 0 {
 		res.Warnf("%d 個遊憩據點對不到縣市", unknown)
 	}
-	res.ObserveTime(env.Now())
+	latestYear, latestMonth := 0, 0
+	for _, v := range list {
+		if v.Year > latestYear || (v.Year == latestYear && v.Month > latestMonth) {
+			latestYear, latestMonth = v.Year, v.Month
+		}
+	}
+	res.ObserveTime(time.Date(latestYear, time.Month(latestMonth)+1, 0, 0, 0, 0, 0, pipeline.Taipei))
 	return res, tx.Commit()
 }
