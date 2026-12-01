@@ -44,6 +44,7 @@ import (
 	"dashboard.tw/backend/internal/sources/food"
 	"dashboard.tw/backend/internal/sources/fuel"
 	"dashboard.tw/backend/internal/sources/housing"
+	"dashboard.tw/backend/internal/sources/jobs"
 	"dashboard.tw/backend/internal/sources/labor"
 	"dashboard.tw/backend/internal/sources/moenvcase"
 	"dashboard.tw/backend/internal/sources/moenvstat"
@@ -199,6 +200,8 @@ func registry(cfg config.Config) []scheduled {
 		{&factory.OperatingPipeline{URL: factory.DefaultOperatingURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 13*m}},
 		{&eduresource.CramPipeline{URL: eduresource.DefaultCramURL, Cities: eduresource.DefaultCramCities}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 17*m}},
 		{&eduresource.KindergartenPipeline{URL: eduresource.DefaultKindergartenURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 27*m}},
+		{&jobs.MonthPipeline{Base: jobs.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 23*m}},
+		{&jobs.YearPipeline{Sources: jobs.DefaultYearSources}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 33*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

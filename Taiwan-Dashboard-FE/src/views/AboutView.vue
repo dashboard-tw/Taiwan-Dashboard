@@ -487,6 +487,18 @@ const sources = [
     url: 'https://data.gov.tw/dataset/6086',
     freq: '每學年',
   },
+  {
+    name: '就業服務人數統計',
+    agency: '勞動部勞動力發展署',
+    url: 'https://data.gov.tw/dataset/61116',
+    freq: '每月',
+  },
+  {
+    name: '就業服務之求職及求才人數（按職業、辦理單位）',
+    agency: '勞動部',
+    url: 'https://data.gov.tw/dataset/146549',
+    freq: '每年',
+  },
 ]
 
 const MINISTRIES = [

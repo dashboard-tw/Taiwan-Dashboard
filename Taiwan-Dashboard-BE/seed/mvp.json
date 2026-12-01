@@ -9792,6 +9792,102 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "job-service-trend",
+      "name": "求才與求職人數",
+      "topic": "labor",
+      "short_desc": "公立就業服務機構每月新登記的求才與求職人數",
+      "long_desc": "勞動力發展署統計各公立就業服務機構與台灣就業通的新登記人數。求才人數是雇主要找的人數。求職人數是登記找工作的人數。",
+      "use_case": "看找工作的人和缺人的工作哪個比較多。",
+      "dataset_ids": ["job_service_month"],
+      "time_range": "twoyear",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/61116"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT j.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.name AS y_axis, s.value AS data\nFROM data.job_service_month j,\nLATERAL (VALUES ('求才人數', j.openings), ('求職人數', j.seekers)) AS s (name, value)\nWHERE j.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "job-service-ratio",
+      "name": "求供倍數",
+      "topic": "labor",
+      "short_desc": "最新月份的求供倍數，和去年同月比較",
+      "long_desc": "求供倍數是求才人數除以求職人數。大於 1 代表工作比找工作的人多。只統計公立就業服務機構與台灣就業通，不含民間人力銀行。",
+      "use_case": "快速看現在好不好找工作。",
+      "dataset_ids": ["job_service_month"],
+      "time_range": "current",
+      "chart_types": ["NumberChart", "ColumnChart"],
+      "colors": [],
+      "unit": "倍",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/61116"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE WHEN j.month = t.m THEN to_char(j.month, 'YYYY \"年\" FMMM \"月\"') ELSE '去年同月' END AS x_axis,\n       coalesce(j.ratio, round(j.openings / NULLIF(j.seekers, 0), 2)) AS data\nFROM data.job_service_month j, (SELECT max(month) AS m FROM data.job_service_month) t\nWHERE j.month IN (t.m, (t.m - interval '1 year')::date)\nORDER BY j.month DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "job-openings-by-occupation",
+      "name": "各職類求才人數",
+      "topic": "labor",
+      "short_desc": "最近一年公立就業服務機構各職類的新登記求才人數",
+      "long_desc": "勞動部依職業大類統計的新登記求才人數，每年更新一次。",
+      "use_case": "看哪些職類最缺人。",
+      "dataset_ids": ["job_service_year"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "BarChart"],
+      "colors": [],
+      "unit": "人次",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/146549"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT y.item AS x_axis, y.openings AS data\nFROM data.job_service_year y\nWHERE y.kind = 'occupation' AND y.year = (SELECT max(year) FROM data.job_service_year) AND y.openings > 0\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "job-ratio-by-office",
+      "name": "各就業服務單位求供倍數",
+      "topic": "labor",
+      "short_desc": "最近一年各就業服務單位的求供倍數",
+      "long_desc": "新登記求才人數除以新登記求職人數。列出六都的就業服務單位和勞動力發展署各分署。分署的服務範圍跨好幾個縣市。",
+      "use_case": "比較各地區找工作的難易。",
+      "dataset_ids": ["job_service_year"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "倍",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/146550", "https://data.gov.tw/dataset/146546"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT y.item AS x_axis, round(y.openings / y.seekers, 2) AS data\nFROM data.job_service_year y\nWHERE y.kind = 'office' AND y.year = (SELECT max(year) FROM data.job_service_year) AND y.seekers > 0 AND y.openings > 0\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10442,7 +10538,11 @@
         {"component": "labor-violation-articles", "size": "normal"},
         {"component": "labor-violation-trend", "size": "normal"},
         {"component": "labor-violation-latest", "size": "normal"},
-        {"component": "labor-violation-top-fines", "size": "normal"}
+        {"component": "labor-violation-top-fines", "size": "normal"},
+        {"component": "job-service-ratio", "size": "normal"},
+        {"component": "job-service-trend", "size": "wide"},
+        {"component": "job-openings-by-occupation", "size": "normal"},
+        {"component": "job-ratio-by-office", "size": "normal"}
       ]
     },
     {
