@@ -379,10 +379,10 @@ const timeSeries = computed(() =>
   })),
 )
 
-function monthlyPoints(): boolean {
+function pointsApart(days: number): boolean {
   const xs = timeSeries.value[0]?.data.map((p) => p.x) ?? []
   if (xs.length < 2) return false
-  return xs.slice(1).every((x, i) => x - xs[i]! >= 27 * 24 * 3600 * 1000)
+  return xs.slice(1).every((x, i) => x - xs[i]! >= days * 24 * 3600 * 1000)
 }
 
 const timeOptions = computed<ApexOptions>(() => {
@@ -391,7 +391,7 @@ const timeOptions = computed<ApexOptions>(() => {
     props.component.topic === 'power'
       ? names.map((n, i) => POWER_COLORS[n] ?? SERIES_COLORS[i % SERIES_COLORS.length]!)
       : names.map((_, i) => SERIES_COLORS[i % SERIES_COLORS.length]!)
-  const step = props.meta.step ?? (monthlyPoints() ? 'month' : 'day')
+  const step = props.meta.step ?? (pointsApart(360) ? 'year' : pointsApart(27) ? 'month' : 'day')
   const stacked = props.type === 'TimelineStackedChart'
   return {
     chart: { type: stacked ? 'area' : 'line', stacked },
@@ -409,12 +409,12 @@ const timeOptions = computed<ApexOptions>(() => {
           ts ? formatAxisTime(new Date(ts).toISOString(), step) : '',
       },
     },
-    yaxis: { labels: { formatter: (v: number) => formatNumber(v, decimals.value) } },
+    yaxis: { labels: { formatter: (v: number) => axisNumber(v, decimals.value) } },
     tooltip: {
       x: {
         formatter: (ts: number) =>
-          step === 'month'
-            ? formatAxisTime(new Date(ts).toISOString(), 'month')
+          step === 'month' || step === 'year'
+            ? formatAxisTime(new Date(ts).toISOString(), step)
             : new Date(ts).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false }),
       },
       y: { formatter: (v: number) => fmt(v) },
