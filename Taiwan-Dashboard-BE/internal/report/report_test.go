@@ -28,7 +28,12 @@ func TestBuild(t *testing.T) {
 	if _, err := database.Exec(`
 		UPDATE app.dataset SET source_url = 'https://tdx.transportdata.tw/api' WHERE id = 'aqi_obs';
 		INSERT INTO app.pipeline_run (dataset_id, started_at, status)
-		VALUES ('aqi_obs', '2026-11-10 08:00+08', 'success'), ('aqi_obs', '2026-11-10 09:00+08', 'failed')`); err != nil {
+		VALUES ('aqi_obs', '2026-11-10 08:00+08', 'success'), ('aqi_obs', '2026-11-10 09:00+08', 'failed');
+		INSERT INTO app.dashboard (id, slug, name, sort_order) VALUES (9901, 'rpt-rail', '鐵路測試', 1), (9902, 'rpt-none', '無 TDX', 2);
+		INSERT INTO app.component (id, slug, name, topic, dataset_ids, chart_types)
+		VALUES (9901, 'rpt-tdx', 'TDX 圖', 'aqi', '{aqi_obs}', '{BarChart}'), (9902, 'rpt-other', '其他圖', 'aqi', '{_list}', '{BarChart}');
+		INSERT INTO app.dashboard_component (dashboard_id, component_id, position)
+		VALUES (9901, 9901, 1), (9901, 9902, 2), (9902, 9902, 1)`); err != nil {
 		t.Fatal(err)
 	}
 	r, err := report.Build(context.Background(), database,
@@ -44,6 +49,18 @@ func TestBuild(t *testing.T) {
 	}
 	if r.APIRequests != 40 || r.APIBytes != 2097152 || r.APIRejected != 1 || r.ActiveKeys != 1 {
 		t.Errorf("api = %+v", r)
+	}
+	var rail *report.TDXPage
+	for i := range r.TDXPages {
+		if r.TDXPages[i].Slug == "rpt-none" {
+			t.Error("a dashboard without TDX data is listed")
+		}
+		if r.TDXPages[i].Slug == "rpt-rail" {
+			rail = &r.TDXPages[i]
+		}
+	}
+	if rail == nil || rail.Name != "鐵路測試" || len(rail.Datasets) != 1 {
+		t.Errorf("tdx pages = %+v", r.TDXPages)
 	}
 	if len(r.Pipelines) != 1 || r.Pipelines[0].Runs != 2 || r.Pipelines[0].Success != 1 || r.RunsSince != "2026-11-10" {
 		t.Errorf("pipelines = %+v, since %s", r.Pipelines, r.RunsSince)
