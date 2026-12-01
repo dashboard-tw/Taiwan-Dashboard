@@ -7,7 +7,21 @@ type Schedule struct {
 	Offset time.Duration
 }
 
+// weekAnchor 是超過一天的排程的起點（星期一零時）。從固定起點算，重啟時才不會每天重跑每週的工作
+var weekAnchor = time.Date(2026, 1, 5, 0, 0, 0, 0, Taipei)
+
 func (s Schedule) Next(now time.Time) time.Time {
+	if s.Every > 24*time.Hour {
+		start := weekAnchor.Add(s.Offset)
+		next := start
+		if now.After(start) {
+			next = start.Add((now.Sub(start)/s.Every + 1) * s.Every)
+		}
+		for !next.After(now) {
+			next = next.Add(s.Every)
+		}
+		return next
+	}
 	local := now.In(Taipei)
 	midnight := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, Taipei)
 	elapsed := local.Sub(midnight) - s.Offset

@@ -29,6 +29,24 @@ func TestScheduleNext(t *testing.T) {
 	}
 }
 
+func TestWeeklyScheduleDoesNotMoveWithTheDay(t *testing.T) {
+	s := Schedule{7 * 24 * time.Hour, 9*time.Hour + 5*time.Minute}
+	monday := time.Date(2026, 10, 19, 9, 5, 0, 0, Taipei)
+	for _, now := range []time.Time{
+		monday.Add(time.Minute),
+		at(8, 0),
+		at(13, 0),
+		monday.AddDate(0, 0, 6).Add(23 * time.Hour),
+	} {
+		if got := s.Next(now); !got.Equal(monday.AddDate(0, 0, 7)) {
+			t.Errorf("Next(%s) = %s, want the next Monday", now.Format(time.DateTime), got.In(Taipei).Format(time.DateTime))
+		}
+	}
+	if got := s.Next(monday.Add(-time.Minute)); !got.Equal(monday) {
+		t.Errorf("just before the slot: %s", got.In(Taipei))
+	}
+}
+
 func TestScheduleNextUsesTaipeiTime(t *testing.T) {
 	now := time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)
 	got := Schedule{24 * time.Hour, 10 * time.Hour}.Next(now)
