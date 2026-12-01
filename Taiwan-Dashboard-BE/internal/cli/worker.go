@@ -39,6 +39,7 @@ import (
 	"dashboard.tw/backend/internal/sources/eduresource"
 	"dashboard.tw/backend/internal/sources/ems"
 	"dashboard.tw/backend/internal/sources/energy"
+	"dashboard.tw/backend/internal/sources/enforcement"
 	"dashboard.tw/backend/internal/sources/ev"
 	"dashboard.tw/backend/internal/sources/factory"
 	"dashboard.tw/backend/internal/sources/fire"
@@ -210,6 +211,7 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 37*m}},
 		{&ltcstat.ElderHomePipeline{Base: ltcstat.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 16*h + 13*m}},
 		{&ltcstat.HistoryPipeline{Base: ltcstat.DataGovBase}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 16*h + 17*m}},
+		{&enforcement.Pipeline{URL: enforcement.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 53*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

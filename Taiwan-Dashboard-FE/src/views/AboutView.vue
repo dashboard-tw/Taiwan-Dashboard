@@ -523,6 +523,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/161626',
     freq: '不定期',
   },
+  {
+    name: '取締酒後駕車與交通違規舉發件數',
+    agency: '內政部警政署',
+    url: 'https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp',
+    freq: '每月',
+  },
 ]
 
 const MINISTRIES = [
