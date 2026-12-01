@@ -13,6 +13,7 @@ import AnimatedNumber from '../components/charts/AnimatedNumber.vue'
 import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
 import { COMPARE_GROUPS } from '../lib/compare'
+import { betterLabel, verdict } from '../lib/better'
 import { useCatalog } from '../stores/catalog'
 
 const props = defineProps<{ a: string; b: string }>()
@@ -76,6 +77,10 @@ function rank(slug: string, code: string): number | null {
   for (const x of m.values()) if (x > v) higher++
   return higher + 1
 }
+function verdictOf(slug: string, code: string) {
+  const r = rank(slug, code)
+  return r ? verdict(slug, r, total(slug)) : null
+}
 function total(slug: string) {
   return values.value[slug]?.size ?? 0
 }
@@ -130,7 +135,7 @@ const unknown = computed(() => catalog.counties.length > 0 && (!nameA.value || !
 
     <p v-if="unknown" class="notice">查無此縣市</p>
     <template v-else>
-      <p class="hint">名次由高到低排。點指標名稱看完整圖表和資料來源。</p>
+      <p class="hint">名次由高到低排。綠點表現較好，紅點需要注意。點指標名稱看完整圖表和來源。</p>
       <section v-for="g in COMPARE_GROUPS" :key="g.title" class="group card">
         <h2>{{ g.title }}</h2>
         <table>
@@ -146,6 +151,9 @@ const unknown = computed(() => catalog.counties.length > 0 && (!nameA.value || !
               <th scope="row">
                 <RouterLink :to="`/components/${item.slug}`">{{ item.name }}</RouterLink>
                 <span v-if="unit(item.slug)" class="unit">{{ unit(item.slug) }}</span>
+                <span v-if="betterLabel(item.slug)" class="better">{{
+                  betterLabel(item.slug)
+                }}</span>
                 <span class="track" aria-hidden="true">
                   <template v-if="values[item.slug]">
                     <span
@@ -169,8 +177,11 @@ const unknown = computed(() => catalog.counties.length > 0 && (!nameA.value || !
                     :value="value(item.slug, code)"
                     :decimals="decimals(item.slug)"
                   />
-                  <span v-if="rank(item.slug, code)" class="rank">
-                    第 {{ rank(item.slug, code) }} / {{ total(item.slug) }}
+                  <span v-if="rank(item.slug, code)" :class="['rank', verdictOf(item.slug, code)]">
+                    第 {{ rank(item.slug, code) }} 高 / {{ total(item.slug) }}
+                    <span v-if="verdictOf(item.slug, code)" class="visually-hidden">{{
+                      verdictOf(item.slug, code) === 'good' ? '，表現較好' : '，需要注意'
+                    }}</span>
                   </span>
                   <span v-else class="rank">沒有資料</span>
                 </template>
@@ -309,6 +320,31 @@ td.num {
   min-height: 1.5em;
   font-size: var(--font-m);
   font-variant-numeric: tabular-nums;
+}
+.better {
+  margin-left: 0.4em;
+  padding: 0 0.35em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: var(--font-s);
+  white-space: nowrap;
+}
+.rank.good::before,
+.rank.bad::before {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.3em;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.rank.good::before {
+  background: #16a34a;
+}
+.rank.bad::before {
+  background: #dc2626;
 }
 .rank {
   display: block;

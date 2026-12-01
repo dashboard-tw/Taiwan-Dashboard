@@ -10,6 +10,7 @@ import { getComponentData, getComponents } from '../api/client'
 import type { ByCountyItem, ComponentInfo } from '../api/types'
 import { ANALYSIS_INDICATORS } from '../lib/analysisIndicators'
 import { formatNumber } from '../lib/format'
+import { betterOf } from '../lib/better'
 
 const props = defineProps<{ code: string; name: string }>()
 
@@ -71,18 +72,25 @@ const rows = computed<Row[]>(() => {
   }
   return list
 })
+function bestPos(r: Row): number {
+  return betterOf(r.slug) === 'high' ? r.rank : r.total - r.rank + 1
+}
+const judged = computed(() => rows.value.filter((r) => betterOf(r.slug)))
 const top = computed(() =>
-  [...rows.value]
-    .filter((r) => r.rank <= 3)
-    .sort((a, b) => a.rank - b.rank)
+  judged.value
+    .filter((r) => bestPos(r) <= 3)
+    .sort((a, b) => bestPos(a) - bestPos(b))
     .slice(0, 4),
 )
 const bottom = computed(() =>
-  [...rows.value]
-    .filter((r) => r.rank >= r.total - 2)
-    .sort((a, b) => b.rank / b.total - a.rank / a.total)
+  judged.value
+    .filter((r) => bestPos(r) > r.total - 3)
+    .sort((a, b) => b.total - bestPos(b) - (a.total - bestPos(a)))
     .slice(0, 4),
 )
+function place(r: Row): string {
+  return r.rank <= r.total / 2 ? `第 ${r.rank} 高` : `第 ${r.total - r.rank + 1} 低`
+}
 
 function fmt(r: Row) {
   return `${formatNumber(r.value, Number.isInteger(r.value) ? 0 : r.decimals)}${r.unit ? ` ${r.unit}` : ''}`
@@ -94,31 +102,31 @@ function fmt(r: Row) {
     <h2 id="highlights-title">{{ name }}和其他縣市比起來</h2>
     <div v-if="loaded && (top.length || bottom.length)" class="cols">
       <div>
-        <h3><span class="mi up" aria-hidden="true">arrow_upward</span>全國數值最高</h3>
+        <h3><span class="mi good" aria-hidden="true">thumb_up</span>表現較好</h3>
         <ul>
           <li v-for="r in top" :key="r.slug">
             <RouterLink :to="`/components/${r.slug}?county=${code}`">{{ r.name }}</RouterLink>
-            <span class="rank">第 {{ r.rank }} 高</span>
+            <span class="rank">{{ place(r) }}</span>
             <span class="val">{{ fmt(r) }}</span>
           </li>
-          <li v-if="!top.length" class="none">沒有排在前三高的指標</li>
+          <li v-if="!top.length" class="none">沒有排在全國前三的指標</li>
         </ul>
       </div>
       <div>
-        <h3><span class="mi down" aria-hidden="true">arrow_downward</span>全國數值最低</h3>
+        <h3><span class="mi bad" aria-hidden="true">priority_high</span>需要注意</h3>
         <ul>
           <li v-for="r in bottom" :key="r.slug">
             <RouterLink :to="`/components/${r.slug}?county=${code}`">{{ r.name }}</RouterLink>
-            <span class="rank">第 {{ r.total - r.rank + 1 }} 低</span>
+            <span class="rank">{{ place(r) }}</span>
             <span class="val">{{ fmt(r) }}</span>
           </li>
-          <li v-if="!bottom.length" class="none">沒有排在前三低的指標</li>
+          <li v-if="!bottom.length" class="none">沒有排在全國後三的指標</li>
         </ul>
       </div>
     </div>
     <div v-else-if="!loaded" class="ph" aria-hidden="true"></div>
     <p class="note">
-      從 {{ rows.length || '' }} 個縣市指標自動找出。<RouterLink
+      從 {{ judged.length || '' }} 個分得出好壞的縣市指標找出。<RouterLink
         :to="`/compare/${code}/${code === '63000' ? '64000' : '63000'}`"
         >和其他縣市逐項比較</RouterLink
       >
@@ -153,11 +161,11 @@ h3 {
 .mi {
   font-size: 1.1rem;
 }
-.up {
-  color: #d97706;
+.good {
+  color: #16a34a;
 }
-.down {
-  color: var(--accent);
+.bad {
+  color: #dc2626;
 }
 ul {
   margin: 0;
