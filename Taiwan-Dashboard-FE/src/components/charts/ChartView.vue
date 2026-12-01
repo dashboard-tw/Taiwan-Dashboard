@@ -140,13 +140,17 @@ const barOptions = computed<ApexOptions>(() => {
     colors,
     legend: { show: false },
     dataLabels: {
-      enabled: labels.length <= 12,
+      enabled: labels.length <= 25,
+      avoidOverlap: false,
       formatter: (v: number) =>
         `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}`,
       style: { colors: [resolvedTheme.value === 'dark' ? '#f5f5f4' : '#1c1917'], fontWeight: 500 },
       offsetX: Math.max(
         26,
-        ...values.map((v) => formatNumber(v ?? 0, decimals.value).length * 3.6 + 10),
+        ...values.map(
+          (v) =>
+            (formatNumber(v ?? 0, decimals.value).length + (isChange.value ? 1 : 0)) * 3.6 + 10,
+        ),
       ),
     },
     xaxis: {
@@ -214,6 +218,7 @@ const columnOptions = computed<ApexOptions>(() => {
     legend: { show: false },
     dataLabels: {
       enabled: labels.length <= 12,
+      avoidOverlap: false,
       formatter: (v: number) => formatNumber(v, decimals.value),
       style: { colors: [resolvedTheme.value === 'dark' ? '#f5f5f4' : '#1c1917'], fontWeight: 500 },
       offsetY: -20,
