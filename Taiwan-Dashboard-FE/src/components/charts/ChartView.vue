@@ -144,11 +144,14 @@ const barOptions = computed<ApexOptions>(() => {
       formatter: (v: number) =>
         `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}`,
       style: { colors: [resolvedTheme.value === 'dark' ? '#f5f5f4' : '#1c1917'], fontWeight: 500 },
-      offsetX: 26,
+      ...(values.every((v) => (v ?? 0) >= 0)
+        ? { textAnchor: 'start', offsetX: 4 }
+        : { offsetX: 26 }),
     },
     xaxis: {
       categories: labels,
-      ...barRange(values),
+      ...barRange(values, labelRoom(values)),
+      ...(values.some((v) => Math.abs(v ?? 0) >= 1e5) ? { tickAmount: 4 } : {}),
       labels: { formatter: (v: string) => axisNumber(Number(v), axisDecimals(values)) },
     },
     yaxis: { labels: { maxWidth: labels.some((l) => l.length > 7) ? 150 : 110 } },
@@ -162,14 +165,22 @@ function axisDecimals(values: (number | null)[]): number {
   return span > 0 && span < 5 ? Math.min(decimals.value, 1) : 0
 }
 
+function labelRoom(values: (number | null)[]): number {
+  const len = Math.max(0, ...values.map((v) => formatNumber(v ?? 0, decimals.value).length))
+  return Math.max(1.15, 1 + len * 0.04)
+}
+
 function axisNumber(v: number, digits: number): string {
+  const a = Math.abs(v)
+  if (a >= 1e8) return `${formatNumber(v / 1e8, a % 1e8 ? 1 : 0)} 億`
+  if (a >= 1e5) return `${formatNumber(v / 1e4, 0)} 萬`
   const r = Number(v.toFixed(digits))
   return formatNumber(r === 0 ? 0 : r, Number.isInteger(r) ? 0 : digits)
 }
 
-function barRange(values: (number | null)[]): { min?: number; max?: number } {
+function barRange(values: (number | null)[], room = 1.15): { min?: number; max?: number } {
   const nums = values.filter((v): v is number => v !== null)
-  const hi = Math.max(0, ...nums) * 1.15
+  const hi = Math.max(0, ...nums) * room
   const lo = Math.min(0, ...nums) * 1.15
   if (lo === 0 && hi === 0) return { min: 0, max: unit.value === '%' ? 100 : 10 }
   if (lo === 0) return { min: 0, max: niceMax(hi) }
