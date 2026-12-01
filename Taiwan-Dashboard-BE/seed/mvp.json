@@ -10060,6 +10060,91 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "elder-home-per-1k-elderly",
+      "name": "每千名長者的機構收容人數",
+      "topic": "welfare",
+      "short_desc": "各縣市每千名 65 歲以上長者住在老人福利機構的人數",
+      "long_desc": "老人福利機構的實際收容人數，除以縣市 65 歲以上人口。65 歲以上人口由戶籍人口和扶養比推算。只算老人福利機構。縣市模式比較核定床位與實際收容人數。",
+      "use_case": "比較各地長者住進安養、養護機構的比例。",
+      "dataset_ids": ["elder_home_county", "population_year", "dependency"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人/千名長者",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/8572"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH h AS (\n  SELECT DISTINCT ON (e.area) e.area, e.residents\n  FROM data.elder_home_county e\n  WHERE e.area <> 'TW' AND e.ltc_beds IS NOT NULL\n  ORDER BY e.area, e.period DESC\n)\nSELECT h.area AS county_code,\n       round(h.residents * 1000 / (p.population * d.elderly_ratio / (100 + d.dependency_ratio)), 1) AS data\nFROM h\nJOIN data.dependency_month d ON d.area = h.area AND d.month = (SELECT max(month) FROM data.dependency_month)\nJOIN data.population_year p ON p.county_code = h.area AND p.year = (SELECT max(year) FROM data.population_year)\nORDER BY h.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT e.beds, e.residents\n  FROM data.elder_home_county e\n  WHERE e.area = :county AND e.ltc_beds IS NOT NULL\n  ORDER BY e.period DESC\n  LIMIT 1\n) h,\nLATERAL (VALUES (1, '核定床位', h.beds), (2, '實際收容', h.residents)) AS s (n, x_axis, data)\nORDER BY s.n"
+        }
+      ],
+      "map_layers": [
+        {"title": "每千名長者的機構收容人數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "elder-home-trend",
+      "name": "老人福利機構收容人數",
+      "topic": "welfare",
+      "short_desc": "全國老人福利機構的床位與實際收容人數",
+      "long_desc": "全國老人長期照顧、安養機構的可供進住床位與實際收容人數。104 到 111 年是年底數字，之後是半年一次的名冊加總。",
+      "use_case": "看機構照顧的需求有沒有增加。",
+      "dataset_ids": ["elder_home_history", "elder_home_county"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/161626", "https://data.gov.tw/dataset/8572"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT e.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, v.value AS data\nFROM data.elder_home_county e\nCROSS JOIN LATERAL (VALUES ('可供進住床位', e.beds), ('實際收容人數', e.residents)) AS v (name, value)\nWHERE e.area = 'TW'\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "elder-home-bed-mix",
+      "name": "老人福利機構床位類型",
+      "topic": "welfare",
+      "short_desc": "老人福利機構的床位依照顧類型分",
+      "long_desc": "各縣市最新名冊的核定床位，分成長期照護、一般養護、管路養護、失智照顧和安養。",
+      "use_case": "看機構床位多半提供哪一種照顧。",
+      "dataset_ids": ["elder_home_county"],
+      "time_range": "current",
+      "chart_types": ["WaffleChart", "DonutChart", "BarChart"],
+      "colors": [],
+      "unit": "床",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/8572"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH h AS (\n  SELECT DISTINCT ON (e.area) e.*\n  FROM data.elder_home_county e\n  WHERE e.area <> 'TW' AND e.ltc_beds IS NOT NULL\n  ORDER BY e.area, e.period DESC\n)\nSELECT s.x_axis, sum(s.data) AS data\nFROM h,\n     LATERAL (VALUES (1, '長期照護', h.ltc_beds), (2, '一般養護', h.nursing_beds), (3, '管路養護', h.tube_beds),\n                     (4, '失智照顧', h.dementia_beds), (5, '安養', h.settle_beds)) AS s (n, x_axis, data)\nGROUP BY s.n, s.x_axis\nHAVING sum(s.data) > 0\nORDER BY s.n"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH h AS (\n  SELECT e.*\n  FROM data.elder_home_county e\n  WHERE e.area = :county AND e.ltc_beds IS NOT NULL\n  ORDER BY e.period DESC\n  LIMIT 1\n)\nSELECT s.x_axis, sum(s.data) AS data\nFROM h,\n     LATERAL (VALUES (1, '長期照護', h.ltc_beds), (2, '一般養護', h.nursing_beds), (3, '管路養護', h.tube_beds),\n                     (4, '失智照顧', h.dementia_beds), (5, '安養', h.settle_beds)) AS s (n, x_axis, data)\nGROUP BY s.n, s.x_axis\nHAVING sum(s.data) > 0\nORDER BY s.n"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10774,7 +10859,10 @@
         {"component": "dv-by-county", "size": "normal"},
         {"component": "child-protection-by-county", "size": "normal"},
         {"component": "protection-trend", "size": "normal"},
-        {"component": "dv-victim", "size": "normal"}
+        {"component": "dv-victim", "size": "normal"},
+        {"component": "elder-home-per-1k-elderly", "size": "wide"},
+        {"component": "elder-home-trend", "size": "normal"},
+        {"component": "elder-home-bed-mix", "size": "normal"}
       ]
     },
     {
