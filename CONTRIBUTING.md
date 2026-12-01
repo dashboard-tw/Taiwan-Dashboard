@@ -17,7 +17,7 @@
 3. 送出前先跑過檢查：
 
 ```bash
-# 在 Taiwan-Dashboard-BE/
+# 在 Taiwan-Dashboard-BE/（同步測試）
 gofmt -l .
 go vet ./...
 go test ./...
