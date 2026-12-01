@@ -331,11 +331,11 @@ const donutOptions = computed<ApexOptions>(() => {
       pie: {
         dataLabels: { minAngleToShowLabel: 18, offset: 0 },
         donut: {
-          size: '62%',
+          size: '70%',
           labels: {
             show: true,
             name: { fontSize: '0.8125rem', offsetY: -4 },
-            value: { fontSize: '1.05rem', offsetY: 4 },
+            value: { fontSize: '0.95rem', offsetY: 4 },
             total: {
               show: true,
               label: '總合',
