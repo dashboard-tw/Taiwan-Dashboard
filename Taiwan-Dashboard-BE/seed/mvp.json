@@ -8418,8 +8418,8 @@
       "slug": "flu-severe-heatmap",
       "name": "流感重症流行季",
       "topic": "disease",
-      "short_desc": "近五年每週流感併發重症病例",
-      "long_desc": "疾病管制署確定病例，依發病週統計。顏色越深，該週病例越多。",
+      "short_desc": "近 4 個流行季每週的流感併發重症病例",
+      "long_desc": "疾病管制署確定病例，依發病週統計。每一列是一個流行季，從 7 月初的第 27 週開始，到隔年第 26 週。顏色越深，該週病例越多。",
       "use_case": "看流感每年在哪幾週流行。",
       "dataset_ids": ["cdc_weekly"],
       "time_range": "current",
@@ -8433,12 +8433,12 @@
         {
           "scope": "national",
           "data_shape": "three_d",
-          "chart_sql": "WITH y AS (SELECT extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int AS cur),\ncells AS (\n  SELECT yr.year, wk.week\n  FROM y, generate_series(y.cur - 4, y.cur) AS yr (year),\n  LATERAL (SELECT (make_date(yr.year + 1, 1, 4) - extract(dow FROM make_date(yr.year + 1, 1, 4))::int\n                 - make_date(yr.year, 1, 4) + extract(dow FROM make_date(yr.year, 1, 4))::int) / 7 AS weeks) n,\n  generate_series(1, n.weeks) AS wk (week)\n  WHERE yr.year < y.cur OR wk.week <= (SELECT max(week) FROM data.cdc_weekly_county WHERE disease = 'flu_severe' AND year = y.cur)\n)\nSELECT cells.week::text AS x_axis, cells.year::text AS y_axis, coalesce(sum(c.cases), 0) AS data\nFROM cells\nLEFT JOIN data.cdc_weekly_county c ON c.disease = 'flu_severe' AND c.year = cells.year AND c.week = cells.week\n  AND (:county::char(5) IS NULL OR c.county_code = :county)\nGROUP BY cells.week, cells.year\nORDER BY cells.week, cells.year"
+          "chart_sql": "WITH latest AS (\n  SELECT year, max(week) AS week FROM data.cdc_weekly_county\n  WHERE disease = 'flu_severe' AND year = (SELECT max(year) FROM data.cdc_weekly_county WHERE disease = 'flu_severe')\n  GROUP BY year\n),\ncur AS (SELECT CASE WHEN week >= 27 THEN year ELSE year - 1 END AS season FROM latest),\nseasons AS (\n  SELECT s, (make_date(s + 1, 1, 4) - extract(dow FROM make_date(s + 1, 1, 4))::int\n           - make_date(s, 1, 4) + extract(dow FROM make_date(s, 1, 4))::int) / 7 AS weeks\n  FROM cur, generate_series(cur.season - 3, cur.season) AS g (s)\n),\ncells AS (\n  SELECT s, s AS year, w AS week, w - 26 AS pos FROM seasons, generate_series(27, weeks) AS w\n  UNION ALL\n  SELECT s, s + 1, w, weeks - 26 + w FROM seasons, generate_series(1, 26) AS w\n)\nSELECT cells.week::text AS x_axis, cells.s || '/' || right((cells.s + 1)::text, 2) AS y_axis,\n       coalesce(sum(c.cases), 0) AS data\nFROM cells\nCROSS JOIN latest\nLEFT JOIN data.cdc_weekly_county c ON c.disease = 'flu_severe' AND c.year = cells.year AND c.week = cells.week\n  AND (:county::char(5) IS NULL OR c.county_code = :county)\nWHERE cells.year < latest.year OR (cells.year = latest.year AND cells.week <= latest.week)\nGROUP BY cells.week, cells.s, cells.pos\nORDER BY cells.pos, cells.s"
         },
         {
           "scope": "county",
           "data_shape": "three_d",
-          "chart_sql": "WITH y AS (SELECT extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int AS cur),\ncells AS (\n  SELECT yr.year, wk.week\n  FROM y, generate_series(y.cur - 4, y.cur) AS yr (year),\n  LATERAL (SELECT (make_date(yr.year + 1, 1, 4) - extract(dow FROM make_date(yr.year + 1, 1, 4))::int\n                 - make_date(yr.year, 1, 4) + extract(dow FROM make_date(yr.year, 1, 4))::int) / 7 AS weeks) n,\n  generate_series(1, n.weeks) AS wk (week)\n  WHERE yr.year < y.cur OR wk.week <= (SELECT max(week) FROM data.cdc_weekly_county WHERE disease = 'flu_severe' AND year = y.cur)\n)\nSELECT cells.week::text AS x_axis, cells.year::text AS y_axis, coalesce(sum(c.cases), 0) AS data\nFROM cells\nLEFT JOIN data.cdc_weekly_county c ON c.disease = 'flu_severe' AND c.year = cells.year AND c.week = cells.week\n  AND (:county::char(5) IS NULL OR c.county_code = :county)\nGROUP BY cells.week, cells.year\nORDER BY cells.week, cells.year"
+          "chart_sql": "WITH latest AS (\n  SELECT year, max(week) AS week FROM data.cdc_weekly_county\n  WHERE disease = 'flu_severe' AND year = (SELECT max(year) FROM data.cdc_weekly_county WHERE disease = 'flu_severe')\n  GROUP BY year\n),\ncur AS (SELECT CASE WHEN week >= 27 THEN year ELSE year - 1 END AS season FROM latest),\nseasons AS (\n  SELECT s, (make_date(s + 1, 1, 4) - extract(dow FROM make_date(s + 1, 1, 4))::int\n           - make_date(s, 1, 4) + extract(dow FROM make_date(s, 1, 4))::int) / 7 AS weeks\n  FROM cur, generate_series(cur.season - 3, cur.season) AS g (s)\n),\ncells AS (\n  SELECT s, s AS year, w AS week, w - 26 AS pos FROM seasons, generate_series(27, weeks) AS w\n  UNION ALL\n  SELECT s, s + 1, w, weeks - 26 + w FROM seasons, generate_series(1, 26) AS w\n)\nSELECT cells.week::text AS x_axis, cells.s || '/' || right((cells.s + 1)::text, 2) AS y_axis,\n       coalesce(sum(c.cases), 0) AS data\nFROM cells\nCROSS JOIN latest\nLEFT JOIN data.cdc_weekly_county c ON c.disease = 'flu_severe' AND c.year = cells.year AND c.week = cells.week\n  AND (:county::char(5) IS NULL OR c.county_code = :county)\nWHERE cells.year < latest.year OR (cells.year = latest.year AND cells.week <= latest.week)\nGROUP BY cells.week, cells.s, cells.pos\nORDER BY cells.pos, cells.s"
         }
       ],
       "map_layers": []
