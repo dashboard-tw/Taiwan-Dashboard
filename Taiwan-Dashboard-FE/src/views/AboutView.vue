@@ -511,6 +511,18 @@ const sources = [
     url: 'https://data.gov.tw/dataset/12096',
     freq: '每月',
   },
+  {
+    name: '老人福利機構名冊',
+    agency: '衛生福利部社會及家庭署',
+    url: 'https://data.gov.tw/dataset/8572',
+    freq: '每半年',
+  },
+  {
+    name: '老人長期照顧、安養機構概況',
+    agency: '衛生福利部社會及家庭署',
+    url: 'https://data.gov.tw/dataset/161626',
+    freq: '不定期',
+  },
 ]
 
 const MINISTRIES = [

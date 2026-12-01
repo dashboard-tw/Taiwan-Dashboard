@@ -174,6 +174,8 @@ TDX 管線的排程以每天約 120 次來分配：
 | `job_service_year` | `jobs/` | 勞動部 就業服務之求職、求才人數（按職業、辦理單位，每年） | 每週 |
 | `culture_event` | `culture/` | 文化部 藝文活動-所有類別（只存未來 60 天） | 每日 |
 | `ems_month` | `ems/` | 內政部消防署 消防緊急救護服務（按區域別分，各縣市出勤、送醫、急救原因，最近五年） | 每週（來源每月） |
+| `elder_home_county` | `ltcstat/` | 衛福部社家署 老人福利機構名冊（各縣市床位與收容人數） | 每週（來源每半年） |
+| `elder_home_history` | `ltcstat/` | 衛福部社家署 老人長期照顧、安養機構概況（104 到 111 年） | 每月（來源不定期） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。
