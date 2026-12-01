@@ -1,0 +1,109 @@
+{
+  "success": true,
+  "result": {
+    "identifier": "",
+    "title": "就業服務人數統計",
+    "distribution": [
+      {
+        "resourceFormat": "CSV",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download",
+        "resourceDescription": "就業服務人數統計113年10月"
+      },
+      {
+        "resourceFormat": "JSON",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-iMm",
+        "resourceDescription": "就業服務人數統計113年10月"
+      },
+      {
+        "resourceFormat": "WEBSERVICES",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/rest/datastore/A17000000J-030191-o6r",
+        "resourceDescription": "就業服務人數統計113年10月"
+      },
+      {
+        "resourceFormat": "XML",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-NE1",
+        "resourceDescription": "就業服務人數統計113年10月"
+      },
+      {
+        "resourceFormat": "CSV",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/month-2024.csv",
+        "resourceDescription": "就業服務人數統計113年12月"
+      },
+      {
+        "resourceFormat": "JSON",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-IVe",
+        "resourceDescription": "就業服務人數統計113年12月"
+      },
+      {
+        "resourceFormat": "WEBSERVICES",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/rest/datastore/A17000000J-030191-9oQ",
+        "resourceDescription": "就業服務人數統計113年12月"
+      },
+      {
+        "resourceFormat": "XML",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-VUC",
+        "resourceDescription": "就業服務人數統計113年12月"
+      },
+      {
+        "resourceFormat": "CSV",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/month-2025-10.csv",
+        "resourceDescription": "就業服務人數統計114年10月"
+      },
+      {
+        "resourceFormat": "JSON",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-BVt",
+        "resourceDescription": "就業服務人數統計114年10月"
+      },
+      {
+        "resourceFormat": "WEBSERVICES",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/rest/datastore/A17000000J-030191-rTW",
+        "resourceDescription": "就業服務人數統計114年10月"
+      },
+      {
+        "resourceFormat": "XML",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-WdT",
+        "resourceDescription": "就業服務人數統計114年10月"
+      },
+      {
+        "resourceFormat": "CSV",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/month-2025.csv",
+        "resourceDescription": "就業服務人數統計114年12月"
+      },
+      {
+        "resourceFormat": "JSON",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-xei",
+        "resourceDescription": "就業服務人數統計114年12月"
+      },
+      {
+        "resourceFormat": "WEBSERVICES",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/rest/datastore/A17000000J-030191-TXQ",
+        "resourceDescription": "就業服務人數統計114年12月"
+      },
+      {
+        "resourceFormat": "XML",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-0qh",
+        "resourceDescription": "就業服務人數統計114年12月"
+      },
+      {
+        "resourceFormat": "CSV",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/month-2026.csv",
+        "resourceDescription": "就業服務人數統計115年10月"
+      },
+      {
+        "resourceFormat": "JSON",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-cMD",
+        "resourceDescription": "就業服務人數統計115年10月"
+      },
+      {
+        "resourceFormat": "WEBSERVICES",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/rest/datastore/A17000000J-030191-vjn",
+        "resourceDescription": "就業服務人數統計115年10月"
+      },
+      {
+        "resourceFormat": "XML",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030191-lKX",
+        "resourceDescription": "就業服務人數統計115年10月"
+      }
+    ]
+  }
+}
