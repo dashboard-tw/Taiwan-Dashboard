@@ -99,6 +99,20 @@ type Nearby struct {
 	Health   []NearbyHealth   `json:"health"`
 	UV       *NearbyUV        `json:"uv"`
 	Warnings []string         `json:"warnings"`
+	Events   []NearbyEvent    `json:"events"`
+}
+
+type NearbyEvent struct {
+	Title     string    `json:"title"`
+	Category  string    `json:"category"`
+	Venue     *string   `json:"venue"`
+	StartsAt  time.Time `json:"starts_at"`
+	EndsAt    time.Time `json:"ends_at"`
+	Free      bool      `json:"free"`
+	URL       *string   `json:"url"`
+	DistanceM int       `json:"distance_m"`
+	Lon       float64   `json:"lon"`
+	Lat       float64   `json:"lat"`
 }
 
 type NearbyHealth struct {
@@ -114,7 +128,7 @@ type NearbyUV struct {
 	UVI        *float64  `json:"uvi"`
 }
 
-var nearbyDatasets = []string{"health_weather", "uv_obs", "weather_warning", "town_forecast", "weather_obs", "rain_obs", "aqi_obs", "flood_sensor", "shelter",
+var nearbyDatasets = []string{"culture_event", "health_weather", "uv_obs", "weather_warning", "town_forecast", "weather_obs", "rain_obs", "aqi_obs", "flood_sensor", "shelter",
 	"ltc_facility", "aed", "power_outage", "water_outage", "water_outage_taipei"}
 
 var errTownNotFound = &Error{Status: http.StatusNotFound, Code: "not_found", Message: "找不到這個鄉鎮市區"}
@@ -188,7 +202,7 @@ const pointSQL = `ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)`
 func (s *Service) loadNearby(ctx context.Context, t Town, lon, lat float64) (*Nearby, error) {
 	n := &Nearby{Town: t, Forecast: []NearbyForecast{}, Flood: NearbyFlood{Flooded: []NearbyFloodSensor{}},
 		Shelters: []NearbyPlace{}, LTC: []NearbyPlace{}, AED: []NearbyPlace{}, Outages: []NearbyOutage{},
-		Health: []NearbyHealth{}, Warnings: []string{}}
+		Health: []NearbyHealth{}, Warnings: []string{}, Events: []NearbyEvent{}}
 
 	rows, err := s.App.QueryContext(ctx, `
 		SELECT starts_at, ends_at, weather, temp_c::float8, rain_chance_pct::float8
@@ -380,6 +394,34 @@ func (s *Service) loadNearby(ctx context.Context, t Town, lon, lat float64) (*Ne
 			return nil, err
 		}
 		n.Warnings = append(n.Warnings, w)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	rows, err = s.App.QueryContext(ctx, `
+		SELECT title, category, venue, starts_at, ends_at, is_free, url, distance_m, lon, lat
+		  FROM (SELECT DISTINCT ON (e.uid) e.title, e.category, e.venue, e.starts_at, e.ends_at, e.is_free, e.url,
+		               ST_Distance(e.geom::geography, `+pointSQL+`::geography)::int AS distance_m, e.lon, e.lat
+		          FROM data.culture_event e
+		         WHERE e.geom IS NOT NULL
+		           AND ST_DWithin(e.geom::geography, `+pointSQL+`::geography, 10000)
+		           AND e.ends_at >= now() AND e.starts_at < now() + interval '7 days'
+		         ORDER BY e.uid, e.starts_at) x
+		 ORDER BY ends_at - starts_at > interval '1 day', distance_m, starts_at
+		 LIMIT 5`, lon, lat)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var e NearbyEvent
+		if err := rows.Scan(&e.Title, &e.Category, &e.Venue, &e.StartsAt, &e.EndsAt, &e.Free, &e.URL, &e.DistanceM,
+			&e.Lon, &e.Lat); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		n.Events = append(n.Events, e)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {

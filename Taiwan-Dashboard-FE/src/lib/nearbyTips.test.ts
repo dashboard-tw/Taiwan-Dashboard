@@ -20,6 +20,7 @@ const base: Nearby = {
   health: [],
   uv: null,
   warnings: [],
+  events: [],
 }
 
 describe('nearbyTips', () => {

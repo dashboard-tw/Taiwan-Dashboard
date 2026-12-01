@@ -148,6 +148,12 @@ function period(iso: string): string {
   return `${day} ${Number(a.hour)} 時`
 }
 
+function eventWhen(start: string, end: string): string {
+  const a = period(start).replace(/ \d+ 時$/, '')
+  const b = period(end).replace(/ \d+ 時$/, '')
+  return a === b ? a : `${a} 到 ${b}`
+}
+
 const placeGroups = computed(() =>
   result.value
     ? ([
@@ -323,6 +329,24 @@ const heading = computed(() => {
           <div v-else class="ph" />
         </section>
 
+        <section v-if="result && result.events.length" class="card box">
+          <h3><span class="mi" aria-hidden="true">theater_comedy</span>這週附近的藝文活動</h3>
+          <ol class="places">
+            <li v-for="e in result.events" :key="e.title + e.starts_at">
+              <span class="name">
+                <a v-if="e.url" :href="e.url" target="_blank" rel="noopener">{{ e.title }}</a>
+                <template v-else>{{ e.title }}</template>
+                <span v-if="e.free" class="tag open">免費</span>
+              </span>
+              <span class="meta">
+                {{ eventWhen(e.starts_at, e.ends_at) }}・{{ e.category }}・{{
+                  distance(e.distance_m)
+                }}
+              </span>
+              <span v-if="e.venue" class="meta">{{ e.venue }}</span>
+            </li>
+          </ol>
+        </section>
         <section v-for="g in placeGroups" :key="g.title" class="card box">
           <h3>
             <span class="mi" aria-hidden="true">{{ g.icon }}</span

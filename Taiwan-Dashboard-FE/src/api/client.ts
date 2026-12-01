@@ -453,6 +453,18 @@ export interface Nearby {
   health: { kind: string; level: string; index: number | null }[]
   uv: { site: string; distance_m: number; observed_at: string; uvi: number | null } | null
   warnings: string[]
+  events: {
+    title: string
+    category: string
+    venue: string | null
+    starts_at: string
+    ends_at: string
+    free: boolean
+    url: string | null
+    distance_m: number
+    lon: number
+    lat: number
+  }[]
 }
 
 export async function getTowns(): Promise<Town[]> {
