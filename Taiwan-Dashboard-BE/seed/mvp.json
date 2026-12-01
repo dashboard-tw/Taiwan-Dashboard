@@ -10067,8 +10067,8 @@
         {"component": "hotel-rooms-by-county", "size": "normal"},
         {"component": "visitors-trend", "size": "normal"},
         {"component": "visitors-by-country", "size": "normal"},
-        {"component": "spot-visitors-by-county", "size": "normal"},
         {"component": "spot-visitors-season", "size": "wide"},
+        {"component": "spot-visitors-by-county", "size": "normal"},
         {"component": "spot-visitors-trend", "size": "normal"}
       ]
     },
