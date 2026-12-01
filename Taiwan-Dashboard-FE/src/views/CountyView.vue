@@ -77,8 +77,8 @@ function changeCounty(c: string | null) {
         </RouterLink>
       </span>
     </div>
-    <p v-if="unknown" class="notice">查無此縣市：{{ code }}</p>
     <CountyHighlights v-if="name && !unknown" :key="code" :code="code" :name="name" />
+    <p v-if="unknown" class="notice">查無此縣市：{{ code }}</p>
     <p v-else-if="error" class="notice">縣市總覽載入失敗</p>
     <div v-else-if="!components.length" class="component-grid">
       <CardSkeleton
