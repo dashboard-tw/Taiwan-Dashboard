@@ -556,6 +556,10 @@ const CALM: Record<string, string> = {
   'debris-alert-by-county': '目前沒有土石流警戒',
   'debris-flow-alert': '目前沒有土石流警戒',
   'flood-by-county': '目前沒有積淹水',
+  'typhoon-warning-now': '目前沒有颱風警報',
+  'disaster-alert-list': '目前沒有防災示警',
+  'debris-alert-summary': '目前沒有土石流警戒',
+  'mayor-by-town': '中選會還沒有公布這次的鄉鎮市區結果',
 }
 
 const emptyText = computed(() => {
