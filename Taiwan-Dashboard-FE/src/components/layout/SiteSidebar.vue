@@ -15,6 +15,37 @@ import { useElectionAlert } from '../../composables/useElectionAlert'
 import { useDisasterAlert } from '../../composables/useDisasterAlert'
 
 const props = defineProps<{ collapsed: boolean; open: boolean }>()
+
+const TOOLS = [
+  {
+    to: '/nearby',
+    name: 'nearby',
+    icon: 'near_me',
+    label: '我家附近',
+    hint: '查你家附近的天氣、空品、停水停電與避難處所',
+  },
+  {
+    to: '/compare',
+    name: 'compare',
+    icon: 'compare_arrows',
+    label: '縣市比較',
+    hint: '兩個縣市逐項比較',
+  },
+  {
+    to: '/analysis',
+    name: 'analysis',
+    icon: 'scatter_plot',
+    label: '交叉分析',
+    hint: '看兩個指標之間有沒有關聯',
+  },
+  {
+    to: '/changes',
+    name: 'changes',
+    icon: 'trending_up',
+    label: '明顯變化',
+    hint: '最近變多或變少的項目',
+  },
+] as const
 const emit = defineEmits<{ toggleCollapsed: []; close: [] }>()
 
 const aside = ref<HTMLElement | null>(null)
@@ -66,6 +97,9 @@ const groups = TOPIC_GROUPS.map((g) => ({ ...g, topics: TOPICS.filter((tp) => tp
 
 function topicActive(slug: string) {
   return route.params.topic === slug
+}
+function toolActive(tl: (typeof TOOLS)[number]) {
+  return tl.name === 'changes' ? topicActive('changes') : route.name === tl.name
 }
 </script>
 
@@ -137,6 +171,18 @@ function topicActive(slug: string) {
       >
         <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.home }}</span
         ><span>{{ t('sidebar.home') }}</span>
+      </RouterLink>
+    </nav>
+    <nav :class="['tools-grid', { collapsed }]" aria-label="實用工具">
+      <RouterLink
+        v-for="tl in TOOLS"
+        :key="tl.to"
+        :to="tl.to"
+        :aria-current="toolActive(tl) ? 'page' : undefined"
+        :title="tl.hint"
+      >
+        <span class="mi" aria-hidden="true">{{ tl.icon }}</span
+        ><span class="tool-label">{{ tl.label }}</span>
       </RouterLink>
     </nav>
 
@@ -374,5 +420,49 @@ nav a[aria-current='page'] {
     z-index: 55;
     background: var(--overlay);
   }
+}
+.tools-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+.tools-grid a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: auto;
+  min-height: 3.6rem;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--font-s);
+  text-align: center;
+  text-decoration: none;
+}
+.tools-grid a .mi {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.3rem;
+}
+.tools-grid a:hover {
+  border-color: var(--accent);
+}
+.tools-grid a[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.tools-grid.collapsed {
+  grid-template-columns: 1fr;
+}
+.tools-grid.collapsed a {
+  min-height: 2.6rem;
+}
+.tools-grid.collapsed .tool-label {
+  display: none;
 }
 </style>
