@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import type { ApexOptions } from 'apexcharts'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import 'apexcharts/bar'
 import 'apexcharts/line'
 import 'apexcharts/donut'
@@ -83,15 +83,53 @@ async function pngDataUrl(): Promise<string | null> {
 }
 
 defineExpose({ pngDataUrl })
+
+const box = ref<HTMLElement | null>(null)
+const LEGEND = /^(.*), (visible|hidden)\. Press Enter or Space to toggle\.$/
+function translate(el: Element) {
+  const m = LEGEND.exec(el.getAttribute('aria-label') ?? '')
+  if (m)
+    el.setAttribute(
+      'aria-label',
+      `${m[1]}，${m[2] === 'visible' ? '顯示中' : '已隱藏'}，按 Enter 或空白鍵切換`,
+    )
+}
+let legendObserver: MutationObserver | null = null
+onMounted(() => {
+  if (!box.value || typeof MutationObserver === 'undefined') return
+  legendObserver = new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === 'attributes' && r.target instanceof Element) translate(r.target)
+      for (const n of r.addedNodes)
+        if (n instanceof Element) n.querySelectorAll('[aria-label]').forEach(translate)
+    }
+  })
+  legendObserver.observe(box.value, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['aria-label'],
+  })
+  box.value.querySelectorAll('[aria-label]').forEach(translate)
+})
+onBeforeUnmount(() => legendObserver?.disconnect())
 </script>
 
 <template>
-  <VueApexCharts
-    ref="chart"
-    :type="type"
-    :series="series"
-    :options="themed"
-    :height="height ?? '100%'"
-    width="100%"
-  />
+  <div ref="box" class="apex-box">
+    <VueApexCharts
+      ref="chart"
+      :type="type"
+      :series="series"
+      :options="themed"
+      :height="height ?? '100%'"
+      width="100%"
+    />
+  </div>
 </template>
+
+<style scoped>
+.apex-box {
+  height: 100%;
+}
+</style>
