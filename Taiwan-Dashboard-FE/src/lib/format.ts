@@ -52,8 +52,7 @@ export function formatPeriod(
   if (d >= 28 && d <= 31) {
     const last = new Date(Date.UTC(Number(p.year), Number(p.month), 0)).getUTCDate()
     if (p.day === '01' || Number(p.day) === last) {
-      const year = p.year === parts(now.toISOString()).year ? '' : `${p.year} 年 `
-      return `${year}${Number(p.month)} 月`
+      return `${p.year} 年 ${Number(p.month)} 月`
     }
   }
   return formatObserved(iso, now)
@@ -70,6 +69,8 @@ export function formatFreq(seconds: number | undefined): string {
   if (d === 1) return '每天更新'
   if (d === 7) return '每週更新'
   if (d >= 28 && d <= 31) return '每月更新'
+  if (d >= 89 && d <= 92) return '每季更新'
+  if (d >= 180 && d <= 184) return '每半年更新'
   if (d >= 360) return '每年更新'
   return `每${d}天更新`
 }
