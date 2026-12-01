@@ -179,6 +179,7 @@ TDX 管線的排程以每天約 120 次來分配：
 | `traffic_enforcement` | `enforcement/` | 內政部警政署 警政統計查詢網 取締酒後駕車件數與交通違規舉發件數（各縣市、違規項目，最近兩年） | 每週（來源每月） |
 | `migrant_county` | `migrant/` | 勞動部勞動力發展署 產業及社福移工人數（各縣市按國籍，每年年底） | 每週（來源每年） |
 | `migrant_sector` | `migrant/` | 勞動部勞動力發展署 產業及社福移工人數（按產業與看護類別，每年年底） | 每週（來源每年） |
+| `library_county` | `library/` | 國立公共資訊圖書館 公共圖書館統計（各縣市借閱冊數、借閱人次、館藏、服務人口，每年） | 每週（來源每年） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

@@ -176,7 +176,7 @@ var Datasets = []string{"aqi_obs", "reservoir_obs", "reservoir_ref", "river_stat
 	"market_daily", "trade", "industry_stat", "visitor_arrival", "crop_output",
 	"election", "protection_case", "fishery", "election_live", "referendum", "company_county",
 	"drought_alert", "water_use", "water_coverage", "recycling", "aqi_days", "reservoir_trophic",
-	"crude_oil", "energy_consumption", "dependency", "cdc_weekly", "cpi", "business_count", "business_tax", "vehicle_county", "pollution_complaint", "env_fine_count", "env_fine_amount", "drug_recall", "food_ad_violation", "product_inspection", "labor_violation", "population_projection", "renewable_county", "tourism_spot_visitors", "telecom_base_station", "factory_industry_county", "factory_operating_county", "cram_school", "kindergarten", "job_service_month", "job_service_year", "culture_event", "ems_month", "elder_home_county", "elder_home_history", "traffic_enforcement", "migrant_county", "migrant_sector"}
+	"crude_oil", "energy_consumption", "dependency", "cdc_weekly", "cpi", "business_count", "business_tax", "vehicle_county", "pollution_complaint", "env_fine_count", "env_fine_amount", "drug_recall", "food_ad_violation", "product_inspection", "labor_violation", "population_projection", "renewable_county", "tourism_spot_visitors", "telecom_base_station", "factory_industry_county", "factory_operating_county", "cram_school", "kindergarten", "job_service_month", "job_service_year", "culture_event", "ems_month", "elder_home_county", "elder_home_history", "traffic_enforcement", "migrant_county", "migrant_sector", "library_county"}
 
 func RegisterDatasets(t *testing.T, db *sql.DB) {
 	t.Helper()

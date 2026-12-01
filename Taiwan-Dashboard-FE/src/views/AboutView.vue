@@ -541,6 +541,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/41880',
     freq: '每年',
   },
+  {
+    name: '公共圖書館統計',
+    agency: '國立公共資訊圖書館',
+    url: 'https://data.gov.tw/dataset/6425',
+    freq: '每年',
+  },
 ]
 
 const MINISTRIES = [
