@@ -175,6 +175,9 @@ describe('facility levels', () => {
     )
     expect(levelIn(levelsFor('hospital-by-county', 'resources', '家')!, 9).label).toBe('未滿 10 家')
     expect(levelIn(levelsFor('shelter-open', 'warning', '人')!, 0).label).toBe('沒有')
+    const company = levelsFor('company-new-by-county', 'economy', '家')!
+    expect(levelIn(company, 9413).label).toBe('5000 家以上')
+    expect(levelIn(company, 820).label).toBe('500–1999 家')
   })
 
   it('labels rates up to the next break', () => {

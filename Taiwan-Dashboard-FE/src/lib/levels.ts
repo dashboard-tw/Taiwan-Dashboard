@@ -293,6 +293,7 @@ export const FACILITY_LEVELS: Record<string, Level[]> = {
   'dengue-by-county': countLevels(5, 20, 50, '例', OUTAGE_RAMP),
   'ili-by-county': countLevels(1, 2, 3, '%', OUTAGE_RAMP, true),
   'income-by-county': countLevels(90, 110, 130, '萬元', FACILITY_RAMP, true),
+  'company-new-by-county': countLevels(500, 2000, 5000, '家'),
   'animal-by-county': countLevels(100, 300, 600, '隻', WARNING_RAMP),
   'flight-by-county': countLevels(20, 100, 500, '班', WIND_RAMP),
   'debris-alert-by-county': countLevels(5, 20, 50, '處', OUTAGE_RAMP),

@@ -570,6 +570,24 @@ var cwaDatasets = []Dataset{
 			 WHERE s.month = (SELECT max(month) FROM data.building_permit) ORDER BY s.area`,
 	},
 	{
+		ID:          "company_county",
+		Description: "經濟部公司登記家數異動統計，每月各縣市新設立、解散撤銷及廢止與月底現有的公司家數和資本額，保留最近三年。area 是縣市代碼，TW 是全國。latest 是最新月份。",
+		Fields: []Field{
+			{"month", "date", "", "月份（該月 1 日）"},
+			{"area", "string", "", "縣市代碼，TW 為全國"},
+			{"new_count", "number", "家", "新設立家數"},
+			{"new_capital", "number", "百萬元", "新設立資本額"},
+			{"closed_count", "number", "家", "解散、撤銷及廢止家數"},
+			{"closed_capital", "number", "百萬元", "解散、撤銷及廢止資本額"},
+			{"total_count", "number", "家", "月底現有家數"},
+			{"total_capital", "number", "百萬元", "月底現有資本額"},
+		},
+		LatestSQL: `
+			SELECT s.month, s.area, s.new_count::float8, s.new_capital::float8, s.closed_count::float8, s.closed_capital::float8,
+			       s.total_count::float8, s.total_capital::float8 FROM data.company_county s
+			 WHERE s.month = (SELECT max(month) FROM data.company_county) ORDER BY s.area`,
+	},
+	{
 		ID:          "low_income",
 		Description: "全國低收入戶與中低收入戶的戶數與人數，每年一筆。",
 		Fields: []Field{

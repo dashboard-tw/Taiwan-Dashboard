@@ -4459,6 +4459,66 @@
       "map_layers": []
     },
     {
+      "slug": "company-new-by-county",
+      "name": "各縣市新設立公司",
+      "topic": "economy",
+      "short_desc": "各縣市最近 12 個月新設立的公司家數",
+      "long_desc": "經濟部商業發展署的公司登記統計，每月更新，約晚一個月公布。縣市模式顯示近三年每月家數。",
+      "use_case": "看哪裡新開的公司最多。",
+      "dataset_ids": ["company_county"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/9348"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.area AS county_code, sum(s.new_count) AS data\nFROM data.company_county s\nWHERE s.area <> 'TW' AND s.month > (SELECT max(month) FROM data.company_county) - interval '12 months'\nGROUP BY s.area\nORDER BY s.area"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(s.month, 'YYYY/MM') AS x_axis, s.new_count AS data\nFROM data.company_county s\nWHERE s.area = :county\nORDER BY s.month"
+        }
+      ],
+      "map_layers": [
+        {"title": "新設立公司家數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "company-trend",
+      "name": "公司設立與解散走勢",
+      "topic": "economy",
+      "short_desc": "每月新設立與解散的公司家數",
+      "long_desc": "經濟部商業發展署的公司登記統計。解散包含解散、撤銷及廢止。",
+      "use_case": "看開公司和收掉公司的變化。",
+      "dataset_ids": ["company_county"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/9348"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, v.value AS data\nFROM data.company_county s\nCROSS JOIN LATERAL (VALUES ('新設立', s.new_count), ('解散', s.closed_count)) AS v(name, value)\nWHERE s.area = 'TW'\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, v.value AS data\nFROM data.company_county s\nCROSS JOIN LATERAL (VALUES ('新設立', s.new_count), ('解散', s.closed_count)) AS v(name, value)\nWHERE s.area = :county\nORDER BY 1, 2"
+        }
+      ]
+    },
+    {
       "slug": "animal-summary",
       "name": "認養重點數字",
       "topic": "animal",
@@ -8127,7 +8187,7 @@
       "slug": "economy",
       "name": "景氣與物價",
       "icon": "trending_up",
-      "description": "景氣燈號、物價漲幅與各地所得",
+      "description": "景氣燈號、物價漲幅、各地所得與公司家數",
       "components": [
         {"component": "econ-summary", "size": "normal"},
         {"component": "business-signal-list", "size": "normal"},
@@ -8136,7 +8196,9 @@
         {"component": "cpi-category-yoy", "size": "normal"},
         {"component": "cpi-food-yoy", "size": "normal"},
         {"component": "income-by-county", "size": "normal"},
-        {"component": "income-town-top", "size": "normal"}
+        {"component": "income-town-top", "size": "normal"},
+        {"component": "company-new-by-county", "size": "normal"},
+        {"component": "company-trend", "size": "normal"}
       ]
     },
     {

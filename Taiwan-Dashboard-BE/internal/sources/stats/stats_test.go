@@ -44,6 +44,30 @@ func TestParsePermitAndTax(t *testing.T) {
 	}
 }
 
+func TestParseCompany(t *testing.T) {
+	if m, ok := CompanyMonth("2026年10月"); !ok || m != "2026-10-01" {
+		t.Errorf("CompanyMonth = %q %v", m, ok)
+	}
+	if _, ok := CompanyMonth("說明文件"); ok {
+		t.Error("CompanyMonth accepted a non-month")
+	}
+	csv := "\xef\xbb\xbf" + `"縣市別","上月底家數","新設立家數","新設立資本額","解散撤銷及廢止家數","解散撤銷及廢止資本額","本月底家數","本月底資本額"
+"總計","814346","2823","11525.1","2297","14180.3","814871","18835472.6"
+"   臺灣地區","812474","2817","1","2287","1","813003","1"
+"      臺北市","183896","704","4797.3","544","5011","183998","9491512.3"
+"   金馬地區","1872","6","1","10","1","1868","1"
+"      金門縣","1596","5","2","8","3","1591","4"
+`
+	rows, err := ParseCompany([]byte(csv), "2026-10-01", testCounties)
+	if err != nil || len(rows) != 3 || rows[0][1] != "TW" || rows[1][1] != "63000" || rows[2][1] != "09020" ||
+		rows[0][2] != 2823.0 || rows[0][4] != 2297.0 || rows[0][6] != 814871.0 || rows[1][7] != 9491512.3 {
+		t.Fatalf("rows=%v err=%v", rows, err)
+	}
+	if _, err := ParseCompany([]byte("\"縣市別\",\"新設立家數\"\n\"總計\",\"1\"\n"), "2026-10-01", testCounties); err == nil {
+		t.Error("ParseCompany accepted a file with missing columns")
+	}
+}
+
 func TestParseMarket(t *testing.T) {
 	fx := "\xef\xbb\xbf日期,美元_新台幣(匯率),人民幣_新台幣(匯率),歐元_美元(匯率),美元_日幣(匯率)\n20261001,32,4.5,1.1,160\n"
 	rows, err := ParseFX([]byte(fx))

@@ -132,6 +132,7 @@ func registry(cfg config.Config) []scheduled {
 		{&stats.LibraryPipeline{URL: stats.DefaultLibraryURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 35*m}},
 		{&stats.SportsPipeline{URL: stats.DefaultSportsURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 40*m}},
 		{&stats.PermitPipeline{URL: stats.DefaultPermitURL}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 45*m}},
+		{&stats.CompanyPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 47*m}},
 		{&stats.LowIncomePipeline{URL: stats.DefaultLowIncomeURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 50*m}},
 		{&stats.WelfareFacPipeline{URL: stats.DefaultWelfareFacURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 55*m}},
 		{&stats.ParentalPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 5*m}},

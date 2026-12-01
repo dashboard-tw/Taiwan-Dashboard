@@ -48,6 +48,7 @@
 | `library` | `stats/` | 國立公共資訊圖書館 公共圖書館基本資料 | 每週 |
 | `sports_venue` | `stats/` | 運動部 全國運動場館 | 每週 |
 | `building_permit` | `stats/` | 內政部統計處 核發建造執照（各縣市每月） | 每天（來源每月） |
+| `company_county` | `stats/` | 經濟部商業發展署 公司登記家數異動（各縣市每月，最近三年，只下載還沒有的月份） | 每天（來源每月） |
 | `low_income` | `stats/` | 衛福部 低收入戶及中低收入戶戶數與人數 | 每週（來源每年） |
 | `welfare_facility` | `stats/` | 衛福部 社會福利機構 | 每週 |
 | `parental_leave` | `stats/` | 勞保局 就業保險育嬰留職停薪津貼核付（按性別） | 每週（來源每月） |

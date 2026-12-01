@@ -78,7 +78,7 @@ var topicOf = map[string]string{
 	"freeway_traffic":  "transport", "traffic_accident": "transport", "rail_alert": "transport", "tra_live": "transport",
 	"flight": "transport", "bike_availability": "transport", "car_park": "transport", "bus_stop": "transport",
 	"tax_revenue": "business", "market_daily": "business", "trade": "business", "industry_stat": "business",
-	"econ_indicator": "business", "income_town": "business",
+	"econ_indicator": "business", "income_town": "business", "company_county": "business",
 	"unemp_county": "labor", "wage_month": "labor", "occ_injury": "labor",
 	"farm_price": "agriculture", "poultry_price": "agriculture", "hog_trade": "agriculture", "crop_output": "agriculture",
 	"fishery":     "agriculture",
