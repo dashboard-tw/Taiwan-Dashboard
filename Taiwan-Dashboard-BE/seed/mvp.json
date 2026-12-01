@@ -9310,102 +9310,6 @@
       "map_layers": []
     },
     {
-      "slug": "population-projection",
-      "name": "臺灣人口會怎麼變",
-      "topic": "population",
-      "short_desc": "1970 年到 2070 年的人口，分成三個年齡層",
-      "long_desc": "國家發展委員會的人口推估，採中推估。較早的年份是實際人口，之後是推估。孩子越來越少，65 歲以上越來越多。",
-      "use_case": "看未來幾十年人口結構怎麼變。",
-      "dataset_ids": ["population_projection"],
-      "time_range": "current",
-      "chart_types": ["TimelineStackedChart", "TimelineSeparateChart"],
-      "colors": [],
-      "unit": "萬人",
-      "decimals": 1,
-      "links": ["https://pop-proj.ndc.gov.tw/", "https://data.gov.tw/dataset/6101"],
-      "status": "published",
-      "queries": [
-        {
-          "scope": "national",
-          "data_shape": "time",
-          "chart_sql": "SELECT make_timestamptz(p.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, s.y_axis, round(s.v / 1e4, 1) AS data\nFROM data.population_projection p,\n     LATERAL (VALUES (1, '0 到 14 歲', p.age_0_14), (2, '15 到 64 歲', p.age_15_64), (3, '65 歲以上', p.age_65_plus)) AS s (n, y_axis, v)\nWHERE p.scenario = 'medium'\nORDER BY p.year, s.n"
-        }
-      ],
-      "map_layers": []
-    },
-    {
-      "slug": "elderly-support-ratio",
-      "name": "幾位工作人口扶養一位老人",
-      "topic": "population",
-      "short_desc": "15 到 64 歲人口除以 65 歲以上人口",
-      "long_desc": "國家發展委員會的人口推估，採中推估。數字越小，每位工作年齡的人負擔越重。",
-      "use_case": "看高齡化帶來的扶養壓力。",
-      "dataset_ids": ["population_projection"],
-      "time_range": "current",
-      "chart_types": ["NumberChart"],
-      "colors": [],
-      "unit": "人",
-      "decimals": 1,
-      "links": ["https://pop-proj.ndc.gov.tw/", "https://data.gov.tw/dataset/6101"],
-      "status": "published",
-      "queries": [
-        {
-          "scope": "national",
-          "data_shape": "two_d",
-          "chart_sql": "SELECT p.year || ' 年' AS x_axis, round(p.age_15_64::numeric / p.age_65_plus, 1) AS data\nFROM data.population_projection p\nWHERE p.scenario = 'medium'\n  AND p.year IN (extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int, 2030, 2040, 2050, 2070)\nORDER BY p.year"
-        }
-      ],
-      "map_layers": []
-    },
-    {
-      "slug": "age18-projection",
-      "name": "18 歲人口推估",
-      "topic": "education",
-      "short_desc": "大學新生大多是 18 歲",
-      "long_desc": "國家發展委員會的人口推估，採中推估，每年年底的 18 歲人口。較早的年份是實際人數。人數越少，大學越難招生。",
-      "use_case": "看少子化什麼時候衝擊大學。",
-      "dataset_ids": ["population_projection"],
-      "time_range": "current",
-      "chart_types": ["ColumnChart"],
-      "colors": [],
-      "unit": "萬人",
-      "decimals": 1,
-      "links": ["https://pop-proj.ndc.gov.tw/", "https://data.gov.tw/dataset/6101"],
-      "status": "published",
-      "queries": [
-        {
-          "scope": "national",
-          "data_shape": "two_d",
-          "chart_sql": "SELECT p.year::text AS x_axis, round(p.age_18 / 1e4, 1) AS data\nFROM data.population_projection p\nWHERE p.scenario = 'medium'\n  AND p.year BETWEEN extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int - 4 AND extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int + 18\nORDER BY p.year"
-        }
-      ],
-      "map_layers": []
-    },
-    {
-      "slug": "age6-projection",
-      "name": "6 歲人口推估",
-      "topic": "education",
-      "short_desc": "國小一年級新生大多是 6 歲",
-      "long_desc": "國家發展委員會的人口推估，有高、中、低三種情境。每年年底的 6 歲人口，實際值到推估起始年為止。",
-      "use_case": "看未來國小新生會少多少。",
-      "dataset_ids": ["population_projection"],
-      "time_range": "current",
-      "chart_types": ["TimelineSeparateChart"],
-      "colors": [],
-      "unit": "人",
-      "decimals": 0,
-      "links": ["https://pop-proj.ndc.gov.tw/", "https://data.gov.tw/dataset/6101"],
-      "status": "published",
-      "queries": [
-        {
-          "scope": "national",
-          "data_shape": "time",
-          "chart_sql": "WITH base AS (SELECT max(year) AS y FROM data.population_projection WHERE NOT projected)\nSELECT make_timestamptz(p.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, '實際' AS y_axis, p.age_6 AS data\nFROM data.population_projection p\nWHERE p.scenario = 'medium' AND NOT p.projected AND p.year >= 2000\nUNION ALL\nSELECT make_timestamptz(p.year, 1, 1, 0, 0, 0, 'Asia/Taipei'), CASE p.scenario WHEN 'high' THEN '高推估' WHEN 'medium' THEN '中推估' ELSE '低推估' END, p.age_6\nFROM data.population_projection p, base\nWHERE p.projected OR p.year = base.y\nORDER BY 1, 2"
-        }
-      ],
-      "map_layers": []
-    },
-    {
       "slug": "solar-capacity-county",
       "name": "各縣市太陽光電容量",
       "topic": "power",
@@ -10081,9 +9985,7 @@
         {"component": "marriage-rate-by-county", "size": "normal"},
         {"component": "aging-index-by-county", "size": "normal"},
         {"component": "aging-index-trend", "size": "normal"},
-        {"component": "dependency-by-county", "size": "normal"},
-        {"component": "population-projection", "size": "wide"},
-        {"component": "elderly-support-ratio", "size": "normal"}
+        {"component": "dependency-by-county", "size": "normal"}
       ]
     },
     {
@@ -10097,9 +9999,7 @@
         {"component": "childcare-by-county", "size": "normal"},
         {"component": "students-by-county", "size": "normal"},
         {"component": "class-size", "size": "normal"},
-        {"component": "students-trend", "size": "normal"},
-        {"component": "age18-projection", "size": "wide"},
-        {"component": "age6-projection", "size": "normal"}
+        {"component": "students-trend", "size": "normal"}
       ]
     },
     {

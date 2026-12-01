@@ -49,7 +49,6 @@ import (
 	"dashboard.tw/backend/internal/sources/outage"
 	"dashboard.tw/backend/internal/sources/population"
 	"dashboard.tw/backend/internal/sources/power"
-	"dashboard.tw/backend/internal/sources/projection"
 	"dashboard.tw/backend/internal/sources/rail"
 	"dashboard.tw/backend/internal/sources/reservoir"
 	"dashboard.tw/backend/internal/sources/resources"
@@ -188,7 +187,6 @@ func registry(cfg config.Config) []scheduled {
 		{&consumer.FoodAdPipeline{URL: consumer.DefaultFoodAdURL}, pipeline.Schedule{Every: 24 * h, Offset: 13*h + 23*m}},
 		{&consumer.InspectionPipeline{URL: consumer.DefaultInspectionURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 33*m}},
 		{&labor.Pipeline{Sources: labor.DefaultSources}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 14*h + 43*m}},
-		{&projection.Pipeline{}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 23*m}},
 		{&solar.Pipeline{URL: solar.DefaultURL},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 47*m}},
 		{&tourism.SpotPipeline{URL: tourism.DefaultSpotURL},

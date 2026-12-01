@@ -446,12 +446,6 @@ const sources = [
     freq: '每天',
   },
   {
-    name: '中華民國人口推估',
-    agency: '國家發展委員會',
-    url: 'https://data.gov.tw/dataset/6101',
-    freq: '每兩年',
-  },
-  {
     name: '各縣市再生能源別購入情形',
     agency: '台灣電力公司',
     url: 'https://data.gov.tw/dataset/29936',
