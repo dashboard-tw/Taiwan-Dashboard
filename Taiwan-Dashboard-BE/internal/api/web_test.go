@@ -97,6 +97,9 @@ func TestPageCSPHashesInlineScripts(t *testing.T) {
 	if strings.Count(csp, "sha256-") != 1 {
 		t.Errorf("only inline scripts get a hash: %q", csp)
 	}
+	if !strings.Contains(csp, "https://www.youtube.com") {
+		t.Errorf("YouTube player API is not allowed: %q", csp)
+	}
 }
 
 func TestNotIndexableUntilLaunch(t *testing.T) {
