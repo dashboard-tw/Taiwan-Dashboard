@@ -218,6 +218,9 @@ func ParseShelterReports(body []byte) ([]ShelterReport, []string, error) {
 	var out []ShelterReport
 	var warnings []string
 	for _, d := range doc.Detail {
+		if strings.TrimSpace(d.ID) == "" && strings.TrimSpace(d.Name) == "" && strings.TrimSpace(d.Open) == "" {
+			continue
+		}
 		opened := parseEMICTime(d.Open)
 		if strings.TrimSpace(d.Name) == "" || opened == nil {
 			warnings = append(warnings, fmt.Sprintf("收容所通報「%s」缺少名稱或開設時間", d.Name))

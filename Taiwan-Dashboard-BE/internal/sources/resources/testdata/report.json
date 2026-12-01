@@ -103,6 +103,18 @@
    "contact_phone": "",
    "people_no": "40",
    "no_data_mark": null
+  },
+  {
+   "city_name": "臺北市",
+   "town_name": "松山區",
+   "shelter_id": "",
+   "shelter": null,
+   "open_datetime": "",
+   "close_datetime": "",
+   "refugee": "0",
+   "refugee_total": "0",
+   "people_no": "0",
+   "no_data_mark": null
   }
  ]
 }
