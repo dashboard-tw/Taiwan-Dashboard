@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	neturl "net/url"
 	"time"
 )
@@ -23,8 +24,9 @@ type Fetcher struct {
 }
 
 func NewFetcher(version string) *Fetcher {
+	jar, _ := cookiejar.New(nil)
 	return &Fetcher{
-		Client:    &http.Client{Timeout: 60 * time.Second, Transport: newTransport()},
+		Client:    &http.Client{Timeout: 60 * time.Second, Transport: newTransport(), Jar: jar},
 		UserAgent: "dashboard.tw-worker/" + version + " (+https://dashboard.tw)",
 		MaxBytes:  50 << 20,
 		Retries:   2,
