@@ -530,8 +530,23 @@ const empty = computed(() => {
   return flat.value.labels.length === 0
 })
 
+const CALM: Record<string, string> = {
+  'work-closure-by-county': '今天各縣市都正常上班上課',
+  'work-closure-tomorrow': '明天各縣市都正常上班上課',
+  'weather-warning-by-county': '目前沒有天氣警特報',
+  'weather-warning-list': '目前沒有天氣警特報',
+  'water-outage-by-county': '目前沒有停水公告',
+  'power-outage-by-county': '目前沒有停電',
+  'shelter-open': '目前沒有開設中的收容所',
+  'debris-alert-by-county': '目前沒有土石流警戒',
+  'debris-flow-alert': '目前沒有土石流警戒',
+  'flood-by-county': '目前沒有積淹水',
+}
+
 const emptyText = computed(() => {
   if (props.component.slug.startsWith('live-')) return '各投開票所正在計票，中選會還沒有回報'
+  const calm = CALM[props.component.slug]
+  if (calm && !props.paused) return calm
   const what = props.type === 'ListChart' ? `沒有${props.component.name}` : '沒有資料'
   if (props.meta.as_of) return `${formatObserved(props.meta.as_of)} 時${what}`
   return props.paused ? '暫時無法取得資料' : `目前${what}`

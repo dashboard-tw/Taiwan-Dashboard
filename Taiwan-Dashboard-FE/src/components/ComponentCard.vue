@@ -199,9 +199,12 @@ function openInfo() {
       </div>
     </header>
 
-    <p v-if="processing" class="paused" role="status">
+    <p v-if="processing" class="paused quiet" role="status">
       <span class="mi" aria-hidden="true">sync</span>
-      <span class="paused-text">資料來源處理中</span>
+      <span>資料更新中</span>
+      <span v-if="fresh.lastIngestedAt" class="paused-since"
+        >目前顯示 {{ formatObserved(fresh.lastIngestedAt) }} 的資料</span
+      >
     </p>
     <p v-else-if="paused" class="paused" role="status" :title="pausedTitle">
       <span class="mi" aria-hidden="true">pause_circle</span>
@@ -388,6 +391,11 @@ h2 {
   color: var(--warning-text);
   font-size: var(--font-s);
   line-height: 1.4;
+}
+.paused.quiet {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: var(--font-s);
 }
 .paused .mi {
   font-size: 1rem;
