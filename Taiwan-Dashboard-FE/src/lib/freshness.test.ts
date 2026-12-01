@@ -100,3 +100,26 @@ describe('freshness', () => {
     expect(freshness([src({})], NOW).level).toBe('ok')
   })
 })
+
+describe('processing', () => {
+  it('shows processing instead of paused or late', () => {
+    const old = '2026-11-01T00:00:00+08:00'
+    expect(sourceFreshness(src({ status: 'processing', last_ingested_at: old }), NOW)).toBe(
+      'processing',
+    )
+    expect(freshness([src({ status: 'processing', last_ingested_at: old })], NOW).level).toBe(
+      'processing',
+    )
+  })
+  it('does not make a component late when another source is processing', () => {
+    expect(
+      freshness(
+        [
+          src({ update_freq_seconds: 600 }),
+          src({ status: 'processing', update_freq_seconds: 86400 }),
+        ],
+        NOW,
+      ).level,
+    ).toBe('ok')
+  })
+})

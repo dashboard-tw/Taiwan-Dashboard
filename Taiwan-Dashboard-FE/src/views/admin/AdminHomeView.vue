@@ -35,7 +35,8 @@ function mb(bytes: number) {
 const tiles = computed(() => {
   const d = data.value
   if (!d) return []
-  const datasetTotal = d.datasets.ok + d.datasets.stale + d.datasets.error + d.datasets.pending
+  const datasetTotal =
+    d.datasets.ok + d.datasets.stale + d.datasets.error + d.datasets.pending + d.datasets.processing
   return [
     {
       label: '帳號',
@@ -64,7 +65,7 @@ const tiles = computed(() => {
     {
       label: '資料來源',
       value: `${d.datasets.ok} / ${datasetTotal}`,
-      sub: `正常更新。延遲 ${d.datasets.stale}，錯誤 ${d.datasets.error}`,
+      sub: `正常更新。延遲 ${d.datasets.stale}，錯誤 ${d.datasets.error}，處理中 ${d.datasets.processing}`,
       to: '/admin/pipeline',
       warn: d.datasets.error + d.datasets.stale > 0,
     },

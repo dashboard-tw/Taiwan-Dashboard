@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"sync"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Job struct {
@@ -23,6 +25,9 @@ func PipelineJob(r *Runner, p Pipeline, s Schedule) Job {
 		Schedule:   s,
 		RunAtStart: true,
 		Run: func(ctx context.Context) error {
+			if held, err := Processing(ctx, r.DB, p.Dataset().ID); err != nil || held {
+				return err
+			}
 			if _, err := r.Run(ctx, p); err != nil && !errors.Is(err, ErrAlreadyRunning) {
 				return ErrRunFailed
 			}
@@ -36,6 +41,29 @@ func PipelineJob(r *Runner, p Pipeline, s Schedule) Job {
 			return t.Time, err
 		},
 	}
+}
+
+// Processing 表示資料集暫停抓取，前端顯示「資料來源處理中」
+func Processing(ctx context.Context, db *sql.DB, id string) (bool, error) {
+	var held bool
+	err := db.QueryRowContext(ctx, `SELECT status = 'processing' FROM app.dataset WHERE id = $1`, id).Scan(&held)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return held, err
+}
+
+// SetProcessing 設定資料集是否暫停抓取。恢復時狀態改回 ok，下次排程會依結果更新
+func SetProcessing(ctx context.Context, db *sql.DB, ids []string, on bool) (int64, error) {
+	q := `UPDATE app.dataset SET status = 'processing', updated_at = now() WHERE id = ANY($1) AND status <> 'processing'`
+	if !on {
+		q = `UPDATE app.dataset SET status = 'ok', updated_at = now() WHERE id = ANY($1) AND status = 'processing'`
+	}
+	res, err := db.ExecContext(ctx, q, pgtype.FlatArray[string](ids))
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }
 
 // ErrRunFailed 表示管線這次失敗，錯誤已經記在 pipeline_run

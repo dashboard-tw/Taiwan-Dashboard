@@ -19,7 +19,7 @@ export interface CatalogDataset {
   agency: string
   license: string
   source_url: string
-  status: 'pending' | 'ok' | 'stale' | 'error'
+  status: 'pending' | 'ok' | 'stale' | 'error' | 'processing'
   update_freq_seconds: number
   last_observed_at: string | null
   has_sites: boolean
