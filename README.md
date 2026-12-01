@@ -56,6 +56,7 @@
 - [參與開發](#參與開發)
 - [致謝](#致謝)
 - [授權](#授權)
+- [English](#english)
 
 ## 簡介
 
@@ -273,6 +274,19 @@ docs/                   設定說明與品牌素材
 程式碼採用 [AGPL-3.0](LICENSE) 授權。修改後對外提供服務，也要公開修改後的原始碼。
 
 網站上的資料依各機關的授權條款使用，多數為[政府資料開放授權條款－第 1 版](https://data.gov.tw/license)。
+
+## English
+
+Taiwan Dashboard (dashboard.tw) is a free public-benefit project by CloudXact Studio. It is not affiliated with any government agency.
+
+The site turns Taiwan government open data into charts and maps, including weather, disasters, air quality, energy, transport, health, the economy, population and elections. It keeps historical data and offers a free open data API.
+
+- Website: https://dashboard.tw
+- Open data API docs: https://dashboard.tw/developers
+- Run it locally: see [快速開始](#快速開始).
+- Contributing: issues and pull requests are welcome in English or Chinese. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- Security: please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+- License: [AGPL-3.0](LICENSE).
 
 ---
 
