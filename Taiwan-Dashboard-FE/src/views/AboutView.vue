@@ -529,6 +529,18 @@ const sources = [
     url: 'https://ba.npa.gov.tw/statis/webMain.aspx?k=defjsp',
     freq: '每月',
   },
+  {
+    name: '產業及社福移工人數－按國籍及縣市分',
+    agency: '勞動部勞動力發展署',
+    url: 'https://data.gov.tw/dataset/41881',
+    freq: '每年',
+  },
+  {
+    name: '產業及社福移工人數－按產業分',
+    agency: '勞動部勞動力發展署',
+    url: 'https://data.gov.tw/dataset/41880',
+    freq: '每年',
+  },
 ]
 
 const MINISTRIES = [

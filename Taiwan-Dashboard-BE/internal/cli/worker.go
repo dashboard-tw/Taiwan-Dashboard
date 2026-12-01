@@ -50,6 +50,7 @@ import (
 	"dashboard.tw/backend/internal/sources/jobs"
 	"dashboard.tw/backend/internal/sources/labor"
 	"dashboard.tw/backend/internal/sources/ltcstat"
+	"dashboard.tw/backend/internal/sources/migrant"
 	"dashboard.tw/backend/internal/sources/moenvcase"
 	"dashboard.tw/backend/internal/sources/moenvstat"
 	"dashboard.tw/backend/internal/sources/nhi"
@@ -212,6 +213,8 @@ func registry(cfg config.Config) []scheduled {
 		{&ltcstat.ElderHomePipeline{Base: ltcstat.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 16*h + 13*m}},
 		{&ltcstat.HistoryPipeline{Base: ltcstat.DataGovBase}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 16*h + 17*m}},
 		{&enforcement.Pipeline{URL: enforcement.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 53*m}},
+		{&migrant.CountyPipeline{Base: migrant.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 17*h + 41*m}},
+		{&migrant.SectorPipeline{Base: migrant.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 17*h + 43*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,
