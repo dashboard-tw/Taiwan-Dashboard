@@ -156,6 +156,13 @@ TDX 管線的排程以每天約 120 次來分配：
 | `business_count` | `stats/` | 財政部財政資訊中心 各縣市營利事業家數 | 每週（來源每年） |
 | `business_tax` | `stats/` | 財政部財政資訊中心 營業稅申報情形（各縣市） | 每週（來源每年） |
 | `vehicle_county` | `vehicle/` | 國家發展委員會 交通費用、汽車數及機車數（各縣市每年，逐年累積） | 每週（來源每年） |
+| `pollution_complaint` | `moenvcase/` | 環境部 公害陳情案件數 `stat_p_134` | 每週（來源每月） |
+| `env_fine_count` | `moenvcase/` | 環境部 地方環保局環保罰鍰次數 `stat_p_136` | 每週（來源每月） |
+| `env_fine_amount` | `moenvcase/` | 環境部 地方環保局環保實收罰鍰 `stat_p_138` | 每週（來源每月） |
+| `drug_recall` | `consumer/` | 食藥署 回收藥品 | 每天 |
+| `food_ad_violation` | `consumer/` | 食藥署 違規食品廣告（不存廠商） | 每天 |
+| `product_inspection` | `consumer/` | 標檢局 市場監督檢查案件 | 每週 |
+| `labor_violation` | `labor/` | 勞動部 違反勞動法令事業單位公布名單（勞基法、性平法、職安法，最近三年，不存負責人姓名） | 每週 |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

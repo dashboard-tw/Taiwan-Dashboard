@@ -403,6 +403,48 @@ const sources = [
     url: 'https://data.gov.tw/dataset/8694',
     freq: '每年',
   },
+  {
+    name: '公害陳情案件數',
+    agency: '環境部',
+    url: 'https://data.gov.tw/dataset/89048',
+    freq: '每月',
+  },
+  {
+    name: '地方環保局環保罰鍰次數',
+    agency: '環境部',
+    url: 'https://data.gov.tw/dataset/89017',
+    freq: '每月',
+  },
+  {
+    name: '地方環保局環保實收罰鍰',
+    agency: '環境部',
+    url: 'https://data.gov.tw/dataset/89016',
+    freq: '每月',
+  },
+  {
+    name: '回收藥品',
+    agency: '衛生福利部食品藥物管理署',
+    url: 'https://data.gov.tw/dataset/6947',
+    freq: '不定期',
+  },
+  {
+    name: '違規食品廣告',
+    agency: '衛生福利部食品藥物管理署',
+    url: 'https://data.gov.tw/dataset/6949',
+    freq: '每週',
+  },
+  {
+    name: '市售商品檢查',
+    agency: '經濟部標準檢驗局',
+    url: 'https://data.gov.tw/dataset/96320',
+    freq: '每月',
+  },
+  {
+    name: '違反勞動法令事業單位公布名單',
+    agency: '勞動部',
+    url: 'https://data.gov.tw/dataset/109896',
+    freq: '每天',
+  },
 ]
 
 const MINISTRIES = [

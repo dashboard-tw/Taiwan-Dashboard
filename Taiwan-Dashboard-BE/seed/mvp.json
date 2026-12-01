@@ -8863,6 +8863,451 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "pollution-complaint-rate",
+      "name": "公害陳情件數",
+      "topic": "sustain",
+      "short_desc": "各縣市近 12 個月每萬人的公害陳情件數",
+      "long_desc": "地方環保機關受理的公害陳情案件，除以縣市戶籍人口，單位為每萬人件數。環境部約晚兩到三個月公布。",
+      "use_case": "比較各地民眾對污染的陳情多寡。",
+      "dataset_ids": ["pollution_complaint", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/89048"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.county_code, round(sum(c.total) * 1e4 / max(p.population), 1) AS data\nFROM data.pollution_complaint c\nJOIN data.population_year p ON p.county_code = c.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE c.period_type = 'month'\n  AND c.period > (SELECT max(period) FROM data.pollution_complaint WHERE period_type = 'month') - interval '12 months'\nGROUP BY c.county_code\nORDER BY c.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "公害陳情件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "pollution-complaint-types",
+      "name": "公害陳情類型",
+      "topic": "sustain",
+      "short_desc": "近 12 個月公害陳情的事由",
+      "long_desc": "地方環保機關受理的公害陳情，依事由分為空氣污染、異味、噪音、水污染、廢棄物及環境衛生等類。空氣污染不含異味。",
+      "use_case": "看民眾最常為了哪一種污染陳情。",
+      "dataset_ids": ["pollution_complaint"],
+      "time_range": "current",
+      "chart_types": ["DonutChart", "TreemapChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/89048"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, sum(s.data) AS data\nFROM data.pollution_complaint c,\n     LATERAL (VALUES ('空氣污染', c.air), ('異味', c.odor), ('噪音', c.noise), ('水污染', c.water),\n                     ('廢棄物及環境衛生', c.waste), ('其他', c.other_reason)) AS s (x_axis, data)\nWHERE c.period_type = 'month'\n  AND c.period > (SELECT max(period) FROM data.pollution_complaint WHERE period_type = 'month') - interval '12 months'\nGROUP BY s.x_axis\nHAVING sum(s.data) > 0\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, sum(s.data) AS data\nFROM data.pollution_complaint c,\n     LATERAL (VALUES ('空氣污染', c.air), ('異味', c.odor), ('噪音', c.noise), ('水污染', c.water),\n                     ('廢棄物及環境衛生', c.waste), ('其他', c.other_reason)) AS s (x_axis, data)\nWHERE c.period_type = 'month' AND c.county_code = :county\n  AND c.period > (SELECT max(period) FROM data.pollution_complaint WHERE period_type = 'month' AND county_code = :county) - interval '12 months'\nGROUP BY s.x_axis\nHAVING sum(s.data) > 0\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "pollution-complaint-mix-by-county",
+      "name": "各縣市陳情類型比例",
+      "topic": "sustain",
+      "short_desc": "各縣市近 12 個月公害陳情的事由比例",
+      "long_desc": "每個縣市的公害陳情裡，各種事由占的百分比。顏色越深，比例越高。近 12 個月陳情不到 100 件的縣市不列入。",
+      "use_case": "看都市和鄉村的陳情有什麼不同，例如噪音和廢棄物。",
+      "dataset_ids": ["pollution_complaint"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": ["#0d9488"],
+      "unit": "%",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/89048"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT s.x_axis, r.short_name AS y_axis, round(100 * sum(s.data) / sum(c.total), 1) AS data\nFROM data.pollution_complaint c\nJOIN ref.county r ON r.code = c.county_code,\n     LATERAL (VALUES (1, '空氣污染', c.air), (2, '異味', c.odor), (3, '噪音', c.noise), (4, '水污染', c.water),\n                     (5, '廢棄物及環境衛生', c.waste), (6, '其他', c.other_reason)) AS s (n, x_axis, data)\nWHERE c.period_type = 'month'\n  AND c.period > (SELECT max(period) FROM data.pollution_complaint WHERE period_type = 'month') - interval '12 months'\nGROUP BY s.n, s.x_axis, r.sort_order, r.short_name\nHAVING sum(c.total) >= 100\nORDER BY r.sort_order, s.n"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "env-fine-amount",
+      "name": "環保罰鍰金額",
+      "topic": "sustain",
+      "short_desc": "近 12 個月地方環保機關實收的罰鍰",
+      "long_desc": "地方環保機關違反環保法規的實收罰鍰，單位為萬元。全國看各縣市，選縣市後看各污染類別。",
+      "use_case": "看哪裡的環保罰鍰最多，罰的是哪一類污染。",
+      "dataset_ids": ["env_fine_amount"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "BarChart"],
+      "colors": [],
+      "unit": "萬元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/89016"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT r.short_name AS x_axis, round(sum(f.fine_amount_k) / 10) AS data\nFROM data.env_fine f\nJOIN ref.county r ON r.code = f.county_code\nWHERE f.period_type = 'month'\n  AND f.period > (SELECT max(period) FROM data.env_fine WHERE period_type = 'month' AND fine_amount_k IS NOT NULL) - interval '12 months'\nGROUP BY r.short_name\nHAVING round(sum(f.fine_amount_k) / 10) > 0\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT f.category AS x_axis, round(sum(f.fine_amount_k) / 10) AS data\nFROM data.env_fine f\nWHERE f.period_type = 'month' AND f.county_code = :county\n  AND f.period > (SELECT max(period) FROM data.env_fine WHERE period_type = 'month' AND fine_amount_k IS NOT NULL AND county_code = :county) - interval '12 months'\nGROUP BY f.category\nHAVING round(sum(f.fine_amount_k) / 10) > 0\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "complaint-fine-ratio",
+      "name": "每百件陳情的罰鍰次數",
+      "topic": "sustain",
+      "short_desc": "各縣市近 12 個月每 100 件公害陳情對應的罰鍰次數",
+      "long_desc": "地方環保機關的罰鍰次數除以公害陳情件數。只比空氣、異味、噪音和水污染。罰鍰也包含主動稽查的案件，不全來自陳情。近 12 個月陳情不到 100 件的縣市不列入。",
+      "use_case": "看哪些縣市陳情多、罰鍰少。",
+      "dataset_ids": ["pollution_complaint", "env_fine_count"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "次",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/89048", "https://data.gov.tw/dataset/89017"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH m AS (\n  SELECT least((SELECT max(period) FROM data.pollution_complaint WHERE period_type = 'month'),\n               (SELECT max(period) FROM data.env_fine WHERE period_type = 'month' AND fine_count IS NOT NULL)) AS last\n),\nc AS (\n  SELECT p.county_code, sum(coalesce(p.air, 0) + coalesce(p.odor, 0) + coalesce(p.noise, 0) + coalesce(p.water, 0)) AS n\n  FROM data.pollution_complaint p, m\n  WHERE p.period_type = 'month' AND p.period > m.last - interval '12 months' AND p.period <= m.last\n  GROUP BY p.county_code\n),\nf AS (\n  SELECT e.county_code, sum(e.fine_count) AS n\n  FROM data.env_fine e, m\n  WHERE e.period_type = 'month'\n    AND e.category IN ('營建工程', '其他固定污染源', '事業廢水', '畜牧業廢水', '工業區專用污水下水道', '公共及社區下水道', '其他廢水', '噪音')\n    AND e.period > m.last - interval '12 months' AND e.period <= m.last\n  GROUP BY e.county_code\n)\nSELECT r.short_name AS x_axis, round(100 * f.n / c.n) AS data\nFROM c\nJOIN f ON f.county_code = c.county_code\nJOIN ref.county r ON r.code = c.county_code\nWHERE c.n >= 100\nORDER BY data, r.sort_order"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "drug-recall-latest",
+      "name": "最近回收的藥品",
+      "topic": "food",
+      "short_desc": "食品藥物管理署公布的最新 20 筆藥品回收",
+      "long_desc": "每筆列出回收分級、藥品、許可證持有者、批號和原因。第一級風險最高。第三級是品質不符規定，一般不會危害健康。只有列出的批號要回收。",
+      "use_case": "對照家中藥品的名稱和批號。批號相同時，先問醫師或藥師再停藥。",
+      "dataset_ids": ["drug_recall"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6947"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(r.recalled_on, 'YYYY/MM/DD') || '｜' || coalesce(r.grade, '未分級') || '｜' || r.product\n       || coalesce(E'\\n' || r.holder, '') || coalesce('｜批號 ' || left(r.batch, 60), '')\n       || coalesce(E'\\n' || left(r.reason, 80), '') AS x_axis,\n       NULL::numeric AS data\nFROM data.drug_recall r\nORDER BY r.recalled_on DESC, r.product\nLIMIT 20"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "drug-recall-yearly",
+      "name": "每年回收的藥品",
+      "topic": "food",
+      "short_desc": "最近 10 年每年公布回收的藥品品項",
+      "long_desc": "食品藥物管理署公布，依公告日期計算。同一次公告有多個品項時分開計算。",
+      "use_case": "看藥品回收的多寡有沒有變化。",
+      "dataset_ids": ["drug_recall"],
+      "time_range": "current",
+      "chart_types": ["ColumnChart", "BarChart"],
+      "colors": [],
+      "unit": "項",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6947"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT extract(year FROM r.recalled_on)::int::text AS x_axis, count(*) AS data\nFROM data.drug_recall r\nWHERE r.recalled_on >= date_trunc('year', current_date) - interval '9 years'\nGROUP BY 1\nORDER BY 1"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "product-violation-latest",
+      "name": "市售商品檢查涉及違規",
+      "topic": "food",
+      "short_desc": "標準檢驗局市場檢查中涉及違規的最新 20 件商品",
+      "long_desc": "經濟部標準檢驗局每月公布上個月的檢查結果。列出商品、經銷商和縣市。是否處分以標準檢驗局公告為準。",
+      "use_case": "買行動電源、充電器或玩具前，看最近哪些商品被查到問題。",
+      "dataset_ids": ["product_inspection"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/96320", "https://safety.bsmi.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(p.inspected_on, 'YYYY/MM/DD') || '｜' || p.product\n       || coalesce(E'\\n' || nullif(p.dealer, ''), '') || coalesce('｜' || c.short_name, '') AS x_axis,\n       NULL::numeric AS data\nFROM data.product_inspection p\nLEFT JOIN ref.county c ON c.code = p.county_code\nWHERE p.violation\n  AND (:county::char(5) IS NULL OR p.county_code = :county)\nORDER BY p.inspected_on DESC, p.product\nLIMIT 20"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(p.inspected_on, 'YYYY/MM/DD') || '｜' || p.product\n       || coalesce(E'\\n' || nullif(p.dealer, ''), '') || coalesce('｜' || c.short_name, '') AS x_axis,\n       NULL::numeric AS data\nFROM data.product_inspection p\nLEFT JOIN ref.county c ON c.code = p.county_code\nWHERE p.violation\n  AND (:county::char(5) IS NULL OR p.county_code = :county)\nORDER BY p.inspected_on DESC, p.product\nLIMIT 20"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "product-violation-item",
+      "name": "涉及違規的商品",
+      "topic": "food",
+      "short_desc": "近一年市場檢查涉及違規最多的 10 種商品",
+      "long_desc": "經濟部標準檢驗局公布的市場檢查，依件數排序。商品名稱照檢查紀錄，同類商品可能分成不同名稱。",
+      "use_case": "看哪些商品最常被查到問題，例如行動電源或兒童玩具。",
+      "dataset_ids": ["product_inspection"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/96320"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT p.product AS x_axis, count(*) AS data\nFROM data.product_inspection p\nWHERE p.violation\n  AND p.inspected_on > current_date - 365\n  AND (:county::char(5) IS NULL OR p.county_code = :county)\nGROUP BY p.product\nORDER BY data DESC, x_axis\nLIMIT 10"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT p.product AS x_axis, count(*) AS data\nFROM data.product_inspection p\nWHERE p.violation\n  AND p.inspected_on > current_date - 365\n  AND (:county::char(5) IS NULL OR p.county_code = :county)\nGROUP BY p.product\nORDER BY data DESC, x_axis\nLIMIT 10"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "food-ad-media",
+      "name": "違規食品廣告的媒體",
+      "topic": "food",
+      "short_desc": "近一年違規食品廣告出現在哪種媒體",
+      "long_desc": "各縣市衛生局查處的食品廣告，依處分日期計算。不含查處後沒有違規的案件。",
+      "use_case": "看誇大不實的食品廣告大多出現在哪裡。",
+      "dataset_ids": ["food_ad_violation"],
+      "time_range": "current",
+      "chart_types": ["DonutChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6949"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT coalesce(nullif(a.media_type, ''), '其他') AS x_axis, count(*) AS data\nFROM data.food_ad_violation a\nWHERE a.punished_on > current_date - 365\n  AND (:county::char(5) IS NULL OR a.county_code = :county)\nGROUP BY 1\nORDER BY data DESC, x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT coalesce(nullif(a.media_type, ''), '其他') AS x_axis, count(*) AS data\nFROM data.food_ad_violation a\nWHERE a.punished_on > current_date - 365\n  AND (:county::char(5) IS NULL OR a.county_code = :county)\nGROUP BY 1\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "food-ad-monthly",
+      "name": "每月違規食品廣告",
+      "topic": "food",
+      "short_desc": "各縣市衛生局每月查處的違規食品廣告件數",
+      "long_desc": "食品藥物管理署彙整各縣市衛生局的處分紀錄，依處分日期計算。最近一個月的資料可能還沒報齊。",
+      "use_case": "看違規食品廣告的查處件數有沒有變化。",
+      "dataset_ids": ["food_ad_violation"],
+      "time_range": "twoyear",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6949"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT date_trunc('month', a.punished_on)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis,\n       '違規食品廣告' AS y_axis, count(*) AS data\nFROM data.food_ad_violation a\nWHERE a.punished_on >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND a.punished_on <= (:to::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND (:county::char(5) IS NULL OR a.county_code = :county)\nGROUP BY 1\nORDER BY 1"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT date_trunc('month', a.punished_on)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis,\n       '違規食品廣告' AS y_axis, count(*) AS data\nFROM data.food_ad_violation a\nWHERE a.punished_on >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND a.punished_on <= (:to::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND (:county::char(5) IS NULL OR a.county_code = :county)\nGROUP BY 1\nORDER BY 1"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "labor-violation-by-county",
+      "name": "各縣市違反勞動法令公布件數",
+      "topic": "labor",
+      "short_desc": "各縣市近 12 個月每萬家營利事業的違法公布件數",
+      "long_desc": "勞動部公布的違反勞動基準法、性別平等工作法與職業安全衛生法名單。件數除以營利事業家數，再乘以一萬。科學園區與職業安全衛生署公布的案件大多沒有縣市，不列入地圖。各縣市檢查與公布的力道不同，件數多不一定代表違法較多。縣市模式顯示各法規的件數。",
+      "use_case": "比較各縣市公布違法雇主的情形。",
+      "dataset_ids": ["labor_violation", "business_count"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://announcement.mol.gov.tw/", "https://data.gov.tw/dataset/109896"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT v.county_code, round(count(*) * 1e4 / b.count, 1) AS data\nFROM data.labor_violation v\nJOIN data.business_count b ON b.county_code = v.county_code AND b.year = (SELECT max(year) FROM data.business_count)\nWHERE v.published_on > (SELECT max(published_on) FROM data.labor_violation) - 365 AND b.count > 0\nGROUP BY v.county_code, b.count\nORDER BY v.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT v.law AS x_axis, count(*) AS data\nFROM data.labor_violation v\nWHERE v.county_code = :county AND v.published_on > (SELECT max(published_on) FROM data.labor_violation) - 365\nGROUP BY v.law\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "每萬家違法公布件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "labor-violation-articles",
+      "name": "最常被違反的勞動法條",
+      "topic": "labor",
+      "short_desc": "近 12 個月公布件數最多的法條",
+      "long_desc": "勞動部公布的違反勞動基準法、性別平等工作法與職業安全衛生法名單。一件處分違反多條時，每條各算一次。",
+      "use_case": "看雇主最常在哪些地方違法。",
+      "dataset_ids": ["labor_violation"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://announcement.mol.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT a.article AS x_axis, count(*) AS data\nFROM data.labor_violation v\nCROSS JOIN LATERAL unnest(v.articles) AS a(article)\nWHERE v.published_on > (SELECT max(published_on) FROM data.labor_violation) - 365\nGROUP BY a.article\nORDER BY data DESC, x_axis\nLIMIT 12"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT a.article AS x_axis, count(*) AS data\nFROM data.labor_violation v\nCROSS JOIN LATERAL unnest(v.articles) AS a(article)\nWHERE v.county_code = :county AND v.published_on > (SELECT max(published_on) FROM data.labor_violation) - 365\nGROUP BY a.article\nORDER BY data DESC, x_axis\nLIMIT 12"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "labor-violation-trend",
+      "name": "違反勞動法令公布件數走勢",
+      "topic": "labor",
+      "short_desc": "近三年每月公布的違法件數",
+      "long_desc": "勞動部公布的違反勞動法令名單，依公告日期按月加總。不含當月。",
+      "use_case": "看違法公布件數是增加還是減少。",
+      "dataset_ids": ["labor_violation"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://announcement.mol.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT date_trunc('month', v.published_on)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.law AS y_axis, count(*) AS data\nFROM data.labor_violation v\nWHERE v.published_on < date_trunc('month', now() AT TIME ZONE 'Asia/Taipei')\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT date_trunc('month', v.published_on)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.law AS y_axis, count(*) AS data\nFROM data.labor_violation v\nWHERE v.county_code = :county AND v.published_on < date_trunc('month', now() AT TIME ZONE 'Asia/Taipei')\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "labor-violation-latest",
+      "name": "最新公布的違法雇主",
+      "topic": "labor",
+      "short_desc": "最新公布的 20 件違反勞動法令處分",
+      "long_desc": "勞動部彙整各縣市與中央機關公布的名單。只列事業單位名稱，不列負責人。個人經營的雇主顯示為個人雇主。處分可能還在訴願或行政訴訟中。",
+      "use_case": "找工作前查查看雇主有沒有違法紀錄。",
+      "dataset_ids": ["labor_violation"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://announcement.mol.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(v.published_on, 'YYYY/MM/DD') || '｜' || coalesce(c.short_name, replace(v.authority, '國家科學及技術委員會', '')) || '｜' || coalesce(v.unit_name, '個人雇主')\n       || E'\\n' || coalesce(nullif(array_to_string(v.articles, '、'), ''), v.law)\n       || coalesce('｜罰鍰 ' || to_char(nullif(v.fine, 0), 'FM999,999,999') || ' 元', '') AS x_axis,\n       NULL::numeric AS data\nFROM data.labor_violation v\nLEFT JOIN ref.county c ON c.code = v.county_code\nORDER BY v.published_on DESC, v.decided_on DESC NULLS LAST, v.doc_no\nLIMIT 20"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(v.published_on, 'YYYY/MM/DD') || '｜' || coalesce(v.unit_name, '個人雇主')\n       || E'\\n' || coalesce(nullif(array_to_string(v.articles, '、'), ''), v.law)\n       || coalesce('｜罰鍰 ' || to_char(nullif(v.fine, 0), 'FM999,999,999') || ' 元', '') AS x_axis,\n       NULL::numeric AS data\nFROM data.labor_violation v\nWHERE v.county_code = :county\nORDER BY v.published_on DESC, v.decided_on DESC NULLS LAST, v.doc_no\nLIMIT 20"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "labor-violation-top-fines",
+      "name": "罰鍰最高的違法雇主",
+      "topic": "labor",
+      "short_desc": "近 12 個月單次罰鍰最高的 20 件",
+      "long_desc": "勞動部公布的違反勞動法令名單，依單一處分的罰鍰金額排序。只列事業單位名稱，不列負責人。處分可能還在訴願或行政訴訟中。",
+      "use_case": "看哪些違法案件被罰得最重。",
+      "dataset_ids": ["labor_violation"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://announcement.mol.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(v.fine, 'FM999,999,999') || ' 元｜' || coalesce(c.short_name, replace(v.authority, '國家科學及技術委員會', '')) || '｜' || coalesce(v.unit_name, '個人雇主')\n       || E'\\n' || to_char(v.published_on, 'YYYY/MM/DD') || '｜' || coalesce(nullif(array_to_string(v.articles, '、'), ''), v.law) AS x_axis,\n       NULL::numeric AS data\nFROM data.labor_violation v\nLEFT JOIN ref.county c ON c.code = v.county_code\nWHERE v.fine > 0 AND v.published_on > (SELECT max(published_on) FROM data.labor_violation) - 365\nORDER BY v.fine DESC, v.published_on DESC, v.doc_no\nLIMIT 20"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(v.fine, 'FM999,999,999') || ' 元｜' || coalesce(v.unit_name, '個人雇主')\n       || E'\\n' || to_char(v.published_on, 'YYYY/MM/DD') || '｜' || coalesce(nullif(array_to_string(v.articles, '、'), ''), v.law) AS x_axis,\n       NULL::numeric AS data\nFROM data.labor_violation v\nWHERE v.county_code = :county AND v.fine > 0 AND v.published_on > (SELECT max(published_on) FROM data.labor_violation) - 365\nORDER BY v.fine DESC, v.published_on DESC, v.doc_no\nLIMIT 20"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -9055,7 +9500,12 @@
         {"component": "water-coverage-national", "size": "normal"},
         {"component": "water-coverage-by-unit", "size": "normal"},
         {"component": "recycling-per-capita", "size": "normal"},
-        {"component": "recycling-mix", "size": "normal"}
+        {"component": "recycling-mix", "size": "normal"},
+        {"component": "pollution-complaint-rate", "size": "normal"},
+        {"component": "pollution-complaint-types", "size": "normal"},
+        {"component": "pollution-complaint-mix-by-county", "size": "wide"},
+        {"component": "env-fine-amount", "size": "normal"},
+        {"component": "complaint-fine-ratio", "size": "normal"}
       ]
     },
     {
@@ -9192,7 +9642,13 @@
         {"component": "food-rejection-latest", "size": "normal"},
         {"component": "food-rejection-reason", "size": "normal"},
         {"component": "food-rejection-origin", "size": "normal"},
-        {"component": "food-rejection-monthly", "size": "normal"}
+        {"component": "food-rejection-monthly", "size": "normal"},
+        {"component": "drug-recall-latest", "size": "normal"},
+        {"component": "product-violation-latest", "size": "normal"},
+        {"component": "product-violation-item", "size": "normal"},
+        {"component": "drug-recall-yearly", "size": "normal"},
+        {"component": "food-ad-media", "size": "normal"},
+        {"component": "food-ad-monthly", "size": "normal"}
       ]
     },
     {
@@ -9484,7 +9940,12 @@
         {"component": "wage-trend", "size": "normal"},
         {"component": "wage-by-industry", "size": "normal"},
         {"component": "injury-by-county", "size": "normal"},
-        {"component": "injury-type", "size": "normal"}
+        {"component": "injury-type", "size": "normal"},
+        {"component": "labor-violation-by-county", "size": "normal"},
+        {"component": "labor-violation-articles", "size": "normal"},
+        {"component": "labor-violation-trend", "size": "normal"},
+        {"component": "labor-violation-latest", "size": "normal"},
+        {"component": "labor-violation-top-fines", "size": "normal"}
       ]
     },
     {

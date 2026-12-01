@@ -28,6 +28,7 @@ import (
 	"dashboard.tw/backend/internal/sources/aqi"
 	"dashboard.tw/backend/internal/sources/aviation"
 	"dashboard.tw/backend/internal/sources/bike"
+	"dashboard.tw/backend/internal/sources/consumer"
 	"dashboard.tw/backend/internal/sources/crime"
 	"dashboard.tw/backend/internal/sources/cwa"
 	"dashboard.tw/backend/internal/sources/debris"
@@ -41,6 +42,8 @@ import (
 	"dashboard.tw/backend/internal/sources/food"
 	"dashboard.tw/backend/internal/sources/fuel"
 	"dashboard.tw/backend/internal/sources/housing"
+	"dashboard.tw/backend/internal/sources/labor"
+	"dashboard.tw/backend/internal/sources/moenvcase"
 	"dashboard.tw/backend/internal/sources/moenvstat"
 	"dashboard.tw/backend/internal/sources/nhi"
 	"dashboard.tw/backend/internal/sources/outage"
@@ -173,6 +176,16 @@ func registry(cfg config.Config) []scheduled {
 		{&watersupply.CoveragePipeline{URL: watersupply.DefaultCoverageURL},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 12*h + 50*m}},
 		{&vehicle.Pipeline{Base: vehicle.DefaultBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 8*h + 53*m}},
+		{&moenvcase.ComplaintPipeline{URL: moenvcase.DefaultComplaintURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 14*h + 11*m}},
+		{&moenvcase.FineCountPipeline{URL: moenvcase.DefaultFineCountURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 14*h + 21*m}},
+		{&moenvcase.FineAmountPipeline{URL: moenvcase.DefaultFineAmountURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 14*h + 31*m}},
+		{&consumer.DrugRecallPipeline{URL: consumer.DefaultDrugRecallURL}, pipeline.Schedule{Every: 24 * h, Offset: 13*h + 13*m}},
+		{&consumer.FoodAdPipeline{URL: consumer.DefaultFoodAdURL}, pipeline.Schedule{Every: 24 * h, Offset: 13*h + 23*m}},
+		{&consumer.InspectionPipeline{URL: consumer.DefaultInspectionURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 33*m}},
+		{&labor.Pipeline{Sources: labor.DefaultSources}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 14*h + 43*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,
