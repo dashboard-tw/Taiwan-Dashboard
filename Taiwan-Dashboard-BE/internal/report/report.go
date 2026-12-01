@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"dashboard.tw/backend/internal/db"
 )
 
@@ -27,6 +29,13 @@ type Pipeline struct {
 	Success int64  `json:"success"`
 	Partial int64  `json:"partial"`
 	Failed  int64  `json:"failed"`
+}
+
+// TDXPage is a dashboard that shows TDX data.
+type TDXPage struct {
+	Slug     string   `json:"slug"`
+	Name     string   `json:"name"`
+	Datasets []string `json:"datasets"`
 }
 
 type Tool struct {
@@ -55,6 +64,7 @@ type Report struct {
 	Showcase    int64      `json:"showcase"`
 	Pipelines   []Pipeline `json:"pipelines"`
 	RunsSince   string     `json:"runs_since"`
+	TDXPages    []TDXPage  `json:"tdx_pages"`
 }
 
 // Build reads the usage tables for the Taipei dates from and to, both inclusive.
@@ -137,6 +147,27 @@ func Build(ctx context.Context, conn *sql.DB, from, to time.Time) (*Report, erro
 			Scan(&r.Showcase); err != nil {
 			return err
 		}
+		rows, err = tx.QueryContext(ctx, `
+			SELECT d.slug, d.name, array_agg(DISTINCT x.name ORDER BY x.name)
+			  FROM app.dashboard d
+			  JOIN app.dashboard_component dc ON dc.dashboard_id = d.id
+			  JOIN app.component c ON c.id = dc.component_id
+			  JOIN app.dataset x ON x.id = ANY (c.dataset_ids)
+			 WHERE x.source_url ILIKE '%tdx%'
+			 GROUP BY d.slug, d.name, d.sort_order ORDER BY d.sort_order, d.slug`)
+		if err != nil {
+			return err
+		}
+		m := pgtype.NewMap()
+		for rows.Next() {
+			var pg TDXPage
+			if err := rows.Scan(&pg.Slug, &pg.Name, m.SQLScanner(&pg.Datasets)); err != nil {
+				rows.Close()
+				return err
+			}
+			r.TDXPages = append(r.TDXPages, pg)
+		}
+		rows.Close()
 		var since sql.NullTime
 		if err := tx.QueryRowContext(ctx, `
 			SELECT min(started_at) FROM app.pipeline_run WHERE started_at >= $1 AND started_at < $2`, from, end).
