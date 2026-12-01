@@ -59,6 +59,8 @@ const cases: [string, string, (n: number) => unknown][] = [
   ['ListChart', 'two_d', twoD],
   ['GaugeChart', 'two_d', twoD],
   ['HeatmapChart', 'three_d', threeD],
+  ['CalendarChart', 'time', time],
+  ['WaterTankChart', 'two_d', twoD],
   ['TimelineSeparateChart', 'time', time],
   ['TimelineStackedChart', 'time', time],
 ]

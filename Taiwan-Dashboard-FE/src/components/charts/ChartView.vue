@@ -36,6 +36,8 @@ import ImageFrames from './ImageFrames.vue'
 import CandidateList from './CandidateList.vue'
 import LiveBoard from './LiveBoard.vue'
 import HeatGrid from './HeatGrid.vue'
+import CalendarGrid from './CalendarGrid.vue'
+import WaterTanks from './WaterTanks.vue'
 
 const props = defineProps<{
   type: string
@@ -285,6 +287,14 @@ const gaugeLegend = computed(() => {
 const heatRows = computed(() => (shape.value === 'three_d' ? (props.data as NamedValues[]) : []))
 const heatCategories = computed(() => props.meta.categories ?? [])
 const heatColor = computed(() => props.component.colors[0] ?? SERIES_COLORS[1]!)
+const calendarPoints = computed(() =>
+  shape.value === 'time'
+    ? ((props.data as Series[])[0]?.data.map((p) => ({ date: p.x, value: p.y })) ?? [])
+    : [],
+)
+const tankItems = computed(() =>
+  flat.value.labels.map((label, i) => ({ label, value: flat.value.values[i] ?? null })),
+)
 
 const listItems = computed(() =>
   flat.value.labels.map((text, i) => {
@@ -462,7 +472,7 @@ const skeletonKind = computed<'bar' | 'donut' | 'line' | 'map' | null>(() => {
   const t = resolved.value
   if (t === 'map' || t === 'donut') return t
   if (t === 'gauge') return 'donut'
-  if (t === 'heatmap') return 'bar'
+  if (t === 'heatmap' || t === 'calendar' || t === 'tanks') return 'bar'
   if (t === 'bar' || t === 'column' || t === 'treemap') return 'bar'
   if (t === 'number' || t === 'list' || t === 'image') return null
   return 'line'
@@ -488,6 +498,8 @@ const mapAverage = computed(() => {
 const resolved = computed(() => {
   if (props.type === 'CountyMapChart' && shape.value === 'by_county') return 'map'
   if (props.type === 'ImageChart' && shape.value === 'time') return 'image'
+  if (props.type === 'CalendarChart' && shape.value === 'time') return 'calendar'
+  if (props.type === 'WaterTankChart' && shape.value !== 'time') return 'tanks'
   if (shape.value === 'time') return 'time'
   if (props.type === 'HeatmapChart' && shape.value === 'three_d') return 'heatmap'
   if (props.type === 'GaugeChart') return 'gauge'
@@ -737,6 +749,22 @@ defineExpose({ pngDataUrl })
         </li>
       </ul>
     </div>
+    <CalendarGrid
+      v-else-if="resolved === 'calendar'"
+      :points="calendarPoints"
+      :color="heatColor"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+      :levels="levels ?? undefined"
+    />
+    <WaterTanks
+      v-else-if="resolved === 'tanks'"
+      :items="tankItems"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
     <HeatGrid
       v-else-if="resolved === 'heatmap'"
       :rows="heatRows"

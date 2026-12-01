@@ -64,6 +64,8 @@ const CHART_TYPES: Record<string, string> = {
   TreemapChart: '矩形樹狀圖',
   GaugeChart: '環形量表',
   HeatmapChart: '熱度矩陣',
+  CalendarChart: '日曆熱圖',
+  WaterTankChart: '水位桶',
   NumberChart: '數字',
   ListChart: '清單',
   CandidateChart: '候選人',
