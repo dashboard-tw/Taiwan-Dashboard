@@ -5,7 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { getComponents, peekComponents } from '../api/client'
 import type { ComponentInfo, Topic } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
@@ -27,13 +28,30 @@ getComponents()
   .then((l) => (list.value = l))
   .catch(() => (error.value = !list.value))
 
-const q = ref('')
+const route = useRoute()
+const router = useRouter()
+const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const searchBox = ref<HTMLInputElement | null>(null)
+function focusSearch() {
+  if (route.query.focus === '1') void nextTick(() => searchBox.value?.focus())
+}
+onMounted(focusSearch)
+watch(() => route.query.focus, focusSearch)
+watch(q, (v) => {
+  void router.replace({ query: v.trim() ? { q: v.trim() } : {} })
+})
 const topic = ref<Topic | ''>('')
 const shown = computed(() =>
   (list.value ?? []).filter((c) => {
     if (topic.value && c.topic !== topic.value) return false
     const s = q.value.trim()
-    return !s || c.name.includes(s) || c.short_desc.includes(s) || c.slug.includes(s)
+    return (
+      !s ||
+      c.name.includes(s) ||
+      c.short_desc.includes(s) ||
+      c.long_desc.includes(s) ||
+      c.slug.includes(s)
+    )
   }),
 )
 const skeleton = computed(() => (list.value ? list.value.map(slotOf) : UNKNOWN_SLOTS))
@@ -45,6 +63,7 @@ const skeleton = computed(() => (list.value ? list.value.map(slotOf) : UNKNOWN_S
       <h1><span class="mi" aria-hidden="true">apps</span>元件庫</h1>
       <span class="tools">
         <input
+          ref="searchBox"
           v-model="q"
           class="search"
           type="search"

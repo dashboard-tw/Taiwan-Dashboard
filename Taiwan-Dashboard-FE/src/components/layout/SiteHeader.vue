@@ -116,6 +116,15 @@ const themeLabel = computed(
         ><span class="mi" aria-hidden="true">apps</span
         ><span class="label">{{ t('header.showcase') }}</span></RouterLink
       >
+      <RouterLink
+        :to="{ path: '/components', query: { focus: '1' } }"
+        class="icon-btn"
+        title="搜尋圖表（快捷鍵 /）"
+        aria-label="搜尋圖表"
+        aria-keyshortcuts="/"
+      >
+        <span class="mi" aria-hidden="true">search</span>
+      </RouterLink>
       <button
         type="button"
         class="icon-btn"
@@ -134,7 +143,12 @@ const themeLabel = computed(
       >
         <span class="mi" aria-hidden="true">help</span>
       </button>
-      <RouterLink to="/about" class="icon-btn" :title="t('nav.about')" :aria-label="t('nav.about')">
+      <RouterLink
+        to="/about"
+        class="icon-btn about-link"
+        :title="t('nav.about')"
+        :aria-label="t('nav.about')"
+      >
         <span class="mi" aria-hidden="true">info</span>
       </RouterLink>
       <div v-if="auth.me" ref="menuEl" class="user" @keydown.esc="menuOpen = false">
@@ -404,6 +418,9 @@ const themeLabel = computed(
   }
   .tools {
     gap: 0;
+  }
+  .about-link {
+    display: none;
   }
   .login-link {
     padding: 0 0.4rem;

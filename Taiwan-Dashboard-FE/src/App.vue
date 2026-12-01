@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import SiteFooter from './components/layout/SiteFooter.vue'
 import SiteHeader from './components/layout/SiteHeader.vue'
 import AlertMarquee from './components/layout/AlertMarquee.vue'
@@ -47,6 +47,16 @@ function toggleCollapsed() {
 }
 
 const dialogs = useDialogs()
+const searchRouter = useRouter()
+function searchShortcut(e: KeyboardEvent) {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+  const t = e.target as HTMLElement | null
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+  e.preventDefault()
+  void searchRouter.push({ path: '/components', query: { focus: '1' } })
+}
+onMounted(() => window.addEventListener('keydown', searchShortcut))
+
 onMounted(() => {
   const path = window.location.pathname
   if (bare.value || path.startsWith('/admin') || path.startsWith('/oauth/')) return
