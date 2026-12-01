@@ -26,7 +26,7 @@ const name = computed(() => catalog.countyName(props.code))
 const unknown = computed(() => catalog.counties.length > 0 && !name.value)
 usePageTitle(computed(() => (name.value ? `${name.value}總覽` : '')))
 
-const NOT_TOPICS = ['home', 'typhoon', 'typhoon-event', 'mapdata']
+const NOT_TOPICS = ['home', 'typhoon', 'typhoon-event', 'mapdata', 'changes']
 function merge(boards: Dashboard[]): ComponentInfo[] {
   const seen = new Set<string>()
   return boards.flatMap((b) => b.components).filter((c) => !seen.has(c.slug) && !!seen.add(c.slug))

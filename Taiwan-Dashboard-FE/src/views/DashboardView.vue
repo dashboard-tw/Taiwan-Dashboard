@@ -215,6 +215,14 @@ async function share() {
     <p v-if="slug === 'power' && county" class="notice">電力資料僅有全國數據。</p>
 
     <NearbyEntry v-if="isHome && !map && !county" />
+    <RouterLink v-if="isHome && !map && !county" to="/changes" class="changes-link card">
+      <span class="mi" aria-hidden="true">trending_up</span>
+      <span>
+        <strong>最近有什麼明顯變化？</strong>
+        <span class="sub">刑案增減、水庫還能撐幾天、物價漲最多的項目、流感重症</span>
+      </span>
+      <span class="mi go" aria-hidden="true">chevron_right</span>
+    </RouterLink>
 
     <div v-if="error" class="placeholder">
       <span class="mi" aria-hidden="true">error</span>
@@ -259,6 +267,33 @@ async function share() {
 </template>
 
 <style scoped>
+.changes-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: calc(var(--font-m) * -0.5) 0 var(--font-m);
+  padding: 0.6rem var(--font-m);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.changes-link .mi {
+  color: #d97706;
+}
+.changes-link .go {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+.changes-link strong {
+  display: block;
+  font-size: var(--font-ms);
+}
+.changes-link .sub {
+  color: var(--text-muted);
+  font-size: var(--font-s);
+}
+.changes-link:hover strong {
+  text-decoration: underline;
+}
 .quake-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

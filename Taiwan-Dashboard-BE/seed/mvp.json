@@ -10581,6 +10581,28 @@
         {"component": "water-outage-by-county", "size": "normal"},
         {"component": "rail-alert-list", "size": "normal"}
       ]
+    },
+    {
+      "slug": "changes",
+      "name": "最近的明顯變化",
+      "icon": "trending_up",
+      "description": "和過去比變多或變少的項目、依趨勢推估的水庫存量，以及最新的回收與違規公告",
+      "components": [
+        {"component": "crime-change-by-county", "size": "normal"},
+        {"component": "crime-category-change", "size": "normal"},
+        {"component": "reservoir-days-to-20", "size": "normal"},
+        {"component": "reservoir-30day-outlook", "size": "normal"},
+        {"component": "cpi-item-top", "size": "normal"},
+        {"component": "factory-change-by-county", "size": "normal"},
+        {"component": "flu-severe-trend", "size": "wide"},
+        {"component": "labor-violation-trend", "size": "normal"},
+        {"component": "temp-vs-normal", "size": "normal"},
+        {"component": "rain-vs-normal", "size": "normal"},
+        {"component": "population-change", "size": "normal"},
+        {"component": "drug-recall-latest", "size": "normal"},
+        {"component": "drought-alert-latest", "size": "normal"},
+        {"component": "business-count-growth", "size": "normal"}
+      ]
     }
   ]
 }

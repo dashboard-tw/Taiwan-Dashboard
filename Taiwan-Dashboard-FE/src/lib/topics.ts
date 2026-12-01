@@ -389,7 +389,7 @@ export const TOPICS: TopicInfo[] = [
   },
 ]
 
-export const EXTRA_DASHBOARDS = ['typhoon', 'alert', 'vote', 'mapdata'] as const
+export const EXTRA_DASHBOARDS = ['typhoon', 'alert', 'vote', 'mapdata', 'changes'] as const
 
 export const REFRESH_MINUTES: Record<string, number> = {
   traffic: 5,
@@ -471,6 +471,7 @@ export const DASHBOARD_ICONS: Record<string, string> = {
   'typhoon-event': 'cyclone',
   typhoons: 'history',
   compare: 'compare_arrows',
+  changes: 'trending_up',
   nearby: 'near_me',
   mapdata: 'layers',
   traffic: 'directions_car',
