@@ -12,7 +12,17 @@ import (
 // 警報音效：管理員在後台上傳，網站播放警報時優先使用，沒有檔案就用內建的合成音效。
 // 檔案放在 IMAGE_DIR/alert-sound/{kind}.{mp3,wav,ogg}。
 
-var alertSoundKinds = map[string]bool{"quake": true, "tsunami": true, "rain": true, "typhoon": true, "other": true}
+var alertSoundKinds = []string{"quake", "tsunami", "rain", "typhoon", "other"}
+
+// alertSoundKind 回傳白名單裡的同名字串，路徑只用這個值。
+func alertSoundKind(s string) (string, bool) {
+	for _, k := range alertSoundKinds {
+		if k == s {
+			return k, true
+		}
+	}
+	return "", false
+}
 
 const maxAlertSound = 2 << 20
 
@@ -61,9 +71,8 @@ func saveAlertSound(dir, kind string, body io.Reader) (string, int, string) {
 
 func registerAlertSounds(g *gin.RouterGroup, dir string) {
 	g.GET("/alert-sounds/:kind", allowParams(), func(c *gin.Context) {
-		kind := c.Param("kind")
 		p, typ := "", ""
-		if alertSoundKinds[kind] {
+		if kind, ok := alertSoundKind(c.Param("kind")); ok {
 			p, typ = alertSoundPath(dir, kind)
 		}
 		if p == "" {
@@ -78,7 +87,7 @@ func registerAlertSounds(g *gin.RouterGroup, dir string) {
 
 func (h adminHandlers) alertSounds(c *gin.Context) {
 	out := map[string]bool{}
-	for k := range alertSoundKinds {
+	for _, k := range alertSoundKinds {
 		p, _ := alertSoundPath(h.imageDir, k)
 		out[k] = p != ""
 	}
@@ -90,8 +99,8 @@ func (h adminHandlers) uploadAlertSound(c *gin.Context) {
 	if !ok {
 		return
 	}
-	kind := c.Param("kind")
-	if !alertSoundKinds[kind] || h.imageDir == "" {
+	kind, known := alertSoundKind(c.Param("kind"))
+	if !known || h.imageDir == "" {
 		writeError(c, http.StatusNotFound, "not_found", "沒有這個音效類型")
 		return
 	}
@@ -109,8 +118,8 @@ func (h adminHandlers) deleteAlertSound(c *gin.Context) {
 	if !ok {
 		return
 	}
-	kind := c.Param("kind")
-	if !alertSoundKinds[kind] || h.imageDir == "" {
+	kind, known := alertSoundKind(c.Param("kind"))
+	if !known || h.imageDir == "" {
 		writeError(c, http.StatusNotFound, "not_found", "沒有這個音效類型")
 		return
 	}
