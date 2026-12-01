@@ -9623,6 +9623,175 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "factory-by-county",
+      "name": "各縣市工廠家數",
+      "topic": "economy",
+      "short_desc": "各縣市目前生產中的登記工廠家數",
+      "long_desc": "經濟部產業發展署的登記工廠名錄，約每月更新。縣市模式顯示歷年營運中工廠家數，來自經濟部統計處的工廠校正營運調查。",
+      "use_case": "看製造業集中在哪些縣市。",
+      "dataset_ids": ["factory_industry_county", "factory_operating_county"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "ColumnChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6569", "https://data.gov.tw/dataset/6847"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT f.county_code, sum(f.factories) AS data\nFROM data.factory_industry_county f\nWHERE f.month = (SELECT max(month) FROM data.factory_industry_county)\nGROUP BY f.county_code\nORDER BY f.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT (o.year)::text AS x_axis, o.factories AS data\nFROM data.factory_operating_county o\nWHERE o.county_code = :county\nORDER BY o.year"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "factory-industry-mix",
+      "name": "工廠行業組成",
+      "topic": "economy",
+      "short_desc": "登記工廠最多的 10 個行業",
+      "long_desc": "經濟部產業發展署的登記工廠名錄。工廠登記多個行業時，只算第一個。",
+      "use_case": "看一個縣市以哪些製造業為主。",
+      "dataset_ids": ["factory_industry_county"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "BarChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6569"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT min(f.industry_name) AS x_axis, sum(f.factories) AS data\nFROM data.factory_industry_county f\nWHERE f.month = (SELECT max(month) FROM data.factory_industry_county) AND (:county::char(5) IS NULL OR f.county_code = :county)\nGROUP BY f.industry_code\nORDER BY data DESC, f.industry_code\nLIMIT 10"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT min(f.industry_name) AS x_axis, sum(f.factories) AS data\nFROM data.factory_industry_county f\nWHERE f.month = (SELECT max(month) FROM data.factory_industry_county) AND (:county::char(5) IS NULL OR f.county_code = :county)\nGROUP BY f.industry_code\nORDER BY data DESC, f.industry_code\nLIMIT 10"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "factory-change-by-county",
+      "name": "各縣市工廠家數增減",
+      "topic": "economy",
+      "short_desc": "各縣市營運中工廠和前一次調查相比的增減",
+      "long_desc": "經濟部統計處的工廠校正營運調查，每年一次。最新年度和前一次調查相比。工商普查年沒有調查。",
+      "use_case": "看哪裡的工廠變多，哪裡變少。",
+      "dataset_ids": ["factory_operating_county"],
+      "time_range": "current",
+      "chart_types": ["ChangeChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6847"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT r.short_name AS x_axis, n.factories - o.factories AS data\nFROM data.factory_operating_county n\nJOIN data.factory_operating_county o ON o.county_code = n.county_code AND o.year = (SELECT max(year) FROM data.factory_operating_county WHERE year < n.year)\nJOIN ref.county r ON r.code = n.county_code\nWHERE n.year = (SELECT max(year) FROM data.factory_operating_county)\nORDER BY data DESC, r.sort_order"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "cram-per-students",
+      "name": "每千名學生補習班數",
+      "topic": "education",
+      "short_desc": "各縣市每千名中小學生有幾家立案補習班",
+      "long_desc": "教育部的立案短期補習班名冊，依縣市加總家數。再除以最新學年度國小、國中與高中職的學生數。縣市模式和全國比較。",
+      "use_case": "看各地補習班的密度，比較城鄉差異。",
+      "dataset_ids": ["cram_school", "school_students"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/16461", "https://data.gov.tw/dataset/6239"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH st AS (\n  SELECT s.county_code, sum(s.students) AS students\n  FROM data.school_students s\n  WHERE s.school_year = (SELECT max(school_year) FROM data.school_students)\n  GROUP BY s.county_code\n), cr AS (\n  SELECT c.county_code, sum(c.schools) AS schools\n  FROM data.cram_school_county c\n  GROUP BY c.county_code\n)\nSELECT cr.county_code, round(1000.0 * cr.schools / nullif(st.students, 0), 1) AS data\nFROM cr JOIN st ON st.county_code = cr.county_code\nORDER BY cr.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH st AS (\n  SELECT s.county_code, sum(s.students) AS students\n  FROM data.school_students s\n  WHERE s.school_year = (SELECT max(school_year) FROM data.school_students)\n  GROUP BY s.county_code\n), cr AS (\n  SELECT c.county_code, sum(c.schools) AS schools\n  FROM data.cram_school_county c\n  GROUP BY c.county_code\n), j AS (\n  SELECT cr.county_code, cr.schools, st.students FROM cr JOIN st ON st.county_code = cr.county_code\n)\nSELECT t.x_axis, t.data FROM (\n  SELECT 1 AS ord, (SELECT name FROM ref.county WHERE code = :county) AS x_axis,\n         round(1000.0 * sum(j.schools) / nullif(sum(j.students), 0), 1) AS data\n  FROM j WHERE j.county_code = :county\n  UNION ALL\n  SELECT 2, '全國', round(1000.0 * sum(j.schools) / nullif(sum(j.students), 0), 1)\n  FROM j\n) t\nWHERE t.data IS NOT NULL\nORDER BY t.ord"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "cram-category",
+      "name": "補習班類別",
+      "topic": "education",
+      "short_desc": "立案短期補習班依類別的家數",
+      "long_desc": "教育部的立案短期補習班名冊，依登記類別加總。家數較少的技藝類合併成其他技藝。",
+      "use_case": "了解補習班以升學科目還是才藝為主。",
+      "dataset_ids": ["cram_school"],
+      "time_range": "current",
+      "chart_types": ["WaffleChart", "DonutChart", "BarChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/16461"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE c.category WHEN '文理類' THEN '文理' WHEN '外語類' THEN '外語' WHEN '音樂、舞蹈類' THEN '音樂舞蹈' WHEN '美術、書法、攝影、美工設計、圍棋類' THEN '美術書法' ELSE '其他技藝' END AS x_axis, sum(c.schools) AS data\nFROM data.cram_school_county c\nGROUP BY 1\nORDER BY min(CASE c.category WHEN '文理類' THEN 1 WHEN '外語類' THEN 2 WHEN '音樂、舞蹈類' THEN 3 WHEN '美術、書法、攝影、美工設計、圍棋類' THEN 4 ELSE 5 END)"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE c.category WHEN '文理類' THEN '文理' WHEN '外語類' THEN '外語' WHEN '音樂、舞蹈類' THEN '音樂舞蹈' WHEN '美術、書法、攝影、美工設計、圍棋類' THEN '美術書法' ELSE '其他技藝' END AS x_axis, sum(c.schools) AS data\nFROM data.cram_school_county c\nWHERE c.county_code = :county\nGROUP BY 1\nORDER BY min(CASE c.category WHEN '文理類' THEN 1 WHEN '外語類' THEN 2 WHEN '音樂、舞蹈類' THEN 3 WHEN '美術、書法、攝影、美工設計、圍棋類' THEN 4 ELSE 5 END)"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "kindergarten-public-share",
+      "name": "公共幼兒園比例",
+      "topic": "education",
+      "short_desc": "各縣市幼兒園中公立與非營利幼兒園的比例",
+      "long_desc": "教育部統計處的幼兒園名錄，計算公立與非營利幼兒園占全部幼兒園的比例。以園數計算，不是招收人數。準公共幼兒園算在私立。縣市模式列出歷年變化。",
+      "use_case": "比較各地公共幼兒園的普及程度。",
+      "dataset_ids": ["kindergarten"],
+      "time_range": "current",
+      "chart_types": ["BarChart", "CountyMapChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/6086"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT k.county_code, round(100.0 * sum(k.kindergartens) FILTER (WHERE k.operator IN ('public', 'nonprofit')) / nullif(sum(k.kindergartens), 0), 1) AS data\nFROM data.kindergarten_county k\nWHERE k.school_year = (SELECT max(school_year) FROM data.kindergarten_county)\nGROUP BY k.county_code\nORDER BY k.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT k.school_year || ' 學年度' AS x_axis, round(100.0 * sum(k.kindergartens) FILTER (WHERE k.operator IN ('public', 'nonprofit')) / nullif(sum(k.kindergartens), 0), 1) AS data\nFROM data.kindergarten_county k\nWHERE k.county_code = :county\nGROUP BY k.school_year\nORDER BY k.school_year"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10106,7 +10275,10 @@
         {"component": "childcare-by-county", "size": "normal"},
         {"component": "students-by-county", "size": "normal"},
         {"component": "class-size", "size": "normal"},
-        {"component": "students-trend", "size": "normal"}
+        {"component": "students-trend", "size": "normal"},
+        {"component": "cram-per-students", "size": "normal"},
+        {"component": "cram-category", "size": "normal"},
+        {"component": "kindergarten-public-share", "size": "normal"}
       ]
     },
     {
@@ -10144,7 +10316,10 @@
         {"component": "cpi-item-top", "size": "normal"},
         {"component": "business-count-by-county", "size": "normal"},
         {"component": "business-count-growth", "size": "normal"},
-        {"component": "business-sales-by-county", "size": "normal"}
+        {"component": "business-sales-by-county", "size": "normal"},
+        {"component": "factory-by-county", "size": "normal"},
+        {"component": "factory-industry-mix", "size": "normal"},
+        {"component": "factory-change-by-county", "size": "normal"}
       ]
     },
     {

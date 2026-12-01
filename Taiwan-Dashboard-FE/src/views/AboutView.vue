@@ -463,6 +463,30 @@ const sources = [
     url: 'https://data.gov.tw/dataset/22592',
     freq: '每月',
   },
+  {
+    name: '登記工廠名錄',
+    agency: '經濟部產業發展署',
+    url: 'https://data.gov.tw/dataset/6569',
+    freq: '每月',
+  },
+  {
+    name: '工廠校正營運（按縣市別）',
+    agency: '經濟部統計處',
+    url: 'https://data.gov.tw/dataset/6847',
+    freq: '每年',
+  },
+  {
+    name: '全國立案短期補習班基本資料',
+    agency: '教育部',
+    url: 'https://data.gov.tw/dataset/16461',
+    freq: '每週',
+  },
+  {
+    name: '幼兒園名錄',
+    agency: '教育部統計處',
+    url: 'https://data.gov.tw/dataset/6086',
+    freq: '每學年',
+  },
 ]
 
 const MINISTRIES = [

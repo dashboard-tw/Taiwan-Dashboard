@@ -35,8 +35,10 @@ import (
 	"dashboard.tw/backend/internal/sources/disease"
 	"dashboard.tw/backend/internal/sources/earthquake"
 	"dashboard.tw/backend/internal/sources/economy"
+	"dashboard.tw/backend/internal/sources/eduresource"
 	"dashboard.tw/backend/internal/sources/energy"
 	"dashboard.tw/backend/internal/sources/ev"
+	"dashboard.tw/backend/internal/sources/factory"
 	"dashboard.tw/backend/internal/sources/fire"
 	"dashboard.tw/backend/internal/sources/flood"
 	"dashboard.tw/backend/internal/sources/food"
@@ -193,6 +195,10 @@ func registry(cfg config.Config) []scheduled {
 		{&tourism.SpotPipeline{URL: tourism.DefaultSpotURL},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 6*h + 36*m}},
 		{&telecom.Pipeline{URL: telecom.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 7*h + 23*m}},
+		{&factory.RegistryPipeline{IndexURL: factory.DefaultRegistryIndexURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 3*m}},
+		{&factory.OperatingPipeline{URL: factory.DefaultOperatingURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 15*h + 13*m}},
+		{&eduresource.CramPipeline{URL: eduresource.DefaultCramURL, Cities: eduresource.DefaultCramCities}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 17*m}},
+		{&eduresource.KindergartenPipeline{URL: eduresource.DefaultKindergartenURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 27*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

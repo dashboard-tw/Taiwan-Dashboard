@@ -166,6 +166,10 @@ TDX 管線的排程以每天約 120 次來分配：
 | `renewable_county` | `solar/` | 台電 各縣市再生能源別購入情形 `d007011` | 每週（來源每年） |
 | `tourism_spot_visitors` | `tourism/` | 觀光署 主要觀光遊憩據點遊客人數月別統計 | 每週（來源每年） |
 | `telecom_base_station` | `telecom/` | NCC 行動通信業務基地臺統計數（區分縣市業者） | 每週（來源每月） |
+| `factory_industry_county` | `factory/` | 經濟部產業發展署 登記工廠名錄（彙總成各縣市各行業家數，不存明細） | 每週（來源約每月） |
+| `factory_operating_county` | `factory/` | 經濟部統計處 工廠校正營運（按縣市別） | 每週（來源每年） |
+| `cram_school` | `eduresource/` | 教育部 全國立案短期補習班基本資料（只存縣市與類別家數） | 每週 |
+| `kindergarten` | `eduresource/` | 教育部統計處 幼兒園名錄（彙總成縣市公私立家數） | 每週（來源每學年） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。
