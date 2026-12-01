@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getComponentData, getComponents, peekComponents } from '../api/client'
 import type { ByCountyItem, ComponentInfo } from '../api/types'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -27,6 +27,12 @@ import { useCatalog } from '../stores/catalog'
 
 const props = defineProps<{ x: string; y: string }>()
 const router = useRouter()
+const route = useRoute()
+const highlight = computed(() =>
+  typeof route.query.highlight === 'string' && /^\d{5}$/.test(route.query.highlight)
+    ? route.query.highlight
+    : null,
+)
 const catalog = useCatalog()
 void catalog.load()
 
@@ -81,7 +87,10 @@ function withUnit(v: number | null | undefined, slug: string) {
 
 function go(x: string, y: string) {
   if (!x || !y) return
-  void router.replace(`/analysis/${x}/${y}`)
+  void router.replace({
+    path: `/analysis/${x}/${y}`,
+    query: highlight.value ? { highlight: highlight.value } : {},
+  })
 }
 function swap() {
   go(props.y, props.x)
@@ -218,9 +227,13 @@ const labels = computed(() => {
   }
   by((p) => p.x)
   by((p) => p.y)
+  if (highlight.value) pick.add(highlight.value)
   const placed: { x1: number; x2: number; y1: number; y2: number }[] = []
   const out: { code: string; text: string; x: number; y: number; end: boolean }[] = []
-  for (const p of pts) {
+  const ordered = [...pts].sort(
+    (a, b) => Number(b.code === highlight.value) - Number(a.code === highlight.value),
+  )
+  for (const p of ordered) {
     if (!pick.has(p.code) || p.code === active.value) continue
     const tw = p.short.length * 13
     const end = p.px + 8 + tw > width.value - 4
@@ -435,7 +448,7 @@ function rText(v: number | null | undefined) {
                   v-for="(p, i) in geo.points"
                   :key="p.code"
                   class="pt"
-                  :class="{ on: active === p.code }"
+                  :class="{ on: active === p.code, mine: highlight === p.code }"
                   role="listitem"
                   tabindex="0"
                   :aria-label="pointLabel(p)"
@@ -704,6 +717,12 @@ svg {
 .pt:focus-visible .dot {
   stroke: var(--focus);
   stroke-width: 3;
+}
+.pt.mine .dot {
+  r: 8;
+  fill: #d97706;
+  stroke: var(--surface);
+  stroke-width: 2;
 }
 .label {
   fill: var(--text-primary);

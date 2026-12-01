@@ -138,8 +138,9 @@ const analysisHref = computed(() => {
   const slug = props.component.slug
   if (props.mode !== 'default' || !findIndicator(slug)) return null
   const pair = ANALYSIS_PAIRS.find((p) => p.x === slug || p.y === slug)
-  if (pair) return `/analysis/${pair.x}/${pair.y}`
-  return `/analysis/${slug}/${slug === 'income-by-county' ? 'housing-price-by-county' : 'income-by-county'}`
+  const q = effectiveCounty.value ? `?highlight=${effectiveCounty.value}` : ''
+  if (pair) return `/analysis/${pair.x}/${pair.y}${q}`
+  return `/analysis/${slug}/${slug === 'income-by-county' ? 'housing-price-by-county' : 'income-by-county'}${q}`
 })
 
 const detailHref = computed(
