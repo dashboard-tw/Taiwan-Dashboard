@@ -33,6 +33,7 @@ var staticPages = map[string]pageInfo{
 	"/showcase/web":        {"應用活化・網頁應用", "使用臺灣儀表板開放資料 API 做成的網站與網頁工具。"},
 	"/showcase/innovation": {"應用活化・創意應用", "使用臺灣儀表板開放資料做成的研究、報導與資料視覺化。"},
 	"/typhoons":            {"歷次颱風", "每個颱風的路徑、警報、停班停課、雨量、停電與收容紀錄。"},
+	"/nearby":              {"我家附近", "查你家附近的天氣、雨量、空氣品質、淹水、停電停水，以及最近的避難處所、AED 與長照據點。"},
 	"/components":          {"元件庫", "儀表板所有的圖表元件，可以單獨查看或嵌入到自己的網站。"},
 	"/sitemap":             {"網站導覽", "臺灣儀表板所有頁面的清單：主題儀表板、縣市總覽、開放資料與網站資訊。"},
 	"/privacy":             {"隱私權政策", ""},
@@ -67,6 +68,11 @@ func lookupPage(cat *component.Catalog, p string) pageInfo {
 	case len(parts) == 2 && parts[0] == "county" && countyCode.MatchString(parts[1]):
 		if name := countyName(parts[1]); name != "" {
 			return pageInfo{name + "總覽", name + "的天氣、空氣品質、水情、交通與防災即時資訊。"}
+		}
+	case len(parts) == 3 && parts[0] == "compare" && countyCode.MatchString(parts[1]) && countyCode.MatchString(parts[2]):
+		a, b := countyName(parts[1]), countyName(parts[2])
+		if a != "" && b != "" {
+			return pageInfo{a + "與" + b + "比較", a + "和" + b + "的人口、所得、房價、治安、醫療與環境指標比較。"}
 		}
 	case len(parts) == 2 && parts[0] == "components":
 		if c := cat.Components[parts[1]]; c != nil {

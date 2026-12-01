@@ -374,11 +374,10 @@ var moreDatasets = []Dataset{
 			{"services", "string", "", "特約服務項目（以頓號分隔）"},
 			{"beds", "integer", "床", "開放床數（住宿式機構）"},
 			{"residents", "integer", "人", "住民人數"},
-			{"contract_end", "date", "", "特約到期日"},
 			lonField, latField,
 		},
 		LatestSQL: listLatest(`s.facility_id, s.name, s.abc, s.county_code, s.town_code, s.address, s.services, s.beds, s.residents,
-			       s.contract_end, `+lonLat,
+			       `+lonLat,
 			`ref.ltc_facility s`, countyOnly+` AND s.last_seen_at >= now() - interval '40 days'`, `s.facility_id`),
 	},
 	{

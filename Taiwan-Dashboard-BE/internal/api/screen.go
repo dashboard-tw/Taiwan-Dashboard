@@ -52,6 +52,9 @@ func registerScreen(g *gin.RouterGroup, svc *screen.Service, base string) {
 	g.GET("/typhoons", allowParams(), h.typhoons)
 	g.GET("/earthquakes", allowParams(), h.quakes)
 	g.GET("/earthquakes/:id", allowParams(), h.quake)
+	g.GET("/towns", allowParams(), h.towns)
+	g.GET("/nearby/:geocode", allowParams(), h.nearbyTown)
+	g.POST("/nearby", h.nearbyPoint)
 }
 
 func allowParams(names ...string) gin.HandlerFunc {
@@ -334,6 +337,51 @@ func (h screenHandlers) quake(c *gin.Context) {
 		return
 	}
 	respondJSON(c, gin.H{"data": d}, false, cachePublic)
+}
+
+func (h screenHandlers) towns(c *gin.Context) {
+	list, err := h.svc.Towns(c.Request.Context())
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	respondJSON(c, gin.H{"data": list}, false, cachePublic)
+}
+
+var geocodeRe = regexp.MustCompile(`^[0-9]{8}$`)
+
+func (h screenHandlers) nearbyTown(c *gin.Context) {
+	code := c.Param("geocode")
+	if !geocodeRe.MatchString(code) {
+		noStore(c)
+		writeError(c, http.StatusNotFound, "not_found", "找不到這個鄉鎮市區")
+		return
+	}
+	n, err := h.svc.NearbyTown(c.Request.Context(), code)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	respondJSON(c, gin.H{"data": n}, false, cachePublic)
+}
+
+func (h screenHandlers) nearbyPoint(c *gin.Context) {
+	var in struct {
+		Lat *float64 `json:"lat"`
+		Lon *float64 `json:"lon"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || in.Lat == nil || in.Lon == nil {
+		noStore(c)
+		writeError(c, http.StatusBadRequest, "invalid_location", "位置格式不正確")
+		return
+	}
+	n, err := h.svc.NearbyPoint(c.Request.Context(), *in.Lon, *in.Lat)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	noStore(c)
+	c.JSON(http.StatusOK, gin.H{"data": n})
 }
 
 func (h screenHandlers) fail(c *gin.Context, err error) {

@@ -57,6 +57,16 @@ func TestParseLTC(t *testing.T) {
 	}
 }
 
+func TestParseLTCBeds(t *testing.T) {
+	beds, err := ParseLTCBeds(read(t, "testdata/ltc_res.csv"))
+	if err != nil || len(beds) != 2 {
+		t.Fatalf("beds %+v, %v", beds, err)
+	}
+	if b := beds["3L1500001"]; b.Beds == nil || *b.Beds != 43 || b.Residents == nil || *b.Residents != 40 {
+		t.Errorf("3L1500001 %+v", b)
+	}
+}
+
 func TestParseShelters(t *testing.T) {
 	list, err := ParseShelters(read(t, "testdata/shelter.xml"))
 	if err != nil {
@@ -120,7 +130,7 @@ func TestRuns(t *testing.T) {
 		"/center.csv":  "testdata/center.csv",
 		"/clinic.csv":  "testdata/clinic.csv",
 		"/ltc.csv":     "testdata/ltc.csv",
-		"/ltc_gis.csv": "testdata/ltc_gis.csv",
+		"/ltc_res.csv": "testdata/ltc_res.csv",
 		"/shelter.xml": "testdata/shelter.xml",
 		"/report.json": "testdata/report.json",
 	})
@@ -147,28 +157,28 @@ func TestRuns(t *testing.T) {
 		t.Error("a failed file must fail the run")
 	}
 
-	if res, err := (&LTCPipeline{URL: srv.URL + "/ltc.csv"}).Run(ctx, env); err != nil || res.RowsFetched != 3 {
+	ltc := &LTCPipeline{URL: srv.URL + "/ltc.csv", BedsURL: srv.URL + "/ltc_res.csv"}
+	if res, err := ltc.Run(ctx, env); err != nil || res.RowsFetched != 3 || len(res.Warnings) != 0 {
 		t.Fatalf("ltc %+v, %v", res, err)
 	}
 	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM ref.ltc_facility WHERE geom IS NOT NULL`); n != 2 {
 		t.Errorf("ltc with points = %d", n)
 	}
+	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM ref.ltc_facility WHERE beds IS NOT NULL`); n != 1 {
+		t.Errorf("ltc with beds = %d", n)
+	}
 
-	srv.Fail("/ltc.csv", 404)
-	ltc := &LTCPipeline{URL: srv.URL + "/ltc.csv", FallbackURL: srv.URL + "/ltc_gis.csv"}
-	if res, err := ltc.Run(ctx, env); err != nil || res.RowsFetched != 2 || len(res.Warnings) != 1 {
-		t.Fatalf("ltc fallback %+v, %v", res, err)
+	srv.Fail("/ltc_res.csv", 404)
+	if res, err := ltc.Run(ctx, env); err != nil || len(res.Warnings) != 1 {
+		t.Fatalf("ltc without the beds file %+v, %v", res, err)
 	}
-	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM ref.ltc_facility WHERE facility_id = '2S1500003'
-		AND beds = 0 AND contract_end = '2027-02-28' AND services = '專業照護服務'`); n != 1 {
-		t.Error("the fallback file must update services and keep beds and the contract end date")
+	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM ref.ltc_facility WHERE facility_id = '3L1500001'
+		AND beds = 43 AND residents = 40`); n != 1 {
+		t.Error("a missing beds file must keep the old beds")
 	}
-	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM ref.ltc_facility`); n != 4 {
-		t.Errorf("ltc facilities after fallback = %d", n)
-	}
-	srv.Fail("/ltc_gis.csv", 500)
+	srv.Fail("/ltc.csv", 500)
 	if _, err := ltc.Run(ctx, env); err == nil {
-		t.Error("both sources failing must fail the run")
+		t.Error("a missing facility list must fail the run")
 	}
 
 	if res, err := (&ShelterPipeline{URL: srv.URL + "/shelter.xml"}).Run(ctx, env); err != nil || res.RowsFetched != 3 {

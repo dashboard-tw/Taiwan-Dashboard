@@ -31,6 +31,8 @@ export default {
     library: '元件庫',
     mapdata: '圖資',
     typhoons: '歷次颱風',
+    compare: '縣市比較',
+    nearby: '我家附近',
     collapse: '收合選單',
     expand: '展開選單',
   },

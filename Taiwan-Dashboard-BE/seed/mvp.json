@@ -2264,7 +2264,7 @@
       "unit": "處",
       "decimals": 0,
       "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
-      "links": ["https://ltcpap.mohw.gov.tw/"],
+      "links": ["https://ltcpgis.mohw.gov.tw/"],
       "status": "published",
       "queries": [
         {

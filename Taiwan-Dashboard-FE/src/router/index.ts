@@ -87,6 +87,18 @@ export const router = createRouter({
       component: DashboardView,
       props: (r) => ({ slug: r.params.topic, county: r.params.county, map: true }),
     },
+    { path: '/compare', redirect: '/compare/63000/64000' },
+    {
+      path: '/compare/:a(\\d{5})/:b(\\d{5})',
+      name: 'compare',
+      component: () => import('../views/CompareView.vue'),
+      props: true,
+    },
+    {
+      path: '/nearby',
+      name: 'nearby',
+      component: () => import('../views/NearbyView.vue'),
+    },
     {
       path: `/county/:code(\\d{5})`,
       name: 'county',

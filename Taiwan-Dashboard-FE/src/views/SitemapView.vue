@@ -20,6 +20,8 @@ const others = [
   { to: '/', label: '首頁總覽' },
   { to: '/mapdata/map', label: '圖資' },
   { to: '/typhoons', label: '歷次颱風' },
+  { to: '/nearby', label: '我家附近' },
+  { to: '/compare', label: '縣市比較' },
   { to: '/components', label: '元件庫' },
 ]
 

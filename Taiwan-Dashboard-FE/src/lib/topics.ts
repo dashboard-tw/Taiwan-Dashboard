@@ -470,6 +470,8 @@ export const DASHBOARD_ICONS: Record<string, string> = {
   vote: 'how_to_vote',
   'typhoon-event': 'cyclone',
   typhoons: 'history',
+  compare: 'compare_arrows',
+  nearby: 'near_me',
   mapdata: 'layers',
   traffic: 'directions_car',
   rail: 'train',

@@ -43,6 +43,8 @@ type Service struct {
 	typhoons *cache.Cache[[]Typhoon]
 	quakes   *cache.Cache[[]Quake]
 	quake    *cache.Cache[*QuakeDetail]
+	towns    *cache.Cache[[]Town]
+	nearby   *cache.Cache[*Nearby]
 
 	custom chan struct{}
 }
@@ -64,6 +66,8 @@ func New(app *sql.DB, reader Querier) *Service {
 		typhoons: cache.New[[]Typhoon](1),
 		quakes:   cache.New[[]Quake](1),
 		quake:    cache.New[*QuakeDetail](200),
+		towns:    cache.New[[]Town](1),
+		nearby:   cache.New[*Nearby](400),
 
 		custom: make(chan struct{}, maxCustomLoads),
 	}
@@ -76,6 +80,7 @@ func (s *Service) DatasetUpdated(id string) {
 	s.typhoons.Invalidate(id)
 	s.quakes.Invalidate(id)
 	s.quake.Invalidate(id)
+	s.nearby.Invalidate(id)
 }
 
 func (s *Service) ConfigUpdated() {

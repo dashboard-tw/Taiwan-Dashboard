@@ -387,3 +387,83 @@ export async function getQuakes(force = false): Promise<Quake[]> {
 export async function getQuake(id: string): Promise<QuakeDetail> {
   return (await getJson<QuakeDetail>(`/earthquakes/${encodeURIComponent(id)}`)).data
 }
+
+export interface Town {
+  geocode: string
+  county_code: string
+  county: string
+  name: string
+}
+
+export interface NearbyPlace {
+  name: string
+  detail: string | null
+  address: string | null
+  distance_m: number
+  open?: boolean
+}
+
+export interface Nearby {
+  town: Town
+  forecast: {
+    starts_at: string
+    ends_at: string
+    weather: string | null
+    temp_c: number | null
+    rain_chance_pct: number | null
+  }[]
+  weather: {
+    station: string
+    distance_m: number
+    observed_at: string
+    temp_c: number | null
+    humidity_pct: number | null
+  } | null
+  rain: {
+    station: string
+    distance_m: number
+    observed_at: string
+    past1hr_mm: number | null
+    today_mm: number | null
+  } | null
+  aqi: {
+    site: string
+    distance_m: number
+    observed_at: string
+    aqi: number | null
+    status: string | null
+    pm25_ug_m3: number | null
+  } | null
+  flood: {
+    sensors: number
+    flooded: { name: string; distance_m: number; depth_cm: number; observed_at: string }[]
+  }
+  shelters: NearbyPlace[]
+  ltc: NearbyPlace[]
+  aed: NearbyPlace[]
+  outages: {
+    kind: 'power' | 'water'
+    area: string
+    starts_at: string | null
+    ends_at: string | null
+    expected_restore: string | null
+  }[]
+}
+
+export async function getTowns(): Promise<Town[]> {
+  return (await getCached<Town[]>('/towns')).data
+}
+
+export async function getNearbyTown(geocode: string): Promise<Nearby> {
+  return (await getJson<Nearby>(`/nearby/${encodeURIComponent(geocode)}`)).data
+}
+
+export async function getNearbyPoint(lat: number, lon: number): Promise<Nearby> {
+  return (
+    await getJson<Nearby>('/nearby', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat, lon }),
+    })
+  ).data
+}
