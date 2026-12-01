@@ -39,16 +39,32 @@ function cachedBoards(): Dashboard[] {
     .filter((d): d is Dashboard => !!d)
 }
 
-const components = ref<ComponentInfo[]>(merge(cachedBoards()))
+const boards = ref<Dashboard[]>(cachedBoards())
+const components = ref<ComponentInfo[]>(merge(boards.value))
 const error = ref(false)
 onMounted(async () => {
   try {
     const list = (await getDashboards()).filter((d) => !NOT_TOPICS.includes(d.slug))
-    components.value = merge(await Promise.all(list.map((d) => getDashboard(d.slug))))
+    boards.value = await Promise.all(list.map((d) => getDashboard(d.slug)))
+    components.value = merge(boards.value)
   } catch {
     if (!components.value.length) error.value = true
   }
 })
+function local(c: ComponentInfo) {
+  return c.scopes.includes('county') || c.chart_types.includes('CountyMapChart')
+}
+const sections = computed(() => {
+  const seen = new Set<string>()
+  const out: { slug: string; name: string; items: ComponentInfo[] }[] = []
+  for (const b of boards.value) {
+    const items = b.components.filter((c) => local(c) && !seen.has(c.slug) && !!seen.add(c.slug))
+    if (items.length) out.push({ slug: b.slug, name: b.name, items })
+  }
+  return out
+})
+const nationalOnly = computed(() => components.value.filter((c) => !local(c)))
+
 const skeleton = computed(() => (components.value.length ? [] : UNKNOWN_SLOTS))
 
 function changeCounty(c: string | null) {
@@ -89,20 +105,90 @@ function changeCounty(c: string | null) {
         :pills="s.pills"
       />
     </div>
-    <div v-else class="component-grid">
-      <ComponentCard
-        v-for="c in components"
-        :key="c.slug"
-        :class="{ wide: c.size === 'wide' }"
-        :component="c"
-        :county="code"
-        @select-county="changeCounty"
-      />
-    </div>
+    <template v-else>
+      <nav class="jump" aria-label="跳到主題">
+        <a v-for="sec in sections" :key="sec.slug" :href="`#sec-${sec.slug}`">{{ sec.name }}</a>
+      </nav>
+      <section
+        v-for="sec in sections"
+        :key="sec.slug"
+        class="sec"
+        :aria-labelledby="`sec-${sec.slug}`"
+      >
+        <h2 :id="`sec-${sec.slug}`" class="sec-title">{{ sec.name }}</h2>
+        <div class="component-grid">
+          <ComponentCard
+            v-for="c in sec.items"
+            :key="c.slug"
+            :class="{ wide: c.size === 'wide' }"
+            :component="c"
+            :county="code"
+            @select-county="changeCounty"
+          />
+        </div>
+      </section>
+      <details v-if="nationalOnly.length" class="national">
+        <summary>只有全國資料的圖表（{{ nationalOnly.length }} 張）</summary>
+        <div class="component-grid">
+          <ComponentCard
+            v-for="c in nationalOnly"
+            :key="c.slug"
+            :class="{ wide: c.size === 'wide' }"
+            :component="c"
+            :county="code"
+            @select-county="changeCounty"
+          />
+        </div>
+      </details>
+    </template>
   </div>
 </template>
 
 <style scoped>
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 var(--font-m);
+}
+.jump a {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--font-s);
+  text-decoration: none;
+}
+.jump a:hover {
+  border-color: var(--accent);
+}
+.sec {
+  scroll-margin-top: calc(var(--header-h) + 0.5rem);
+}
+.sec-title {
+  margin: 1.5rem 0 0.75rem;
+  font-size: var(--font-l);
+  font-weight: 700;
+  scroll-margin-top: calc(var(--header-h) + 0.5rem);
+}
+.sec-title a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.sec-title a:hover {
+  text-decoration: underline;
+}
+.national {
+  margin-top: 2rem;
+}
+.national summary {
+  margin-bottom: var(--font-m);
+  color: var(--text-secondary);
+  font-size: var(--font-m);
+  font-weight: 600;
+  cursor: pointer;
+}
 .page-title {
   flex-wrap: wrap;
 }
