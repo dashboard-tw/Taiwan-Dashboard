@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { track } from '../../lib/track'
 import { computed, ref, watch } from 'vue'
 import { API_BASE, dataPath, getComponentData } from '../../api/client'
 import { useDialogs } from '../../stores/dialog'
@@ -36,6 +37,7 @@ async function submit() {
   const slug = target.value.component.slug
   const filename = name.value.trim()
   failed.value = false
+  track('chart_download', { component: slug, format: format.value })
   if (format.value === 'CSV') {
     save(`${API_BASE}${dataPath(slug, 'data', query.value, 'csv')}`, `${filename}.csv`)
     dialogs.download = false

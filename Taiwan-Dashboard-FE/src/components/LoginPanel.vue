@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { track } from '../lib/track'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -87,6 +88,7 @@ async function loginInPopup(p: Provider): Promise<boolean> {
       message.value = result.error
     } else {
       await auth.load(true)
+      track('login', { method: p.id })
       emit('done')
       void router.replace(result.url)
     }
@@ -109,6 +111,7 @@ async function login(p: Provider) {
   message.value = ''
   try {
     if (await auth.login(p.id, props.redirect)) {
+      track('login', { method: p.id })
       emit('done')
       void router.replace(props.redirect)
     } else {

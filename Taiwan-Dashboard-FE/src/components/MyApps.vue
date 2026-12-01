@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { track } from '../lib/track'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError } from '../api/client'
 import {
@@ -174,6 +175,7 @@ async function submit() {
     } else {
       const before = new Set(apps.value.map((a) => a.id))
       list = await createApp(payload())
+      track('showcase_submit')
       id = list.find((a) => !before.has(a.id))?.id ?? 0
     }
     apps.value = list

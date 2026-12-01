@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { track } from '../lib/track'
 import { computed, defineAsyncComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getDashboard, getTyphoons, peekDashboard, type TyphoonEvent } from '../api/client'
@@ -115,10 +116,12 @@ function path(c: string | null) {
   return `${base}${c ? `/${c}` : ''}${props.map ? '/map' : ''}`
 }
 function changeCounty(c: string | null) {
+  if (c) track('county_select', { county: c })
   if (isHome.value) return void router.push(c ? `/county/${c}` : '/')
   void router.push({ path: path(c), query: props.map ? route.query : {} })
 }
 function selectCounty(code: string) {
+  track('county_select', { county: code })
   if (isHome.value) return void router.push(`/county/${code}`)
   void router.push({ path: path(code), query: props.map ? route.query : {} })
 }
@@ -126,6 +129,7 @@ function selectCounty(code: string) {
 const copied = ref(false)
 async function share() {
   const url = location.href
+  track('share', { content_type: 'page' })
   if (navigator.share) {
     try {
       await navigator.share({ title: `${title.value}｜臺灣儀表板`, url })

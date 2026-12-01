@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { track } from '../lib/track'
 
 const props = defineProps<{ place: string }>()
 
@@ -36,8 +37,7 @@ function onMessage(e: MessageEvent) {
         : undefined
   if (state === 1 && !counted) {
     counted = true
-    const w = window as Window & { dataLayer?: unknown[] }
-    w.dataLayer?.push({ event: 'intro_video_play', video_id: VIDEO, video_place: props.place })
+    track('intro_video_play', { video_id: VIDEO, video_place: props.place })
   }
 }
 

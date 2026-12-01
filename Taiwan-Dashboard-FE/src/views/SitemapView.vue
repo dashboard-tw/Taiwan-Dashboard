@@ -74,6 +74,7 @@ const about = [
         <li v-for="l in about" :key="l.to">
           <RouterLink :to="l.to">{{ l.label }}</RouterLink>
         </li>
+        <li><a href="https://transparency.dashboard.tw">透明度報告</a></li>
       </ul>
     </div>
   </div>
