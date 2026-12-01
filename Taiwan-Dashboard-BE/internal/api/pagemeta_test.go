@@ -34,9 +34,9 @@ func TestPageMeta(t *testing.T) {
 	out := string(renderIndex(page, pageInfo{"A&B", "說明"}, "https://dashboard.tw", "/weather"))
 	for _, s := range []string{
 		"<title>A&amp;B｜臺灣儀表板</title>",
-		`<meta name="description" content="說明" />`,
-		`<link rel="canonical" href="https://dashboard.tw/weather" />`,
-		`<meta property="og:image" content="https://dashboard.tw/og.jpg" />`,
+		`<meta name="description" content="說明">`,
+		`<link rel="canonical" href="https://dashboard.tw/weather">`,
+		`<meta property="og:image" content="https://dashboard.tw/og.jpg">`,
 	} {
 		if !strings.Contains(out, s) {
 			t.Errorf("missing %q in\n%s", s, out)
