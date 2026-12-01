@@ -37,3 +37,5 @@ tmp/
 
 # 本機產生的大量下載檔案（DOWNLOAD_DIR）
 /data/
+__pycache__/
+*.pyc
