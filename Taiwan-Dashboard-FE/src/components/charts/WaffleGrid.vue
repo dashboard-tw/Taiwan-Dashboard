@@ -89,7 +89,7 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
   grid-template-columns: repeat(10, 1fr);
   grid-template-rows: repeat(10, 1fr);
   gap: 3px;
-  height: min(11rem, 100%);
+  height: min(10rem, 82%);
   max-width: 48%;
   aspect-ratio: 1;
 }
