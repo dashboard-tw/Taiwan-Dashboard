@@ -10066,7 +10066,7 @@
       "name": "每千名長者的機構收容人數",
       "topic": "welfare",
       "short_desc": "各縣市每千名 65 歲以上長者住在老人福利機構的人數",
-      "long_desc": "老人福利機構的實際收容人數，除以縣市 65 歲以上人口。65 歲以上人口由戶籍人口和扶養比推算。只算老人福利機構。縣市模式比較核定床位與實際收容人數。",
+      "long_desc": "老人福利機構的實際收容人數，除以縣市 65 歲以上人口。65 歲以上人口由戶籍人口和扶養比推算。只算老人福利機構。縣市模式和全國比較。",
       "use_case": "比較各地長者住進安養、養護機構的比例。",
       "dataset_ids": ["elder_home_county", "population_year", "dependency"],
       "time_range": "current",
@@ -10086,7 +10086,7 @@
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT e.beds, e.residents\n  FROM data.elder_home_county e\n  WHERE e.area = :county AND e.ltc_beds IS NOT NULL\n  ORDER BY e.period DESC\n  LIMIT 1\n) h,\nLATERAL (VALUES (1, '核定床位', h.beds), (2, '實際收容', h.residents)) AS s (n, x_axis, data)\nORDER BY s.n"
+          "chart_sql": "WITH h AS (\n  SELECT DISTINCT ON (e.area) e.area, e.residents\n  FROM data.elder_home_county e\n  WHERE e.area <> 'TW' AND e.ltc_beds IS NOT NULL\n  ORDER BY e.area, e.period DESC\n),\nr AS (\n  SELECT h.area, h.residents, p.population * d.elderly_ratio / (100 + d.dependency_ratio) AS elderly\n  FROM h\n  JOIN data.dependency_month d ON d.area = h.area AND d.month = (SELECT max(month) FROM data.dependency_month)\n  JOIN data.population_year p ON p.county_code = h.area AND p.year = (SELECT max(year) FROM data.population_year)\n)\nSELECT t.x_axis, t.data FROM (\n  SELECT 1 AS ord, c.name AS x_axis, round(r.residents * 1000 / r.elderly, 1) AS data\n  FROM r JOIN ref.county c ON c.code = r.area\n  WHERE r.area = :county\n  UNION ALL\n  SELECT 2, '全國', round(sum(r.residents) * 1000 / sum(r.elderly), 1)\n  FROM r\n) t\nORDER BY t.ord"
         }
       ],
       "map_layers": [
