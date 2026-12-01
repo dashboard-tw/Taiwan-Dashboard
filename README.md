@@ -15,6 +15,7 @@
   <a href="https://www.codefactor.io/repository/github/dashboard-tw/taiwan-dashboard"><img src="https://www.codefactor.io/repository/github/dashboard-tw/taiwan-dashboard/badge" alt="CodeFactor"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/dashboard-tw/Taiwan-Dashboard" alt="License: AGPL-3.0"></a>
   <a href="https://dashboard.tw"><img src="https://img.shields.io/website?url=https%3A%2F%2Fdashboard.tw&label=dashboard.tw" alt="Website"></a>
+  <a href="https://developer.mozilla.org/en-US/observatory/analyze?host=dashboard.tw"><img src="https://img.shields.io/mozilla-observatory/grade-score/dashboard.tw?publish&label=Mozilla%20Observatory" alt="Mozilla Observatory"></a>
   <br>
   <a href="Taiwan-Dashboard-BE/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/dashboard-tw/Taiwan-Dashboard?filename=Taiwan-Dashboard-BE%2Fgo.mod&logo=go&logoColor=white" alt="Go"></a>
   <a href="Taiwan-Dashboard-FE/package.json"><img src="https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white" alt="Vue 3"></a>
