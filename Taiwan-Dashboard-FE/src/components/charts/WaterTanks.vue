@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-content: safe center;
   justify-content: center;
-  gap: 0.5rem 0.75rem;
+  gap: 0.35rem 0.75rem;
   height: 100%;
   margin: 0;
   padding: 0.25rem 0;
@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
   position: relative;
   box-sizing: border-box;
   width: 2.6rem;
-  height: 3.6rem;
+  height: 2.9rem;
   overflow: hidden;
   isolation: isolate;
   border: 2px solid var(--border-strong);
