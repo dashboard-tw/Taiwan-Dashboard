@@ -10235,6 +10235,91 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "migrant-per-1k",
+      "name": "各縣市每千人移工數",
+      "topic": "labor",
+      "short_desc": "各縣市每千位居民對應的產業及社福移工人數",
+      "long_desc": "勞動部的產業及社福移工人數，除以縣市戶籍人口。為每年年底的人數。縣市模式依國籍分開計算。",
+      "use_case": "比較各地移工的多寡。",
+      "dataset_ids": ["migrant_county", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人/千人",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/41881"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT m.county_code, round(sum(m.workers) * 1e3 / max(p.population), 1) AS data\nFROM data.migrant_county m\nJOIN data.population_year p ON p.county_code = m.county_code\nWHERE m.year = (SELECT max(year) FROM data.migrant_county) AND p.year = (SELECT max(year) FROM data.population_year)\nGROUP BY m.county_code\nORDER BY m.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT m.nationality AS x_axis, round(m.workers * 1e3 / p.population, 1) AS data\nFROM data.migrant_county m\nJOIN data.population_year p ON p.county_code = m.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE m.county_code = :county AND m.workers > 0 AND m.year = (SELECT max(year) FROM data.migrant_county)\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "每千人移工數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "migrant-nationality",
+      "name": "移工的國籍",
+      "topic": "labor",
+      "short_desc": "產業及社福移工來自哪些國家",
+      "long_desc": "勞動部的產業及社福移工人數，依國籍加總。為每年年底的人數。",
+      "use_case": "看移工主要來自哪些國家。",
+      "dataset_ids": ["migrant_county"],
+      "time_range": "current",
+      "chart_types": ["WaffleChart", "DonutChart", "BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/41881"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT m.nationality AS x_axis, sum(m.workers) AS data\nFROM data.migrant_county m\nWHERE m.year = (SELECT max(year) FROM data.migrant_county) AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY m.nationality\nHAVING sum(m.workers) > 0\nORDER BY data DESC, x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT m.nationality AS x_axis, sum(m.workers) AS data\nFROM data.migrant_county m\nWHERE m.year = (SELECT max(year) FROM data.migrant_county) AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY m.nationality\nHAVING sum(m.workers) > 0\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "migrant-by-industry",
+      "name": "移工在哪些行業工作",
+      "topic": "labor",
+      "short_desc": "最新一年各行業與看護類別的移工人數",
+      "long_desc": "勞動部的產業及社福移工人數，依產業與工作類別分。為每年年底的人數。目前只有全國資料。",
+      "use_case": "看移工主要投入哪些工作。",
+      "dataset_ids": ["migrant_sector"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/41880"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.item AS x_axis, s.workers AS data\nFROM data.migrant_sector s\nWHERE s.item <> '合計' AND s.workers > 0 AND s.year = (SELECT max(year) FROM data.migrant_sector)\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10898,7 +10983,10 @@
         {"component": "labor-violation-top-fines", "size": "normal"},
         {"component": "job-service-ratio", "size": "normal"},
         {"component": "job-openings-by-occupation", "size": "normal"},
-        {"component": "job-ratio-by-office", "size": "normal"}
+        {"component": "job-ratio-by-office", "size": "normal"},
+        {"component": "migrant-per-1k", "size": "normal"},
+        {"component": "migrant-nationality", "size": "normal"},
+        {"component": "migrant-by-industry", "size": "normal"}
       ]
     },
     {
