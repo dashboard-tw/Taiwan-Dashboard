@@ -140,13 +140,14 @@ const barOptions = computed<ApexOptions>(() => {
     colors,
     legend: { show: false },
     dataLabels: {
-      enabled: labels.length <= 25,
+      enabled: labels.length <= 12,
       formatter: (v: number) =>
         `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}`,
       style: { colors: [resolvedTheme.value === 'dark' ? '#f5f5f4' : '#1c1917'], fontWeight: 500 },
-      ...(values.every((v) => (v ?? 0) >= 0)
-        ? { textAnchor: 'start', offsetX: 4 }
-        : { offsetX: 26 }),
+      offsetX: Math.max(
+        26,
+        ...values.map((v) => formatNumber(v ?? 0, decimals.value).length * 3.6 + 10),
+      ),
     },
     xaxis: {
       categories: labels,
