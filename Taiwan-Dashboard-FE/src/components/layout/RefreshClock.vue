@@ -14,7 +14,8 @@ const { nextAt, now, refreshing, active } = useRefreshClock()
 
 const remaining = computed(() => {
   const s = Math.max(0, Math.ceil((nextAt.value - now.value) / 1000))
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+  const m = Math.floor(s / 60)
+  return m > 0 ? `${m} 分 ${String(s % 60).padStart(2, '0')} 秒後更新` : `${s} 秒後更新`
 })
 
 const coolUntil = ref(0)
@@ -34,7 +35,7 @@ function click() {
     :title="cooling ? '剛更新過，請稍候再試' : '按一下馬上更新資料'"
     @click="click"
   >
-    <span aria-live="off">{{ refreshing ? '更新中…' : `下次更新：${remaining}` }}</span>
+    <span aria-live="off">{{ refreshing ? '更新中…' : remaining }}</span>
   </button>
 </template>
 
@@ -45,9 +46,11 @@ function click() {
   bottom: 10px;
   z-index: 40;
   margin: 0;
-  padding: 2px 0;
-  border: 0;
-  background: none;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
   color: var(--text-muted);
   font: inherit;
   font-size: var(--font-s);
