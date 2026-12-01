@@ -397,6 +397,7 @@ export function levelsFor(slug: string, topic: string, unit: string): Level[] | 
   )
     return CLOSURE_LEVELS
   if (FACILITY_LEVELS[slug]) return FACILITY_LEVELS[slug]!
+  if (slug === 'power-reserve') return RESERVE_LEVELS
   if (slug === 'shelter-open') return SHELTER_PEOPLE_LEVELS
   if (slug === 'river-quality-by-county' || slug === 'river-quality-worst') return RPI_LEVELS
   if (slug === 'debris-flow-alert') return DEBRIS_LEVELS
@@ -413,6 +414,12 @@ export function levelsFor(slug: string, topic: string, unit: string): Level[] | 
   }
   return null
 }
+
+const RESERVE_LEVELS: Level[] = [
+  { min: -1e9, label: '未滿 6%', color: '#dc2626', ink: '#ffffff' },
+  { min: 6, label: '6–10%', color: '#f59e0b', ink: '#1c1917' },
+  { min: 10, label: '10% 以上', color: '#16a34a', ink: '#ffffff' },
+]
 
 export function levelIn(levels: Level[], v: number): Level {
   let level = levels[0]!
