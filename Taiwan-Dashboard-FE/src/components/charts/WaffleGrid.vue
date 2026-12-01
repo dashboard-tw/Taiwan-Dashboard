@@ -76,6 +76,8 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
 <style scoped>
 .waffle {
   display: flex;
+  box-sizing: border-box;
+  padding: 0.25rem 0;
   align-items: center;
   justify-content: center;
   gap: 1rem;
@@ -85,8 +87,10 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
 .grid {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(10, 1fr);
   gap: 3px;
-  width: min(11rem, 48%);
+  height: min(11rem, 100%);
+  max-width: 48%;
   aspect-ratio: 1;
 }
 .grid i {
