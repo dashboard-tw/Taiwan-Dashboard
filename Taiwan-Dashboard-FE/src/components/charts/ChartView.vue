@@ -329,10 +329,13 @@ const donutOptions = computed<ApexOptions>(() => {
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
     plotOptions: {
       pie: {
-        dataLabels: { minAngleToShowLabel: 18, offset: -4 },
+        dataLabels: { minAngleToShowLabel: 18, offset: 0 },
         donut: {
+          size: '62%',
           labels: {
             show: true,
+            name: { fontSize: '0.8125rem', offsetY: -4 },
+            value: { fontSize: '1.05rem', offsetY: 4 },
             total: {
               show: true,
               label: '總合',
