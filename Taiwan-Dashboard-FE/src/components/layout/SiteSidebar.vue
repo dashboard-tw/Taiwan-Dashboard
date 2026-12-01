@@ -160,22 +160,6 @@ function topicActive(slug: string) {
     <hr v-if="collapsed" class="divider" />
     <nav>
       <RouterLink
-        to="/nearby"
-        :aria-current="route.name === 'nearby' ? 'page' : undefined"
-        :title="t('sidebar.nearby')"
-      >
-        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.nearby }}</span
-        ><span>{{ t('sidebar.nearby') }}</span>
-      </RouterLink>
-      <RouterLink
-        to="/compare"
-        :aria-current="route.name === 'compare' ? 'page' : undefined"
-        :title="t('sidebar.compare')"
-      >
-        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.compare }}</span
-        ><span>{{ t('sidebar.compare') }}</span>
-      </RouterLink>
-      <RouterLink
         to="/mapdata/map"
         :aria-current="topicActive('mapdata') ? 'page' : undefined"
         :title="t('sidebar.mapdata')"

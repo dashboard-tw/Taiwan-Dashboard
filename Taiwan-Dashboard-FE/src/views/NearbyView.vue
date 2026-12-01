@@ -75,6 +75,10 @@ onMounted(async () => {
     message.value = '鄉鎮清單載入失敗，請稍後再試'
     return
   }
+  if (route.query.locate === '1') {
+    locate()
+    return
+  }
   const code = townCode.value || recalled()
   if (code && towns.value.some((t) => t.geocode === code)) {
     if (!townCode.value) void router.replace({ query: { town: code } })

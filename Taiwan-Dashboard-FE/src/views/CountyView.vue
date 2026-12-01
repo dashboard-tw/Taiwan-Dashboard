@@ -68,6 +68,12 @@ function changeCounty(c: string | null) {
           national-label="首頁總覽"
           @update:model-value="changeCounty"
         />
+        <RouterLink
+          class="compare-link"
+          :to="`/compare/${code}/${code === '63000' ? '64000' : '63000'}`"
+        >
+          <span class="mi" aria-hidden="true">compare_arrows</span>和其他縣市比較
+        </RouterLink>
       </span>
     </div>
     <p v-if="unknown" class="notice">查無此縣市：{{ code }}</p>
@@ -95,6 +101,22 @@ function changeCounty(c: string | null) {
 </template>
 
 <style scoped>
+.compare-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.compare-link .mi {
+  font-size: 1.1rem;
+}
 .notice {
   color: var(--text-muted);
 }

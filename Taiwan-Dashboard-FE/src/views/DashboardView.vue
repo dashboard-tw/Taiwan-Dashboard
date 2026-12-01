@@ -25,6 +25,7 @@ import { useTyphoonAlert } from '../composables/useTyphoonAlert'
 import { useElectionAlert } from '../composables/useElectionAlert'
 import { useDisasterAlert } from '../composables/useDisasterAlert'
 import { useCatalog } from '../stores/catalog'
+import NearbyEntry from '../components/NearbyEntry.vue'
 
 const props = defineProps<{
   slug: string
@@ -212,6 +213,8 @@ async function share() {
 
     <p v-if="unknownCounty" class="notice">查無此縣市代碼：{{ county }}</p>
     <p v-if="slug === 'power' && county" class="notice">電力資料僅有全國數據。</p>
+
+    <NearbyEntry v-if="isHome && !map && !county" />
 
     <div v-if="error" class="placeholder">
       <span class="mi" aria-hidden="true">error</span>
