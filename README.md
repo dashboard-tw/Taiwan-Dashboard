@@ -13,17 +13,18 @@
   <a href="https://github.com/dashboard-tw/Taiwan-Dashboard/actions/workflows/ci.yml"><img src="https://github.com/dashboard-tw/Taiwan-Dashboard/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/dashboard-tw/Taiwan-Dashboard/actions/workflows/github-code-scanning/codeql"><img src="https://github.com/dashboard-tw/Taiwan-Dashboard/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
   <a href="https://www.codefactor.io/repository/github/dashboard-tw/taiwan-dashboard"><img src="https://www.codefactor.io/repository/github/dashboard-tw/taiwan-dashboard/badge" alt="CodeFactor"></a>
+  <a href="https://www.bestpractices.dev/projects/17354"><img src="https://www.bestpractices.dev/projects/17354/badge" alt="OpenSSF Best Practices"></a>
+  <a href="https://developer.mozilla.org/en-US/observatory/analyze?host=dashboard.tw"><img src="https://img.shields.io/mozilla-observatory/grade/dashboard.tw?publish&label=Mozilla%20Observatory" alt="Mozilla Observatory"></a>
+  <br>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/dashboard-tw/Taiwan-Dashboard" alt="License: AGPL-3.0"></a>
   <a href="https://dashboard.tw"><img src="https://img.shields.io/website?url=https%3A%2F%2Fdashboard.tw&label=dashboard.tw" alt="Website"></a>
-  <a href="https://www.bestpractices.dev/projects/17354"><img src="https://www.bestpractices.dev/projects/17354/badge" alt="OpenSSF Best Practices"></a>
-  <a href="https://developer.mozilla.org/en-US/observatory/analyze?host=dashboard.tw"><img src="https://img.shields.io/mozilla-observatory/grade-score/dashboard.tw?publish&label=Mozilla%20Observatory" alt="Mozilla Observatory"></a>
+  <a href="https://github.com/dashboard-tw/Taiwan-Dashboard/commits/main"><img src="https://img.shields.io/github/last-commit/dashboard-tw/Taiwan-Dashboard" alt="Last commit"></a>
+  <a href="https://discord.gg/gU5gndueZH"><img src="https://img.shields.io/badge/Discord-%E5%8A%A0%E5%85%A5%E8%A8%8E%E8%AB%96-5865f2?logo=discord&logoColor=white" alt="Discord"></a>
   <br>
   <a href="Taiwan-Dashboard-BE/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/dashboard-tw/Taiwan-Dashboard?filename=Taiwan-Dashboard-BE%2Fgo.mod&logo=go&logoColor=white" alt="Go"></a>
   <a href="Taiwan-Dashboard-FE/package.json"><img src="https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white" alt="Vue 3"></a>
   <a href="docker"><img src="https://img.shields.io/badge/PostgreSQL-PostGIS-4169e1?logo=postgresql&logoColor=white" alt="PostgreSQL + PostGIS"></a>
   <a href="https://www.npmjs.com/package/@dashboard-tw/sdk"><img src="https://img.shields.io/npm/v/@dashboard-tw/sdk?label=%40dashboard-tw%2Fsdk&logo=npm" alt="npm"></a>
-  <a href="https://github.com/dashboard-tw/Taiwan-Dashboard/commits/main"><img src="https://img.shields.io/github/last-commit/dashboard-tw/Taiwan-Dashboard" alt="Last commit"></a>
-  <a href="https://discord.gg/gU5gndueZH"><img src="https://img.shields.io/badge/Discord-%E5%8A%A0%E5%85%A5%E8%A8%8E%E8%AB%96-5865f2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
 <p align="center">
