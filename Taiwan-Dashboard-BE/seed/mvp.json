@@ -10320,6 +10320,96 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "library-loans-per-person",
+      "name": "各縣市每人借閱冊數",
+      "topic": "education",
+      "short_desc": "各縣市公共圖書館一年借出的書，平均每人幾冊",
+      "long_desc": "國立公共資訊圖書館的公共圖書館統計。全年借閱冊數除以服務轄區人口。不含國立圖書館。為最新一年的全年資料。縣市模式列出歷年變化。",
+      "use_case": "比較各地居民使用圖書館的程度。",
+      "dataset_ids": ["library_county"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "冊",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/6425", "https://publibstat.nlpi.edu.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT l.county_code, round(l.loans::numeric / l.population, 1) AS data\nFROM data.library_county l\nWHERE l.year = (SELECT max(year) FROM data.library_county)\nORDER BY l.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT l.year || ' 年' AS x_axis, round(l.loans::numeric / l.population, 1) AS data\nFROM data.library_county l\nWHERE l.county_code = :county\nORDER BY l.year"
+        }
+      ],
+      "map_layers": [
+        {"title": "每人借閱冊數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "library-loans-trend",
+      "name": "公共圖書館借閱走勢",
+      "topic": "education",
+      "short_desc": "歷年公共圖書館的借閱冊數、借閱人次與電子書刊借閱",
+      "long_desc": "國立公共資訊圖書館的公共圖書館統計，每年一筆。數字由各館填報。不含國立圖書館。",
+      "use_case": "看大家借書的習慣有沒有改變。",
+      "dataset_ids": ["library_county"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "萬",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/6425", "https://publibstat.nlpi.edu.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(l.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, v.name AS y_axis, round(sum(v.n) / 1e4, 1) AS data\nFROM data.library_county l\nCROSS JOIN LATERAL (VALUES ('借閱冊數', l.loans), ('借閱人次', l.borrowers), ('電子書刊借閱冊數', l.ebook_loans)) AS v(name, n)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(l.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, v.name AS y_axis, round(v.n / 1e4, 1) AS data\nFROM data.library_county l\nCROSS JOIN LATERAL (VALUES ('借閱冊數', l.loans), ('借閱人次', l.borrowers), ('電子書刊借閱冊數', l.ebook_loans)) AS v(name, n)\nWHERE l.county_code = :county AND v.n IS NOT NULL\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "library-books-per-person",
+      "name": "每人館藏圖書",
+      "topic": "education",
+      "short_desc": "各縣市公共圖書館的藏書，平均每人幾冊",
+      "long_desc": "國立公共資訊圖書館的公共圖書館統計。館藏圖書冊數除以服務轄區人口。不含國立圖書館。為最新一年的資料。縣市模式和全國比較。",
+      "use_case": "比較各地圖書館的藏書多寡。",
+      "dataset_ids": ["library_county"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "冊",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/6425", "https://publibstat.nlpi.edu.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT l.county_code, round(l.books::numeric / l.population, 1) AS data\nFROM data.library_county l\nWHERE l.books IS NOT NULL AND l.year = (SELECT max(year) FROM data.library_county)\nORDER BY data DESC, l.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT t.x_axis, t.data FROM (\n  SELECT 1 AS ord, c.name AS x_axis, round(l.books::numeric / l.population, 1) AS data\n  FROM data.library_county l\n  JOIN ref.county c ON c.code = l.county_code\n  WHERE l.county_code = :county AND l.year = (SELECT max(year) FROM data.library_county)\n  UNION ALL\n  SELECT 2, '全國', round(sum(l.books)::numeric / sum(l.population) FILTER (WHERE l.books IS NOT NULL), 1)\n  FROM data.library_county l\n  WHERE l.year = (SELECT max(year) FROM data.library_county)\n) t\nORDER BY t.ord"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10813,7 +10903,10 @@
         {"component": "students-trend", "size": "normal"},
         {"component": "cram-per-students", "size": "normal"},
         {"component": "cram-category", "size": "normal"},
-        {"component": "kindergarten-public-share", "size": "normal"}
+        {"component": "kindergarten-public-share", "size": "normal"},
+        {"component": "library-loans-per-person", "size": "normal"},
+        {"component": "library-loans-trend", "size": "normal"},
+        {"component": "library-books-per-person", "size": "normal"}
       ]
     },
     {
