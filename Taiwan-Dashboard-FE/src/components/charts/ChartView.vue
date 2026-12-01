@@ -8,7 +8,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 import type { ApexOptions } from 'apexcharts'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { getCountiesGeo, type CountyCollection } from '../../api/client'
-import type { ByCountyItem, ComponentInfo, County, DataMeta, Series } from '../../api/types'
+import type {
+  ByCountyItem,
+  ComponentInfo,
+  County,
+  DataMeta,
+  NamedValues,
+  Series,
+} from '../../api/types'
 import { formatAxisTime, formatNumber, formatObserved } from '../../lib/format'
 import {
   POWER_COLORS,
@@ -60,6 +67,10 @@ const flat = computed<{ labels: string[]; values: (number | null)[] }>(() => {
       labels: items.map((i) => countyName.value.get(i.county_code) ?? i.county_code),
       values: items.map((i) => i.data),
     }
+  }
+  if (shape.value === 'three_d' || shape.value === 'percent') {
+    const r = (props.data as NamedValues[])[0]
+    return { labels: props.meta.categories ?? [], values: r?.data ?? [] }
   }
   const s = (props.data as Series[])[0]
   return { labels: s?.data.map((p) => p.x) ?? [], values: s?.data.map((p) => p.y) ?? [] }
@@ -221,6 +232,115 @@ const treemapSeries = computed(() => [
       .filter((p) => p.y > 0),
   },
 ])
+
+const gaugeItems = computed(() =>
+  flat.value.labels.slice(0, 6).map((label, i) => ({ label, value: flat.value.values[i] ?? null })),
+)
+const gaugeOptions = computed<ApexOptions>(() => {
+  const items = gaugeItems.value
+  const colors = pointColors(
+    items.map((i) => i.label),
+    items.map((i) => i.value),
+    true,
+  )
+  const dark = resolvedTheme.value === 'dark'
+  return {
+    chart: { type: 'radialBar' },
+    labels: items.map((i) => i.label),
+    colors,
+    legend: { show: false },
+    plotOptions: {
+      radialBar: {
+        hollow: { size: items.length > 3 ? '28%' : '45%' },
+        track: { background: dark ? '#3a3c3f' : '#e6e8eb', margin: 4 },
+        dataLabels: {
+          name: { fontSize: '0.8125rem' },
+          value: { fontSize: '1.25rem', formatter: (v: number) => fmt(v) },
+          total:
+            items.length > 1
+              ? {
+                  show: true,
+                  label: '平均',
+                  formatter: () => {
+                    const vs = items.map((i) => i.value).filter((v): v is number => v !== null)
+                    return vs.length ? fmt(vs.reduce((a, b) => a + b, 0) / vs.length) : '—'
+                  },
+                }
+              : undefined,
+        },
+      },
+    },
+    tooltip: { enabled: false },
+  }
+})
+const gaugeSeries = computed(() =>
+  gaugeItems.value.map((i) => Math.max(0, Math.min(100, i.value ?? 0))),
+)
+const gaugeLegend = computed(() => {
+  const colors = (gaugeOptions.value.colors ?? []) as string[]
+  return gaugeItems.value.map((it, i) => ({ ...it, color: colors[i] ?? '#a8a29e' }))
+})
+
+const heatRows = computed(() => (shape.value === 'three_d' ? (props.data as NamedValues[]) : []))
+const heatCategories = computed(() => props.meta.categories ?? [])
+const heatSeries = computed(() =>
+  [...heatRows.value].reverse().map((r) => ({
+    name: r.name,
+    data: heatCategories.value.map((x, i) => ({ x, y: r.data[i] ?? null })),
+  })),
+)
+const heatOptions = computed<ApexOptions>(() => {
+  const vs = heatRows.value.flatMap((r) => r.data).filter((v): v is number => v !== null)
+  const max = vs.length ? Math.max(...vs) : 0
+  const min = vs.length ? Math.min(0, ...vs) : 0
+  const base = props.component.colors[0] ?? SERIES_COLORS[1]!
+  const dark = resolvedTheme.value === 'dark'
+  return {
+    chart: { type: 'heatmap', events: { mounted: onHeatRendered, updated: onHeatRendered } },
+    colors: [base],
+    dataLabels: {
+      enabled: heatCategories.value.length <= 12 && heatRows.value.length <= 12,
+      formatter: (v: number) => formatNumber(v, decimals.value),
+      style: { fontSize: '0.6875rem', fontWeight: 500 },
+    },
+    plotOptions: {
+      heatmap: {
+        radius: 2,
+        enableShades: true,
+        shadeIntensity: 0.6,
+        colorScale: { min, max: max || 1 },
+      },
+    },
+    stroke: { width: 1, colors: [dark ? '#282a2c' : '#ffffff'] },
+    legend: { show: false },
+    xaxis: { type: 'category', labels: { rotate: -45, hideOverlappingLabels: true, trim: true } },
+    tooltip: { y: { formatter: (v: number) => fmt(v) } },
+  }
+})
+
+const heatBox = ref<HTMLElement | null>(null)
+let heatDrawn = false
+function onHeatRendered() {
+  const el = heatBox.value
+  if (!el || heatDrawn || reducedMotion) return
+  heatDrawn = true
+  for (const c of el.querySelectorAll<SVGRectElement>('.apexcharts-heatmap-rect')) {
+    const j = Number(c.getAttribute('j') ?? 0)
+    const i = Number(c.getAttribute('i') ?? 0)
+    c.animate(
+      [
+        { opacity: 0, transform: 'scale(0.4)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      {
+        duration: 320,
+        delay: j * 35 + i * 12,
+        easing: 'ease-out',
+        fill: 'backwards',
+      },
+    )
+  }
+}
 
 const listItems = computed(() =>
   flat.value.labels.map((text, i) => {
@@ -397,6 +517,8 @@ onBeforeUnmount(() => viewObserver?.disconnect())
 const skeletonKind = computed<'bar' | 'donut' | 'line' | 'map' | null>(() => {
   const t = resolved.value
   if (t === 'map' || t === 'donut') return t
+  if (t === 'gauge') return 'donut'
+  if (t === 'heatmap') return 'bar'
   if (t === 'bar' || t === 'column' || t === 'treemap') return 'bar'
   if (t === 'number' || t === 'list' || t === 'image') return null
   return 'line'
@@ -423,6 +545,8 @@ const resolved = computed(() => {
   if (props.type === 'CountyMapChart' && shape.value === 'by_county') return 'map'
   if (props.type === 'ImageChart' && shape.value === 'time') return 'image'
   if (shape.value === 'time') return 'time'
+  if (props.type === 'HeatmapChart' && shape.value === 'three_d') return 'heatmap'
+  if (props.type === 'GaugeChart') return 'gauge'
   if (props.type === 'DonutChart') return 'donut'
   if (props.type === 'TreemapChart') return 'treemap'
   if (props.type === 'ColumnChart') return 'column'
@@ -436,6 +560,7 @@ const resolved = computed(() => {
 const empty = computed(() => {
   if (props.pending) return false
   if (shape.value === 'time') return timeSeries.value.every((s) => s.data.length === 0)
+  if (shape.value === 'three_d') return heatRows.value.length === 0
   return flat.value.labels.length === 0
 })
 
@@ -536,6 +661,7 @@ onBeforeUnmount(() => drawObserver?.disconnect())
 
 watch([resolved, () => props.type], () => {
   lineDrawn = false
+  heatDrawn = false
   drawStart = 0
   pendingShift = 0
   drawObserver?.disconnect()
@@ -567,7 +693,9 @@ const timeChartOptions = computed<ApexOptions>(() => ({
   },
 }))
 
-const apexAnimated = computed(() => ['bar', 'column', 'donut', 'treemap'].includes(resolved.value))
+const apexAnimated = computed(() =>
+  ['bar', 'column', 'donut', 'treemap', 'gauge'].includes(resolved.value),
+)
 
 const apex = ref<InstanceType<typeof ApexChart> | null>(null)
 const map = ref<InstanceType<typeof CountyMap> | null>(null)
@@ -650,6 +778,25 @@ defineExpose({ pngDataUrl })
         :animated="apexAnimated"
       />
     </div>
+    <div v-else-if="resolved === 'gauge'" class="donut">
+      <div class="donut-chart">
+        <ApexChart
+          ref="apex"
+          type="radialBar"
+          :series="gaugeSeries"
+          :options="gaugeOptions"
+          :animated="apexAnimated"
+        />
+      </div>
+      <ul v-if="gaugeLegend.length > 1" class="donut-legend">
+        <li v-for="l in gaugeLegend" :key="l.label">
+          <i :style="{ background: l.color }"></i>{{ l.label }} {{ fmt(l.value) }}
+        </li>
+      </ul>
+    </div>
+    <div v-else-if="resolved === 'heatmap'" ref="heatBox" class="heat-box">
+      <ApexChart ref="apex" type="heatmap" :series="heatSeries" :options="heatOptions" />
+    </div>
     <ApexChart
       v-else-if="resolved === 'treemap'"
       ref="apex"
@@ -719,8 +866,13 @@ defineExpose({ pngDataUrl })
   min-height: 140px;
   overflow: hidden;
 }
-.line-box {
+.line-box,
+.heat-box {
   height: 100%;
+}
+.heat-box :deep(.apexcharts-heatmap-rect) {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .line-box :deep(.line-motion) {
   transform-box: fill-box;

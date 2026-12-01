@@ -7735,6 +7735,102 @@
           "chart_sql": "SELECT s.county_code || '|' || c.name || '|' || s.cand_no || '|' || s.name || '|' || s.party || '|' || coalesce(s.photo, '') || '|'\n       || CASE WHEN s.elected THEN '1' ELSE '0' END || '|' || coalesce(p.sent, 0) || '|' || coalesce(p.total, 0) AS x_axis,\n       coalesce(s.votes, 0) AS data\nFROM data.election_live s\nJOIN ref.county c ON c.code = s.county_code\nLEFT JOIN data.election_live_progress p ON p.county_code = s.county_code\nWHERE s.county_code = :county\nORDER BY s.cand_no"
         }
       ]
+    },
+    {
+      "slug": "power-load-heatmap",
+      "name": "近 7 天每小時用電",
+      "topic": "power",
+      "short_desc": "近 7 天每個小時的平均用電量",
+      "long_desc": "台電每 10 分鐘公布的全國用電量，依小時平均。顏色越深，用電越多。",
+      "use_case": "看一天中哪幾個小時用電最多，平日和假日有什麼不同。",
+      "dataset_ids": ["power_load"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": ["#d97706"],
+      "unit": "MW",
+      "decimals": 0,
+      "links": ["https://www.taipower.com.tw/d006/loadGraph/loadGraph/load_briefing3.html"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT to_char(observed_at AT TIME ZONE 'Asia/Taipei', 'HH24') || '時' AS x_axis,\n       to_char(observed_at AT TIME ZONE 'Asia/Taipei', 'FMMM/FMDD') AS y_axis,\n       round(avg(load_mw)) AS data\nFROM data.power_load_history\nWHERE observed_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Taipei') - interval '6 days') AT TIME ZONE 'Asia/Taipei'\n  AND load_mw IS NOT NULL\nGROUP BY 1, 2, date_trunc('day', observed_at AT TIME ZONE 'Asia/Taipei')\nORDER BY 1, date_trunc('day', observed_at AT TIME ZONE 'Asia/Taipei')"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "power-util-gauge",
+      "name": "目前用電占供電能力",
+      "topic": "power",
+      "short_desc": "目前用電量占預估最大供電能力的比例",
+      "long_desc": "台電每 10 分鐘公布。比例越高，代表供電越吃緊。",
+      "use_case": "快速看現在供電還有多少餘裕。",
+      "dataset_ids": ["power_load"],
+      "time_range": "current",
+      "chart_types": ["GaugeChart", "NumberChart"],
+      "colors": ["#d97706"],
+      "unit": "%",
+      "decimals": 0,
+      "links": ["https://www.taipower.com.tw/d006/loadGraph/loadGraph/load_briefing3.html"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT '用電占供電能力' AS x_axis, util_pct AS data\nFROM data.power_load_history\nWHERE util_pct IS NOT NULL AND observed_at > now() - interval '2 hours'\nORDER BY observed_at DESC\nLIMIT 1"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "aqi-county-24h",
+      "name": "各縣市近 24 小時空品",
+      "topic": "aqi",
+      "short_desc": "各縣市近 24 小時每小時的平均 AQI",
+      "long_desc": "環境部空品測站每小時的 AQI，依縣市平均。顏色越深，空氣越差。",
+      "use_case": "看空污從哪裡開始變差，又往哪裡移動。",
+      "dataset_ids": ["aqi_obs"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": ["#9333ea"],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://airtw.moenv.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT to_char(h.observed_at AT TIME ZONE 'Asia/Taipei', 'HH24') || '時' AS x_axis,\n       c.short_name AS y_axis, round(avg(h.aqi)) AS data\nFROM data.aqi_obs_history h\nJOIN ref.aqi_site s USING (site_id)\nJOIN ref.county c ON c.code = s.county_code\nWHERE h.observed_at > now() - interval '23 hours' AND h.aqi IS NOT NULL\nGROUP BY 1, 2, c.sort_order, date_trunc('hour', h.observed_at)\nORDER BY date_trunc('hour', h.observed_at), c.sort_order"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "reservoir-region-gauge",
+      "name": "各區水庫蓄水率",
+      "topic": "reservoir",
+      "short_desc": "北部、中部、南部主要水庫的整體蓄水率",
+      "long_desc": "依縣市把主要水庫分成北中南三區，加總有效蓄水量再除以有效容量。",
+      "use_case": "看哪一區的水比較吃緊。",
+      "dataset_ids": ["reservoir_obs", "reservoir_ref"],
+      "time_range": "current",
+      "chart_types": ["GaugeChart", "BarChart"],
+      "colors": ["#2563eb", "#0891b2", "#0d9488"],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://fhy.wra.gov.tw/fhyv2/monitor/reservoir"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT g.region AS x_axis,\n       round(sum(o.effective_storage) / nullif(sum(r.effective_capacity), 0) * 100, 1) AS data\nFROM data.reservoir_obs_current o\nJOIN ref.reservoir r USING (reservoir_id)\nJOIN (VALUES ('北部', ARRAY['63000','65000','68000','10017','10018','10004','10002']),\n             ('中部', ARRAY['10005','66000','10007','10008','10009']),\n             ('南部', ARRAY['10020','10010','67000','64000','10013']),\n             ('東部', ARRAY['10015','10014'])) AS g(region, codes)\n  ON r.county_code = ANY (g.codes)\nWHERE r.is_major AND r.effective_capacity > 0 AND o.effective_storage IS NOT NULL\nGROUP BY g.region\nORDER BY array_position(ARRAY['北部','中部','南部','東部'], g.region)"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -7885,7 +7981,8 @@
         {"component": "aqi-by-county", "size": "normal"},
         {"component": "aqi-forecast", "size": "normal"},
         {"component": "pm25-by-county", "size": "normal"},
-        {"component": "aqi-status", "size": "normal"}
+        {"component": "aqi-status", "size": "normal"},
+        {"component": "aqi-county-24h", "size": "wide"}
       ]
     },
     {
@@ -7898,7 +7995,8 @@
         {"component": "reservoir-by-county", "size": "normal"},
         {"component": "rain-vs-normal", "size": "normal"},
         {"component": "river-alert-status", "size": "normal"},
-        {"component": "river-alert-margin", "size": "normal"}
+        {"component": "river-alert-margin", "size": "normal"},
+        {"component": "reservoir-region-gauge", "size": "normal"}
       ]
     },
     {
@@ -7928,7 +8026,9 @@
         {"component": "power-region-balance", "size": "normal"},
         {"component": "power-forecast", "size": "normal"},
         {"component": "renewable-monthly", "size": "normal"},
-        {"component": "renewable-mix", "size": "normal"}
+        {"component": "renewable-mix", "size": "normal"},
+        {"component": "power-util-gauge", "size": "normal"},
+        {"component": "power-load-heatmap", "size": "wide"}
       ]
     },
     {

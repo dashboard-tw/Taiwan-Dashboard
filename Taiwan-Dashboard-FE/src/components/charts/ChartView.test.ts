@@ -34,6 +34,10 @@ const twoD = (v: number) => [
     ],
   },
 ]
+const threeD = (v: number) => [
+  { name: '甲', data: [v, v + 1, null] },
+  { name: '乙', data: [v + 2, v + 3, v + 4] },
+]
 const time = (days: number) => [
   {
     name: '數值',
@@ -53,6 +57,8 @@ const cases: [string, string, (n: number) => unknown][] = [
   ['TreemapChart', 'two_d', twoD],
   ['NumberChart', 'two_d', twoD],
   ['ListChart', 'two_d', twoD],
+  ['GaugeChart', 'two_d', twoD],
+  ['HeatmapChart', 'three_d', threeD],
   ['TimelineSeparateChart', 'time', time],
   ['TimelineStackedChart', 'time', time],
 ]
@@ -64,7 +70,12 @@ describe('ChartView', () => {
       props: {
         type,
         data: make(3),
-        meta: { data_shape: shape, sources: [], observed_at: null } as unknown as DataMeta,
+        meta: {
+          data_shape: shape,
+          sources: [],
+          observed_at: null,
+          categories: ['一月', '二月', '三月'],
+        } as unknown as DataMeta,
         component,
         counties: [],
       },

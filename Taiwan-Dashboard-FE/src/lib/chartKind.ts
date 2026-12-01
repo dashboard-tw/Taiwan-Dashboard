@@ -8,6 +8,7 @@ export function chartKind(type: string | undefined): 'bar' | 'donut' | 'line' | 
     case 'ImageChart':
       return 'map'
     case 'DonutChart':
+    case 'GaugeChart':
     case 'TreemapChart':
       return 'donut'
     case 'TimelineSeparateChart':
