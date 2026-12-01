@@ -11,7 +11,7 @@ import { useRouter } from 'vue-router'
 import type { ComponentInfo, DataMeta } from '../api/types'
 import { useComponentData } from '../composables/useComponentData'
 import { useRenderTurn } from '../composables/useRenderTurn'
-import { formatFreq, formatObserved } from '../lib/format'
+import { formatFreq, formatObserved, formatPeriod } from '../lib/format'
 import { useCatalog } from '../stores/catalog'
 import { useDialogs } from '../stores/dialog'
 import { chartKind } from '../lib/chartKind'
@@ -111,10 +111,13 @@ function pick(t: string) {
 }
 
 const sources = computed(() => result.value?.meta.sources ?? props.component.sources ?? [])
-const freq = computed(() => {
+const freqSeconds = computed(() => {
   const s = sources.value.map((x) => x.update_freq_seconds).filter((x) => x > 0)
-  return s.length ? formatFreq(Math.min(...s)) : sources.value.length ? formatFreq(0) : ''
+  return s.length ? Math.min(...s) : undefined
 })
+const freq = computed(() =>
+  freqSeconds.value ? formatFreq(freqSeconds.value) : sources.value.length ? formatFreq(0) : '',
+)
 const agencies = computed(() => [...new Set(sources.value.map((s) => s.agency))].join('、'))
 const fresh = computed(() => freshness(sources.value))
 const paused = computed(() => fresh.value.level === 'paused')
@@ -189,7 +192,7 @@ function openInfo() {
         <span v-if="freq" class="tag">{{ freq }}</span>
       </h2>
       <p class="sub">
-        {{ agencies || '—' }} | {{ formatObserved(result?.meta.observed_at) }}
+        {{ agencies || '—' }} | {{ formatPeriod(result?.meta.observed_at, freqSeconds) }}
         <span v-if="delayed" class="mi delay" title="資料可能延遲" aria-label="資料延遲"
           >warning</span
         >

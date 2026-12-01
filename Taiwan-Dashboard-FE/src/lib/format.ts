@@ -39,6 +39,26 @@ export function formatObserved(iso: string | null | undefined, now = new Date())
   return `${Number(p.month)}/${Number(p.day)} ${time}`
 }
 
+export function formatPeriod(
+  iso: string | null | undefined,
+  freqSeconds: number | undefined,
+  now = new Date(),
+): string {
+  if (!iso || !freqSeconds) return formatObserved(iso, now)
+  const p = parts(iso)
+  if (`${p.hour}:${p.minute}` !== '00:00') return formatObserved(iso, now)
+  const d = freqSeconds / 86400
+  if (d >= 360 && p.month === '12' && p.day === '31') return `${p.year} 年`
+  if (d >= 28 && d <= 31) {
+    const last = new Date(Date.UTC(Number(p.year), Number(p.month), 0)).getUTCDate()
+    if (p.day === '01' || Number(p.day) === last) {
+      const year = p.year === parts(now.toISOString()).year ? '' : `${p.year} 年 `
+      return `${year}${Number(p.month)} 月`
+    }
+  }
+  return formatObserved(iso, now)
+}
+
 export function formatFreq(seconds: number | undefined): string {
   if (seconds === 0) return '不定期更新'
   if (!seconds) return ''
