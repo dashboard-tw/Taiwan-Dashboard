@@ -8780,6 +8780,89 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "motorcycles-per-1000",
+      "name": "每千人機車數",
+      "topic": "traffic",
+      "short_desc": "各縣市每千人有幾輛機車",
+      "long_desc": "年底領有牌照的機車數，除以同年的戶籍人口。不含軍車和臨時牌照。",
+      "use_case": "比較各地依賴機車的程度。",
+      "dataset_ids": ["vehicle_county", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "輛",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/6500"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT v.area AS county_code, round(v.motorcycles * 1e3 / p.population) AS data\nFROM data.vehicle_county v\nJOIN data.population_year p ON p.county_code = v.area\n  AND p.year = (SELECT max(year) FROM data.population_year WHERE year <= v.year)\nWHERE v.year = (SELECT max(year) FROM data.vehicle_county)\nORDER BY 1"
+        }
+      ],
+      "map_layers": [
+        {"title": "每千人機車數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "cars-per-1000",
+      "name": "每千人汽車數",
+      "topic": "traffic",
+      "short_desc": "各縣市每千人有幾輛汽車",
+      "long_desc": "年底領有牌照的汽車數，除以同年的戶籍人口。汽車包含小客車、大客車和貨車。",
+      "use_case": "比較各地開車的普及程度。",
+      "dataset_ids": ["vehicle_county", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "ColumnChart"],
+      "colors": [],
+      "unit": "輛",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/6500"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT v.area AS county_code, round(v.cars * 1e3 / p.population) AS data\nFROM data.vehicle_county v\nJOIN data.population_year p ON p.county_code = v.area\n  AND p.year = (SELECT max(year) FROM data.population_year WHERE year <= v.year)\nWHERE v.year = (SELECT max(year) FROM data.vehicle_county)\nORDER BY 1"
+        }
+      ],
+      "map_layers": [
+        {"title": "每千人汽車數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "vehicle-mix",
+      "name": "汽機車組成",
+      "topic": "traffic",
+      "short_desc": "機車、小客車、大客車與貨車各有多少",
+      "long_desc": "年底領有牌照的車輛數。大客車與貨車合併計算。縣市模式顯示該縣市的數字。",
+      "use_case": "看一個地方的車以機車還是汽車為主。",
+      "dataset_ids": ["vehicle_county"],
+      "time_range": "current",
+      "chart_types": ["DonutChart", "BarChart"],
+      "colors": [],
+      "unit": "輛",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/6500"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT x.label AS x_axis, x.n AS data\nFROM data.vehicle_county v\nCROSS JOIN LATERAL (VALUES (1, '機車', v.motorcycles), (2, '小客車', v.passenger_cars), (3, '大客車與貨車', v.buses_trucks)) AS x(rank, label, n)\nWHERE v.area = 'TW' AND v.year = (SELECT max(year) FROM data.vehicle_county)\nORDER BY x.rank"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT x.label AS x_axis, x.n AS data\nFROM data.vehicle_county v\nCROSS JOIN LATERAL (VALUES (1, '機車', v.motorcycles), (2, '小客車', v.passenger_cars), (3, '大客車與貨車', v.buses_trucks)) AS x(rank, label, n)\nWHERE v.area = :county AND v.year = (SELECT max(year) FROM data.vehicle_county)\nORDER BY x.rank"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -9135,7 +9218,10 @@
         {"component": "freeway-congestion", "size": "normal"},
         {"component": "freeway-speed-by-county", "size": "normal"},
         {"component": "parking-by-county", "size": "normal"},
-        {"component": "bus-stop-by-county", "size": "normal"}
+        {"component": "bus-stop-by-county", "size": "normal"},
+        {"component": "motorcycles-per-1000", "size": "normal"},
+        {"component": "cars-per-1000", "size": "normal"},
+        {"component": "vehicle-mix", "size": "normal"}
       ]
     },
     {

@@ -155,6 +155,7 @@ TDX 管線的排程以每天約 120 次來分配：
 | `cpi` | `stats/` | 行政院主計總處 消費者物價基本分類指數（含小類，2015 年起） | 每週（來源每月） |
 | `business_count` | `stats/` | 財政部財政資訊中心 各縣市營利事業家數 | 每週（來源每年） |
 | `business_tax` | `stats/` | 財政部財政資訊中心 營業稅申報情形（各縣市） | 每週（來源每年） |
+| `vehicle_county` | `vehicle/` | 國家發展委員會 交通費用、汽車數及機車數（各縣市每年，逐年累積） | 每週（來源每年） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

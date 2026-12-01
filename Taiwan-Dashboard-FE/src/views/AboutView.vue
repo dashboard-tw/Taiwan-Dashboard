@@ -392,6 +392,12 @@ const sources = [
     freq: '每月',
   },
   {
+    name: '汽車數及機車數（各縣市）',
+    agency: '國家發展委員會',
+    url: 'https://data.gov.tw/dataset/6500',
+    freq: '每年',
+  },
+  {
     name: '各縣市營利事業家數、營業稅申報情形',
     agency: '財政部財政資訊中心',
     url: 'https://data.gov.tw/dataset/8694',
