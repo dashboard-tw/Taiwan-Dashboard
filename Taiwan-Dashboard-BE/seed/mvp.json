@@ -7755,7 +7755,7 @@
         {
           "scope": "national",
           "data_shape": "three_d",
-          "chart_sql": "SELECT to_char(observed_at AT TIME ZONE 'Asia/Taipei', 'HH24') || '時' AS x_axis,\n       to_char(observed_at AT TIME ZONE 'Asia/Taipei', 'FMMM/FMDD') AS y_axis,\n       round(avg(load_mw)) AS data\nFROM data.power_load_history\nWHERE observed_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Taipei') - interval '6 days') AT TIME ZONE 'Asia/Taipei'\n  AND load_mw IS NOT NULL\nGROUP BY 1, 2, date_trunc('day', observed_at AT TIME ZONE 'Asia/Taipei')\nORDER BY 1, date_trunc('day', observed_at AT TIME ZONE 'Asia/Taipei')"
+          "chart_sql": "WITH days AS (\n  SELECT generate_series(date_trunc('day', now() AT TIME ZONE 'Asia/Taipei') - interval '6 days',\n                         date_trunc('day', now() AT TIME ZONE 'Asia/Taipei'), interval '1 day') AS d\n), hours AS (SELECT generate_series(0, 23) AS h),\navg_load AS (\n  SELECT date_trunc('hour', observed_at AT TIME ZONE 'Asia/Taipei') AS t, round(avg(load_mw)) AS v\n  FROM data.power_load_history\n  WHERE observed_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Taipei') - interval '6 days') AT TIME ZONE 'Asia/Taipei'\n    AND load_mw IS NOT NULL\n  GROUP BY 1\n)\nSELECT lpad(h::text, 2, '0') || '時' AS x_axis, to_char(d, 'FMMM/FMDD') AS y_axis, a.v AS data\nFROM days CROSS JOIN hours\nLEFT JOIN avg_load a ON a.t = d + make_interval(hours => h)\nORDER BY h, d"
         }
       ],
       "map_layers": []

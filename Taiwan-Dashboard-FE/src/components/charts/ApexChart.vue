@@ -13,7 +13,6 @@ import 'apexcharts/donut'
 import 'apexcharts/area'
 import 'apexcharts/treemap'
 import 'apexcharts/radialBar'
-import 'apexcharts/heatmap'
 import 'apexcharts/features/legend'
 import 'apexcharts/features/exports'
 import VueApexCharts from 'vue3-apexcharts/core'
@@ -31,7 +30,7 @@ if (typeof window !== 'undefined') {
 }
 
 const props = defineProps<{
-  type: 'bar' | 'donut' | 'line' | 'area' | 'treemap' | 'radialBar' | 'heatmap'
+  type: 'bar' | 'donut' | 'line' | 'area' | 'treemap' | 'radialBar'
   series: ApexOptions['series']
   options: ApexOptions
   height?: number | string

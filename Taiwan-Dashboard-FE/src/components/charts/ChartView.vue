@@ -35,6 +35,7 @@ import CountyMap from './CountyMap.vue'
 import ImageFrames from './ImageFrames.vue'
 import CandidateList from './CandidateList.vue'
 import LiveBoard from './LiveBoard.vue'
+import HeatGrid from './HeatGrid.vue'
 
 const props = defineProps<{
   type: string
@@ -283,64 +284,7 @@ const gaugeLegend = computed(() => {
 
 const heatRows = computed(() => (shape.value === 'three_d' ? (props.data as NamedValues[]) : []))
 const heatCategories = computed(() => props.meta.categories ?? [])
-const heatSeries = computed(() =>
-  [...heatRows.value].reverse().map((r) => ({
-    name: r.name,
-    data: heatCategories.value.map((x, i) => ({ x, y: r.data[i] ?? null })),
-  })),
-)
-const heatOptions = computed<ApexOptions>(() => {
-  const vs = heatRows.value.flatMap((r) => r.data).filter((v): v is number => v !== null)
-  const max = vs.length ? Math.max(...vs) : 0
-  const min = vs.length ? Math.min(0, ...vs) : 0
-  const base = props.component.colors[0] ?? SERIES_COLORS[1]!
-  const dark = resolvedTheme.value === 'dark'
-  return {
-    chart: { type: 'heatmap', events: { mounted: onHeatRendered, updated: onHeatRendered } },
-    colors: [base],
-    dataLabels: {
-      enabled: heatCategories.value.length <= 12 && heatRows.value.length <= 12,
-      formatter: (v: number) => formatNumber(v, decimals.value),
-      style: { fontSize: '0.6875rem', fontWeight: 500 },
-    },
-    plotOptions: {
-      heatmap: {
-        radius: 2,
-        enableShades: true,
-        shadeIntensity: 0.6,
-        colorScale: { min, max: max || 1 },
-      },
-    },
-    stroke: { width: 1, colors: [dark ? '#282a2c' : '#ffffff'] },
-    legend: { show: false },
-    xaxis: { type: 'category', labels: { rotate: -45, hideOverlappingLabels: true, trim: true } },
-    tooltip: { y: { formatter: (v: number) => fmt(v) } },
-  }
-})
-
-const heatBox = ref<HTMLElement | null>(null)
-let heatDrawn = false
-function onHeatRendered() {
-  const el = heatBox.value
-  if (!el || heatDrawn || reducedMotion) return
-  heatDrawn = true
-  for (const c of el.querySelectorAll<SVGRectElement>('.apexcharts-heatmap-rect')) {
-    const j = Number(c.getAttribute('j') ?? 0)
-    const i = Number(c.getAttribute('i') ?? 0)
-    c.animate(
-      [
-        { opacity: 0, transform: 'scale(0.4)' },
-        { opacity: 1, transform: 'scale(1)' },
-      ],
-      {
-        duration: 320,
-        delay: j * 35 + i * 12,
-        easing: 'ease-out',
-        fill: 'backwards',
-      },
-    )
-  }
-}
+const heatColor = computed(() => props.component.colors[0] ?? SERIES_COLORS[1]!)
 
 const listItems = computed(() =>
   flat.value.labels.map((text, i) => {
@@ -661,7 +605,6 @@ onBeforeUnmount(() => drawObserver?.disconnect())
 
 watch([resolved, () => props.type], () => {
   lineDrawn = false
-  heatDrawn = false
   drawStart = 0
   pendingShift = 0
   drawObserver?.disconnect()
@@ -794,9 +737,15 @@ defineExpose({ pngDataUrl })
         </li>
       </ul>
     </div>
-    <div v-else-if="resolved === 'heatmap'" ref="heatBox" class="heat-box">
-      <ApexChart ref="apex" type="heatmap" :series="heatSeries" :options="heatOptions" />
-    </div>
+    <HeatGrid
+      v-else-if="resolved === 'heatmap'"
+      :rows="heatRows"
+      :columns="heatCategories"
+      :color="heatColor"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
     <ApexChart
       v-else-if="resolved === 'treemap'"
       ref="apex"
@@ -866,13 +815,8 @@ defineExpose({ pngDataUrl })
   min-height: 140px;
   overflow: hidden;
 }
-.line-box,
-.heat-box {
+.line-box {
   height: 100%;
-}
-.heat-box :deep(.apexcharts-heatmap-rect) {
-  transform-box: fill-box;
-  transform-origin: center;
 }
 .line-box :deep(.line-motion) {
   transform-box: fill-box;
