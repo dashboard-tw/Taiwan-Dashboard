@@ -91,7 +91,13 @@ const levelOf = computed<((v: number) => Level) | null>(() => {
   return ls ? (v: number) => levelIn(ls, v) : null
 })
 
+const isChange = computed(() => props.type === 'ChangeChart')
+const UP = '#dc2626'
+const DOWN = '#16a34a'
+
 function pointColors(labels: string[], values: (number | null)[], categorical = false): string[] {
+  if (isChange.value)
+    return values.map((v) => ((v ?? 0) > 0 ? UP : (v ?? 0) < 0 ? DOWN : '#a8a29e'))
   const status = STATUS_LEVELS[props.component.slug]
   if (status) return labels.map((l) => status.find((x) => x.label === l)?.color ?? '#a8a29e')
   const lv = levelOf.value
@@ -134,7 +140,8 @@ const barOptions = computed<ApexOptions>(() => {
     legend: { show: false },
     dataLabels: {
       enabled: labels.length <= 25,
-      formatter: (v: number) => formatNumber(v, decimals.value),
+      formatter: (v: number) =>
+        `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}`,
       style: { colors: [resolvedTheme.value === 'dark' ? '#f5f5f4' : '#1c1917'], fontWeight: 500 },
       offsetX: 26,
     },
