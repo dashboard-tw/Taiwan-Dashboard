@@ -283,7 +283,7 @@ export const FACILITY_LEVELS: Record<string, Level[]> = {
   'attraction-by-county': countLevels(150, 250, 400, '處', RAIN_RAMP),
   'hotel-by-county': countLevels(200, 500, 1000, '家', RAIN_RAMP),
   'accident-a1-by-county': countLevels(20, 50, 100, '人', OUTAGE_RAMP),
-  'accident-a1-rate': countLevels(3, 6, 9, '人', OUTAGE_RAMP, true),
+  'accident-a1-rate': countLevels(3, 6, 9, '人/十萬人', OUTAGE_RAMP, true),
   'school-by-county': countLevels(100, 200, 300, '所'),
   'youbike-by-county': countLevels(500, 2000, 8000, '輛', WIND_RAMP),
   'tra-delay-top': countLevels(5, 15, 30, '分鐘', OUTAGE_RAMP),
