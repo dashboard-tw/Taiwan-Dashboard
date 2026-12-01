@@ -13,6 +13,7 @@ import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import { UNKNOWN_SLOTS } from '../lib/layoutHints'
 import CountySelect from '../components/CountySelect.vue'
+import CountyHighlights from '../components/CountyHighlights.vue'
 import { usePageTitle } from '../composables/usePageTitle'
 import { useCatalog } from '../stores/catalog'
 
@@ -77,6 +78,7 @@ function changeCounty(c: string | null) {
       </span>
     </div>
     <p v-if="unknown" class="notice">查無此縣市：{{ code }}</p>
+    <CountyHighlights v-if="name && !unknown" :key="code" :code="code" :name="name" />
     <p v-else-if="error" class="notice">縣市總覽載入失敗</p>
     <div v-else-if="!components.length" class="component-grid">
       <CardSkeleton
