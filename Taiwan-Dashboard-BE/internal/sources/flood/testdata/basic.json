@@ -1,0 +1,72 @@
+[
+ {
+  "category": "淹水深度",
+  "orgname": "台中市政府水利局",
+  "sensorid": "3b1f1a39-27aa-4ef4-a9fa-acc5752dcb7b",
+  "sensorfullname": "中區三民路與公園路交叉口淹水深度",
+  "observatoryidentifier": "3872500FL0105",
+  "observatoryname": "中區三民路與公園路交叉口",
+  "longitude": "120.681866",
+  "latitude": "24.144433",
+  "countycode": "66000",
+  "countyname": "臺中市",
+  "townname": "中區",
+  "isenable": "true"
+ },
+ {
+  "category": "淹水深度",
+  "orgname": "嘉義市政府工務處",
+  "sensorid": "58bf716f-f823-455a-97d9-c54865a557de",
+  "sensorfullname": "東區太平里新生路606號淹水高度淹水深度",
+  "observatoryidentifier": "3766000FL109I025",
+  "observatoryname": "東區太平里新生路606號",
+  "longitude": "120.45775",
+  "latitude": "23.492856",
+  "countycode": "10020",
+  "countyname": "嘉義市",
+  "townname": "東區",
+  "isenable": "true"
+ },
+ {
+  "category": "淹水深度",
+  "orgname": "嘉義縣政府水利處",
+  "sensorid": "021aa96e-3a1f-415e-ac6d-995f3e90d836",
+  "sensorfullname": "CYC001 布袋鎮江山里淹水深度",
+  "observatoryidentifier": "3765000FLCYC001",
+  "observatoryname": "CYC001 布袋鎮江山里",
+  "longitude": "120.19971",
+  "latitude": "23.38255",
+  "countycode": "10010",
+  "countyname": "嘉義縣",
+  "townname": "布袋鎮",
+  "isenable": "true"
+ },
+ {
+  "category": "淹水深度",
+  "orgname": "基隆市政府水利科",
+  "sensorid": "defbdbe2-528d-4171-84b2-52ae1e41c892",
+  "sensorfullname": "七堵區六堵里工建路26號淹水深度",
+  "observatoryidentifier": "3765700FL0036",
+  "observatoryname": "七堵區六堵里工建路26號",
+  "longitude": "121.702067",
+  "latitude": "25.088837",
+  "countycode": "10017",
+  "countyname": "基隆市",
+  "townname": "七堵區",
+  "isenable": "true"
+ },
+ {
+  "category": "雨量",
+  "orgname": "台中市政府水利局",
+  "sensorid": "00000000-0000-0000-0000-000000000001",
+  "sensorfullname": "中區三民路與公園路交叉口淹水深度",
+  "observatoryidentifier": "3872500FL0105",
+  "observatoryname": "中區三民路與公園路交叉口",
+  "longitude": "120.681866",
+  "latitude": "24.144433",
+  "countycode": "66000",
+  "countyname": "臺中市",
+  "townname": "中區",
+  "isenable": "true"
+ }
+]

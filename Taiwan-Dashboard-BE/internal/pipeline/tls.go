@@ -13,9 +13,7 @@ import (
 )
 
 // 對方的憑證過期但還沒更新時，暫時容許的主機。憑證鏈與網域照常檢查，只放寬到期日。
-var expiredCertGrace = map[string]time.Duration{
-	"sta.colife.org.tw": 60 * 24 * time.Hour,
-}
+var expiredCertGrace = map[string]time.Duration{}
 
 func verifyPeer(now func() time.Time) func(tls.ConnectionState) error {
 	return func(cs tls.ConnectionState) error {

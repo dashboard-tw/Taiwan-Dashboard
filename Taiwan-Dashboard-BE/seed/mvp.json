@@ -639,7 +639,7 @@
       "name": "淹水感測",
       "topic": "flood",
       "short_desc": "淹水感測器的回報數、積淹水數與最大水深",
-      "long_desc": "經濟部水利署與縣市政府設在易淹水路口的感測器，每 10 分鐘更新。水深 10 公分以上算積淹水。只計算 2 小時內有回報的感測器，超過 300 公分的異常值不計。",
+      "long_desc": "經濟部水利署與縣市政府設在易淹水路口的感測器，每 30 分鐘更新。水深 10 公分以上算積淹水。只計算 2 小時內有回報的感測器，超過 300 公分的異常值不計。",
       "use_case": "豪雨颱風時掌握各地路面積水。",
       "dataset_ids": ["flood_sensor"],
       "time_range": "current",
@@ -647,7 +647,7 @@
       "colors": [],
       "unit": "",
       "decimals": 0,
-      "links": ["https://colife.org.tw/"],
+      "links": ["https://data.gov.tw/dataset/142980"],
       "status": "published",
       "queries": [
         {
@@ -668,7 +668,7 @@
       "name": "各縣市積淹水",
       "topic": "flood",
       "short_desc": "各縣市積淹水 10 公分以上的感測器數",
-      "long_desc": "經濟部水利署與縣市政府設在易淹水路口的感測器，每 10 分鐘更新。地圖上黃色為 10 公分以上，橘色 30 公分以上，紅色 50 公分以上。",
+      "long_desc": "經濟部水利署與縣市政府設在易淹水路口的感測器，每 30 分鐘更新。地圖上黃色為 10 公分以上，橘色 30 公分以上，紅色 50 公分以上。",
       "use_case": "看哪裡正在淹水。",
       "dataset_ids": ["flood_sensor"],
       "time_range": "current",
@@ -677,7 +677,7 @@
       "unit": "站",
       "decimals": 0,
       "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
-      "links": ["https://colife.org.tw/"],
+      "links": ["https://data.gov.tw/dataset/142980"],
       "status": "published",
       "queries": [
         {
@@ -696,7 +696,7 @@
       "name": "正在積淹水的地點",
       "topic": "flood",
       "short_desc": "目前積淹水的地點，依水深排序",
-      "long_desc": "經濟部水利署與縣市政府設在易淹水路口的感測器，每 10 分鐘更新。只列出水深 10 公分以上、2 小時內有回報的感測器。",
+      "long_desc": "經濟部水利署與縣市政府設在易淹水路口的感測器，每 30 分鐘更新。只列出水深 10 公分以上、2 小時內有回報的感測器。",
       "use_case": "避開積淹水的路段。",
       "dataset_ids": ["flood_sensor"],
       "time_range": "current",
@@ -704,7 +704,7 @@
       "colors": [],
       "unit": "",
       "decimals": 0,
-      "links": ["https://colife.org.tw/"],
+      "links": ["https://data.gov.tw/dataset/142980"],
       "status": "published",
       "queries": [
         {
@@ -733,7 +733,7 @@
       "colors": [],
       "unit": "站",
       "decimals": 0,
-      "links": ["https://colife.org.tw/"],
+      "links": ["https://data.gov.tw/dataset/142980"],
       "status": "published",
       "queries": [
         {

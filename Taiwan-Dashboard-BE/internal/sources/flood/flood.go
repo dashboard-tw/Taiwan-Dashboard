@@ -9,21 +9,25 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"dashboard.tw/backend/internal/pipeline"
 )
 
-var DefaultURL = "https://sta.colife.org.tw/STA_WaterResource_v2/v1.0/Datastreams?" + url.Values{
-	"$filter": {"substringof('FL',Thing/properties/stationCode)"},
-	"$select": {"name,observedArea"},
-	"$expand": {"Thing($select=properties),Observations($top=1;$orderby=phenomenonTime desc;$select=phenomenonTime,result)"},
-	"$top":    {"1000"},
-}.Encode()
+const (
+	DefaultLatestURL = "https://opendata.wra.gov.tw/api/v2/1b991bbb-ad85-4e7a-b931-06ce8749d3ed?sort=_importdate%20asc&format=JSON"
+	DefaultBasicURL  = "https://opendata.wra.gov.tw/api/v2/21c50be1-7c4a-4fdf-a386-790625e984e7?sort=_importdate%20asc&format=JSON"
+)
 
 const FloodedCM = 10
+
+const (
+	basicMaxAge   = 24 * time.Hour
+	basicMinRetry = time.Hour
+)
 
 type Reading struct {
 	Code, Name, Authority string
@@ -32,92 +36,145 @@ type Reading struct {
 	Observed              time.Time
 }
 
-func ParsePage(body []byte) ([]Reading, string, error) {
-	var page struct {
-		Next  string `json:"@iot.nextLink"`
-		Value []struct {
-			Name string `json:"name"`
-			Area *struct {
-				Coordinates []float64 `json:"coordinates"`
-			} `json:"observedArea"`
-			Thing struct {
-				Properties struct {
-					Code      string `json:"stationCode"`
-					Name      string `json:"stationName"`
-					Authority string `json:"authority"`
-				} `json:"properties"`
-			} `json:"Thing"`
-			Observations []struct {
-				Time   string          `json:"phenomenonTime"`
-				Result json.RawMessage `json:"result"`
-			} `json:"Observations"`
-		} `json:"value"`
+type Station struct {
+	Code, Name, Authority string
+	Lon, Lat              *float64
+}
+
+type Latest struct {
+	SensorID string
+	Depth    float64
+	Observed time.Time
+}
+
+func ParseBasic(body []byte) (map[string]Station, error) {
+	var rows []struct {
+		Category  string `json:"category"`
+		Org       string `json:"orgname"`
+		SensorID  string `json:"sensorid"`
+		Code      string `json:"observatoryidentifier"`
+		Name      string `json:"observatoryname"`
+		Longitude string `json:"longitude"`
+		Latitude  string `json:"latitude"`
 	}
-	if err := json.Unmarshal(pipeline.StripBOM(body), &page); err != nil {
-		return nil, "", fmt.Errorf("decode flood sensors: %w", err)
+	if err := json.Unmarshal(pipeline.StripBOM(body), &rows); err != nil {
+		return nil, fmt.Errorf("decode flood sensor list: %w", err)
 	}
-	var out []Reading
-	for _, v := range page.Value {
-		pr := v.Thing.Properties
-		r := Reading{Code: strings.TrimSpace(pr.Code), Name: strings.TrimSpace(pr.Name), Authority: strings.TrimSpace(pr.Authority)}
-		if strings.TrimSpace(v.Name) != "淹水深度" || r.Code == "" || r.Name == "" || len(r.Code) > 40 {
+	out := map[string]Station{}
+	for _, r := range rows {
+		s := Station{Code: strings.TrimSpace(r.Code), Name: strings.TrimSpace(r.Name), Authority: strings.TrimSpace(r.Org)}
+		id := strings.TrimSpace(r.SensorID)
+		if strings.TrimSpace(r.Category) != "淹水深度" || id == "" || s.Code == "" || s.Name == "" || len(s.Code) > 40 {
 			continue
 		}
-		if a := v.Area; a != nil && len(a.Coordinates) == 2 {
-			lon, lat := a.Coordinates[0], a.Coordinates[1]
-			if lat > 21 && lat < 27 && lon > 118 && lon < 123 {
-				r.Lon, r.Lat = &lon, &lat
-			}
+		lon, err1 := strconv.ParseFloat(strings.TrimSpace(r.Longitude), 64)
+		lat, err2 := strconv.ParseFloat(strings.TrimSpace(r.Latitude), 64)
+		if err1 == nil && err2 == nil && lat > 21 && lat < 27 && lon > 118 && lon < 123 {
+			s.Lon, s.Lat = &lon, &lat
 		}
-		if len(v.Observations) > 0 {
-			o := v.Observations[0]
-			var d float64
-			if err := json.Unmarshal(o.Result, &d); err == nil {
-				if t, err := time.Parse(time.RFC3339, strings.TrimSpace(o.Time)); err == nil {
-					r.Depth, r.Observed = &d, t.In(pipeline.Taipei)
-				}
-			}
-		}
-		out = append(out, r)
+		out[id] = s
 	}
-	return out, page.Next, nil
+	return out, nil
+}
+
+func ParseLatest(body []byte) ([]Latest, error) {
+	var rows []struct {
+		SensorID string `json:"sensorid"`
+		Value    string `json:"latestvalue"`
+		Time     string `json:"timestamp"`
+	}
+	if err := json.Unmarshal(pipeline.StripBOM(body), &rows); err != nil {
+		return nil, fmt.Errorf("decode flood depths: %w", err)
+	}
+	var out []Latest
+	for _, r := range rows {
+		d, err := strconv.ParseFloat(strings.TrimSpace(r.Value), 64)
+		if err != nil {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339, strings.TrimSpace(r.Time))
+		if err != nil {
+			continue
+		}
+		out = append(out, Latest{SensorID: strings.TrimSpace(r.SensorID), Depth: d, Observed: t.In(pipeline.Taipei)})
+	}
+	return out, nil
 }
 
 type Pipeline struct {
-	URL      string
-	MaxPages int // zero is 10
+	LatestURL, BasicURL string
+
+	mu        sync.Mutex
+	stations  map[string]Station
+	fetchedAt time.Time
 }
 
 func (p *Pipeline) Dataset() pipeline.Dataset {
 	return pipeline.Dataset{
 		ID:           "flood_sensor",
 		Name:         "淹水感測器即時淹水深度",
-		SourceAgency: "經濟部水利署（民生公共物聯網）",
-		SourceURL:    "https://colife.org.tw/",
-		UpdateFreq:   15 * time.Minute,
-		StaleAfter:   65 * time.Minute,
+		SourceAgency: "經濟部水利署",
+		SourceURL:    "https://data.gov.tw/dataset/142980",
+		UpdateFreq:   30 * time.Minute,
+		StaleAfter:   2 * time.Hour,
 	}
 }
 
+func (p *Pipeline) loadStations(ctx context.Context, env pipeline.Env, latest []Latest) (map[string]Station, error) {
+	now := env.Now()
+	need := p.stations == nil || now.Sub(p.fetchedAt) >= basicMaxAge
+	if !need && now.Sub(p.fetchedAt) >= basicMinRetry {
+		for _, l := range latest {
+			if _, ok := p.stations[l.SensorID]; !ok {
+				need = true
+				break
+			}
+		}
+	}
+	if !need {
+		return p.stations, nil
+	}
+	body, err := env.Fetch.Get(ctx, p.BasicURL, p.BasicURL)
+	if err == nil {
+		var st map[string]Station
+		if st, err = ParseBasic(body); err == nil && len(st) > 0 {
+			p.stations, p.fetchedAt = st, now
+			return st, nil
+		}
+		if err == nil {
+			err = errors.New("淹水感測器基本資料是空的")
+		}
+	}
+	if p.stations != nil {
+		return p.stations, nil
+	}
+	return nil, err
+}
+
 func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	var res pipeline.Result
-	maxPages := p.MaxPages
-	if maxPages == 0 {
-		maxPages = 10
+	body, err := env.Fetch.Get(ctx, p.LatestURL, p.LatestURL)
+	if err != nil {
+		return res, err
+	}
+	readings, err := ParseLatest(body)
+	if err != nil {
+		return res, err
+	}
+	stations, err := p.loadStations(ctx, env, readings)
+	if err != nil {
+		return res, err
 	}
 	var all []Reading
-	next := p.URL
-	for i := 0; next != "" && i < maxPages; i++ {
-		body, err := env.Fetch.Get(ctx, next, next)
-		if err != nil {
-			return res, err
+	for _, l := range readings {
+		s, ok := stations[l.SensorID]
+		if !ok {
+			continue
 		}
-		list, n, err := ParsePage(body)
-		if err != nil {
-			return res, err
-		}
-		all = append(all, list...)
-		next = n
+		depth := l.Depth
+		all = append(all, Reading{Code: s.Code, Name: s.Name, Authority: s.Authority, Lon: s.Lon, Lat: s.Lat, Depth: &depth, Observed: l.Observed})
 	}
 	res.RowsFetched = len(all)
 	if len(all) == 0 {

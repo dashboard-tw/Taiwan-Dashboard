@@ -1,0 +1,37 @@
+[
+ {
+  "sensorid": "3b1f1a39-27aa-4ef4-a9fa-acc5752dcb7b",
+  "latestvalue": "12",
+  "timestamp": "2026-12-01T21:50:00+08:00",
+  "areacode": "66000010",
+  "countycode": "66000"
+ },
+ {
+  "sensorid": "58bf716f-f823-455a-97d9-c54865a557de",
+  "latestvalue": "0",
+  "timestamp": "2026-12-01T21:50:00+08:00",
+  "areacode": "10020010",
+  "countycode": "10020"
+ },
+ {
+  "sensorid": "021aa96e-3a1f-415e-ac6d-995f3e90d836",
+  "latestvalue": "0",
+  "timestamp": "2026-12-01T21:50:00+08:00",
+  "areacode": "10010030",
+  "countycode": "10010"
+ },
+ {
+  "sensorid": "defbdbe2-528d-4171-84b2-52ae1e41c892",
+  "latestvalue": "450",
+  "timestamp": "2026-12-01T21:50:00+08:00",
+  "areacode": "10017020",
+  "countycode": "10017"
+ },
+ {
+  "sensorid": "00000000-0000-0000-0000-000000000002",
+  "latestvalue": "0",
+  "timestamp": "2026-12-01T21:50:00+08:00",
+  "areacode": "",
+  "countycode": ""
+ }
+]

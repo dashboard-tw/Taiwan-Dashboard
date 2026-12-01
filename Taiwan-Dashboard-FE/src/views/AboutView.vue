@@ -259,10 +259,10 @@ const sources = [
     freq: '每 10 分鐘',
   },
   {
-    name: '淹水感測器（民生公共物聯網）',
+    name: '淹水深度感測器',
     agency: '經濟部水利署',
-    url: 'https://colife.org.tw/',
-    freq: '每 10 分鐘',
+    url: 'https://data.gov.tw/dataset/142980',
+    freq: '每小時',
   },
   {
     name: '家禽交易行情（雞蛋、白肉雞）、毛豬交易行情',

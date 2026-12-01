@@ -117,7 +117,7 @@
 | `airport` | `aviation/` | TDX 機場與航空公司 | 每月 |
 | `flight` | `aviation/` | TDX 全國各機場航班動態 | 每 3 小時 |
 | `debris_alert` | `debris/` | 農村水保署 土石流及大規模崩塌警戒 | 每 30 分鐘 |
-| `flood_sensor` | `flood/` | 水利署 淹水感測器（民生公共物聯網 SensorThings） | 每 15 分鐘 |
+| `flood_sensor` | `flood/` | 水利署 IoW 淹水深度最新資料與基本資料 | 每 30 分鐘 |
 | `ev_station` | `ev/` | TDX 電動車充電站 | 每月 |
 | `ev_live` | `ev/` | TDX 電動車充電槍即時狀態 | 每天 12:22 |
 | `poultry_price` | `agri/` | 農業部 家禽交易行情（雞蛋、白肉雞） | 每天 |

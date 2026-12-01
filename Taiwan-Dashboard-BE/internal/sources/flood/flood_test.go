@@ -6,6 +6,7 @@ package flood
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"testing"
 	"time"
@@ -15,32 +16,42 @@ import (
 	"dashboard.tw/backend/internal/testdb"
 )
 
-func TestParsePage(t *testing.T) {
-	b, err := os.ReadFile("testdata/page.json")
+func TestParseBasic(t *testing.T) {
+	b, err := os.ReadFile("testdata/basic.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	list, next, err := ParsePage(b)
-	if err != nil || len(list) != 5 || next != "" {
-		t.Fatalf("page %+v, %q, %v", list, next, err)
+	st, err := ParseBasic(b)
+	if err != nil || len(st) != 4 {
+		t.Fatalf("stations %+v, %v", st, err)
 	}
-	if r := list[0]; r.Code == "" || r.Name == "" || r.Lat == nil || r.Depth == nil || r.Observed.IsZero() {
-		t.Errorf("first %+v", r)
+	for id, s := range st {
+		if s.Code == "" || s.Name == "" || s.Authority == "" || s.Lat == nil || s.Lon == nil {
+			t.Errorf("%s %+v", id, s)
+		}
 	}
-	b, err = os.ReadFile("testdata/page_next.json")
+}
+
+func TestParseLatest(t *testing.T) {
+	b, err := os.ReadFile("testdata/latest.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, next, err := ParsePage(b); err != nil || next != "https://example.test/next" {
-		t.Errorf("next link %q, %v", next, err)
+	list, err := ParseLatest(b)
+	if err != nil || len(list) != 5 {
+		t.Fatalf("latest %+v, %v", list, err)
+	}
+	if l := list[0]; l.SensorID == "" || l.Depth != 12 || l.Observed.IsZero() {
+		t.Errorf("first %+v", l)
 	}
 }
 
 func TestRun(t *testing.T) {
 	db := testdb.New(t)
-	srv := pipelinetest.NewServer(t, map[string]string{"/p": "testdata/page.json"})
-	env := srv.Env(db, time.Date(2026, 10, 24, 5, 0, 0, 0, pipeline.Taipei))
-	res, err := (&Pipeline{URL: srv.URL + "/p"}).Run(context.Background(), env)
+	srv := pipelinetest.NewServer(t, map[string]string{"/latest": "testdata/latest.json", "/basic": "testdata/basic.json"})
+	env := srv.Env(db, time.Date(2026, 12, 1, 22, 30, 0, 0, pipeline.Taipei))
+	p := &Pipeline{LatestURL: srv.URL + "/latest", BasicURL: srv.URL + "/basic"}
+	res, err := p.Run(context.Background(), env)
 	if err != nil || res.RowsInserted != 3 {
 		t.Fatalf("run %+v, %v", res, err)
 	}
@@ -52,5 +63,21 @@ func TestRun(t *testing.T) {
 	}
 	if n := pipelinetest.Count(t, db, `SELECT sum(flooded) FROM data.flood_county_history`); n != 1 {
 		t.Errorf("flooded sensors in the county summary = %d", n)
+	}
+
+	srv.Fail("/basic", http.StatusInternalServerError)
+	if _, err := p.Run(context.Background(), env); err != nil {
+		t.Errorf("second run should reuse the sensor list: %v", err)
+	}
+}
+
+func TestRunNeedsSensorList(t *testing.T) {
+	db := testdb.New(t)
+	srv := pipelinetest.NewServer(t, map[string]string{"/latest": "testdata/latest.json"})
+	srv.Fail("/basic", http.StatusInternalServerError)
+	env := srv.Env(db, time.Date(2026, 12, 1, 22, 30, 0, 0, pipeline.Taipei))
+	p := &Pipeline{LatestURL: srv.URL + "/latest", BasicURL: srv.URL + "/basic"}
+	if _, err := p.Run(context.Background(), env); err == nil {
+		t.Error("run without a sensor list should fail")
 	}
 }
