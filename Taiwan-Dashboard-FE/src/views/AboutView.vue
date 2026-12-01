@@ -505,6 +505,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/6478',
     freq: '每天',
   },
+  {
+    name: '消防緊急救護服務',
+    agency: '內政部消防署',
+    url: 'https://data.gov.tw/dataset/12096',
+    freq: '每月',
+  },
 ]
 
 const MINISTRIES = [

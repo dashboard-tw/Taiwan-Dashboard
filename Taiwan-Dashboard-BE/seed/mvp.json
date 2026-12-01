@@ -9946,6 +9946,120 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "ems-rate-by-county",
+      "name": "各縣市救護出勤率",
+      "topic": "fire",
+      "short_desc": "最近 12 個月每千人的救護車出勤次數",
+      "long_desc": "內政部消防署的緊急救護統計，每月更新，約晚兩個月公布。出勤次數除以年底人口，再乘以一千。縣市模式列出出勤、送醫與未送醫次數。",
+      "use_case": "比較各地叫救護車的頻率，不受人口多寡影響。",
+      "dataset_ids": ["ems_month", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "次",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/12096"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT e.county_code, round(sum(e.value) * 1e3 / max(p.population), 1) AS data\nFROM data.ems_month e\nJOIN data.population_year p ON p.county_code = e.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE e.kind = 'service' AND e.item = '救護出勤次數' AND e.month > (SELECT max(month) FROM data.ems_month) - interval '12 months'\nGROUP BY e.county_code\nORDER BY e.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE e.item WHEN '救護出勤次數' THEN '出勤' WHEN '送醫次數' THEN '送醫' ELSE '未送醫' END AS x_axis, sum(e.value) AS data\nFROM data.ems_month e\nWHERE e.kind = 'service' AND e.item IN ('救護出勤次數', '送醫次數', '未送醫次數') AND e.county_code = :county AND e.month > (SELECT max(month) FROM data.ems_month) - interval '12 months'\nGROUP BY e.item\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": [
+        {"title": "每千人救護出勤次數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "ems-cause",
+      "name": "救護送醫原因",
+      "topic": "fire",
+      "short_desc": "最近 12 個月急救送醫的原因",
+      "long_desc": "內政部消防署的緊急救護統計，以急救送醫人數計算。急病最多，其次是車禍與跌倒。心跳停止指到院前心肺功能停止。",
+      "use_case": "了解救護車最常載送哪些病患。",
+      "dataset_ids": ["ems_month"],
+      "time_range": "current",
+      "chart_types": ["WaffleChart", "DonutChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/12096"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT g.x_axis, sum(e.value) AS data\nFROM data.ems_month e,\nLATERAL (SELECT CASE e.item WHEN '急病' THEN '急病' WHEN '車禍受傷' THEN '車禍' WHEN '摔跌傷' THEN '跌倒'\n  WHEN '一般外傷' THEN '一般外傷' WHEN '行為急症/精神異常' THEN '精神急症' WHEN '到院前心肺功能停止' THEN '心跳停止'\n  ELSE '其他' END AS x_axis) g\nWHERE e.kind IN ('nontrauma', 'trauma') AND e.month > (SELECT max(month) FROM data.ems_month) - interval '12 months'\n  AND (:county::char(5) IS NULL OR e.county_code = :county)\nGROUP BY g.x_axis\nHAVING sum(e.value) > 0\nORDER BY g.x_axis = '其他', data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT g.x_axis, sum(e.value) AS data\nFROM data.ems_month e,\nLATERAL (SELECT CASE e.item WHEN '急病' THEN '急病' WHEN '車禍受傷' THEN '車禍' WHEN '摔跌傷' THEN '跌倒'\n  WHEN '一般外傷' THEN '一般外傷' WHEN '行為急症/精神異常' THEN '精神急症' WHEN '到院前心肺功能停止' THEN '心跳停止'\n  ELSE '其他' END AS x_axis) g\nWHERE e.kind IN ('nontrauma', 'trauma') AND e.month > (SELECT max(month) FROM data.ems_month) - interval '12 months'\n  AND (:county::char(5) IS NULL OR e.county_code = :county)\nGROUP BY g.x_axis\nHAVING sum(e.value) > 0\nORDER BY g.x_axis = '其他', data DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "ems-ohca",
+      "name": "到院前心跳停止",
+      "topic": "fire",
+      "short_desc": "最近 12 個月每十萬人的到院前心跳停止人數",
+      "long_desc": "內政部消防署的緊急救護統計。到院前心肺功能停止指救護人員到場時病患已沒有心跳或呼吸。人數除以年底人口，再乘以十萬。",
+      "use_case": "比較各地到院前心跳停止的頻率。",
+      "dataset_ids": ["ems_month", "population_year"],
+      "time_range": "current",
+      "chart_types": ["BarChart", "ColumnChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/12096"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.short_name AS x_axis, round(sum(e.value) * 1e5 / max(p.population), 1) AS data\nFROM data.ems_month e\nJOIN data.population_year p ON p.county_code = e.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nJOIN ref.county c ON c.code = e.county_code\nWHERE e.kind IN ('nontrauma', 'trauma') AND e.item = '到院前心肺功能停止' AND e.month > (SELECT max(month) FROM data.ems_month) - interval '12 months'\nGROUP BY c.short_name\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "ems-monthly",
+      "name": "每月救護出勤",
+      "topic": "fire",
+      "short_desc": "近五年每月救護出勤與送醫次數",
+      "long_desc": "內政部消防署的緊急救護統計，約晚兩個月公布。",
+      "use_case": "看救護需求的長期變化與季節起伏。",
+      "dataset_ids": ["ems_month"],
+      "time_range": "fiveyear",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "次",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/12096"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT e.month::timestamptz AS x_axis, CASE e.item WHEN '救護出勤次數' THEN '救護出勤' ELSE '送醫' END AS y_axis, sum(e.value) AS data\nFROM data.ems_month e\nWHERE e.kind = 'service' AND e.item IN ('救護出勤次數', '送醫次數') AND e.month >= :from AND e.month < :to\n  AND (:county::char(5) IS NULL OR e.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT e.month::timestamptz AS x_axis, CASE e.item WHEN '救護出勤次數' THEN '救護出勤' ELSE '送醫' END AS y_axis, sum(e.value) AS data\nFROM data.ems_month e\nWHERE e.kind = 'service' AND e.item IN ('救護出勤次數', '送醫次數') AND e.month >= :from AND e.month < :to\n  AND (:county::char(5) IS NULL OR e.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10084,7 +10198,11 @@
         {"component": "fire-by-county", "size": "normal"},
         {"component": "fire-monthly", "size": "normal"},
         {"component": "fire-cause", "size": "normal"},
-        {"component": "fire-arrival", "size": "normal"}
+        {"component": "fire-arrival", "size": "normal"},
+        {"component": "ems-rate-by-county", "size": "wide"},
+        {"component": "ems-cause", "size": "normal"},
+        {"component": "ems-ohca", "size": "normal"},
+        {"component": "ems-monthly", "size": "wide"}
       ]
     },
     {
