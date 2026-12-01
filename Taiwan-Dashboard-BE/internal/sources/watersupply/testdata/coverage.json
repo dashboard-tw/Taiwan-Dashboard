@@ -1,0 +1,162 @@
+[
+    {
+        "datetime": "2006-12-31T00:00:00",
+        "executingunit": "台灣自來水股份有限公司(含高雄市)",
+        "populationinservedarea": "18917224",
+        "actualpopulationserved": "17082199",
+        "percentageofpopulationserved": "90.3",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2006-12-31T00:00:00",
+        "executingunit": "第一區管理處",
+        "populationinservedarea": "876188",
+        "actualpopulationserved": "807377",
+        "percentageofpopulationserved": "92.15",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2006-12-31T00:00:00",
+        "executingunit": "臺北自來水事業處",
+        "populationinservedarea": "3873026",
+        "actualpopulationserved": "3853890",
+        "percentageofpopulationserved": "99.51",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "台灣自來水股份有限公司",
+        "populationinservedarea": "19475522",
+        "actualpopulationserved": "18504029",
+        "percentageofpopulationserved": "95.0117229207002",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第一區管理處",
+        "populationinservedarea": "931367",
+        "actualpopulationserved": "874949",
+        "percentageofpopulationserved": "93.9424523308213",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第二區管理處",
+        "populationinservedarea": "2480313",
+        "actualpopulationserved": "2436283",
+        "percentageofpopulationserved": "98.2248208189854",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第三區管理處",
+        "populationinservedarea": "1569523",
+        "actualpopulationserved": "1455017",
+        "percentageofpopulationserved": "92.7044076448705",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第四區管理處",
+        "populationinservedarea": "3350970",
+        "actualpopulationserved": "3161961",
+        "percentageofpopulationserved": "94.3595734966293",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第五區管理處",
+        "populationinservedarea": "1385762",
+        "actualpopulationserved": "1316341",
+        "percentageofpopulationserved": "94.9904096085764",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第六區管理處",
+        "populationinservedarea": "1854837",
+        "actualpopulationserved": "1836764",
+        "percentageofpopulationserved": "99.0256286671012",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第七區管理處",
+        "populationinservedarea": "2822901",
+        "actualpopulationserved": "2734186",
+        "percentageofpopulationserved": "96.8573109719399",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第八區管理處",
+        "populationinservedarea": "449336",
+        "actualpopulationserved": "431633",
+        "percentageofpopulationserved": "96.0601865864298",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第九區管理處",
+        "populationinservedarea": "312807",
+        "actualpopulationserved": "282715",
+        "percentageofpopulationserved": "90.3800106775104",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第十區管理處",
+        "populationinservedarea": "208320",
+        "actualpopulationserved": "174773",
+        "percentageofpopulationserved": "83.8964093701997",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第十一區管理處",
+        "populationinservedarea": "1210206",
+        "actualpopulationserved": "1125493",
+        "percentageofpopulationserved": "93.0001173353958",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "第十二區管理處",
+        "populationinservedarea": "2116924",
+        "actualpopulationserved": "2100942",
+        "percentageofpopulationserved": "99.2450366664084",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "屏東區管理處",
+        "populationinservedarea": "782256",
+        "actualpopulationserved": "572972",
+        "percentageofpopulationserved": "73.24609846393",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "臺北自來水事業處",
+        "populationinservedarea": "3670676",
+        "actualpopulationserved": "3660004",
+        "percentageofpopulationserved": "99.709263361844",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "金門縣自來水廠",
+        "populationinservedarea": "139313",
+        "actualpopulationserved": "131784",
+        "percentageofpopulationserved": "94.595622806199",
+        "remarks": "無"
+    },
+    {
+        "datetime": "2025-12-31T00:00:00",
+        "executingunit": "連江縣自來水廠",
+        "populationinservedarea": "13621",
+        "actualpopulationserved": "11722",
+        "percentageofpopulationserved": "86.0582923427061",
+        "remarks": "無"
+    }
+]
