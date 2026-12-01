@@ -1,3 +1,7 @@
+-- 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+-- Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 
 -- 各縣市外僑居留人數（內政部統計處，每年）

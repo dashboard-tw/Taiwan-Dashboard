@@ -1,3 +1,7 @@
+-- 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+-- Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 
 -- 氣象署鄉鎮預報的地點（F-D0047-001 等），代碼是 8 碼的鄉鎮代碼，例如 10002010

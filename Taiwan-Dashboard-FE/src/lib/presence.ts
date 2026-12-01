@@ -1,3 +1,7 @@
+// 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+// Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // 頁尾的瀏覽人次與在線人數。
 // 每次開啟網站算一次瀏覽（同一個分頁切換頁面、重新整理都不重複計算），
 // 開著網頁時每 2 分鐘回報一次在線。訪客代碼是隨機字串，不含任何個人資料。

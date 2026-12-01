@@ -1,3 +1,7 @@
+// 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+// Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // 重大警報的音效與語音朗讀。音效用 Web Audio 即時合成，不用外部音檔，
 // 也刻意不模仿手機國家級警報的聲音，避免被誤認成官方發布。
 

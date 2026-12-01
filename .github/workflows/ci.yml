@@ -66,6 +66,8 @@ jobs:
           cache: npm
           cache-dependency-path: Taiwan-Dashboard-FE/package-lock.json
       - run: npm ci
+      - name: License headers
+        run: node ../scripts/license-headers.mjs
       - name: Format check
         run: npm run format:check
       - name: Lint

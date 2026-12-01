@@ -1,3 +1,7 @@
+// 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+// Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package analytics reads daily page views from the Google Analytics Data API
 // and writes them into app.site_visit_daily, replacing the site's own counts for past days.
 package analytics

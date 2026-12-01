@@ -1,3 +1,9 @@
+<!--
+臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+SPDX-License-Identifier: AGPL-3.0-only
+-->
+
 <template>
   <!-- 投票用的圈選章，圖形取自維基共享資源 Elected candidate symbol (voting stamp, Taiwan).svg -->
   <svg class="vote-stamp" viewBox="0 0 130 130" aria-hidden="true" focusable="false">

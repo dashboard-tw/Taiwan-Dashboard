@@ -1,3 +1,7 @@
+-- 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+-- Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- 從內政部「直轄市、縣市界線(TWD97經緯度)」產生 backend/migrations/00003_seed_counties.sql 的 INSERT 內容。
 -- 使用方式見 scripts/geo/README.md。前提：SHP 已用 shp2pgsql 匯入 import_tmp.county。
 --

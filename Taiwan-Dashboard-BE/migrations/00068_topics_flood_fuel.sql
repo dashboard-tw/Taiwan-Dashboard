@@ -1,3 +1,7 @@
+-- 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+-- Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 
 -- 新頁面：土石流與淹水、加油與充電；交通安全併入道路交通（safety 保留給舊資料）

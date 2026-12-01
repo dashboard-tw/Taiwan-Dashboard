@@ -1,3 +1,7 @@
+-- 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+-- Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 
 -- area：縣市代碼，TW 為全國。資本額單位是新臺幣百萬元

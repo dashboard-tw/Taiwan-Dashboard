@@ -1,3 +1,7 @@
+// 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+// Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // 送到 GTM 的 dataLayer，GTM 再轉給 GA。不要放名稱、Email 等個人資料
 export type TrackEvent =
   | 'login'

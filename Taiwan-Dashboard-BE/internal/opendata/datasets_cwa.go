@@ -1,3 +1,7 @@
+// 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+// Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 package opendata
 
 // 氣象署進階會員後加入的資料集：鄉鎮預報、潮汐、日出日沒、海嘯

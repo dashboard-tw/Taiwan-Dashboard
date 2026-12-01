@@ -1,3 +1,7 @@
+// 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+// Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // 無障礙：另開新視窗的連結要先告知使用者（WCAG 2.4.4）。
 // 全站的 target="_blank" 連結都在 title 加上「（另開新視窗）」，並補一段只給報讀軟體的文字；
 // 連結有 aria-label 時改加在 aria-label 裡，因為 aria-label 會蓋過連結內的文字。

@@ -1,3 +1,7 @@
+-- 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+-- Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 
 -- 新頁面：勞動與薪資、財政稅收、公共設施、建築執照、社會福利、死因與癌症

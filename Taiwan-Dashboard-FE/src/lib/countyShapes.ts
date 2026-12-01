@@ -1,3 +1,7 @@
+// 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+// Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { geoArea, geoMercator, geoPath, type GeoStream } from 'd3-geo'
 import type { CountyCollection, CountyFeature } from '../api/client'
 import { rewind } from './geo'

@@ -89,6 +89,14 @@ npm run build
 
 格式不對時，用 `npm run format` 自動修正。
 
+每個程式檔開頭都要有授權檔頭。在倉庫根目錄檢查：
+
+```bash
+node scripts/license-headers.mjs
+```
+
+新檔案缺少檔頭時，加上 `--fix` 自動補上。
+
 ## 新增資料集
 
 一個資料集通常包含這幾個部分：

@@ -1,3 +1,7 @@
+-- 臺灣儀表板 Taiwan Dashboard - https://dashboard.tw
+-- Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 -- 推播頻道：Discord、Slack、Telegram 或一般 JSON webhook。網址與 token 加密保存。
 CREATE TABLE app.notify_channel (
