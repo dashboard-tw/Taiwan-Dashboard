@@ -10504,9 +10504,9 @@
         {"component": "visitors-trend", "size": "normal"},
         {"component": "visitors-by-country", "size": "normal"},
         {"component": "spot-visitors-season", "size": "wide"},
+        {"component": "culture-weekend", "size": "wide"},
         {"component": "spot-visitors-by-county", "size": "normal"},
         {"component": "spot-visitors-trend", "size": "normal"},
-        {"component": "culture-weekend", "size": "wide"},
         {"component": "culture-category-mix", "size": "normal"}
       ]
     },
@@ -10593,6 +10593,7 @@
         {"component": "wage-trend", "size": "normal"},
         {"component": "wage-by-industry", "size": "normal"},
         {"component": "injury-by-county", "size": "normal"},
+        {"component": "job-service-trend", "size": "wide"},
         {"component": "injury-type", "size": "normal"},
         {"component": "labor-violation-by-county", "size": "normal"},
         {"component": "labor-violation-articles", "size": "normal"},
@@ -10600,7 +10601,6 @@
         {"component": "labor-violation-latest", "size": "normal"},
         {"component": "labor-violation-top-fines", "size": "normal"},
         {"component": "job-service-ratio", "size": "normal"},
-        {"component": "job-service-trend", "size": "wide"},
         {"component": "job-openings-by-occupation", "size": "normal"},
         {"component": "job-ratio-by-office", "size": "normal"}
       ]
@@ -10628,8 +10628,8 @@
         {"component": "library-by-county", "size": "normal"},
         {"component": "sports-by-county", "size": "normal"},
         {"component": "telecom-5g-density", "size": "normal"},
-        {"component": "telecom-5g-per-capita", "size": "normal"},
         {"component": "telecom-trend", "size": "wide"},
+        {"component": "telecom-5g-per-capita", "size": "normal"},
         {"component": "telecom-5g-share-low", "size": "normal"}
       ]
     },
