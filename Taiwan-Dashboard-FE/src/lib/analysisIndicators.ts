@@ -37,6 +37,7 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'income-by-county', name: '平均所得', group: '經濟與居住' },
   { slug: 'housing-price-by-county', name: '房價', group: '經濟與居住' },
   { slug: 'unemp-by-county', name: '失業率', group: '經濟與居住' },
+  { slug: 'labor-violation-by-county', name: '每萬家違反勞動法令件數', group: '經濟與居住' },
 
   { slug: 'crime-rate', name: '刑案發生率', group: '安全' },
   { slug: 'accident-a1-rate', name: '交通事故死亡率', group: '安全' },
@@ -53,6 +54,8 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'tb-rate-by-county', name: '結核病發生率', group: '醫療與照顧' },
 
   { slug: 'class-size', name: '平均每班學生數', group: '教育' },
+  { slug: 'cram-per-students', name: '每千名學生補習班數', group: '教育' },
+  { slug: 'kindergarten-public-share', name: '公共幼兒園比例', group: '教育' },
 
   { slug: 'pm25-by-county', name: 'PM2.5 濃度', group: '環境' },
   { slug: 'aqi-by-county', name: '空氣品質指標', group: '環境' },
@@ -64,11 +67,16 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'recycling-per-capita', name: '每人資源回收量', group: '環境' },
   { slug: 'water-use-by-county', name: '每人每日生活用水', group: '環境' },
   { slug: 'aqi-over100-by-county', name: '空品不良比率', group: '環境' },
+  { slug: 'pollution-complaint-rate', name: '每萬人公害陳情', group: '環境' },
 
   { slug: 'bus-stop-by-county', name: '每萬人公車站', group: '交通' },
+  { slug: 'motorcycles-per-1000', name: '每千人機車數', group: '交通' },
+  { slug: 'cars-per-1000', name: '每千人汽車數', group: '交通' },
+  { slug: 'telecom-5g-per-capita', name: '每萬人 5G 基地臺', group: '交通' },
   { slug: 'freeway-speed-by-county', name: '國道平均車速', group: '交通' },
 
   { slug: 'residential-power-per-household', name: '每戶住宅用電', group: '用電' },
+  { slug: 'solar-density-county', name: '太陽光電設置密度', group: '用電' },
 ]
 
 export const ANALYSIS_PAIRS: AnalysisPair[] = [
@@ -102,6 +110,8 @@ export const ANALYSIS_PAIRS: AnalysisPair[] = [
     y: 'accident-a1-rate',
     title: '人越密集的縣市，交通事故死亡比較少嗎？',
   },
+  { x: 'bus-stop-by-county', y: 'motorcycles-per-1000', title: '公車站多的縣市，機車就比較少嗎？' },
+  { x: 'income-by-county', y: 'cram-per-students', title: '所得高的縣市，補習班也比較多嗎？' },
 ]
 
 export const DEFAULT_PAIR = ANALYSIS_PAIRS[0]!

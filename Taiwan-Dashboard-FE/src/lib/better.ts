@@ -28,6 +28,10 @@ const BETTER: Record<string, Better> = {
   'recycling-per-capita': 'high',
   'bus-stop-by-county': 'high',
   'tb-rate-by-county': 'low',
+  'labor-violation-by-county': 'low',
+  'pollution-complaint-rate': 'low',
+  'kindergarten-public-share': 'high',
+  'telecom-5g-per-capita': 'high',
 }
 
 export function betterOf(slug: string): Better | undefined {
