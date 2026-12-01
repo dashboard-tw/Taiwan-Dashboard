@@ -23,6 +23,9 @@ const values = computed(() =>
 const min = computed(() => (values.value.length ? Math.min(...values.value) : 0))
 const max = computed(() => (values.value.length ? Math.max(...values.value) : 0))
 const showText = computed(() => props.columns.length <= 12)
+const labelStep = computed(() =>
+  props.columns.length > 30 ? 4 : props.columns.length > 12 ? 3 : 1,
+)
 
 function share(v: number | null): number {
   if (v === null) return 0
@@ -58,7 +61,14 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
       <thead>
         <tr>
           <td></td>
-          <th v-for="c in columns" :key="c" scope="col">{{ c }}</th>
+          <th
+            v-for="(c, i) in columns"
+            :key="c"
+            scope="col"
+            :class="{ minor: i % labelStep !== 0 }"
+          >
+            {{ c }}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -120,6 +130,11 @@ tbody th {
   text-align: right;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+@media (max-width: 45em) {
+  thead th.minor {
+    color: transparent;
+  }
 }
 thead td {
   width: 3.6rem;

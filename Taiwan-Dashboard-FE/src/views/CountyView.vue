@@ -103,6 +103,12 @@ function changeCounty(c: string | null) {
 </template>
 
 <style scoped>
+.page-title {
+  flex-wrap: wrap;
+}
+.page-title > h1 {
+  white-space: nowrap;
+}
 .compare-link {
   display: inline-flex;
   align-items: center;

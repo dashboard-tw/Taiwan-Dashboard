@@ -171,6 +171,7 @@ function barRange(values: (number | null)[]): { min?: number; max?: number } {
   const nums = values.filter((v): v is number => v !== null)
   const hi = Math.max(0, ...nums) * 1.15
   const lo = Math.min(0, ...nums) * 1.15
+  if (lo === 0 && hi === 0) return { min: 0, max: unit.value === '%' ? 100 : 10 }
   if (lo === 0) return { min: 0, max: niceMax(hi) }
   const step = 10 ** Math.floor(Math.log10(Math.max(hi, -lo)))
   return { min: Math.floor(lo / step) * step, max: Math.ceil(hi / step) * step }
