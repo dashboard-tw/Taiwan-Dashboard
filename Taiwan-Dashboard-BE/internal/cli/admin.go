@@ -12,6 +12,7 @@ import (
 	"dashboard.tw/backend/internal/component"
 	"dashboard.tw/backend/internal/config"
 	"dashboard.tw/backend/internal/db"
+	"dashboard.tw/backend/internal/pipeline"
 	"dashboard.tw/backend/seed"
 )
 
@@ -23,7 +24,7 @@ func newAdminCmd(version string) *cobra.Command {
 			return cmd.Help()
 		},
 	}
-	cmd.AddCommand(newAdminImportCmd(version), newAdminCreateCmd(), newAdminCheckEmailCmd(), newAdminDevCmd(), newAdminReportCmd())
+	cmd.AddCommand(newAdminImportCmd(version), newAdminCreateCmd(), newAdminCheckEmailCmd(), newAdminDevCmd(), newAdminReportCmd(), newAdminProcessingCmd())
 	return cmd
 }
 
@@ -206,5 +207,33 @@ func newAdminCreateCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "display name of the administrator")
+	return cmd
+}
+
+func newAdminProcessingCmd() *cobra.Command {
+	var off bool
+	cmd := &cobra.Command{
+		Use:   "processing <dataset>...",
+		Short: "Stop fetching datasets and show 資料來源處理中 on the site; --off resumes them",
+		Args:  cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			sqlDB, gdb, err := openDatabase(cmd.Context())
+			if err != nil {
+				return err
+			}
+			defer db.Close(gdb)
+			n, err := pipeline.SetProcessing(cmd.Context(), sqlDB, args, !off)
+			if err != nil {
+				return err
+			}
+			if off {
+				fmt.Printf("%d datasets resumed\n", n)
+			} else {
+				fmt.Printf("%d datasets marked as processing\n", n)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().BoolVar(&off, "off", false, "resume fetching")
 	return cmd
 }

@@ -359,7 +359,7 @@ export interface DatasetHealth {
   name: string
   agency: string
   url: string
-  status: 'pending' | 'ok' | 'stale' | 'error'
+  status: 'pending' | 'ok' | 'stale' | 'error' | 'processing'
   update_freq_seconds: number
   stale_after_seconds: number
   last_observed_at: string | null
@@ -407,7 +407,7 @@ export interface AdminOverview {
     rejected_today: number
     requests_7d: number
   }
-  datasets: Record<'ok' | 'stale' | 'error' | 'pending', number>
+  datasets: Record<'ok' | 'stale' | 'error' | 'pending' | 'processing', number>
   problems: {
     id: string
     name: string

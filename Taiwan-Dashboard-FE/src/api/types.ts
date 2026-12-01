@@ -60,7 +60,7 @@ export interface Source {
   agency: string
   license: string
   url: string
-  status: 'pending' | 'ok' | 'stale' | 'error'
+  status: 'pending' | 'ok' | 'stale' | 'error' | 'processing'
   last_observed_at: string | null
   update_freq_seconds: number
   last_ingested_at?: string | null

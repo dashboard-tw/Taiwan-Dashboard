@@ -105,8 +105,12 @@ const freq = computed(() => {
 const agencies = computed(() => [...new Set(sources.value.map((s) => s.agency))].join('、'))
 const fresh = computed(() => freshness(sources.value))
 const paused = computed(() => fresh.value.level === 'paused')
+const processing = computed(() => fresh.value.level === 'processing')
 const delayed = computed(
-  () => !paused.value && (!!result.value?.meta.stale || fresh.value.level === 'late'),
+  () =>
+    !paused.value &&
+    !processing.value &&
+    (!!result.value?.meta.stale || fresh.value.level === 'late'),
 )
 const pausedTitle = computed(
   () =>
@@ -173,7 +177,11 @@ function openInfo() {
       </div>
     </header>
 
-    <p v-if="paused" class="paused" role="status" :title="pausedTitle">
+    <p v-if="processing" class="paused" role="status">
+      <span class="mi" aria-hidden="true">sync</span>
+      <span class="paused-text">資料來源處理中</span>
+    </p>
+    <p v-else-if="paused" class="paused" role="status" :title="pausedTitle">
       <span class="mi" aria-hidden="true">pause_circle</span>
       <span class="paused-text">資料來源暫停更新</span>
       <span v-if="fresh.lastIngestedAt" class="paused-since"

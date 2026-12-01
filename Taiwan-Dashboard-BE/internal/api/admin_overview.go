@@ -84,7 +84,7 @@ func (h adminHandlers) overview(c *gin.Context) {
 		}
 		out["api"] = api
 
-		datasets := map[string]int{"ok": 0, "stale": 0, "error": 0, "pending": 0}
+		datasets := map[string]int{"ok": 0, "stale": 0, "error": 0, "pending": 0, "processing": 0}
 		rows, err := tx.QueryContext(ctx, `
 			SELECT s, count(*) FROM (SELECT `+component.DatasetStatusSQL("d")+` AS s FROM app.dataset d) x GROUP BY s`)
 		if err != nil {
