@@ -10287,12 +10287,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT m.nationality AS x_axis, sum(m.workers) AS data\nFROM data.migrant_county m\nWHERE m.year = (SELECT max(year) FROM data.migrant_county) AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY m.nationality\nHAVING sum(m.workers) > 0\nORDER BY data DESC, x_axis"
+          "chart_sql": "SELECT m.nationality AS x_axis, sum(m.workers) AS data\nFROM data.migrant_county m\nWHERE m.year = (SELECT max(year) FROM data.migrant_county) AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY m.nationality\nHAVING sum(m.workers) >= 100\nORDER BY data DESC, x_axis"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT m.nationality AS x_axis, sum(m.workers) AS data\nFROM data.migrant_county m\nWHERE m.year = (SELECT max(year) FROM data.migrant_county) AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY m.nationality\nHAVING sum(m.workers) > 0\nORDER BY data DESC, x_axis"
+          "chart_sql": "SELECT m.nationality AS x_axis, sum(m.workers) AS data\nFROM data.migrant_county m\nWHERE m.year = (SELECT max(year) FROM data.migrant_county) AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY m.nationality\nHAVING sum(m.workers) >= 100\nORDER BY data DESC, x_axis"
         }
       ],
       "map_layers": []
