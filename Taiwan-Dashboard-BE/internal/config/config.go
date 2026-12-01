@@ -43,6 +43,8 @@ type Config struct {
 	ImageProxyURL                      string
 	WebDir                             string
 	SiteIndexable                      bool
+	GAPropertyID                       string
+	GAKeyFile                          string
 	Mail                               Mail
 }
 
@@ -95,6 +97,8 @@ func load(getenv func(string) string) (Config, error) {
 		ImageProxyURL:     getenv("IMAGE_PROXY_URL"),
 		ClientIPHeader:    getenv("CLIENT_IP_HEADER"),
 		WebDir:            getenv("WEB_DIR"),
+		GAPropertyID:      getenv("GA_PROPERTY_ID"),
+		GAKeyFile:         getenv("GA_KEY_FILE"),
 	}
 	for _, o := range strings.Split(getenv("PUBLIC_ORIGINS"), ",") {
 		if o = strings.TrimSpace(o); o != "" {
