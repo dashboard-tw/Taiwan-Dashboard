@@ -39,10 +39,10 @@ const water = (w: ReturnType<typeof mount>, i: number) =>
   w.findAll('.water')[i]!.attributes('style') ?? ''
 
 describe('WaterTanks', () => {
-  it('draws one tank per item, up to twelve', () => {
+  it('draws one tank per item, up to eight', () => {
     expect(make(items(3)).w.findAll('li')).toHaveLength(3)
     const { w, errors } = make(items(15))
-    expect(w.findAll('li')).toHaveLength(12)
+    expect(w.findAll('li')).toHaveLength(8)
     expect(errors).toEqual([])
   })
 

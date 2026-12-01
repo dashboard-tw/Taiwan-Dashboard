@@ -17,7 +17,7 @@ const props = defineProps<{
   label: string
 }>()
 
-const MAX_ITEMS = 12
+const MAX_ITEMS = 8
 const RISE_MS = 1200
 const STAGGER_MS = 60
 
@@ -29,6 +29,7 @@ const tanks = computed(() =>
     const v = it.value !== null && Number.isFinite(it.value) ? it.value : null
     return {
       label: it.label,
+      short: it.label.replace(/水庫$/, ''),
       value: v,
       level: v === null ? 0 : Math.min(Math.max(v, 0), 100),
       color: v === null ? 'transparent' : waterLevel(v).color,
@@ -96,7 +97,7 @@ onBeforeUnmount(() => {
           </svg>
         </span>
       </span>
-      <span class="name" aria-hidden="true">{{ t.label }}</span>
+      <span class="name" aria-hidden="true">{{ t.short }}</span>
     </li>
   </ul>
 </template>
@@ -107,7 +108,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-content: safe center;
   justify-content: center;
-  gap: 0.875rem 1.25rem;
+  gap: 0.5rem 0.75rem;
   height: 100%;
   margin: 0;
   padding: 0.25rem 0;
@@ -119,12 +120,12 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
-  width: 4.5rem;
+  gap: 0.2rem;
+  width: 3.75rem;
 }
 .value {
   color: var(--text-primary);
-  font-size: var(--font-m);
+  font-size: var(--font-ms);
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -138,12 +139,12 @@ onBeforeUnmount(() => {
 .tank {
   position: relative;
   box-sizing: border-box;
-  width: 3.5rem;
-  height: 6rem;
+  width: 2.6rem;
+  height: 3.6rem;
   overflow: hidden;
   isolation: isolate;
   border: 2px solid var(--border-strong);
-  border-radius: 0.5rem 0.5rem 0.875rem 0.875rem;
+  border-radius: 0.4rem 0.4rem 0.7rem 0.7rem;
   background: color-mix(in srgb, var(--surface-muted) 55%, var(--surface));
 }
 .tank::after {
