@@ -421,6 +421,10 @@ h2 {
   font-weight: 400;
   white-space: nowrap;
 }
+.tags .tag {
+  padding: 0 2px;
+  border-color: transparent;
+}
 h2 .tag {
   height: 1rem;
   margin-top: 4px;
