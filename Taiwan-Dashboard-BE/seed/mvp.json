@@ -9888,6 +9888,64 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "culture-weekend",
+      "name": "這個週末的藝文活動",
+      "topic": "tourism",
+      "short_desc": "這個週六日有場次的展覽、表演與講座",
+      "long_desc": "文化部藝文活動資料，每天更新。全國列出 20 項，免費活動排在前面。單場活動排在長期展覽前面。部分縣市登錄的活動較少。",
+      "use_case": "週末想出門時，找附近的展覽和表演。",
+      "dataset_ids": ["culture_event"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://cloud.culture.tw/", "https://data.gov.tw/dataset/6478"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH w AS (\n  SELECT (date_trunc('week', now() AT TIME ZONE 'Asia/Taipei') + interval '5 days') AT TIME ZONE 'Asia/Taipei' AS sat\n)\nSELECT e.title || E'\\n' || concat_ws('｜',\n         CASE WHEN min(e.starts_at) < w.sat THEN '展期到 ' || to_char(max(e.ends_at) AT TIME ZONE 'Asia/Taipei', 'FMMM/FMDD')\n              ELSE to_char(min(e.starts_at) AT TIME ZONE 'Asia/Taipei', 'FMMM/FMDD') || CASE WHEN min(e.starts_at) >= w.sat + interval '1 day' THEN '（日）' ELSE '（六）' END\n                   || coalesce(' ' || nullif(to_char(min(e.starts_at) AT TIME ZONE 'Asia/Taipei', 'HH24:MI'), '00:00'), '') END,\n         c.short_name, min(coalesce(e.venue, e.address)), min(e.category), CASE WHEN bool_or(e.is_free) THEN '免費' END) AS x_axis,\n       NULL::numeric AS data\nFROM data.culture_event e CROSS JOIN w\nLEFT JOIN ref.county c ON c.code = e.county_code\nWHERE e.starts_at < w.sat + interval '2 days' AND e.ends_at >= greatest(w.sat, now())\nGROUP BY e.uid, e.title, c.short_name, w.sat\nORDER BY bool_or(e.is_free) DESC, max(e.ends_at) - min(e.starts_at) > interval '1 day', min(e.starts_at), e.title\nLIMIT 20"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH w AS (\n  SELECT (date_trunc('week', now() AT TIME ZONE 'Asia/Taipei') + interval '5 days') AT TIME ZONE 'Asia/Taipei' AS sat\n)\nSELECT e.title || E'\\n' || concat_ws('｜',\n         CASE WHEN min(e.starts_at) < w.sat THEN '展期到 ' || to_char(max(e.ends_at) AT TIME ZONE 'Asia/Taipei', 'FMMM/FMDD')\n              ELSE to_char(min(e.starts_at) AT TIME ZONE 'Asia/Taipei', 'FMMM/FMDD') || CASE WHEN min(e.starts_at) >= w.sat + interval '1 day' THEN '（日）' ELSE '（六）' END\n                   || coalesce(' ' || nullif(to_char(min(e.starts_at) AT TIME ZONE 'Asia/Taipei', 'HH24:MI'), '00:00'), '') END,\n         min(coalesce(e.venue, e.address)), min(e.category), CASE WHEN bool_or(e.is_free) THEN '免費' END) AS x_axis,\n       NULL::numeric AS data\nFROM data.culture_event e CROSS JOIN w\nWHERE e.county_code = :county AND e.starts_at < w.sat + interval '2 days' AND e.ends_at >= greatest(w.sat, now())\nGROUP BY e.uid, e.title, w.sat\nORDER BY max(e.ends_at) - min(e.starts_at) > interval '1 day', min(e.starts_at), e.title\nLIMIT 40"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "culture-category-mix",
+      "name": "藝文活動類別",
+      "topic": "tourism",
+      "short_desc": "未來 30 天的藝文活動以哪一類最多",
+      "long_desc": "文化部藝文活動資料，每天更新。同一個活動有多個場次只算一次。前 7 類以外合併為其他。",
+      "use_case": "看近期是展覽多還是表演多。",
+      "dataset_ids": ["culture_event"],
+      "time_range": "current",
+      "chart_types": ["WaffleChart", "BarChart"],
+      "colors": [],
+      "unit": "項",
+      "decimals": 0,
+      "links": ["https://cloud.culture.tw/", "https://data.gov.tw/dataset/6478"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH t AS (\n  SELECT e.category, count(DISTINCT e.uid) AS n\n  FROM data.culture_event e\n  WHERE e.starts_at < now() + interval '30 days' AND e.ends_at >= now()\n  GROUP BY e.category\n), r AS (\n  SELECT category, n, row_number() OVER (ORDER BY n DESC, category) AS rn FROM t\n)\nSELECT g.x_axis, g.data\nFROM (\n  SELECT CASE WHEN rn <= 7 THEN category ELSE '其他' END AS x_axis, sum(n) AS data\n  FROM r\n  GROUP BY 1\n) g\nORDER BY g.x_axis = '其他', g.data DESC, g.x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH t AS (\n  SELECT e.category, count(DISTINCT e.uid) AS n\n  FROM data.culture_event e\n  WHERE e.starts_at < now() + interval '30 days' AND e.ends_at >= now() AND e.county_code = :county\n  GROUP BY e.category\n), r AS (\n  SELECT category, n, row_number() OVER (ORDER BY n DESC, category) AS rn FROM t\n)\nSELECT g.x_axis, g.data\nFROM (\n  SELECT CASE WHEN rn <= 7 THEN category ELSE '其他' END AS x_axis, sum(n) AS data\n  FROM r\n  GROUP BY 1\n) g\nORDER BY g.x_axis = '其他', g.data DESC, g.x_axis"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10447,7 +10505,9 @@
         {"component": "visitors-by-country", "size": "normal"},
         {"component": "spot-visitors-season", "size": "wide"},
         {"component": "spot-visitors-by-county", "size": "normal"},
-        {"component": "spot-visitors-trend", "size": "normal"}
+        {"component": "spot-visitors-trend", "size": "normal"},
+        {"component": "culture-weekend", "size": "wide"},
+        {"component": "culture-category-mix", "size": "normal"}
       ]
     },
     {

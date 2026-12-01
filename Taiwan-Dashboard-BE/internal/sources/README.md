@@ -172,6 +172,7 @@ TDX 管線的排程以每天約 120 次來分配：
 | `kindergarten` | `eduresource/` | 教育部統計處 幼兒園名錄（彙總成縣市公私立家數） | 每週（來源每學年） |
 | `job_service_month` | `jobs/` | 勞動力發展署 就業服務人數統計（全國每月新登記求職、求才人數與求供倍數） | 每週 |
 | `job_service_year` | `jobs/` | 勞動部 就業服務之求職、求才人數（按職業、辦理單位，每年） | 每週 |
+| `culture_event` | `culture/` | 文化部 藝文活動-所有類別（只存未來 60 天） | 每日 |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

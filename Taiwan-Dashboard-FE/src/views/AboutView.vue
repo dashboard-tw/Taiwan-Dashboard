@@ -499,6 +499,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/146549',
     freq: '每年',
   },
+  {
+    name: '藝文活動',
+    agency: '文化部',
+    url: 'https://data.gov.tw/dataset/6478',
+    freq: '每天',
+  },
 ]
 
 const MINISTRIES = [
