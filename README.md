@@ -1,10 +1,5 @@
 <p align="center">
-  <a href="https://dashboard.tw">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-horizontal-dark.png">
-      <img src="docs/brand/logo-horizontal-light.png" alt="臺灣儀表板 Taiwan Dashboard" width="440">
-    </picture>
-  </a>
+  <a href="https://dashboard.tw"><img src="docs/brand/banner.jpg" alt="臺灣儀表板 Taiwan Dashboard" width="100%"></a>
 </p>
 
 <p align="center">用政府開放資料，看全臺各縣市的即時狀況。</p>
@@ -25,6 +20,8 @@
   <a href="Taiwan-Dashboard-FE/package.json"><img src="https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white" alt="Vue 3"></a>
   <a href="docker"><img src="https://img.shields.io/badge/PostgreSQL-PostGIS-4169e1?logo=postgresql&logoColor=white" alt="PostgreSQL + PostGIS"></a>
   <a href="https://www.npmjs.com/package/@dashboard-tw/sdk"><img src="https://img.shields.io/npm/v/@dashboard-tw/sdk?label=%40dashboard-tw%2Fsdk&logo=npm" alt="npm"></a>
+  <br>
+  <a href="https://accessibility.moda.gov.tw/Applications/Detail?category=20261122185312" title="無障礙網站"><img src="Taiwan-Dashboard-FE/public/badges/accessibility-aa.png" width="88" height="31" alt="通過AA無障礙網頁檢測"></a>
 </p>
 
 <p align="center">

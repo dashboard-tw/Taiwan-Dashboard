@@ -20,6 +20,7 @@
 | `docs/brand/logo-light.svg`、`logo-light-1024.png` | 向量、1024 × 1024 | 淺色版：白底、深藍色臺灣，用在淺色的簡報或文件 |
 | `docs/brand/logo-mark-white.svg`、`logo-mark-white-1024.png` | 向量、1024 × 1024 | 無背景、白色臺灣，放在深色背景上 |
 | `docs/brand/logo-mark-dark.svg`、`logo-mark-dark-1024.png` | 向量、1024 × 1024 | 無背景、深藍色臺灣，放在淺色背景上 |
+| `docs/brand/banner.jpg` | 1600 × 312 | 橫幅：Logo 與網址，兩側是縣市地圖。用在 GitHub README |
 | `docs/brand/logo-horizontal-light.png`、`logo-horizontal-dark.png` | 1536 × 480 | 長方形 Logo：左邊圖示，右邊「臺灣儀表板」與「Taiwan Dashboard」。light 用在淺色背景，dark 用在深色背景 |
 | `Taiwan-Dashboard-FE/public/mail/logo-light.png`、`logo-dark.png` | 384 × 120 | 通知信頂端的長方形 Logo，信裡以 192 × 60 顯示 |
 | `Taiwan-Dashboard-FE/public/mail/discord.png`、`github.png` | 48 × 48 | 通知信頁尾的灰色社群圖示，信裡以 24 × 24 顯示 |
