@@ -41,19 +41,28 @@ watch(q, (v) => {
   void router.replace({ query: v.trim() ? { q: v.trim() } : {} })
 })
 const topic = ref<Topic | ''>('')
-const shown = computed(() =>
-  (list.value ?? []).filter((c) => {
-    if (topic.value && c.topic !== topic.value) return false
-    const s = q.value.trim()
-    return (
-      !s ||
-      c.name.includes(s) ||
-      c.short_desc.includes(s) ||
-      c.long_desc.includes(s) ||
-      c.slug.includes(s)
+const TOPIC_TITLE = new Map<string, string>(TOPIC_LIST.map((t) => [t.slug, t.title]))
+const SYNONYMS: Record<string, string[]> = {
+  長輩: ['長者', '老人', '長照'],
+  老人: ['長者', '長照'],
+  小孩: ['兒少', '幼兒', '兒童', '出生'],
+  育兒: ['幼兒', '兒少', '育嬰', '出生'],
+  托育: ['幼兒園', '托嬰', '育嬰'],
+  酒駕: ['酒後'],
+  外勞: ['移工'],
+}
+const searching = computed(() => q.value.trim() !== '')
+const shown = computed(() => {
+  const s = q.value.trim()
+  const words = [s, ...(SYNONYMS[s] ?? [])]
+  return (list.value ?? []).filter((c) => {
+    if (!s) return !topic.value || c.topic === topic.value
+    const text = [c.name, c.short_desc, c.long_desc, c.slug, TOPIC_TITLE.get(c.topic) ?? ''].join(
+      ' ',
     )
-  }),
-)
+    return words.some((w) => text.includes(w))
+  })
+})
 const skeleton = computed(() => (list.value ? list.value.map(slotOf) : UNKNOWN_SLOTS))
 </script>
 
@@ -72,7 +81,7 @@ const skeleton = computed(() => (list.value ? list.value.map(slotOf) : UNKNOWN_S
         />
       </span>
     </div>
-    <div class="filters" role="group" aria-label="依主題篩選">
+    <div v-if="!searching" class="filters" role="group" aria-label="依主題篩選">
       <button
         v-for="t in TOPICS"
         :key="t.id"
