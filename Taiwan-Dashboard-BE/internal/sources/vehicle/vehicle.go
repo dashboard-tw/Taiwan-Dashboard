@@ -35,7 +35,7 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "國家發展委員會",
 		SourceURL:    "https://data.gov.tw/dataset/6500",
 		UpdateFreq:   365 * day,
-		StaleAfter:   550 * day,
+		StaleAfter:   900 * day,
 	}
 }
 

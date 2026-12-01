@@ -172,7 +172,7 @@ func fetchCSV(ctx context.Context, env pipeline.Env, base string, nid int) ([]by
 type BusinessCountPipeline struct{ Base string }
 
 func (p *BusinessCountPipeline) Dataset() pipeline.Dataset {
-	return ds("business_count", "各縣市營利事業家數", "財政部財政資訊中心", "https://data.gov.tw/dataset/8694", 7*day, 600*day)
+	return ds("business_count", "各縣市營利事業家數", "財政部財政資訊中心", "https://data.gov.tw/dataset/8694", 7*day, 900*day)
 }
 
 func (p *BusinessCountPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
@@ -206,7 +206,7 @@ func (p *BusinessCountPipeline) Run(ctx context.Context, env pipeline.Env) (pipe
 type BusinessTaxPipeline struct{ Base string }
 
 func (p *BusinessTaxPipeline) Dataset() pipeline.Dataset {
-	return ds("business_tax", "營業稅申報情形（各縣市）", "財政部財政資訊中心", "https://data.gov.tw/dataset/8355", 7*day, 600*day)
+	return ds("business_tax", "營業稅申報情形（各縣市）", "財政部財政資訊中心", "https://data.gov.tw/dataset/8355", 7*day, 900*day)
 }
 
 func (p *BusinessTaxPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
