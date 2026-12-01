@@ -165,6 +165,7 @@ TDX 管線的排程以每天約 120 次來分配：
 | `labor_violation` | `labor/` | 勞動部 違反勞動法令事業單位公布名單（勞基法、性平法、職安法，最近三年，不存負責人姓名） | 每週 |
 | `renewable_county` | `solar/` | 台電 各縣市再生能源別購入情形 `d007011` | 每週（來源每年） |
 | `tourism_spot_visitors` | `tourism/` | 觀光署 主要觀光遊憩據點遊客人數月別統計 | 每週（來源每年） |
+| `telecom_base_station` | `telecom/` | NCC 行動通信業務基地臺統計數（區分縣市業者） | 每週（來源每月） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

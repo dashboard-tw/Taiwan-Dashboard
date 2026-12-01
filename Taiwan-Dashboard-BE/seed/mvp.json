@@ -9516,6 +9516,113 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "telecom-5g-density",
+      "name": "5G 基地臺密度",
+      "topic": "facility",
+      "short_desc": "各縣市每平方公里的 5G 基地臺數",
+      "long_desc": "NCC 核發的 5G 基地臺執照數，除以縣市面積。三家電信業者合計。顯示最新一期。",
+      "use_case": "比較大小不同的縣市，5G 基地臺有多密集。",
+      "dataset_ids": ["telecom_base_station"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "座/平方公里",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/22592"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round((s.n / (ST_Area(c.boundary::geography) / 1e6))::numeric, 1) AS data\nFROM (\n  SELECT b.county_code, sum(b.stations) AS n\n  FROM data.telecom_base_station b\n  WHERE b.tech = '5G' AND b.period = (SELECT max(period) FROM data.telecom_base_station WHERE tech = '5G')\n  GROUP BY b.county_code\n) s\nJOIN ref.county c ON c.code = s.county_code\nORDER BY 1"
+        }
+      ],
+      "map_layers": [
+        {"title": "5G 基地臺密度", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "telecom-5g-per-capita",
+      "name": "每萬人 5G 基地臺數",
+      "topic": "facility",
+      "short_desc": "各縣市平均每萬人有幾座 5G 基地臺",
+      "long_desc": "最新一期的 5G 基地臺執照數，除以最近一年底的人口。三家電信業者合計。",
+      "use_case": "看人口少的縣市，5G 建設有沒有跟上。",
+      "dataset_ids": ["telecom_base_station", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "座/萬人",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/22592"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT b.county_code, round(sum(b.stations) * 1e4 / max(p.population), 1) AS data\nFROM data.telecom_base_station b\nJOIN data.population_year p ON p.county_code = b.county_code\nWHERE p.year = (SELECT max(year) FROM data.population_year)\n  AND b.tech = '5G' AND b.period = (SELECT max(period) FROM data.telecom_base_station WHERE tech = '5G')\nGROUP BY b.county_code\nORDER BY b.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "每萬人 5G 基地臺數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "telecom-trend",
+      "name": "4G 與 5G 基地臺數",
+      "topic": "facility",
+      "short_desc": "全國 4G 與 5G 基地臺數的變化",
+      "long_desc": "NCC 核發的基地臺執照數。2025 年底以前 5G 每半年統計一次。3G 在 2024 年關閉，業者陸續註銷舊的基地臺，所以 4G 減少。2025 年 12 月起 4G 不再包含原本的 3G 基地臺。縣市模式顯示該縣市的數字。",
+      "use_case": "看 5G 建設的進度，和 4G 的消長。",
+      "dataset_ids": ["telecom_base_station"],
+      "time_range": "fiveyear",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "座",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/22592"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT b.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, b.tech AS y_axis, sum(b.stations) AS data\nFROM data.telecom_base_station b\nWHERE b.tech IN ('4G', '5G')\n  AND b.period IN (SELECT DISTINCT period FROM data.telecom_base_station WHERE tech = '5G')\n  AND b.period >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND (:county::char(5) IS NULL OR b.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT b.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, b.tech AS y_axis, sum(b.stations) AS data\nFROM data.telecom_base_station b\nWHERE b.tech IN ('4G', '5G')\n  AND b.period IN (SELECT DISTINCT period FROM data.telecom_base_station WHERE tech = '5G')\n  AND b.period >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND (:county::char(5) IS NULL OR b.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "telecom-5g-share-low",
+      "name": "5G 占比最低的縣市",
+      "topic": "facility",
+      "short_desc": "5G 基地臺占 4G 加 5G 比例最低的 10 個縣市",
+      "long_desc": "最新一期 5G 基地臺數，除以同期 4G 與 5G 基地臺數的合計。三家電信業者合計。比例低代表 5G 建設落後當地的 4G。",
+      "use_case": "找出 5G 建設比較慢的縣市。",
+      "dataset_ids": ["telecom_base_station"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/22592"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.name AS x_axis, round(100.0 * sum(b.stations) FILTER (WHERE b.tech = '5G') / nullif(sum(b.stations), 0), 1) AS data\nFROM data.telecom_base_station b\nJOIN ref.county c ON c.code = b.county_code\nWHERE b.tech IN ('4G', '5G') AND b.period = (SELECT max(period) FROM data.telecom_base_station WHERE tech = '5G')\nGROUP BY c.name\nORDER BY data, x_axis\nLIMIT 10"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10184,7 +10291,11 @@
         {"component": "toilet-by-county", "size": "normal"},
         {"component": "toilet-accessible", "size": "normal"},
         {"component": "library-by-county", "size": "normal"},
-        {"component": "sports-by-county", "size": "normal"}
+        {"component": "sports-by-county", "size": "normal"},
+        {"component": "telecom-5g-density", "size": "normal"},
+        {"component": "telecom-5g-per-capita", "size": "normal"},
+        {"component": "telecom-trend", "size": "wide"},
+        {"component": "telecom-5g-share-low", "size": "normal"}
       ]
     },
     {

@@ -57,6 +57,7 @@ import (
 	"dashboard.tw/backend/internal/sources/solar"
 	"dashboard.tw/backend/internal/sources/stats"
 	"dashboard.tw/backend/internal/sources/tdx"
+	"dashboard.tw/backend/internal/sources/telecom"
 	"dashboard.tw/backend/internal/sources/tourism"
 	"dashboard.tw/backend/internal/sources/traffic"
 	"dashboard.tw/backend/internal/sources/transit"
@@ -191,6 +192,7 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 13*h + 47*m}},
 		{&tourism.SpotPipeline{URL: tourism.DefaultSpotURL},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 6*h + 36*m}},
+		{&telecom.Pipeline{URL: telecom.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 7*h + 23*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

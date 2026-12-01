@@ -457,6 +457,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/8116',
     freq: '每年',
   },
+  {
+    name: '行動通信業務基地臺統計數',
+    agency: '國家通訊傳播委員會',
+    url: 'https://data.gov.tw/dataset/22592',
+    freq: '每月',
+  },
 ]
 
 const MINISTRIES = [
