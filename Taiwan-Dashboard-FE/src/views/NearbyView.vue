@@ -30,7 +30,9 @@ const router = useRouter()
 const towns = ref<Town[]>([])
 const county = ref<string | null>(null)
 const result = ref<Nearby | null>(null)
-const loading = ref(false)
+const loading = ref(
+  typeof window !== 'undefined' && /[?&](town|locate)=/.test(window.location.search),
+)
 const usingLocation = ref(false)
 const message = ref('')
 
@@ -337,6 +339,13 @@ const heading = computed(() => {
                 {{ distance(p.distance_m) }}<template v-if="p.detail">・{{ p.detail }}</template>
               </span>
               <span v-if="p.address" class="meta">{{ p.address }}</span>
+              <a
+                class="map-link"
+                :href="`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`"
+                target="_blank"
+                rel="noopener"
+                >在地圖上看</a
+              >
             </li>
           </ol>
         </section>
@@ -345,7 +354,7 @@ const heading = computed(() => {
         </template>
       </div>
       <p class="source">
-        資料來源：中央氣象署、環境部、經濟部水利署、內政部消防署、衛生福利部、台灣電力公司、各自來水事業單位，經本站整理。距離是直線距離。
+        資料來源：中央氣象署、環境部、經濟部水利署、內政部消防署、衛生福利部、台灣電力公司、各自來水事業單位，經本站整理。距離是從鄉鎮中心或你的位置算起的直線距離。
       </p>
     </template>
   </div>
@@ -540,6 +549,11 @@ h3 .mi {
 .places .name {
   font-size: var(--font-ms);
   overflow-wrap: anywhere;
+}
+.map-link {
+  align-self: flex-start;
+  margin-top: 0.15rem;
+  font-size: var(--font-s);
 }
 .places .meta {
   color: var(--text-muted);

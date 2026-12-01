@@ -401,6 +401,8 @@ export interface NearbyPlace {
   address: string | null
   distance_m: number
   open?: boolean
+  lon: number
+  lat: number
 }
 
 export interface Nearby {

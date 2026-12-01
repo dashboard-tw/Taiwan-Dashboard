@@ -73,6 +73,8 @@ type NearbyPlace struct {
 	Address   *string `json:"address"`
 	DistanceM int     `json:"distance_m"`
 	Open      bool    `json:"open,omitempty"`
+	Lon       float64 `json:"lon"`
+	Lat       float64 `json:"lat"`
 }
 
 type NearbyOutage struct {
@@ -289,7 +291,7 @@ func (s *Service) loadNearby(ctx context.Context, t Town, lon, lat float64) (*Ne
 		{&n.Shelters, `
 			SELECT name, NULLIF(concat_ws('、', CASE WHEN indoor THEN '室內' END, CASE WHEN outdoor THEN '室外' END,
 			                             CASE WHEN for_weaker THEN '適合弱勢族群' END), ''),
-			       address, ST_Distance(geom::geography, ` + pointSQL + `::geography)::int, is_open
+			       address, ST_Distance(geom::geography, ` + pointSQL + `::geography)::int, is_open, ST_X(geom), ST_Y(geom)
 			  FROM ref.shelter
 			 WHERE geom IS NOT NULL AND last_seen_at > now() - interval '40 days'
 			 ORDER BY is_open AND ST_DWithin(geom::geography, ` + pointSQL + `::geography, 10000) DESC,
@@ -297,13 +299,13 @@ func (s *Service) loadNearby(ctx context.Context, t Town, lon, lat float64) (*Ne
 		{&n.LTC, `
 			SELECT name, CASE abc WHEN 'A' THEN 'A 社區整合型服務中心' WHEN 'B' THEN 'B 複合型服務中心'
 			                      WHEN 'C' THEN 'C 巷弄長照站' END,
-			       address, ST_Distance(geom::geography, ` + pointSQL + `::geography)::int, false
+			       address, ST_Distance(geom::geography, ` + pointSQL + `::geography)::int, false, ST_X(geom), ST_Y(geom)
 			  FROM ref.ltc_facility
 			 WHERE geom IS NOT NULL AND last_seen_at > now() - interval '40 days'
 			 ORDER BY geom <-> ` + pointSQL + ` LIMIT 5`},
 		{&n.AED, `
 			SELECT place, NULLIF(spot, ''), address,
-			       ST_Distance(ST_SetSRID(ST_MakePoint(lng::float8, lat::float8), 4326)::geography, ` + pointSQL + `::geography)::int, false
+			       ST_Distance(ST_SetSRID(ST_MakePoint(lng::float8, lat::float8), 4326)::geography, ` + pointSQL + `::geography)::int, false, lng::float8, lat::float8
 			  FROM data.aed
 			 WHERE lat BETWEEN $2::float8 - 0.05 AND $2::float8 + 0.05 AND lng BETWEEN $1::float8 - 0.05 AND $1::float8 + 0.05
 			 ORDER BY ST_SetSRID(ST_MakePoint(lng::float8, lat::float8), 4326) <-> ` + pointSQL + ` LIMIT 5`},
@@ -315,7 +317,7 @@ func (s *Service) loadNearby(ctx context.Context, t Town, lon, lat float64) (*Ne
 		}
 		for rows.Next() {
 			var pl NearbyPlace
-			if err := rows.Scan(&pl.Name, &pl.Detail, &pl.Address, &pl.DistanceM, &pl.Open); err != nil {
+			if err := rows.Scan(&pl.Name, &pl.Detail, &pl.Address, &pl.DistanceM, &pl.Open, &pl.Lon, &pl.Lat); err != nil {
 				rows.Close()
 				return nil, err
 			}
