@@ -7,7 +7,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { formatNumber } from '../../lib/format'
-import { waterLevel } from '../../lib/levels'
 import AnimatedNumber from './AnimatedNumber.vue'
 
 const props = defineProps<{
@@ -24,6 +23,13 @@ const STAGGER_MS = 60
 const reduced =
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
+function tankColor(v: number): string {
+  if (v < 20) return '#dc2626'
+  if (v < 50) return '#f59e0b'
+  if (v < 80) return '#3b82f6'
+  return '#1d4ed8'
+}
+
 const tanks = computed(() =>
   props.items.slice(0, MAX_ITEMS).map((it) => {
     const v = it.value !== null && Number.isFinite(it.value) ? it.value : null
@@ -32,7 +38,7 @@ const tanks = computed(() =>
       short: it.label.replace(/水庫$/, ''),
       value: v,
       level: v === null ? 0 : Math.min(Math.max(v, 0), 100),
-      color: v === null ? 'transparent' : waterLevel(v).color,
+      color: v === null ? 'transparent' : tankColor(v),
     }
   }),
 )
