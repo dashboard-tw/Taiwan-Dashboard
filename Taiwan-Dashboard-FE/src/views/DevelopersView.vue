@@ -561,9 +561,10 @@ const HEADERS = [
                 <div>
                   <h3>挑選資料</h3>
                   <p>
-                    每個端點的參數與回應見左側目錄。資料集的欄位與呼叫範例請見
+                    每個端點的參數與回應見文件目錄。資料集的欄位與呼叫範例請見
                     <RouterLink to="/developers/datasets">資料集目錄</RouterLink>。
                   </p>
+                  <p>只想下載 CSV，可以在圖表卡片按「組件資訊」，再按「下載」。不用登入。</p>
                 </div>
               </li>
             </ol>
@@ -868,7 +869,7 @@ const HEADERS = [
         <section v-else class="sec">
           <h1 class="page-h1">找不到這一頁</h1>
           <p class="sec-lead">
-            請從左側目錄選擇，或回到 <RouterLink to="/developers">快速開始</RouterLink>。
+            請從文件目錄選擇，或回到 <RouterLink to="/developers">快速開始</RouterLink>。
           </p>
         </section>
 
