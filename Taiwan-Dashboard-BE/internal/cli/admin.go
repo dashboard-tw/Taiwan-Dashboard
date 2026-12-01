@@ -23,7 +23,7 @@ func newAdminCmd(version string) *cobra.Command {
 			return cmd.Help()
 		},
 	}
-	cmd.AddCommand(newAdminImportCmd(version), newAdminCreateCmd(), newAdminCheckEmailCmd(), newAdminDevCmd())
+	cmd.AddCommand(newAdminImportCmd(version), newAdminCreateCmd(), newAdminCheckEmailCmd(), newAdminDevCmd(), newAdminReportCmd())
 	return cmd
 }
 

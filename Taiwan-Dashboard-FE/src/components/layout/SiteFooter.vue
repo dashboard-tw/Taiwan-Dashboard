@@ -16,6 +16,7 @@ const badge = '/badges/accessibility-aa.png'
       <RouterLink to="/about#sources">{{ t('footer.sources') }}</RouterLink>
       <RouterLink to="/developers">{{ t('footer.apiDocs') }}</RouterLink>
       <RouterLink to="/showcase/app">{{ t('footer.apps') }}</RouterLink>
+      <a href="https://transparency.dashboard.tw">透明度報告</a>
       <RouterLink to="/privacy">{{ t('footer.privacy') }}</RouterLink>
       <RouterLink to="/terms">{{ t('footer.terms') }}</RouterLink>
       <a href="https://www.youtube.com/watch?v=RBH7fTgMCIU" rel="noopener">介紹影片</a>

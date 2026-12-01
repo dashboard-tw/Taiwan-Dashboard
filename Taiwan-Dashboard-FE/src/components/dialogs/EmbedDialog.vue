@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { track } from '../../lib/track'
 import { computed, ref } from 'vue'
 import { useDialogs } from '../../stores/dialog'
 import DialogContainer from './DialogContainer.vue'
@@ -36,6 +37,7 @@ const code = computed(() => {
 async function copy() {
   try {
     await navigator.clipboard.writeText(code.value)
+    if (dialogs.target) track('embed_copy', { component: dialogs.target.component.slug })
     copied.value = true
     setTimeout(() => (copied.value = false), 2000)
   } catch {

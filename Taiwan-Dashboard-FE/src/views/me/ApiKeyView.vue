@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { track } from '../../lib/track'
 import type { ApexOptions } from 'apexcharts'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -125,6 +126,7 @@ async function create() {
   error.value = ''
   try {
     const r = await createApiClient(name)
+    track('api_credential_create')
     await load()
     fresh.value = { name: r.client.name, clientId: r.client.client_id, secret: r.client_secret }
     copied.value = ''
