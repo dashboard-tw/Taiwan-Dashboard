@@ -26,6 +26,12 @@ dashboard.tw 為民間公益專案，並非任何政府機關的官方網站。
   - Taiwan-Dashboard-FE/src/components/dialogs/DownloadDialog.vue ← src/components/dialogs/DownloadData.vue
   - Taiwan-Dashboard-FE/src/components/dialogs/EmbedDialog.vue ← src/components/dialogs/EmbedComponent.vue
 
+ApexCharts 與 vue3-apexcharts（網站的圖表）
+  來源：https://apexcharts.com
+  授權：ApexCharts License，這是雙授權，不是開源授權。本站依其 Community License 使用。
+  這兩個套件透過 npm 安裝，沒有包含在本倉庫中。
+  自行架設本專案前，請依你的組織規模與用途確認授權條件：https://apexcharts.com/license
+
 Material Icons Round（介面圖示，透過 @fontsource/material-icons-round 自架）
   授權：SIL Open Font License 1.1（字型由 Google 以 Apache-2.0 釋出）
 
