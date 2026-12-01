@@ -402,5 +402,12 @@ const themeLabel = computed(
   .name-zh {
     font-size: 1.05rem;
   }
+  .tools {
+    gap: 0;
+  }
+  .login-link {
+    padding: 0 0.4rem;
+    font-size: var(--font-ms);
+  }
 }
 </style>
