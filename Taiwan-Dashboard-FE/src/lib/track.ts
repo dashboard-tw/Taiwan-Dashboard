@@ -9,6 +9,16 @@ export type TrackEvent =
   | 'showcase_submit'
   | 'intro_video_play'
 
+const MEASUREMENT_ID = 'G-YRND6B0FRQ'
+const INTERNAL = /^\/(admin|test)(\/|$)/
+
+// 後台與警報測試頁不送 GA
+export function allowAnalytics(path: string) {
+  if (typeof window === 'undefined') return
+  ;(window as unknown as Record<string, unknown>)[`ga-disable-${MEASUREMENT_ID}`] =
+    INTERNAL.test(path)
+}
+
 export function track(event: TrackEvent, params: Record<string, string> = {}) {
   if (typeof window === 'undefined') return
   const w = window as Window & { dataLayer?: unknown[] }
