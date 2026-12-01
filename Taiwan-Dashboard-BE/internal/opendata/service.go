@@ -12,6 +12,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
+	"strconv"
 	"time"
 
 	"dashboard.tw/backend/internal/component"
@@ -265,8 +267,23 @@ func (s *Service) query(ctx context.Context, fields []Field, extra int, query st
 	return out, err
 }
 
+var placeholder = regexp.MustCompile(`\$(\d+)`)
+
+func usedArgs(query string, args []any) []any {
+	n := 0
+	for _, m := range placeholder.FindAllStringSubmatch(query, -1) {
+		if i, err := strconv.Atoi(m[1]); err == nil && i > n {
+			n = i
+		}
+	}
+	if n < len(args) {
+		return args[:n]
+	}
+	return args
+}
+
 func (s *Service) stream(ctx context.Context, fields []Field, extra int, query string, args []any, fn func([]any) error) error {
-	rows, err := s.DB.QueryContext(ctx, query, args...)
+	rows, err := s.DB.QueryContext(ctx, query, usedArgs(query, args)...)
 	if err != nil {
 		return err
 	}
