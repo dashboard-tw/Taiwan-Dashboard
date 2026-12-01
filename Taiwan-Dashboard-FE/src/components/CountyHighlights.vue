@@ -10,7 +10,7 @@ import { getComponentData, getComponents } from '../api/client'
 import type { ByCountyItem, ComponentInfo } from '../api/types'
 import { ANALYSIS_INDICATORS } from '../lib/analysisIndicators'
 import { formatNumber } from '../lib/format'
-import { betterOf } from '../lib/better'
+import { betterOf, verdict } from '../lib/better'
 
 const props = defineProps<{ code: string; name: string }>()
 
@@ -88,6 +88,11 @@ const bottom = computed(() =>
     .sort((a, b) => b.total - bestPos(b) - (a.total - bestPos(a)))
     .slice(0, 4),
 )
+const order = new Map(ANALYSIS_INDICATORS.map((i, n) => [i.slug, n]))
+const allRows = computed(() =>
+  [...rows.value].sort((a, b) => (order.get(a.slug) ?? 0) - (order.get(b.slug) ?? 0)),
+)
+
 function place(r: Row): string {
   return r.rank <= r.total / 2 ? `第 ${r.rank} 高` : `第 ${r.total - r.rank + 1} 低`
 }
@@ -125,6 +130,24 @@ function fmt(r: Row) {
       </div>
     </div>
     <div v-else-if="!loaded" class="ph" aria-hidden="true"></div>
+    <details v-if="loaded && allRows.length" class="all">
+      <summary>看全部 {{ allRows.length }} 個指標的名次</summary>
+      <ul>
+        <li v-for="r in allRows" :key="r.slug">
+          <RouterLink :to="`/components/${r.slug}?county=${code}`">{{ r.name }}</RouterLink>
+          <span class="rank">
+            <span
+              v-if="verdict(r.slug, r.rank, r.total)"
+              class="dot"
+              :class="verdict(r.slug, r.rank, r.total)"
+              aria-hidden="true"
+            ></span
+            >{{ place(r) }}
+          </span>
+          <span class="val">{{ fmt(r) }}</span>
+        </li>
+      </ul>
+    </details>
     <p class="note">
       從 {{ judged.length || '' }} 個分得出好壞的縣市指標找出。<RouterLink
         :to="`/compare/${code}/${code === '63000' ? '64000' : '63000'}`"
@@ -198,6 +221,35 @@ li a {
 .none {
   display: block;
   color: var(--text-muted);
+}
+.all {
+  margin-top: 0.6rem;
+}
+.all summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: var(--font-ms);
+}
+.all ul {
+  margin-top: 0.4rem;
+  columns: 2 26rem;
+  column-gap: 2rem;
+}
+.all li {
+  break-inside: avoid;
+}
+.dot {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.3em;
+  border-radius: 50%;
+}
+.dot.good {
+  background: #16a34a;
+}
+.dot.bad {
+  background: #dc2626;
 }
 .note {
   margin: 0.5rem 0 0;
