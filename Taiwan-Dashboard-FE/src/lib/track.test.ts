@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { track } from './track'
+import { allowAnalytics, track } from './track'
 
 const w = window as Window & { dataLayer?: unknown[] }
 
@@ -18,5 +18,17 @@ describe('track', () => {
 
   it('does nothing when GTM is not loaded', () => {
     expect(() => track('share')).not.toThrow()
+  })
+
+  it('turns GA off on the admin and alert test pages', () => {
+    const flag = () => (window as unknown as Record<string, unknown>)['ga-disable-G-YRND6B0FRQ']
+    allowAnalytics('/admin/users')
+    expect(flag()).toBe(true)
+    allowAnalytics('/test')
+    expect(flag()).toBe(true)
+    allowAnalytics('/testing')
+    expect(flag()).toBe(false)
+    allowAnalytics('/weather')
+    expect(flag()).toBe(false)
   })
 })

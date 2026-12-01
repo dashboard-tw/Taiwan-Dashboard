@@ -3,6 +3,7 @@ import DashboardView from '../views/DashboardView.vue'
 import EmbedView from '../views/EmbedView.vue'
 import { EXTRA_DASHBOARDS, TOPICS } from '../lib/topics'
 import { isChunkError, reloadForNewBuild } from '../lib/staleBuild'
+import { allowAnalytics } from '../lib/track'
 
 const topic = `:topic(${[...TOPICS.map((t) => t.slug), ...EXTRA_DASHBOARDS].join('|')})`
 const county = ':county(\\d{5})'
@@ -177,6 +178,10 @@ async function openLogin(redirect: string, error: string | undefined, hasCurrent
   useDialogs().openLogin(redirect, error)
   return hasCurrentPage ? false : { path: '/' }
 }
+
+router.beforeEach((to) => {
+  allowAnalytics(to.path)
+})
 
 router.beforeEach(async (to, from) => {
   const hasCurrentPage = from.matched.length > 0
