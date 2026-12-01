@@ -312,6 +312,78 @@ const sources = [
     url: 'https://data.gov.tw/dataset/19995',
     freq: '每月/約每 10 天',
   },
+  {
+    name: '枯旱預警通報',
+    agency: '經濟部水利署',
+    url: 'https://data.gov.tw/dataset/36695',
+    freq: '不定期',
+  },
+  {
+    name: '自來水生活用水量',
+    agency: '經濟部水利署',
+    url: 'https://data.gov.tw/dataset/8316',
+    freq: '每年',
+  },
+  {
+    name: '自來水供水普及率',
+    agency: '經濟部水利署',
+    url: 'https://data.gov.tw/dataset/8989',
+    freq: '每年',
+  },
+  {
+    name: '執行機關資源回收量',
+    agency: '環境部',
+    url: 'https://data.gov.tw/dataset/89046',
+    freq: '每月',
+  },
+  {
+    name: '空氣品質指標（AQI）概況',
+    agency: '環境部',
+    url: 'https://data.gov.tw/dataset/89029',
+    freq: '每月',
+  },
+  {
+    name: '主要水庫優養指數',
+    agency: '環境部',
+    url: 'https://data.gov.tw/dataset/89037',
+    freq: '每年',
+  },
+  {
+    name: '國際原油價格',
+    agency: '經濟部能源署',
+    url: 'https://data.gov.tw/dataset/6029',
+    freq: '每天',
+  },
+  {
+    name: '國內能源消費月資料',
+    agency: '經濟部能源署',
+    url: 'https://data.gov.tw/dataset/161208',
+    freq: '每月',
+  },
+  {
+    name: '依賴人口比率（扶養比、老化指數）',
+    agency: '內政部統計處',
+    url: 'https://data.gov.tw/dataset/14229',
+    freq: '每月',
+  },
+  {
+    name: '流感與腸病毒併發重症、結核病每週確定病例',
+    agency: '衛生福利部疾病管制署',
+    url: 'https://data.cdc.gov.tw/',
+    freq: '每週',
+  },
+  {
+    name: '消費者物價基本分類指數',
+    agency: '行政院主計總處',
+    url: 'https://data.gov.tw/dataset/44211',
+    freq: '每月',
+  },
+  {
+    name: '各縣市營利事業家數、營業稅申報情形',
+    agency: '財政部財政資訊中心',
+    url: 'https://data.gov.tw/dataset/8694',
+    freq: '每年',
+  },
 ]
 
 const MINISTRIES = [

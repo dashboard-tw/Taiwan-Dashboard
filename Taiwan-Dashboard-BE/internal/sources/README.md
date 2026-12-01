@@ -142,6 +142,19 @@ TDX 管線的排程以每天約 120 次來分配：
 | `flight` | 2 | 每 3 小時 | 16 |
 | `bike_availability` | 15 | 8:12、20:12 | 30 |
 | `ev_live` | 21 | 12:22 | 21 |
+| `drought_alert` | `watersupply/` | 水利署 枯旱預警通報 | 每日 |
+| `water_use` | `watersupply/` | 水利署 自來水生活用水量 | 每週（來源每年） |
+| `water_coverage` | `watersupply/` | 水利署 自來水供水普及率 | 每週（來源每年） |
+| `recycling` | `moenvstat/` | 環境部 執行機關資源回收量 `stat_p_132` | 每週（來源每月） |
+| `aqi_days` | `moenvstat/` | 環境部 空氣品質指標（AQI）概況 `stat_p_115` | 每週（來源每月） |
+| `reservoir_trophic` | `moenvstat/` | 環境部 主要水庫優養指數 `stat_p_124` | 每週（來源每年） |
+| `crude_oil` | `energy/` | 能源署 國際原油價格 | 每天 |
+| `energy_consumption` | `energy/` | 能源署 國內能源消費月資料 | 每週（來源每月） |
+| `dependency` | `population/` | 內政部統計處 依賴人口比率（扶養比、老化指數） | 每週（來源每月） |
+| `cdc_weekly` | `disease/` | 疾管署 流感併發重症、腸病毒併發重症、結核病新案 | 每天檢查，有更新才下載 |
+| `cpi` | `stats/` | 行政院主計總處 消費者物價基本分類指數（含小類，2015 年起） | 每週（來源每月） |
+| `business_count` | `stats/` | 財政部財政資訊中心 各縣市營利事業家數 | 每週（來源每年） |
+| `business_tax` | `stats/` | 財政部財政資訊中心 營業稅申報情形（各縣市） | 每週（來源每年） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

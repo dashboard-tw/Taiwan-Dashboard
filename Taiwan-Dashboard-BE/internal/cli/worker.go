@@ -34,12 +34,14 @@ import (
 	"dashboard.tw/backend/internal/sources/disease"
 	"dashboard.tw/backend/internal/sources/earthquake"
 	"dashboard.tw/backend/internal/sources/economy"
+	"dashboard.tw/backend/internal/sources/energy"
 	"dashboard.tw/backend/internal/sources/ev"
 	"dashboard.tw/backend/internal/sources/fire"
 	"dashboard.tw/backend/internal/sources/flood"
 	"dashboard.tw/backend/internal/sources/food"
 	"dashboard.tw/backend/internal/sources/fuel"
 	"dashboard.tw/backend/internal/sources/housing"
+	"dashboard.tw/backend/internal/sources/moenvstat"
 	"dashboard.tw/backend/internal/sources/nhi"
 	"dashboard.tw/backend/internal/sources/outage"
 	"dashboard.tw/backend/internal/sources/population"
@@ -55,6 +57,7 @@ import (
 	"dashboard.tw/backend/internal/sources/traffic"
 	"dashboard.tw/backend/internal/sources/transit"
 	"dashboard.tw/backend/internal/sources/waste"
+	"dashboard.tw/backend/internal/sources/watersupply"
 	"dashboard.tw/backend/internal/sources/weather"
 	"dashboard.tw/backend/internal/sources/welfare"
 )
@@ -150,6 +153,26 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 25*m}},
 		{&stats.VisitorPipeline{URL: stats.DefaultVisitorURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 11*h + 30*m}},
 		{&stats.CropPipeline{URL: stats.DefaultCropURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 11*h + 35*m}},
+		{&stats.CPIItemPipeline{URL: stats.DefaultCPIItemURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 47*m}},
+		{&stats.BusinessCountPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 52*m}},
+		{&stats.BusinessTaxPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 11*h + 57*m}},
+		{&population.DependencyPipeline{URL: population.DefaultDependencyURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 12*h + 37*m}},
+		{&energy.CrudePipeline{URL: energy.DefaultCrudeURL}, pipeline.Schedule{Every: 24 * h, Offset: 9*h + 52*m}},
+		{&energy.ConsumptionPipeline{URL: energy.DefaultConsumptionURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 9*h + 28*m}},
+		{&moenvstat.RecyclingPipeline{URL: moenvstat.DefaultRecyclingURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 12*h + 7*m}},
+		{&moenvstat.AQIDaysPipeline{URL: moenvstat.DefaultAQIDaysURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 12*h + 17*m}},
+		{&moenvstat.TrophicPipeline{URL: moenvstat.DefaultTrophicURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 12*h + 27*m}},
+		{&watersupply.DroughtPipeline{URL: watersupply.DefaultDroughtURL},
+			pipeline.Schedule{Every: 24 * h, Offset: 12*h + 40*m}},
+		{&watersupply.UsePipeline{URL: watersupply.DefaultUseURL},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 12*h + 45*m}},
+		{&watersupply.CoveragePipeline{URL: watersupply.DefaultCoverageURL},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 12*h + 50*m}},
+		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
+			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,
 			CountURLs: stats.DefaultLiveCountURLs, Day: stats.DefaultLiveDay, ShowUntil: "2026-12-31", Dir: cfg.ImageDir},
 			pipeline.Schedule{Every: 20 * time.Second}},

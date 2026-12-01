@@ -7831,6 +7831,854 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "drought-alert-latest",
+      "name": "最近一年的枯旱預警",
+      "topic": "reservoir",
+      "short_desc": "各供水區最近一次的枯旱預警",
+      "long_desc": "經濟部水利署在水情吃緊時發布枯旱預警通報。每個供水區列出一年內最近一次的通報。限水等級高的排在前面。一年內沒有通報時無資料。",
+      "use_case": "確認住的地區有沒有限水。",
+      "dataset_ids": ["drought_alert"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/36695"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT a.supply_area || '｜' || a.level || E'\\n' || to_char(a.notice_date, 'YYYY-MM-DD') || ' 通報' || coalesce('・' || a.reservoir, '') AS x_axis,\n       NULL::numeric AS data\nFROM (\n  SELECT DISTINCT ON (d.supply_area) d.*\n  FROM data.drought_alert d\n  WHERE d.notice_date >= (now() AT TIME ZONE 'Asia/Taipei')::date - 365\n  ORDER BY d.supply_area, d.notice_date DESC\n) a\nORDER BY a.level_rank DESC, a.notice_date DESC, a.supply_area"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "drought-alert-history",
+      "name": "近十年各供水區限水紀錄",
+      "topic": "reservoir",
+      "short_desc": "各供水區每年最嚴重的枯旱預警",
+      "long_desc": "經濟部水利署的枯旱預警通報。每格是該供水區當年最嚴重的等級。0 是沒有預警，1 是水情稍緊，2 到 4 是一階到三階限水。只列出近十年有預警的供水區。",
+      "use_case": "看哪些地區常缺水，哪幾年旱象最嚴重。",
+      "dataset_ids": ["drought_alert"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": [],
+      "unit": "級",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/36695"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "WITH y AS (\n  SELECT generate_series(extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int - 9,\n                         extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int) AS year\n), a AS (\n  SELECT d.supply_area, extract(year FROM d.notice_date)::int AS year, max(d.level_rank) AS lv\n  FROM data.drought_alert d\n  GROUP BY 1, 2\n), s AS (\n  SELECT a.supply_area, max(a.lv) AS worst, sum(a.lv) AS total\n  FROM a JOIN y USING (year)\n  GROUP BY 1\n  HAVING max(a.lv) >= 1\n)\nSELECT y.year::text AS x_axis, s.supply_area AS y_axis, coalesce(a.lv, 0) AS data\nFROM y CROSS JOIN s\nLEFT JOIN a ON a.year = y.year AND a.supply_area = s.supply_area\nORDER BY y.year, s.worst DESC, s.total DESC, s.supply_area"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "water-use-by-county",
+      "name": "各縣市每人每日生活用水",
+      "topic": "sustain",
+      "short_desc": "各縣市自來水用戶每人每天用多少水",
+      "long_desc": "經濟部水利署統計的自來水生活用水量。顯示最近一年的資料，單位是公升。每年更新一次。",
+      "use_case": "比較各縣市的用水習慣。",
+      "dataset_ids": ["water_use"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "公升/人/日",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/8316"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT u.county_code, round(u.per_person, 0) AS data\nFROM data.water_use u\nWHERE u.county_code IS NOT NULL AND u.per_person IS NOT NULL\n  AND u.year = (SELECT max(year) FROM data.water_use)\nORDER BY u.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "各縣市每人每日生活用水", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "water-use-trend",
+      "name": "每人每日生活用水走勢",
+      "topic": "sustain",
+      "short_desc": "全國每人每天生活用水的歷年變化",
+      "long_desc": "經濟部水利署統計的自來水生活用水量，從 2008 年起。全國是各縣市用水量加總除以供水人口。選縣市時會和全國一起比較。縣市從 2011 年起。",
+      "use_case": "看生活用水量是增加還是減少。",
+      "dataset_ids": ["water_use"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "公升/人/日",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/8316"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(u.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, '全國' AS y_axis,\n       round(sum(u.consumption) * 1000 / sum(u.population) / (make_date(u.year + 1, 1, 1) - make_date(u.year, 1, 1)), 0) AS data\nFROM data.water_use u\nGROUP BY u.year\nORDER BY 1"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT t.x_axis, t.y_axis, t.data\nFROM (\nSELECT make_timestamptz(u.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, '全國' AS y_axis,\n       round(sum(u.consumption) * 1000 / sum(u.population) / (make_date(u.year + 1, 1, 1) - make_date(u.year, 1, 1)), 0) AS data\nFROM data.water_use u\nGROUP BY u.year\n  UNION ALL\n  SELECT make_timestamptz(u.year, 1, 1, 0, 0, 0, 'Asia/Taipei'), c.short_name, round(u.per_person, 0)\n  FROM data.water_use u\n  JOIN ref.county c ON c.code = u.county_code\n  WHERE u.county_code = :county AND u.per_person IS NOT NULL AND u.year >= 2011\n) t\nORDER BY 1, 2 DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "water-coverage-by-unit",
+      "name": "各供水單位自來水普及率",
+      "topic": "sustain",
+      "short_desc": "各自來水事業與台水各區處的普及率",
+      "long_desc": "經濟部水利署統計，每半年更新。普及率是實際用自來水的人口除以供水區人口。台水依區管理處列出。",
+      "use_case": "找出自來水還不普及的地區。",
+      "dataset_ids": ["water_coverage"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/8989"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE WHEN c.kind = 'branch' THEN '台水' || replace(c.unit, '管理處', '') ELSE c.unit END AS x_axis,\n       round(coalesce(c.rate, c.served / c.area_population * 100), 1) AS data\nFROM data.water_coverage c\nWHERE c.kind <> 'company' AND c.period = (SELECT max(period) FROM data.water_coverage)\nORDER BY 2 DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "water-coverage-national",
+      "name": "全國自來水普及率",
+      "topic": "sustain",
+      "short_desc": "全國有多少人用自來水",
+      "long_desc": "經濟部水利署統計，每半年更新。合計台灣自來水公司、臺北自來水事業處與金門、連江兩縣自來水廠。",
+      "use_case": "了解自來水的普及程度。",
+      "dataset_ids": ["water_coverage"],
+      "time_range": "current",
+      "chart_types": ["GaugeChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/8989"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT '全國' AS x_axis, round(sum(c.served) / sum(c.area_population) * 100, 1) AS data\nFROM data.water_coverage c\nWHERE c.kind <> 'branch' AND c.period = (SELECT max(period) FROM data.water_coverage)\nHAVING count(*) > 0"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "recycling-per-capita",
+      "name": "每人資源回收量",
+      "topic": "sustain",
+      "short_desc": "各縣市每人一年的資源回收量",
+      "long_desc": "地方環保機關的資源回收量除以縣市戶籍人口，以最近一個完整年度計算，單位為公斤。",
+      "use_case": "比較各地民眾的回收成效。",
+      "dataset_ids": ["recycling", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "公斤",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/89046"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT r.county_code, round(r.total_t * 1000 / p.population) AS data\nFROM data.recycling_county r\nJOIN LATERAL (\n  SELECT population FROM data.population_year y\n  WHERE y.county_code = r.county_code\n  ORDER BY abs(y.year - extract(year FROM r.period)), y.year DESC\n  LIMIT 1\n) p ON p.population > 0\nWHERE r.period_type = 'year' AND r.period = (SELECT max(period) FROM data.recycling_county WHERE period_type = 'year')\nORDER BY r.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "每人資源回收量", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "recycling-mix",
+      "name": "回收物類別",
+      "topic": "sustain",
+      "short_desc": "最近一年各類回收物的重量",
+      "long_desc": "地方環保機關回收的資源回收物，分為紙類、金屬、塑膠、玻璃等 11 類，以最近一個完整年度計算，單位為公噸。",
+      "use_case": "看回收物裡哪一類最多。",
+      "dataset_ids": ["recycling"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "DonutChart", "BarChart"],
+      "colors": [],
+      "unit": "公噸",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/89046"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, round(sum(s.data)) AS data\nFROM data.recycling_county r,\n     LATERAL (VALUES ('紙類', r.paper_t), ('金屬', r.metal_t), ('塑膠', r.plastic_t), ('玻璃', r.glass_t),\n                     ('紡織品', r.textile_t), ('家電', r.appliance_t), ('電池', r.battery_t), ('資訊與通訊物品', r.ict_t),\n                     ('農藥容器', r.pesticide_t), ('廢食用油', r.cooking_oil_t), ('其他', r.other_t)) AS s (x_axis, data)\nWHERE r.period_type = 'year' AND r.period = (SELECT max(period) FROM data.recycling_county WHERE period_type = 'year')\nGROUP BY s.x_axis\nHAVING sum(s.data) > 0\nORDER BY data DESC"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, round(sum(s.data)) AS data\nFROM data.recycling_county r,\n     LATERAL (VALUES ('紙類', r.paper_t), ('金屬', r.metal_t), ('塑膠', r.plastic_t), ('玻璃', r.glass_t),\n                     ('紡織品', r.textile_t), ('家電', r.appliance_t), ('電池', r.battery_t), ('資訊與通訊物品', r.ict_t),\n                     ('農藥容器', r.pesticide_t), ('廢食用油', r.cooking_oil_t), ('其他', r.other_t)) AS s (x_axis, data)\nWHERE r.period_type = 'year' AND r.county_code = :county\n  AND r.period = (SELECT max(period) FROM data.recycling_county WHERE period_type = 'year' AND county_code = :county)\nGROUP BY s.x_axis\nHAVING sum(s.data) > 0\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "recycling-trend",
+      "name": "每月資源回收量",
+      "topic": "sustain",
+      "short_desc": "每月各類資源回收量",
+      "long_desc": "地方環保機關每月的資源回收量，單位為公噸。環境部約晚三到四個月公布。",
+      "use_case": "看回收量的季節變化，例如年節前後的高峰。",
+      "dataset_ids": ["recycling"],
+      "time_range": "fiveyear",
+      "chart_types": ["TimelineStackedChart", "TimelineSeparateChart"],
+      "colors": [],
+      "unit": "公噸",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/89046"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT r.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.y_axis, round(sum(s.data)) AS data\nFROM data.recycling_county r,\n     LATERAL (VALUES ('紙類', r.paper_t), ('金屬', r.metal_t), ('塑膠', r.plastic_t), ('玻璃', r.glass_t),\n                     ('其他', r.total_t - coalesce(r.paper_t, 0) - coalesce(r.metal_t, 0) - coalesce(r.plastic_t, 0) - coalesce(r.glass_t, 0))) AS s (y_axis, data)\nWHERE r.period_type = 'month' AND r.period >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT r.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.y_axis, round(sum(s.data)) AS data\nFROM data.recycling_county r,\n     LATERAL (VALUES ('紙類', r.paper_t), ('金屬', r.metal_t), ('塑膠', r.plastic_t), ('玻璃', r.glass_t),\n                     ('其他', r.total_t - coalesce(r.paper_t, 0) - coalesce(r.metal_t, 0) - coalesce(r.plastic_t, 0) - coalesce(r.glass_t, 0))) AS s (y_axis, data)\nWHERE r.period_type = 'month' AND r.county_code = :county\n  AND r.period >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "aqi-over100-by-county",
+      "name": "空品不良比率",
+      "topic": "aqi",
+      "short_desc": "各縣市今年 AQI 超過 100 的比率",
+      "long_desc": "環境部空品測站每天的 AQI，統計今年已公布的月份裡，超過 100 的測站日數比率。資料約晚三個月公布。年初還沒有新資料時，顯示去年的數字。",
+      "use_case": "比較各地一年裡空氣不好的日子有多少。",
+      "dataset_ids": ["aqi_days"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/89029"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT a.county_code,\n       round(100 * sum(coalesce(a.usg_days, 0) + coalesce(a.unhealthy_days, 0) + coalesce(a.very_unhealthy_days, 0) + coalesce(a.hazardous_days, 0))\n             / nullif(sum(a.station_days), 0), 1) AS data\nFROM data.aqi_county_days a\nWHERE a.period_type = 'month'\n  AND date_trunc('year', a.period) = (SELECT date_trunc('year', max(period)) FROM data.aqi_county_days WHERE period_type = 'month')\nGROUP BY a.county_code\nORDER BY a.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "空品不良比率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "reservoir-trophic",
+      "name": "水庫優養程度",
+      "topic": "reservoir",
+      "short_desc": "主要水庫最近一年的卡爾森優養指數",
+      "long_desc": "環境部依葉綠素a、總磷和透明度計算的卡爾森指數。低於 40 是貧養，40 到 50 是普養，高於 50 是優養。數字越高，水裡的營養越多，越容易長藻。",
+      "use_case": "看哪些水庫的水質比較需要注意。",
+      "dataset_ids": ["reservoir_trophic"],
+      "time_range": "current",
+      "chart_types": ["BarChart", "ColumnChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/89037"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT t.reservoir AS x_axis, round(t.ctsi) AS data\nFROM data.reservoir_trophic t\nWHERE t.year = (SELECT max(year) FROM data.reservoir_trophic)\nORDER BY t.ctsi DESC, t.reservoir"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "crude-oil-now",
+      "name": "國際原油價格",
+      "topic": "fuel",
+      "short_desc": "西德州、杜拜、布蘭特原油的最新價格",
+      "long_desc": "經濟部能源署每天公布的國際原油現貨價格，單位為美元/桶。標籤上是和前一個交易日相比的漲跌。遇到國外假日會沿用前一個交易日的價格。",
+      "use_case": "看國際油價今天是漲是跌。",
+      "dataset_ids": ["crude_oil"],
+      "time_range": "current",
+      "chart_types": ["NumberChart", "BarChart"],
+      "colors": [],
+      "unit": "美元/桶",
+      "decimals": 2,
+      "links": ["https://www.moeaea.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE l.benchmark WHEN 'wti' THEN '西德州' WHEN 'dubai' THEN '杜拜' ELSE '布蘭特' END\n       || CASE WHEN l.diff > 0 THEN ' 漲 ' || l.diff WHEN l.diff < 0 THEN ' 跌 ' || abs(l.diff) WHEN l.diff = 0 THEN ' 持平' ELSE '' END AS x_axis,\n       l.usd_per_barrel AS data\nFROM (\n  SELECT DISTINCT ON (c.benchmark) c.benchmark, c.day, c.usd_per_barrel,\n         c.usd_per_barrel - lag(c.usd_per_barrel) OVER (PARTITION BY c.benchmark ORDER BY c.day) AS diff\n  FROM data.crude_oil_price c\n  WHERE c.day >= (now() AT TIME ZONE 'Asia/Taipei')::date - 30\n  ORDER BY c.benchmark, c.day DESC\n) l\nORDER BY CASE l.benchmark WHEN 'brent' THEN 1 WHEN 'wti' THEN 2 ELSE 3 END"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "crude-oil-price",
+      "name": "國際原油價格走勢",
+      "topic": "fuel",
+      "short_desc": "三種國際原油近一年的價格",
+      "long_desc": "經濟部能源署整理的西德州、杜拜、布蘭特原油現貨價格，單位為美元/桶。歷史可查到 2000 年。",
+      "use_case": "看國際油價的趨勢，預估國內油價會不會跟著調整。",
+      "dataset_ids": ["crude_oil"],
+      "time_range": "year",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "美元/桶",
+      "decimals": 2,
+      "links": ["https://www.moeaea.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT c.day::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis,\n       CASE c.benchmark WHEN 'wti' THEN '西德州' WHEN 'dubai' THEN '杜拜' ELSE '布蘭特' END AS y_axis, c.usd_per_barrel AS data\nFROM data.crude_oil_price c\nWHERE c.day >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND c.day <= (:to::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1, 2",
+          "history_sql": "SELECT date_trunc(:step, c.day::timestamp) AT TIME ZONE 'Asia/Taipei' AS x_axis,\n       CASE c.benchmark WHEN 'wti' THEN '西德州' WHEN 'dubai' THEN '杜拜' ELSE '布蘭特' END AS y_axis, round(avg(c.usd_per_barrel), 2) AS data\nFROM data.crude_oil_price c\nWHERE c.day >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND c.day < (:to::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "residential-power-heatmap",
+      "name": "每戶住宅用電月曆",
+      "topic": "power-use",
+      "short_desc": "近 12 個月各縣市每戶住宅用電",
+      "long_desc": "住宅售電量除以年底戶數，單位為度。顏色越深代表那個月用電越多。",
+      "use_case": "看各地夏天用電比冬天多多少。",
+      "dataset_ids": ["power_sales", "population_year"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": [],
+      "unit": "度",
+      "decimals": 0,
+      "links": ["https://www.taipower.com.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT to_char(s.month, 'YYYY/MM') AS x_axis, c.short_name AS y_axis, round(s.kwh::numeric / p.households) AS data\nFROM data.power_sales_month s\nJOIN ref.county c ON c.code = s.county_code\nJOIN data.population_year p ON p.county_code = s.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE s.sector = 'residential'\n  AND s.month > (SELECT max(month) FROM data.power_sales_month) - interval '12 months'\nORDER BY c.sort_order, s.month"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "energy-consumption-mix",
+      "name": "能源消費結構",
+      "topic": "power",
+      "short_desc": "近 12 個月各部門的能源消費",
+      "long_desc": "經濟部能源署統計，包含電力、石油、天然氣與煤，單位為千公噸油當量。非能源使用是當作原料的能源，例如塑化原料。資料約晚兩到三個月公布。",
+      "use_case": "看工業、運輸和住宅各用掉多少能源。",
+      "dataset_ids": ["energy_consumption"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "BarChart"],
+      "colors": [],
+      "unit": "千公噸油當量",
+      "decimals": 0,
+      "links": ["https://www.moeaea.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE e.item WHEN 'industry' THEN '工業' WHEN 'transport' THEN '運輸' WHEN 'residential' THEN '住宅' WHEN 'service' THEN '服務業'\n       WHEN 'agriculture' THEN '農業' WHEN 'non_energy' THEN '非能源使用' ELSE '能源部門自用' END AS x_axis, round(sum(e.ktoe)) AS data\nFROM data.energy_consumption_month e\nWHERE e.breakdown = 'sector'\n  AND e.month > (SELECT max(month) FROM data.energy_consumption_month) - interval '12 months'\nGROUP BY 1\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "marriage-rate-by-county",
+      "name": "各縣市結婚率",
+      "topic": "population",
+      "short_desc": "近 12 個月各縣市粗結婚率",
+      "long_desc": "近 12 個月結婚對數除以年底戶籍人口，單位為每千人。",
+      "use_case": "比較各地結婚的多寡。",
+      "dataset_ids": ["vital_month", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "‰",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://www.ris.gov.tw/app/portal/346"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT v.county_code, round(sum(v.marriages) * 1000.0 / max(p.population), 1) AS data\nFROM data.vital_month v\nJOIN data.population_year p ON p.county_code = v.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE v.month > (SELECT max(month) FROM data.vital_month) - interval '12 months'\nGROUP BY v.county_code\nORDER BY v.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "各縣市結婚率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "marriage-month-heatmap",
+      "name": "哪個月結婚的人多",
+      "topic": "population",
+      "short_desc": "各縣市每月每萬人結婚對數",
+      "long_desc": "每月結婚對數除以年底戶籍人口，單位為每萬人。顏色越深，那個月結婚的人越多。選縣市後可以比較不同年份的同一個月。",
+      "use_case": "看哪些月份結婚的人多。",
+      "dataset_ids": ["vital_month", "population_year"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": [],
+      "unit": "對/萬人",
+      "decimals": 1,
+      "links": ["https://www.ris.gov.tw/app/portal/346"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT to_char(v.month, 'YYYY-MM') AS x_axis, c.short_name AS y_axis, round(v.marriages * 1e4 / p.population, 1) AS data\nFROM data.vital_month v\nJOIN ref.county c ON c.code = v.county_code\nJOIN data.population_year p ON p.county_code = v.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE v.month > (SELECT max(month) FROM data.vital_month) - interval '12 months'\nORDER BY c.sort_order, v.month"
+        },
+        {
+          "scope": "county",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT extract(month FROM v.month)::int || '月' AS x_axis, extract(year FROM v.month)::int || '年' AS y_axis,\n       round(v.marriages * 1e4 / p.population, 1) AS data\nFROM data.vital_month v\nJOIN data.population_year p ON p.county_code = v.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE v.county_code = :county\n  AND v.month >= date_trunc('year', (SELECT max(month) FROM data.vital_month)) - interval '2 years'\nORDER BY v.month"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "aging-index-by-county",
+      "name": "各縣市老化指數",
+      "topic": "population",
+      "short_desc": "各縣市最新一個月的老化指數",
+      "long_desc": "老化指數是 65 歲以上人口除以 0 到 14 歲人口，再乘以 100。超過 100 表示老人比小孩多。",
+      "use_case": "比較各地的高齡化程度。",
+      "dataset_ids": ["dependency"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/14229"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT d.area AS county_code, d.aging_index AS data\nFROM data.dependency_month d\nWHERE d.area <> 'TW' AND d.month = (SELECT max(month) FROM data.dependency_month)\nORDER BY d.area"
+        }
+      ],
+      "map_layers": [
+        {"title": "各縣市老化指數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "aging-index-trend",
+      "name": "老化指數變化",
+      "topic": "population",
+      "short_desc": "每月老化指數",
+      "long_desc": "內政部統計處每月公布。老化指數是 65 歲以上人口除以 0 到 14 歲人口，再乘以 100。選縣市後會和全國一起比較。",
+      "use_case": "看高齡化的速度。",
+      "dataset_ids": ["dependency"],
+      "time_range": "twoyear",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/14229"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT d.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '全國' AS y_axis, d.aging_index AS data\nFROM data.dependency_month d\nWHERE d.area = 'TW' AND d.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT d.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, coalesce(c.short_name, '全國') AS y_axis, d.aging_index AS data\nFROM data.dependency_month d\nLEFT JOIN ref.county c ON c.code = d.area\nWHERE d.area IN ('TW', :county::text) AND d.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "dependency-by-county",
+      "name": "各縣市扶養比",
+      "topic": "population",
+      "short_desc": "每 100 個工作年齡人口要扶養的人數",
+      "long_desc": "扶養比是 0 到 14 歲加上 65 歲以上人口，除以 15 到 64 歲人口，再乘以 100。選縣市後可以看幼年和老年各占多少。",
+      "use_case": "比較各地工作年齡人口的扶養負擔。",
+      "dataset_ids": ["dependency"],
+      "time_range": "current",
+      "chart_types": ["ColumnChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/14229"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.short_name AS x_axis, d.dependency_ratio AS data\nFROM data.dependency_month d\nJOIN ref.county c ON c.code = d.area\nWHERE d.month = (SELECT max(month) FROM data.dependency_month)\nORDER BY data DESC, c.sort_order"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM data.dependency_month d,\n     LATERAL (VALUES (1, '幼年人口', d.child_ratio), (2, '老年人口', d.elderly_ratio)) AS s (n, x_axis, data)\nWHERE d.area = :county AND d.month = (SELECT max(month) FROM data.dependency_month)\nORDER BY s.n"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "flu-severe-trend",
+      "name": "流感併發重症每週病例",
+      "topic": "disease",
+      "short_desc": "今年與去年每週流感併發重症病例",
+      "long_desc": "疾病管制署確定病例，依發病週統計。最近一兩週仍有病例在確診中，數字會再增加。",
+      "use_case": "比較今年和去年的流感疫情。",
+      "dataset_ids": ["cdc_weekly"],
+      "time_range": "year",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "例",
+      "decimals": 0,
+      "links": ["https://www.cdc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "WITH y AS (\n  SELECT t.cur, make_date(t.cur - 1, 1, 4) - extract(dow FROM make_date(t.cur - 1, 1, 4))::int AS start_prev,\n         make_date(t.cur, 1, 4) - extract(dow FROM make_date(t.cur, 1, 4))::int AS start_cur\n  FROM (SELECT extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int AS cur) t\n),\nw AS (\n  SELECT y.cur - 1 AS year, g AS week FROM y, generate_series(1, (y.start_cur - y.start_prev) / 7) g\n  UNION ALL\n  SELECT y.cur, g FROM y, generate_series(1, (SELECT max(week) FROM data.cdc_weekly_county WHERE disease = 'flu_severe' AND year = y.cur)) g\n)\nSELECT (y.start_cur + (w.week - 1) * 7)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis,\n       CASE WHEN w.year = y.cur THEN '今年' ELSE '去年' END AS y_axis, coalesce(sum(c.cases), 0) AS data\nFROM w CROSS JOIN y\nLEFT JOIN data.cdc_weekly_county c ON c.disease = 'flu_severe' AND c.year = w.year AND c.week = w.week\n  AND (:county::char(5) IS NULL OR c.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "WITH y AS (\n  SELECT t.cur, make_date(t.cur - 1, 1, 4) - extract(dow FROM make_date(t.cur - 1, 1, 4))::int AS start_prev,\n         make_date(t.cur, 1, 4) - extract(dow FROM make_date(t.cur, 1, 4))::int AS start_cur\n  FROM (SELECT extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int AS cur) t\n),\nw AS (\n  SELECT y.cur - 1 AS year, g AS week FROM y, generate_series(1, (y.start_cur - y.start_prev) / 7) g\n  UNION ALL\n  SELECT y.cur, g FROM y, generate_series(1, (SELECT max(week) FROM data.cdc_weekly_county WHERE disease = 'flu_severe' AND year = y.cur)) g\n)\nSELECT (y.start_cur + (w.week - 1) * 7)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis,\n       CASE WHEN w.year = y.cur THEN '今年' ELSE '去年' END AS y_axis, coalesce(sum(c.cases), 0) AS data\nFROM w CROSS JOIN y\nLEFT JOIN data.cdc_weekly_county c ON c.disease = 'flu_severe' AND c.year = w.year AND c.week = w.week\n  AND (:county::char(5) IS NULL OR c.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "flu-severe-by-county",
+      "name": "各縣市流感併發重症",
+      "topic": "disease",
+      "short_desc": "今年各縣市流感併發重症病例",
+      "long_desc": "疾病管制署確定病例，依居住縣市與發病週統計。",
+      "use_case": "看哪些地方的流感重症比較多。",
+      "dataset_ids": ["cdc_weekly"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "例",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://www.cdc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.county_code, sum(c.cases) AS data\nFROM data.cdc_weekly_county c\nWHERE c.disease = 'flu_severe' AND c.year = extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int\nGROUP BY c.county_code\nORDER BY c.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "各縣市流感併發重症", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "flu-severe-heatmap",
+      "name": "流感重症流行季",
+      "topic": "disease",
+      "short_desc": "近五年每週流感併發重症病例",
+      "long_desc": "疾病管制署確定病例，依發病週統計。顏色越深，該週病例越多。",
+      "use_case": "看流感每年在哪幾週流行。",
+      "dataset_ids": ["cdc_weekly"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": [],
+      "unit": "例",
+      "decimals": 0,
+      "links": ["https://www.cdc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "WITH y AS (SELECT extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int AS cur),\ncells AS (\n  SELECT yr.year, wk.week\n  FROM y, generate_series(y.cur - 4, y.cur) AS yr (year),\n  LATERAL (SELECT (make_date(yr.year + 1, 1, 4) - extract(dow FROM make_date(yr.year + 1, 1, 4))::int\n                 - make_date(yr.year, 1, 4) + extract(dow FROM make_date(yr.year, 1, 4))::int) / 7 AS weeks) n,\n  generate_series(1, n.weeks) AS wk (week)\n  WHERE yr.year < y.cur OR wk.week <= (SELECT max(week) FROM data.cdc_weekly_county WHERE disease = 'flu_severe' AND year = y.cur)\n)\nSELECT cells.week::text AS x_axis, cells.year::text AS y_axis, coalesce(sum(c.cases), 0) AS data\nFROM cells\nLEFT JOIN data.cdc_weekly_county c ON c.disease = 'flu_severe' AND c.year = cells.year AND c.week = cells.week\n  AND (:county::char(5) IS NULL OR c.county_code = :county)\nGROUP BY cells.week, cells.year\nORDER BY cells.week, cells.year"
+        },
+        {
+          "scope": "county",
+          "data_shape": "three_d",
+          "chart_sql": "WITH y AS (SELECT extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int AS cur),\ncells AS (\n  SELECT yr.year, wk.week\n  FROM y, generate_series(y.cur - 4, y.cur) AS yr (year),\n  LATERAL (SELECT (make_date(yr.year + 1, 1, 4) - extract(dow FROM make_date(yr.year + 1, 1, 4))::int\n                 - make_date(yr.year, 1, 4) + extract(dow FROM make_date(yr.year, 1, 4))::int) / 7 AS weeks) n,\n  generate_series(1, n.weeks) AS wk (week)\n  WHERE yr.year < y.cur OR wk.week <= (SELECT max(week) FROM data.cdc_weekly_county WHERE disease = 'flu_severe' AND year = y.cur)\n)\nSELECT cells.week::text AS x_axis, cells.year::text AS y_axis, coalesce(sum(c.cases), 0) AS data\nFROM cells\nLEFT JOIN data.cdc_weekly_county c ON c.disease = 'flu_severe' AND c.year = cells.year AND c.week = cells.week\n  AND (:county::char(5) IS NULL OR c.county_code = :county)\nGROUP BY cells.week, cells.year\nORDER BY cells.week, cells.year"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "ev-severe-summary",
+      "name": "腸病毒重症病例",
+      "topic": "disease",
+      "short_desc": "今年腸病毒感染併發重症病例",
+      "long_desc": "疾病管制署確定病例，依發病年統計。",
+      "use_case": "孩子出現嗜睡、肌躍型抽搐、持續嘔吐時，要盡快就醫。",
+      "dataset_ids": ["cdc_weekly"],
+      "time_range": "current",
+      "chart_types": ["NumberChart"],
+      "colors": [],
+      "unit": "例",
+      "decimals": 0,
+      "links": ["https://www.cdc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT coalesce(sum(c.cases) FILTER (WHERE c.year = extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int), 0) AS this_year,\n         coalesce(sum(c.cases) FILTER (WHERE c.year = extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int - 1), 0) AS last_year\n  FROM data.cdc_weekly_county c\n  WHERE c.disease = 'ev_severe' AND (:county::char(5) IS NULL OR c.county_code = :county)\n) t,\nLATERAL (VALUES (1, '今年病例', t.this_year), (2, '去年全年', t.last_year)) AS s (n, x_axis, data)\nORDER BY s.n"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT coalesce(sum(c.cases) FILTER (WHERE c.year = extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int), 0) AS this_year,\n         coalesce(sum(c.cases) FILTER (WHERE c.year = extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int - 1), 0) AS last_year\n  FROM data.cdc_weekly_county c\n  WHERE c.disease = 'ev_severe' AND (:county::char(5) IS NULL OR c.county_code = :county)\n) t,\nLATERAL (VALUES (1, '今年病例', t.this_year), (2, '去年全年', t.last_year)) AS s (n, x_axis, data)\nORDER BY s.n"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "ev-severe-age",
+      "name": "腸病毒重症年齡",
+      "topic": "disease",
+      "short_desc": "近五年腸病毒重症各年齡層病例",
+      "long_desc": "疾病管制署確定病例，合計近五年。",
+      "use_case": "看哪個年齡的孩子最容易出現重症。",
+      "dataset_ids": ["cdc_weekly"],
+      "time_range": "current",
+      "chart_types": ["ColumnChart", "BarChart"],
+      "colors": [],
+      "unit": "例",
+      "decimals": 0,
+      "links": ["https://www.cdc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE WHEN a.age_group ~ '^[0-9]+$' THEN a.age_group || ' 歲'\n            WHEN a.age_group LIKE '%+' THEN replace(a.age_group, '+', '') || ' 歲以上'\n            ELSE replace(a.age_group, '~', '–') || ' 歲' END AS x_axis,\n       sum(a.cases) AS data\nFROM data.cdc_age_year a\nWHERE a.disease = 'ev_severe' AND a.year > extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int - 5\nGROUP BY a.age_group, a.age_min\nORDER BY a.age_min"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "tb-rate-by-county",
+      "name": "各縣市結核病發生率",
+      "topic": "disease",
+      "short_desc": "近一年各縣市每 10 萬人結核病新案",
+      "long_desc": "疾病管制署結核病新案，依建檔週統計。人口用內政部最新年底人口。",
+      "use_case": "比較各地結核病的發生率。",
+      "dataset_ids": ["cdc_weekly", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人/10萬人",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://www.cdc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.county_code, round(sum(c.cases) * 1e5 / max(p.population), 1) AS data\nFROM data.cdc_weekly_county c\nJOIN data.population_year p ON p.county_code = c.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE c.disease = 'tb' AND c.week_start > (SELECT max(week_start) FROM data.cdc_weekly_county WHERE disease = 'tb') - 364\nGROUP BY c.county_code\nORDER BY c.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "各縣市結核病發生率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "tb-yearly",
+      "name": "結核病每年新案",
+      "topic": "disease",
+      "short_desc": "每年結核病新案數",
+      "long_desc": "疾病管制署結核病新案，依建檔年統計。今年還沒結束，不列入。",
+      "use_case": "看結核病的長期變化。",
+      "dataset_ids": ["cdc_weekly"],
+      "time_range": "current",
+      "chart_types": ["ColumnChart"],
+      "colors": [],
+      "unit": "例",
+      "decimals": 0,
+      "links": ["https://www.cdc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.year::text AS x_axis, sum(c.cases) AS data\nFROM data.cdc_weekly_county c\nWHERE c.disease = 'tb' AND c.year < extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int AND (:county::char(5) IS NULL OR c.county_code = :county)\nGROUP BY c.year\nORDER BY c.year"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.year::text AS x_axis, sum(c.cases) AS data\nFROM data.cdc_weekly_county c\nWHERE c.disease = 'tb' AND c.year < extract(year FROM now() AT TIME ZONE 'Asia/Taipei')::int AND (:county::char(5) IS NULL OR c.county_code = :county)\nGROUP BY c.year\nORDER BY c.year"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "cpi-item-top",
+      "name": "漲最多的物價細項",
+      "topic": "economy",
+      "short_desc": "最新月份年增率最高的 10 個細項",
+      "long_desc": "行政院主計總處的消費者物價基本分類，只比最細的分類，例如葉菜、水果、房租。年增率是和去年同月比較。",
+      "use_case": "看最近哪些東西漲最多。",
+      "dataset_ids": ["cpi"],
+      "time_range": "current",
+      "chart_types": ["ListChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/44211"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.item AS x_axis, c.yoy AS data\nFROM data.cpi_item c\nWHERE c.month = (SELECT max(month) FROM data.cpi_item) AND c.yoy IS NOT NULL AND c.level >= 2\n  AND NOT EXISTS (SELECT 1 FROM data.cpi_item k WHERE k.month = c.month AND k.parent = c.item)\nORDER BY c.yoy DESC, c.sort\nLIMIT 10"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "cpi-category-heatmap",
+      "name": "七大類物價近一年",
+      "topic": "economy",
+      "short_desc": "總指數與七大類近 12 個月的年增率",
+      "long_desc": "行政院主計總處的消費者物價指數。每格是該月和去年同月比較的漲跌幅。",
+      "use_case": "看哪一類東西一直在漲。",
+      "dataset_ids": ["cpi"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/44211"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT to_char(c.month, 'YYYY/MM') AS x_axis, c.item AS y_axis, c.yoy AS data\nFROM data.cpi_item c\nWHERE c.level <= 1 AND c.month > (SELECT max(month) FROM data.cpi_item) - interval '12 months'\nORDER BY c.sort, c.month"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "business-count-by-county",
+      "name": "各縣市營利事業家數",
+      "topic": "economy",
+      "short_desc": "最新年度各縣市的營利事業家數",
+      "long_desc": "財政部財政資訊中心的統計，每年更新一次。縣市模式顯示歷年家數。",
+      "use_case": "看各縣市有多少商家和公司。",
+      "dataset_ids": ["business_count"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "ColumnChart"],
+      "colors": [],
+      "unit": "家",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/8694"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT b.county_code, b.count AS data\nFROM data.business_count b\nWHERE b.year = (SELECT max(year) FROM data.business_count)\nORDER BY b.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT b.year::text AS x_axis, b.count AS data\nFROM data.business_count b\nWHERE b.county_code = :county\nORDER BY b.year"
+        }
+      ],
+      "map_layers": [
+        {"title": "營利事業家數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "business-count-growth",
+      "name": "營利事業家數 5 年成長",
+      "topic": "economy",
+      "short_desc": "各縣市營利事業家數和 5 年前比較",
+      "long_desc": "財政部財政資訊中心的統計。成長率是最新年度和 5 年前相比的增減幅度。",
+      "use_case": "看哪裡的商家增加最快。",
+      "dataset_ids": ["business_count"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/8694"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT r.short_name AS x_axis, round((n.count / o.count - 1) * 100, 1) AS data\nFROM data.business_count n\nJOIN data.business_count o ON o.county_code = n.county_code AND o.year = n.year - 5\nJOIN ref.county r ON r.code = n.county_code\nWHERE n.year = (SELECT max(year) FROM data.business_count) AND o.count > 0\nORDER BY data DESC, r.sort_order"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "business-sales-by-county",
+      "name": "各縣市營業銷售額",
+      "topic": "economy",
+      "short_desc": "最新年度各縣市營業人申報的銷售額",
+      "long_desc": "財政部財政資訊中心的營業稅申報統計，每年更新一次。銷售額是營業人申報的合計金額。",
+      "use_case": "比較各縣市的營業規模。",
+      "dataset_ids": ["business_tax"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart"],
+      "colors": [],
+      "unit": "億元",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/8355"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT r.short_name AS x_axis, round(t.sales_total / 1e8) AS data\nFROM data.business_tax t\nJOIN ref.county r ON r.code = t.area\nWHERE t.year = (SELECT max(year) FROM data.business_tax)\nORDER BY data DESC, r.sort_order"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -7982,7 +8830,8 @@
         {"component": "aqi-forecast", "size": "normal"},
         {"component": "pm25-by-county", "size": "normal"},
         {"component": "aqi-status", "size": "normal"},
-        {"component": "aqi-county-24h", "size": "wide"}
+        {"component": "aqi-county-24h", "size": "wide"},
+        {"component": "aqi-over100-by-county", "size": "normal"}
       ]
     },
     {
@@ -7996,7 +8845,10 @@
         {"component": "rain-vs-normal", "size": "normal"},
         {"component": "river-alert-status", "size": "normal"},
         {"component": "river-alert-margin", "size": "normal"},
-        {"component": "reservoir-region-gauge", "size": "normal"}
+        {"component": "reservoir-region-gauge", "size": "normal"},
+        {"component": "drought-alert-latest", "size": "normal"},
+        {"component": "drought-alert-history", "size": "wide"},
+        {"component": "reservoir-trophic", "size": "normal"}
       ]
     },
     {
@@ -8010,7 +8862,14 @@
         {"component": "waste-trend", "size": "normal"},
         {"component": "river-quality-by-county", "size": "normal"},
         {"component": "river-quality-status", "size": "normal"},
-        {"component": "river-quality-worst", "size": "normal"}
+        {"component": "river-quality-worst", "size": "normal"},
+        {"component": "water-use-by-county", "size": "normal"},
+        {"component": "water-use-trend", "size": "normal"},
+        {"component": "water-coverage-national", "size": "normal"},
+        {"component": "water-coverage-by-unit", "size": "normal"},
+        {"component": "recycling-per-capita", "size": "normal"},
+        {"component": "recycling-mix", "size": "normal"},
+        {"component": "recycling-trend", "size": "wide"}
       ]
     },
     {
@@ -8028,7 +8887,8 @@
         {"component": "renewable-monthly", "size": "normal"},
         {"component": "renewable-mix", "size": "normal"},
         {"component": "power-util-gauge", "size": "normal"},
-        {"component": "power-load-heatmap", "size": "wide"}
+        {"component": "power-load-heatmap", "size": "wide"},
+        {"component": "energy-consumption-mix", "size": "normal"}
       ]
     },
     {
@@ -8039,7 +8899,8 @@
       "components": [
         {"component": "power-sales-mix", "size": "normal"},
         {"component": "residential-power-per-household", "size": "normal"},
-        {"component": "power-sales-trend", "size": "normal"}
+        {"component": "power-sales-trend", "size": "normal"},
+        {"component": "residential-power-heatmap", "size": "wide"}
       ]
     },
     {
@@ -8097,7 +8958,14 @@
         {"component": "dengue-by-county", "size": "normal"},
         {"component": "nhi-week-summary", "size": "normal"},
         {"component": "nhi-visit-trend", "size": "normal"},
-        {"component": "ili-by-county", "size": "normal"}
+        {"component": "ili-by-county", "size": "normal"},
+        {"component": "flu-severe-trend", "size": "wide"},
+        {"component": "flu-severe-by-county", "size": "normal"},
+        {"component": "flu-severe-heatmap", "size": "wide"},
+        {"component": "ev-severe-summary", "size": "normal"},
+        {"component": "ev-severe-age", "size": "normal"},
+        {"component": "tb-rate-by-county", "size": "normal"},
+        {"component": "tb-yearly", "size": "normal"}
       ]
     },
     {
@@ -8194,7 +9062,9 @@
         {"component": "ev-summary", "size": "normal"},
         {"component": "ev-station-by-county", "size": "normal"},
         {"component": "ev-connector-types", "size": "normal"},
-        {"component": "ev-usage-trend", "size": "normal"}
+        {"component": "ev-usage-trend", "size": "normal"},
+        {"component": "crude-oil-now", "size": "normal"},
+        {"component": "crude-oil-price", "size": "normal"}
       ]
     },
     {
@@ -8253,7 +9123,12 @@
         {"component": "birth-rate-by-county", "size": "normal"},
         {"component": "marriage-trend", "size": "normal"},
         {"component": "foreign-by-county", "size": "normal"},
-        {"component": "foreign-nationality", "size": "normal"}
+        {"component": "foreign-nationality", "size": "normal"},
+        {"component": "marriage-rate-by-county", "size": "normal"},
+        {"component": "marriage-month-heatmap", "size": "wide"},
+        {"component": "aging-index-by-county", "size": "normal"},
+        {"component": "aging-index-trend", "size": "normal"},
+        {"component": "dependency-by-county", "size": "normal"}
       ]
     },
     {
@@ -8298,7 +9173,12 @@
         {"component": "income-by-county", "size": "normal"},
         {"component": "income-town-top", "size": "normal"},
         {"component": "company-new-by-county", "size": "normal"},
-        {"component": "company-trend", "size": "normal"}
+        {"component": "company-trend", "size": "normal"},
+        {"component": "cpi-item-top", "size": "normal"},
+        {"component": "cpi-category-heatmap", "size": "wide"},
+        {"component": "business-count-by-county", "size": "normal"},
+        {"component": "business-count-growth", "size": "normal"},
+        {"component": "business-sales-by-county", "size": "normal"}
       ]
     },
     {
