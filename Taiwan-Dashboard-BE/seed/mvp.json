@@ -8679,6 +8679,107 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "crime-change-by-county",
+      "name": "各縣市刑案增減",
+      "topic": "crime",
+      "short_desc": "最近 3 個月刑案和去年同期比，增加或減少幾 %",
+      "long_desc": "用警政署每月的刑案發生件數，比較最近 3 個月與去年同樣 3 個月。正數是變多，負數是變少。去年同期少於 30 件的縣市不列入。",
+      "use_case": "看自己的縣市治安是變好還是變差。",
+      "dataset_ids": ["crime_month"],
+      "time_range": "current",
+      "chart_types": ["BarChart", "CountyMapChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://statis.moi.gov.tw/micst/webMain.aspx?k=menu"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH last AS (SELECT max(month) AS m FROM data.crime_month),\ncur AS (\n  SELECT county_code, sum(cases) AS n FROM data.crime_month, last\n  WHERE month > m - interval '3 months' AND month <= m GROUP BY 1),\nprev AS (\n  SELECT county_code, sum(cases) AS n FROM data.crime_month, last\n  WHERE month > m - interval '15 months' AND month <= m - interval '12 months' GROUP BY 1)\nSELECT c.county_code, round((c.n - p.n) * 100.0 / nullif(p.n, 0), 1) AS data\nFROM cur c JOIN prev p USING (county_code)\nWHERE p.n >= 30\nORDER BY 1"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH last AS (SELECT max(month) AS m FROM data.crime_month),\nt AS (\n  SELECT category,\n         sum(cases) FILTER (WHERE month > m - interval '3 months') AS cur,\n         sum(cases) FILTER (WHERE month > m - interval '15 months' AND month <= m - interval '12 months') AS prev\n  FROM data.crime_month, last WHERE county_code = :county GROUP BY 1)\nSELECT category AS x_axis, round((cur - prev) * 100.0 / prev, 1) AS data\nFROM t WHERE prev >= 10\nORDER BY data DESC\nLIMIT 10"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "crime-category-change",
+      "name": "變多最多的犯罪類型",
+      "topic": "crime",
+      "short_desc": "最近 3 個月和去年同期比，增加最多的犯罪類型",
+      "long_desc": "用警政署每月的刑案發生件數，比較最近 3 個月與去年同樣 3 個月。去年同期少於 100 件的類型不列入。",
+      "use_case": "看最近哪類犯罪在增加，提早防範。",
+      "dataset_ids": ["crime_month"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": ["#dc2626"],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://statis.moi.gov.tw/micst/webMain.aspx?k=menu"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH last AS (SELECT max(month) AS m FROM data.crime_month),\nt AS (\n  SELECT category,\n         sum(cases) FILTER (WHERE month > m - interval '3 months') AS cur,\n         sum(cases) FILTER (WHERE month > m - interval '15 months' AND month <= m - interval '12 months') AS prev\n  FROM data.crime_month, last GROUP BY 1)\nSELECT category AS x_axis, round((cur - prev) * 100.0 / prev, 1) AS data\nFROM t WHERE prev >= 100\nORDER BY data DESC\nLIMIT 10"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "reservoir-30day-outlook",
+      "name": "30 天後蓄水率推估",
+      "topic": "reservoir",
+      "short_desc": "依近兩週的增減趨勢，推估 30 天後的蓄水率",
+      "long_desc": "用本站累積的水庫每小時水情，算出近兩週每天平均增加或減少多少水，再延伸 30 天。沒有考慮未來的降雨與調度，只供參考。正式水情以水利署公布為準。",
+      "use_case": "提早看出哪座水庫可能會缺水。",
+      "dataset_ids": ["reservoir_obs", "reservoir_ref"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://fhy.wra.gov.tw/fhyv2/monitor/reservoir"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH recent AS (\n  SELECT o.reservoir_id, date_trunc('day', o.observed_at) AS d, avg(o.effective_storage) AS s\n  FROM data.reservoir_obs_history o\n  WHERE o.observed_at > now() - interval '15 days' AND o.effective_storage IS NOT NULL\n  GROUP BY 1, 2),\ntrend AS (\n  SELECT reservoir_id, regr_slope(s::float8, extract(epoch FROM d)::float8 / 86400)::numeric AS per_day, count(*) AS days\n  FROM recent GROUP BY 1)\nSELECT r.name AS x_axis,\n       least(100, round(greatest(0, o.effective_storage + t.per_day * 30) / r.effective_capacity * 100, 1)) AS data\nFROM data.reservoir_obs_current o\nJOIN ref.reservoir r USING (reservoir_id)\nJOIN trend t USING (reservoir_id)\nWHERE r.is_major AND r.effective_capacity > 0 AND t.days >= 10\nORDER BY data"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "reservoir-days-to-20",
+      "name": "蓄水降到兩成還要幾天",
+      "topic": "reservoir",
+      "short_desc": "依近兩週的趨勢，水位在下降的水庫還要幾天會降到 20%",
+      "long_desc": "用本站累積的水庫每小時水情，算出近兩週每天平均減少多少水。只列出水位在下降的主要水庫。沒有考慮未來的降雨與調度，只供參考。",
+      "use_case": "看哪座水庫最需要節約用水。",
+      "dataset_ids": ["reservoir_obs", "reservoir_ref"],
+      "time_range": "current",
+      "chart_types": ["ListChart", "BarChart"],
+      "colors": [],
+      "unit": "天",
+      "decimals": 0,
+      "links": ["https://fhy.wra.gov.tw/fhyv2/monitor/reservoir"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH recent AS (\n  SELECT o.reservoir_id, date_trunc('day', o.observed_at) AS d, avg(o.effective_storage) AS s\n  FROM data.reservoir_obs_history o\n  WHERE o.observed_at > now() - interval '15 days' AND o.effective_storage IS NOT NULL\n  GROUP BY 1, 2),\ntrend AS (\n  SELECT reservoir_id, regr_slope(s::float8, extract(epoch FROM d)::float8 / 86400)::numeric AS per_day, count(*) AS days\n  FROM recent GROUP BY 1)\nSELECT r.name || E'\\n目前 ' || round(o.storage_pct, 1) || '%，每天約少 ' || round(-t.per_day) || ' 萬立方公尺' AS x_axis,\n       round((o.effective_storage - r.effective_capacity * 0.2) / -t.per_day) AS data\nFROM data.reservoir_obs_current o\nJOIN ref.reservoir r USING (reservoir_id)\nJOIN trend t USING (reservoir_id)\nWHERE r.is_major AND r.effective_capacity > 0 AND t.days >= 10 AND t.per_day < -0.5\n  AND o.effective_storage > r.effective_capacity * 0.2\nORDER BY data\nLIMIT 10"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -8848,7 +8949,9 @@
         {"component": "reservoir-region-gauge", "size": "normal"},
         {"component": "drought-alert-latest", "size": "normal"},
         {"component": "drought-alert-history", "size": "wide"},
-        {"component": "reservoir-trophic", "size": "normal"}
+        {"component": "reservoir-trophic", "size": "normal"},
+        {"component": "reservoir-days-to-20", "size": "normal"},
+        {"component": "reservoir-30day-outlook", "size": "normal"}
       ]
     },
     {
@@ -9155,7 +9258,9 @@
         {"component": "crime-rate", "size": "normal"},
         {"component": "crime-trend", "size": "normal"},
         {"component": "crime-category", "size": "normal"},
-        {"component": "fraud-by-county", "size": "normal"}
+        {"component": "fraud-by-county", "size": "normal"},
+        {"component": "crime-change-by-county", "size": "normal"},
+        {"component": "crime-category-change", "size": "normal"}
       ]
     },
     {
