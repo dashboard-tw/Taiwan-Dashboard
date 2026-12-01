@@ -94,9 +94,25 @@ type Nearby struct {
 	LTC      []NearbyPlace    `json:"ltc"`
 	AED      []NearbyPlace    `json:"aed"`
 	Outages  []NearbyOutage   `json:"outages"`
+	Health   []NearbyHealth   `json:"health"`
+	UV       *NearbyUV        `json:"uv"`
+	Warnings []string         `json:"warnings"`
 }
 
-var nearbyDatasets = []string{"town_forecast", "weather_obs", "rain_obs", "aqi_obs", "flood_sensor", "shelter",
+type NearbyHealth struct {
+	Kind  string   `json:"kind"`
+	Level string   `json:"level"`
+	Index *float64 `json:"index"`
+}
+
+type NearbyUV struct {
+	Site       string    `json:"site"`
+	DistanceM  int       `json:"distance_m"`
+	ObservedAt time.Time `json:"observed_at"`
+	UVI        *float64  `json:"uvi"`
+}
+
+var nearbyDatasets = []string{"health_weather", "uv_obs", "weather_warning", "town_forecast", "weather_obs", "rain_obs", "aqi_obs", "flood_sensor", "shelter",
 	"ltc_facility", "aed", "power_outage", "water_outage", "water_outage_taipei"}
 
 var errTownNotFound = &Error{Status: http.StatusNotFound, Code: "not_found", Message: "找不到這個鄉鎮市區"}
@@ -169,7 +185,8 @@ const pointSQL = `ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)`
 
 func (s *Service) loadNearby(ctx context.Context, t Town, lon, lat float64) (*Nearby, error) {
 	n := &Nearby{Town: t, Forecast: []NearbyForecast{}, Flood: NearbyFlood{Flooded: []NearbyFloodSensor{}},
-		Shelters: []NearbyPlace{}, LTC: []NearbyPlace{}, AED: []NearbyPlace{}, Outages: []NearbyOutage{}}
+		Shelters: []NearbyPlace{}, LTC: []NearbyPlace{}, AED: []NearbyPlace{}, Outages: []NearbyOutage{},
+		Health: []NearbyHealth{}, Warnings: []string{}}
 
 	rows, err := s.App.QueryContext(ctx, `
 		SELECT starts_at, ends_at, weather, temp_c::float8, rain_chance_pct::float8
@@ -308,6 +325,63 @@ func (s *Service) loadNearby(ctx context.Context, t Town, lon, lat float64) (*Ne
 		if err := rows.Err(); err != nil {
 			return nil, err
 		}
+	}
+
+	rows, err = s.App.QueryContext(ctx, `
+		SELECT DISTINCT ON (kind) kind, warning, index_value::float8
+		  FROM data.town_health
+		 WHERE geocode = $1 AND ends_at > now() AND starts_at < now() + interval '12 hours'
+		   AND warning IS NOT NULL AND warning <> ''
+		 ORDER BY kind, starts_at`, t.Geocode)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var h NearbyHealth
+		if err := rows.Scan(&h.Kind, &h.Level, &h.Index); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		n.Health = append(n.Health, h)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	var u NearbyUV
+	err = s.App.QueryRowContext(ctx, `
+		SELECT s.name, ST_Distance(s.geom::geography, `+pointSQL+`::geography)::int, o.observed_at, o.uvi::float8
+		  FROM ref.uv_site s JOIN data.uv_obs_current o USING (site_id)
+		 WHERE o.observed_at > now() - interval '3 hours' AND o.uvi IS NOT NULL
+		   AND ST_DWithin(s.geom::geography, `+pointSQL+`::geography, 30000)
+		 ORDER BY s.geom <-> `+pointSQL+` LIMIT 1`, lon, lat).
+		Scan(&u.Site, &u.DistanceM, &u.ObservedAt, &u.UVI)
+	if err == nil {
+		n.UV = &u
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+
+	rows, err = s.App.QueryContext(ctx, `
+		SELECT DISTINCT phenomena || significance
+		  FROM data.weather_warning
+		 WHERE county_code = $1 AND (ends_at IS NULL OR ends_at > now()) AND last_seen_at > now() - interval '2 hours'`,
+		t.CountyCode)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var w string
+		if err := rows.Scan(&w); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		n.Warnings = append(n.Warnings, w)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
 	rows, err = s.App.QueryContext(ctx, `

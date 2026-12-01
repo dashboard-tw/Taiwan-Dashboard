@@ -16,6 +16,7 @@ import {
   type Town,
 } from '../api/client'
 import AnimatedNumber from '../components/charts/AnimatedNumber.vue'
+import { nearbyTips } from '../lib/nearbyTips'
 import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
 import { formatObserved } from '../lib/format'
@@ -154,6 +155,8 @@ const placeGroups = computed(() =>
       ] satisfies { title: string; icon: string; list: NearbyPlace[] }[])
     : [],
 )
+const tips = computed(() => (result.value ? nearbyTips(result.value) : []))
+
 const heading = computed(() => {
   if (!result.value) return ''
   const t = result.value.town
@@ -202,6 +205,20 @@ const heading = computed(() => {
 
     <template v-if="result || loading">
       <h2 class="place-title" :class="{ placeholder: !result }">{{ heading }}</h2>
+      <section class="card tips" aria-labelledby="tips-title">
+        <h3 id="tips-title"><span class="mi" aria-hidden="true">checklist</span>今天要注意</h3>
+        <ul v-if="result && tips.length" class="tip-list">
+          <li v-for="t in tips" :key="t.title" :class="['tip', t.level]">
+            <span class="mi" aria-hidden="true">{{ t.icon }}</span>
+            <div>
+              <strong>{{ t.title }}</strong>
+              <p>{{ t.text }}</p>
+            </div>
+          </li>
+        </ul>
+        <p v-else-if="result" class="empty">目前沒有需要特別注意的事。</p>
+        <div v-else class="ph short" />
+      </section>
       <div class="grid" :aria-busy="loading">
         <section class="card box">
           <h3><span class="mi" aria-hidden="true">wb_sunny</span>天氣</h3>
@@ -380,6 +397,55 @@ const heading = computed(() => {
   width: 10rem;
   border-radius: var(--radius);
   background: var(--surface-muted);
+}
+.tips {
+  margin-bottom: var(--font-m);
+  padding: var(--font-ms) var(--font-m);
+}
+.tip-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tip {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-left: 4px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+.tip.warn {
+  border-left-color: #d97706;
+}
+.tip.alert {
+  border-left-color: #dc2626;
+}
+.tip .mi {
+  font-size: 1.4rem;
+  color: var(--text-secondary);
+}
+.tip.warn .mi {
+  color: #d97706;
+}
+.tip.alert .mi {
+  color: #dc2626;
+}
+.tip strong {
+  display: block;
+  font-size: var(--font-ms);
+}
+.tip p {
+  margin: 0.15rem 0 0;
+  color: var(--text-secondary);
+  font-size: var(--font-s);
+  line-height: 1.5;
+}
+.ph.short {
+  height: 3.5rem;
 }
 .grid {
   display: grid;
