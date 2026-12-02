@@ -20,6 +20,7 @@ import { formatAxisTime, formatNumber, formatObserved } from '../../lib/format'
 import {
   POWER_COLORS,
   SERIES_COLORS,
+  SERIES_COLORS_DARK,
   STATUS_LEVELS,
   autoLevels,
   levelIn,
@@ -119,8 +120,24 @@ function pointColors(labels: string[], values: (number | null)[], categorical = 
     return labels.map((l, i) => POWER_COLORS[l] ?? SERIES_COLORS[i % SERIES_COLORS.length]!)
   if (props.component.colors.length)
     return labels.map((_, i) => props.component.colors[i % props.component.colors.length]!)
-  if (categorical) return labels.map((_, i) => SERIES_COLORS[i % SERIES_COLORS.length]!)
-  return labels.map(() => SERIES_COLORS[1]!)
+  const palette = resolvedTheme.value === 'dark' ? SERIES_COLORS_DARK : SERIES_COLORS
+  if (categorical) return labels.map((_, i) => palette[i % palette.length]!)
+  return labels.map(() => palette[1]!)
+}
+
+function luminance(hex: string): number {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex)
+  if (!m) return 0.2
+  const c = [0, 2, 4].map((i) => {
+    const x = parseInt(m[1]!.slice(i, i + 2), 16) / 255
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!
+}
+
+function textOn(hex: string): string {
+  const l = luminance(hex)
+  return (l + 0.05) / 0.0623 >= 1.05 / (l + 0.05) ? '#1c1917' : '#ffffff'
 }
 
 function resolveVar(v: string): string {
@@ -130,7 +147,8 @@ function resolveVar(v: string): string {
 
 const barOptions = computed<ApexOptions>(() => {
   const { labels, values } = flat.value
-  const colors = pointColors(labels, values)
+  const colors = pointColors(labels, values, shape.value !== 'by_county' && labels.length <= 12)
+  const valueLabels = labels.length <= 25
   return {
     chart: { type: 'bar' },
     plotOptions: {
@@ -145,7 +163,7 @@ const barOptions = computed<ApexOptions>(() => {
     colors,
     legend: { show: false },
     dataLabels: {
-      enabled: labels.length <= 25,
+      enabled: valueLabels,
       avoidOverlap: false,
       formatter: (v: number) =>
         `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}${isChange.value && (unit.value === '%' || unit.value === '‰') ? unit.value : ''}`,
@@ -162,13 +180,16 @@ const barOptions = computed<ApexOptions>(() => {
       categories: labels,
       ...barRange(values, labelRoom(values)),
       ...(values.some((v) => Math.abs(v ?? 0) >= 1e5) ? { tickAmount: 4 } : {}),
+      axisBorder: { show: false },
+      axisTicks: { show: false },
       labels: {
+        show: !valueLabels || values.some((v) => (v ?? 0) < 0),
         formatter: (v: string) => axisNumber(Number(v), axisDecimals(values), isBig(values)),
       },
     },
     yaxis: { labels: { maxWidth: labels.some((l) => l.length > 7) ? 150 : 110 } },
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
-    grid: { padding: { right: 12 } },
+    grid: { show: !valueLabels, padding: { right: 12 } },
   }
 })
 
@@ -223,7 +244,8 @@ const columnOptions = computed<ApexOptions>(() => {
       bar: {
         horizontal: false,
         distributed: true,
-        borderRadius: 3,
+        borderRadius: 5,
+        borderRadiusApplication: 'end',
         columnWidth: '60%',
         dataLabels: { position: 'top' },
       },
@@ -239,8 +261,10 @@ const columnOptions = computed<ApexOptions>(() => {
     },
     xaxis: {
       categories: labels,
+      axisTicks: { show: false },
       labels: { rotate: -45, hideOverlappingLabels: false, trim: true },
     },
+    grid: { show: false },
     yaxis: {
       ...barRange(values),
       labels: { formatter: (v: number) => axisNumber(v, axisDecimals(values), isBig(values)) },
@@ -256,11 +280,16 @@ const treemapOptions = computed<ApexOptions>(() => {
     colors: pointColors(labels, values, true),
     legend: { show: false },
     plotOptions: {
-      treemap: { distributed: true, enableShades: false, dataLabels: { format: 'truncate' } },
+      treemap: { distributed: true, enableShades: false },
     },
     dataLabels: {
       enabled: true,
-      style: { fontSize: '12px', fontWeight: 500 },
+      style: {
+        fontSize: '12px',
+        fontWeight: 500,
+        colors: pointColors(labels, values, true).map(textOn),
+      },
+      dropShadow: { enabled: false },
       formatter: (text, opts) => {
         const v = Number((opts as { value?: number } | undefined)?.value ?? 0)
         const total = values.reduce<number>((a, b) => a + Math.max(0, b ?? 0), 0)
@@ -360,14 +389,18 @@ const donutOptions = computed<ApexOptions>(() => {
     labels,
     colors,
     legend: { show: false },
-    stroke: { width: 1 },
-    dataLabels: { formatter: (v: number) => `${v.toFixed(1)}%` },
+    stroke: { width: 3, colors: [resolveVar('var(--surface)')] },
+    dataLabels: {
+      formatter: (v: number) => `${v.toFixed(1)}%`,
+      style: { colors: colors.map(textOn) },
+      dropShadow: { enabled: false },
+    },
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
     plotOptions: {
       pie: {
         dataLabels: { minAngleToShowLabel: 18, offset: 0 },
         donut: {
-          size: '70%',
+          size: '74%',
           labels: {
             show: true,
             name: { fontSize: '0.8125rem', offsetY: -4 },
@@ -404,12 +437,16 @@ function pointsApart(days: number): boolean {
   return xs.slice(1).every((x, i) => x - xs[i]! >= days * 24 * 3600 * 1000)
 }
 
+const seriesPalette = computed(() =>
+  resolvedTheme.value === 'dark' ? SERIES_COLORS_DARK : SERIES_COLORS,
+)
+
 const timeOptions = computed<ApexOptions>(() => {
   const names = timeSeries.value.map((s) => s.name)
   const colors =
     props.component.topic === 'power'
       ? names.map((n, i) => POWER_COLORS[n] ?? SERIES_COLORS[i % SERIES_COLORS.length]!)
-      : names.map((_, i) => SERIES_COLORS[i % SERIES_COLORS.length]!)
+      : names.map((_, i) => seriesPalette.value[i % seriesPalette.value.length]!)
   const step = props.meta.step ?? (pointsApart(360) ? 'year' : pointsApart(27) ? 'month' : 'day')
   const stacked = props.type === 'TimelineStackedChart'
   return {
@@ -417,7 +454,11 @@ const timeOptions = computed<ApexOptions>(() => {
     colors,
     stroke: { width: stacked ? 1 : 2, curve: 'straight' },
     fill: stacked ? { type: 'solid', opacity: 0.8 } : undefined,
-    markers: { size: timeSeries.value[0]?.data.length === 1 ? 4 : 0 },
+    markers: {
+      size: (timeSeries.value[0]?.data.length ?? 0) <= (stacked ? 1 : 24) ? 3 : 0,
+      strokeWidth: 0,
+      hover: { size: 5 },
+    },
     legend: { show: names.length > 1, position: 'bottom' },
     dataLabels: { enabled: false },
     xaxis: {

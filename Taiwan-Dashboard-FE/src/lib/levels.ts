@@ -428,6 +428,19 @@ export function levelIn(levels: Level[], v: number): Level {
   return level
 }
 
+export const SERIES_COLORS_DARK = [
+  '#14b8a6',
+  '#3b82f6',
+  '#f59e0b',
+  '#8b5cf6',
+  '#ec4899',
+  '#84cc16',
+  '#22d3ee',
+  '#ef4444',
+  '#a8a29e',
+  '#facc15',
+]
+
 export const SERIES_COLORS = [
   '#0f766e',
   '#2563eb',
@@ -438,7 +451,7 @@ export const SERIES_COLORS = [
   '#0891b2',
   '#dc2626',
   '#57534e',
-  '#ca8a04',
+  '#a16207',
 ]
 
 export const FUEL_COLORS: Record<string, string> = {
