@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest'
-import { arrange } from './gridLayout'
+import { arrange, spans } from './gridLayout'
 
 const wide = (s: string) => s.startsWith('W')
 
@@ -33,5 +33,28 @@ describe('arrange', () => {
   })
   it('keeps the last partial row at the end', () => {
     expect(arrange(['a', 'b', 'c', 'W'], 2, wide)).toEqual(['a', 'b', 'W', 'c'])
+  })
+})
+
+describe('spans', () => {
+  it('stretches a partial last row', () => {
+    const m = spans(['a', 'b', 'c', 'd', 'e', 'f'], 4, wide)
+    expect([m.get('e'), m.get('f')]).toEqual([2, 2])
+  })
+  it('pairs a lone last card with the one before it', () => {
+    const m = spans(['a', 'b', 'c', 'd', 'e'], 4, wide)
+    expect([m.get('a'), m.get('d'), m.get('e')]).toEqual([2, 2, 2])
+  })
+  it('leaves full rows alone', () => {
+    expect(spans(['a', 'b', 'W', 'c', 'd'], 2, wide).size).toBe(0)
+  })
+})
+
+describe('lone last card after a wide card', () => {
+  it('pulls one card down so the last row is shared', () => {
+    const items = arrange(['a', 'b', 'c', 'd', 'W', 'e'], 4, wide)
+    expect(items).toEqual(['a', 'b', 'c', 'W', 'd', 'e'])
+    const m = spans(items, 4, wide)
+    expect([m.get('a'), m.get('d'), m.get('e')]).toEqual([2, 2, 2])
   })
 })

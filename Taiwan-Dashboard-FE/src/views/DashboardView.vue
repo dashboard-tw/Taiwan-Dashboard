@@ -12,12 +12,12 @@ import { getDashboard, getTyphoons, peekDashboard, type TyphoonEvent } from '../
 import EarthquakeReports from '../components/EarthquakeReports.vue'
 import { pageTyphoon } from '../lib/pageContext'
 import { typhoonName, typhoonPeriod } from '../lib/typhoon'
-import type { Dashboard } from '../api/types'
+import type { ComponentInfo, Dashboard } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import MapModeSkeleton from '../components/skeleton/MapModeSkeleton.vue'
 import { slotsOf } from '../lib/layoutHints'
-import { arrange, useGridColumns } from '../lib/gridLayout'
+import { arrange, spans, useGridColumns } from '../lib/gridLayout'
 
 import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -79,6 +79,11 @@ const gridCols = useGridColumns(grid)
 const arranged = computed(() =>
   arrange(gridComponents.value, gridCols.value, (c) => c.size === 'wide'),
 )
+const spanOf = computed(() => spans(arranged.value, gridCols.value, (c) => c.size === 'wide'))
+function spanStyle(c: ComponentInfo) {
+  const n = spanOf.value.get(c)
+  return n && n > 1 ? { gridColumn: `span ${n}` } : undefined
+}
 const gridComponents = computed(() =>
   (dashboard.value?.components ?? []).filter((c) => c !== pairedCard.value),
 )
@@ -255,6 +260,7 @@ async function share() {
         v-for="c in arranged"
         :key="c.slug"
         :class="{ wide: c.size === 'wide' }"
+        :style="spanStyle(c)"
         :component="c"
         :county="county"
         @select-county="selectCounty"

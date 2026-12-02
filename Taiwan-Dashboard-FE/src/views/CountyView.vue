@@ -12,7 +12,7 @@ import type { ComponentInfo, Dashboard, DashboardSummary } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import { UNKNOWN_SLOTS } from '../lib/layoutHints'
-import { arrange, useGridColumns } from '../lib/gridLayout'
+import { arrange, spans, useGridColumns } from '../lib/gridLayout'
 import CountySelect from '../components/CountySelect.vue'
 import CountyHighlights from '../components/CountyHighlights.vue'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -86,6 +86,11 @@ const gridCols = useGridColumns(grid)
 const shownItems = computed(() =>
   shown.value ? arrange(shown.value.items, gridCols.value, (c) => c.size === 'wide') : [],
 )
+const spanOf = computed(() => spans(shownItems.value, gridCols.value, (c) => c.size === 'wide'))
+function spanStyle(c: ComponentInfo) {
+  const n = spanOf.value.get(c)
+  return n && n > 1 ? { gridColumn: `span ${n}` } : undefined
+}
 const tabBar = ref<HTMLElement | null>(null)
 function pick(slug: string) {
   active.value = slug
@@ -171,6 +176,7 @@ function changeCounty(c: string | null) {
             v-for="c in shownItems"
             :key="c.slug"
             :class="{ wide: c.size === 'wide' }"
+            :style="spanStyle(c)"
             :component="c"
             :county="code"
             @select-county="changeCounty"
