@@ -602,6 +602,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/46320',
     freq: '每學年',
   },
+  {
+    name: '年度犬貓統計表',
+    agency: '農業部',
+    url: 'https://data.gov.tw/dataset/41771',
+    freq: '約兩年',
+  },
 ]
 
 const MINISTRIES = [

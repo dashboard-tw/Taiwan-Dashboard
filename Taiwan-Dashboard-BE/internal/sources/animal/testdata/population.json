@@ -1,0 +1,122 @@
+[
+ {
+  "ID": 547,
+  "rpt_year": 114,
+  "rpt_country_code": "City000002",
+  "rpt_county": "臺北市",
+  "calcu_dog_count": 135956,
+  "calcu_cat_count": 174538,
+  "stray_dog_count": 0,
+  "els_note": ""
+ },
+ {
+  "ID": 546,
+  "rpt_year": 114,
+  "rpt_country_code": "City000003",
+  "rpt_county": "新北市",
+  "calcu_dog_count": 249803,
+  "calcu_cat_count": 347552,
+  "stray_dog_count": 0,
+  "els_note": ""
+ },
+ {
+  "ID": 567,
+  "rpt_year": 114,
+  "rpt_country_code": "City000022",
+  "rpt_county": "連江縣",
+  "calcu_dog_count": 176,
+  "calcu_cat_count": 528,
+  "stray_dog_count": 0,
+  "els_note": ""
+ },
+ {
+  "ID": 525,
+  "rpt_year": 113,
+  "rpt_country_code": "City000002",
+  "rpt_county": "臺北市",
+  "calcu_dog_count": 0,
+  "calcu_cat_count": 0,
+  "stray_dog_count": 1908,
+  "els_note": ""
+ },
+ {
+  "ID": 524,
+  "rpt_year": 113,
+  "rpt_country_code": "City000003",
+  "rpt_county": "新北市",
+  "calcu_dog_count": 0,
+  "calcu_cat_count": 0,
+  "stray_dog_count": 9982,
+  "els_note": ""
+ },
+ {
+  "ID": 545,
+  "rpt_year": 113,
+  "rpt_country_code": "City000022",
+  "rpt_county": "連江縣",
+  "calcu_dog_count": 0,
+  "calcu_cat_count": 0,
+  "stray_dog_count": 26,
+  "els_note": ""
+ },
+ {
+  "ID": 503,
+  "rpt_year": 112,
+  "rpt_country_code": "City000002",
+  "rpt_county": "臺北市",
+  "calcu_dog_count": 118739,
+  "calcu_cat_count": 157155,
+  "stray_dog_count": 0,
+  "els_note": ""
+ },
+ {
+  "ID": 381,
+  "rpt_year": 111,
+  "rpt_country_code": "City000002",
+  "rpt_county": "臺北市",
+  "calcu_dog_count": 0,
+  "calcu_cat_count": 0,
+  "stray_dog_count": 2364,
+  "els_note": ""
+ },
+ {
+  "ID": 357,
+  "rpt_year": 109,
+  "rpt_country_code": "City000020",
+  "rpt_county": "澎湖縣",
+  "calcu_dog_count": 0,
+  "calcu_cat_count": 0,
+  "stray_dog_count": 0,
+  "els_note": "未調查家犬及家貓數量。"
+ },
+ {
+  "ID": 154,
+  "rpt_year": 102,
+  "rpt_country_code": "City000004",
+  "rpt_county": "桃園縣",
+  "calcu_dog_count": 152873,
+  "calcu_cat_count": 41873,
+  "stray_dog_count": 0,
+  "els_note": "家犬統計結果參採民政系統及疫苗施打等公務登記資料調整，與100年及以前年度資料統計方法不同，請注意時間序列比較之侷限性。"
+ },
+ {
+  "ID": 101,
+  "rpt_year": 98,
+  "rpt_country_code": "City000003",
+  "rpt_county": "臺北縣",
+  "calcu_dog_count": 193156,
+  "calcu_cat_count": 76120,
+  "stray_dog_count": 5060,
+  "els_note": "遊蕩犬資料來源：委由台灣大學獸醫系費昌勇教授調查。"
+ },
+ {
+  "ID": 122,
+  "rpt_year": 98,
+  "rpt_country_code": "City000002",
+  "rpt_county": "臺北市",
+  "calcu_dog_count": 149164,
+  "calcu_cat_count": 74267,
+  "stray_dog_count": 3192,
+  "els_note": "遊蕩犬資料來源：委由台灣大學獸醫系費昌勇教授調查。"
+ }
+]

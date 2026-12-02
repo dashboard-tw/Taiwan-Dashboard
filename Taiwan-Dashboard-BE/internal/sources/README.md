@@ -189,6 +189,7 @@ TDX 管線的排程以每天約 120 次來分配：
 | `drug_prosecution_month` | `drug/` | 法務部統計處 地方檢察署毒品案件偵查終結件數（全國，按罪名及偵查終結情形） | 每週（來源每月） |
 | `agri_disaster_crop` | `agridisaster/` | 農業部農糧署 農作物災害損失（按災害、縣市、作物） | 每週（來源每年） |
 | `new_resident_students` | `newresident/` | 教育部統計處 新住民子女就讀國中小學生數（各縣市、父母國籍，每學年） | 每週（來源每年） |
+| `pet_population` | `animal/` | 農業部 年度犬貓統計表（各縣市家犬、家貓、遊蕩犬估計數，102 年起） | 每週（來源約兩年） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。
