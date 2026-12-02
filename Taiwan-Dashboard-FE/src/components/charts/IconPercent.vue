@@ -139,12 +139,12 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
   grid-template-columns: repeat(10, minmax(0, 1fr));
   align-content: center;
   justify-items: center;
-  gap: 0.2rem 0.1rem;
+  gap: 0.6rem 0.25rem;
   min-height: 0;
 }
 .grid svg {
   width: 100%;
-  max-width: 1.1rem;
+  max-width: 1.25rem;
   height: auto;
   opacity: 0;
   transform: translateY(0.4rem);
