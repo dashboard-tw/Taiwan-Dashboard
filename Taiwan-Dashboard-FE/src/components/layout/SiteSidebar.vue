@@ -201,7 +201,7 @@ function toolActive(tl: (typeof TOOLS)[number]) {
           :title="tp.title"
         >
           <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS[tp.slug] }}</span
-          ><span>{{ tp.title }}</span>
+          ><span>{{ tp.label }}</span>
         </RouterLink>
       </nav>
     </template>
