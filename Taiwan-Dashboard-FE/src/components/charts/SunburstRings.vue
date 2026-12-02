@@ -84,8 +84,8 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
         <path
           v-for="(s, i) in segments.outer"
           :key="`o${i}`"
-          :d="s.d"
           v-tip="s.title"
+          :d="s.d"
           :style="{ fill: s.color, fillOpacity: s.opacity }"
         />
       </g>

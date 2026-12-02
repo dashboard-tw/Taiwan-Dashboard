@@ -91,8 +91,8 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
           <td
             v-for="(v, ci) in r.data"
             :key="ci"
-            :style="cellStyle(v, ci, ri)"
             v-tip="title(r.name, columns[ci] ?? '', v)"
+            :style="cellStyle(v, ci, ri)"
             :class="{ none: v === null }"
           >
             <span v-if="showText && v !== null">{{ formatNumber(v, decimals) }}</span>

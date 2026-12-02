@@ -96,12 +96,12 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
       <circle
         v-for="(d, i) in dots"
         :key="d.label"
+        v-tip="`${d.label}：${fmt(d.value)}${unit}`"
         :cx="d.cx"
         :cy="d.cy"
         r="3.6"
         class="dot"
         :style="{ fill: color, animationDelay: `${300 + i * 20}ms` }"
-        v-tip="`${d.label}：${fmt(d.value)}${unit}`"
       />
     </svg>
     <dl class="stats">

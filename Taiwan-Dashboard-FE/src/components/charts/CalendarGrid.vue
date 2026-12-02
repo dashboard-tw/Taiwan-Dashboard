@@ -266,9 +266,9 @@ onBeforeUnmount(() => {
           <i
             v-for="c in cells"
             :key="c.i"
+            v-tip="c.title"
             :class="{ out: c.out, empty: c.empty }"
             :style="{ background: c.background, '--w': c.week }"
-            v-tip="c.title"
           ></i>
         </div>
       </div>

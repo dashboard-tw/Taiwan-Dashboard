@@ -902,127 +902,6 @@ const emptyText = computed(() => {
   return props.paused ? '暫時無法取得資料' : `目前${what}`
 })
 
-const reducedMotion =
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-const lineBox = ref<HTMLElement | null>(null)
-let lineDrawn = false
-let pendingShift = 0
-
-const pointTimes = (series: { data: { x: number }[] }[]) =>
-  series.flatMap((s) => s.data.map((p) => p.x))
-
-watch(
-  () => (resolved.value === 'time' ? timeSeries.value : null),
-  (now, before) => onTimeSeries(now, before),
-)
-
-function onTimeSeries(now: typeof timeSeries.value | null, before: typeof timeSeries.value | null) {
-  if (!now?.length || !before?.length) return
-  const was = pointTimes(before)
-  const is = pointTimes(now)
-  if (!was.length || !is.length) return
-  const oldLast = Math.max(...was)
-  const newLast = Math.max(...is)
-  const newFirst = Math.min(...is)
-  if (newLast > oldLast && newLast > newFirst) {
-    pendingShift = Math.min((newLast - oldLast) / (newLast - newFirst), 0.5)
-  }
-}
-
-function replay(el: HTMLElement, cls: string, ms: number) {
-  el.classList.remove(cls)
-  void el.offsetWidth // 重新開始 CSS 動畫
-  el.classList.add(cls)
-  setTimeout(() => el.classList.remove(cls), ms + 100)
-}
-
-function wrapSeries(el: HTMLElement) {
-  const SVG = 'http://www.w3.org/2000/svg'
-  for (const path of el.querySelectorAll<SVGPathElement>('.apexcharts-series > path')) {
-    const clip = path.getAttribute('clip-path')
-    const outer = document.createElementNS(SVG, 'g')
-    if (clip) outer.setAttribute('clip-path', clip)
-    const inner = document.createElementNS(SVG, 'g')
-    inner.setAttribute('class', 'line-motion')
-    path.removeAttribute('clip-path')
-    path.replaceWith(outer)
-    outer.append(inner)
-    inner.append(path)
-  }
-}
-
-let drawStart = 0
-let drawObserver: IntersectionObserver | null = null
-const DRAW_FROM = 'inset(-12px 100% -12px -12px) stroke-box'
-const DRAW_TO = 'inset(-12px -12px -12px -12px) stroke-box'
-
-function animateDraw(el: HTMLElement) {
-  const elapsed = performance.now() - drawStart
-  if (elapsed >= LINE_DRAW_MS) return
-  for (const g of el.querySelectorAll<SVGGElement>('.apexcharts-plot-series')) {
-    if (g.getAnimations().length) continue
-    g.animate([{ clipPath: DRAW_FROM }, { clipPath: DRAW_TO }], {
-      duration: LINE_DRAW_MS,
-      delay: -elapsed,
-      easing: 'ease-out',
-      fill: 'backwards',
-    })
-  }
-}
-
-function startDrawWhenVisible(el: HTMLElement) {
-  if (typeof IntersectionObserver === 'undefined') {
-    drawStart = performance.now()
-    animateDraw(el)
-    return
-  }
-  drawObserver = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return
-      drawObserver?.disconnect()
-      drawObserver = null
-      drawStart = performance.now()
-      animateDraw(el)
-    },
-    { threshold: 0.25 },
-  )
-  drawObserver.observe(el)
-}
-onBeforeUnmount(() => drawObserver?.disconnect())
-
-watch([resolved, () => props.type], () => {
-  lineDrawn = false
-  drawStart = 0
-  pendingShift = 0
-  drawObserver?.disconnect()
-  drawObserver = null
-})
-
-function onLineRendered() {
-  const el = lineBox.value
-  if (!el || reducedMotion) return
-  if (!lineDrawn) {
-    lineDrawn = true
-    startDrawWhenVisible(el)
-  } else if (drawStart && performance.now() - drawStart < LINE_DRAW_MS) {
-    animateDraw(el)
-  } else if (pendingShift > 0) {
-    el.style.setProperty('--line-shift', `${(pendingShift * 100).toFixed(2)}%`)
-    pendingShift = 0
-    wrapSeries(el)
-    replay(el, 'line-shift', LINE_SHIFT_MS)
-  }
-}
-const LINE_DRAW_MS = 900
-const LINE_SHIFT_MS = 700
-const timeChartOptions = computed<ApexOptions>(() => ({
-  ...timeOptions.value,
-  chart: {
-    ...timeOptions.value.chart,
-    events: { mounted: onLineRendered, updated: onLineRendered },
-  },
-}))
-
 const apexAnimated = computed(() =>
   [
     'bar',
@@ -1362,12 +1241,13 @@ defineExpose({ pngDataUrl })
       :series="data as Series[]"
       :label="component.name"
     />
-    <div v-else ref="lineBox" class="line-box">
+    <div v-else class="line-box">
       <ApexChart
         ref="apex"
         :type="type === 'TimelineStackedChart' ? 'area' : 'line'"
         :series="timeSeries"
-        :options="timeChartOptions"
+        :options="timeOptions"
+        :animated="true"
       />
     </div>
   </div>
@@ -1382,22 +1262,6 @@ defineExpose({ pngDataUrl })
 }
 .line-box {
   height: 100%;
-}
-.line-box :deep(.line-motion) {
-  transform-box: fill-box;
-}
-.line-box.line-shift :deep(.line-motion) {
-  animation: line-shift 0.7s ease-out;
-}
-@keyframes line-shift {
-  from {
-    transform: translateX(var(--line-shift));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .line-box :deep(.line-motion) {
-    animation: none !important;
-  }
 }
 .chart-view.scroll {
   overflow-y: auto;

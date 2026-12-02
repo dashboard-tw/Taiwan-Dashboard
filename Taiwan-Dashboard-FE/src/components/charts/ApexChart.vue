@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import type { ApexOptions } from 'apexcharts'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import 'apexcharts/bar'
 import 'apexcharts/line'
 import 'apexcharts/donut'
@@ -42,25 +42,118 @@ const props = defineProps<{
 const reducedMotion =
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
+const rises = computed(
+  () =>
+    !!props.animated &&
+    !reducedMotion &&
+    (props.type === 'bar' || props.type === 'line' || props.type === 'area'),
+)
+
+type Point = number | null | { x?: unknown; y?: unknown; [k: string]: unknown }
+function lowest(series: ApexOptions['series']): number {
+  let lo = Infinity
+  for (const s of (series ?? []) as { data?: Point[] }[])
+    for (const p of s.data ?? []) {
+      const y = typeof p === 'number' ? p : p && typeof p.y === 'number' ? p.y : null
+      if (y !== null && y < lo) lo = y
+    }
+  return Number.isFinite(lo) ? lo : 0
+}
+function flattened(series: ApexOptions['series']): ApexOptions['series'] {
+  const base = props.type === 'bar' ? 0 : lowest(series)
+  return ((series ?? []) as { data?: Point[] }[]).map((s) => ({
+    ...s,
+    data: (s.data ?? []).map((p) =>
+      typeof p === 'number'
+        ? base
+        : p && typeof p === 'object' && typeof p.y === 'number'
+          ? { ...p, y: base }
+          : p,
+    ),
+  })) as ApexOptions['series']
+}
+
+function fixedRange(series: ApexOptions['series']): {
+  min: number
+  max: number
+  tickAmount: number
+} | null {
+  const rows = ((series ?? []) as { data?: Point[] }[]).map((s) =>
+    (s.data ?? []).map((p) =>
+      typeof p === 'number' ? p : p && typeof p.y === 'number' ? (p.y as number) : null,
+    ),
+  )
+  const stacked = !!props.options.chart?.stacked
+  const values = stacked
+    ? (rows[0] ?? []).map((_, i) => rows.reduce((a, r) => a + (r[i] ?? 0), 0))
+    : rows.flat().filter((v): v is number => v !== null)
+  if (!values.length) return null
+  let lo = Math.min(...values)
+  let hi = Math.max(...values)
+  if (stacked) lo = Math.min(0, lo)
+  const raw = (hi - lo || Math.abs(hi) || 1) / 5
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  const step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag
+  lo = Math.floor(lo / step) * step
+  hi = Math.ceil(hi / step) * step
+  if (hi === lo) hi = lo + step
+  return { min: lo, max: hi, tickAmount: Math.round((hi - lo) / step) }
+}
+
+const shown = shallowRef<ApexOptions['series']>(
+  rises.value ? flattened(props.series) : props.series,
+)
+let risen = !rises.value
+watch(
+  () => props.series,
+  (s) => {
+    if (risen) shown.value = s
+  },
+)
+onMounted(() => {
+  if (risen) return
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      risen = true
+      shown.value = props.series
+    }),
+  )
+})
+
 const chart = ref<{
   chart?: { dataURI: () => Promise<{ imgURI: string } | { blob: Blob }> }
 } | null>(null)
+
+const steadyAxis = computed<ApexOptions['yaxis'] | undefined>(() => {
+  const y = props.options.yaxis
+  if (!rises.value || props.type === 'bar' || Array.isArray(y)) return undefined
+  if (y && (y.min !== undefined || y.max !== undefined)) return undefined
+  const range = fixedRange(props.series)
+  return range ? { ...(y ?? {}), ...range } : undefined
+})
 
 const themed = computed<ApexOptions>(() => {
   const dark = resolvedTheme.value === 'dark'
   return {
     ...props.options,
+    ...(steadyAxis.value ? { yaxis: steadyAxis.value } : {}),
     chart: {
       fontFamily: 'inherit',
       background: 'transparent',
       injectStyleSheet: false,
       foreColor: dark ? '#c3c3c3' : '#4a4d52',
       toolbar: { show: false },
-      animations:
-        props.animated && !reducedMotion
+      animations: rises.value
+        ? {
+            enabled: true,
+            speed: 1,
+            animateGradually: { enabled: false },
+            easing: 'easeOutBack',
+            dynamicAnimation: { enabled: true, speed: 800 },
+          }
+        : props.animated && !reducedMotion
           ? {
               enabled: true,
-              easing: 'easeinout',
               speed: 800,
               animateGradually: { enabled: true, delay: 150 },
               dynamicAnimation: { enabled: true, speed: 350 },
@@ -123,7 +216,7 @@ onBeforeUnmount(() => legendObserver?.disconnect())
     <VueApexCharts
       ref="chart"
       :type="type"
-      :series="series"
+      :series="shown"
       :options="themed"
       :height="height ?? '100%'"
       width="100%"

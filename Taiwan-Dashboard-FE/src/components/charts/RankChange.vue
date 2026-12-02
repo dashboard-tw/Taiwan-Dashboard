@@ -91,11 +91,11 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
       <g
         v-for="(i, n) in items"
         :key="i.name"
+        v-tip="title(i)"
         class="row"
         :class="{ on: active === i.name }"
         @mouseenter="active = i.name"
         @mouseleave="active = null"
-        v-tip="title(i)"
       >
         <text :x="LEFT - 8" :y="y(i.from) + 4" text-anchor="end">
           <tspan class="no">{{ i.from }}</tspan>
