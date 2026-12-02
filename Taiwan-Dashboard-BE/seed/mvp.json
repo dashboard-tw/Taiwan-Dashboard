@@ -5516,7 +5516,7 @@
       "time_range": "current",
       "chart_types": ["CountyMapChart", "BarChart"],
       "colors": [],
-      "unit": "件/十萬人",
+      "unit": "件/十萬人/月",
       "decimals": 1,
       "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
       "links": ["https://data.gov.tw/dataset/9603"],
@@ -8682,7 +8682,7 @@
     },
     {
       "slug": "crime-change-by-county",
-      "name": "各縣市刑案增減",
+      "name": "各縣市刑案和去年同期比",
       "topic": "crime",
       "short_desc": "最近 3 個月刑案和去年同期比，增加或減少幾 %",
       "long_desc": "用警政署每月的刑案發生件數，比較最近 3 個月與去年同樣 3 個月。正數是變多，負數是變少。去年同期少於 30 件的縣市不列入。",
@@ -8711,7 +8711,7 @@
     },
     {
       "slug": "crime-category-change",
-      "name": "變多最多的犯罪類型",
+      "name": "比去年同期變多最多的犯罪類型",
       "topic": "crime",
       "short_desc": "最近 3 個月和去年同期比，增加最多的犯罪類型",
       "long_desc": "用警政署每月的刑案發生件數，比較最近 3 個月與去年同樣 3 個月。去年同期少於 100 件的類型不列入。",
