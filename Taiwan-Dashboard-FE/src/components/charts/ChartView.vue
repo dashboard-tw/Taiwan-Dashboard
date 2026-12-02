@@ -145,7 +145,7 @@ const barOptions = computed<ApexOptions>(() => {
       enabled: labels.length <= 25,
       avoidOverlap: false,
       formatter: (v: number) =>
-        `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}${isChange.value && unit.value === '%' ? '%' : ''}`,
+        `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}${isChange.value && (unit.value === '%' || unit.value === '‰') ? unit.value : ''}`,
       style: { colors: [resolvedTheme.value === 'dark' ? '#f5f5f4' : '#1c1917'], fontWeight: 500 },
       offsetX: Math.max(
         26,
