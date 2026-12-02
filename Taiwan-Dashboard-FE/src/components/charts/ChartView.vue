@@ -255,14 +255,19 @@ const treemapOptions = computed<ApexOptions>(() => {
     chart: { type: 'treemap' },
     colors: pointColors(labels, values, true),
     legend: { show: false },
-    plotOptions: { treemap: { distributed: true, enableShades: false } },
+    plotOptions: {
+      treemap: { distributed: true, enableShades: false, dataLabels: { format: 'truncate' } },
+    },
     dataLabels: {
       enabled: true,
       style: { fontSize: '12px', fontWeight: 500 },
-      formatter: (text, opts) => [
-        String(text),
-        formatNumber(Number((opts as { value?: number } | undefined)?.value ?? 0), decimals.value),
-      ],
+      formatter: (text, opts) => {
+        const v = Number((opts as { value?: number } | undefined)?.value ?? 0)
+        const total = values.reduce<number>((a, b) => a + Math.max(0, b ?? 0), 0)
+        if (!total || v / total < 0.08) return ''
+        const name = String(text)
+        return [name.length > 7 ? `${name.slice(0, 6)}…` : name, formatNumber(v, decimals.value)]
+      },
     },
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
   }
@@ -982,6 +987,7 @@ defineExpose({ pngDataUrl })
 }
 .inner {
   position: relative;
+  height: 100%;
 }
 .donut {
   display: flex;

@@ -22,7 +22,10 @@ const values = computed(() =>
 )
 const min = computed(() => (values.value.length ? Math.min(...values.value) : 0))
 const max = computed(() => (values.value.length ? Math.max(...values.value) : 0))
-const showText = computed(() => props.columns.length <= 12)
+const showText = computed(() => {
+  const widest = Math.max(0, ...values.value.map((v) => formatNumber(v, props.decimals).length))
+  return props.columns.length * (widest + 1) <= 64
+})
 function labelWidth(text: string): number {
   let w = 0.6
   for (const ch of text) w += ch.charCodeAt(0) > 255 ? 1 : 0.6
