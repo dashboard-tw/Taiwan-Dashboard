@@ -5,9 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import type { SkeletonKind } from '../../lib/chartKind'
 import ChartSkeleton from './ChartSkeleton.vue'
 
-withDefaults(defineProps<{ kind?: 'bar' | 'donut' | 'line' | 'map' }>(), { kind: 'bar' })
+withDefaults(defineProps<{ kind?: SkeletonKind }>(), { kind: 'hbar' })
 </script>
 
 <template>

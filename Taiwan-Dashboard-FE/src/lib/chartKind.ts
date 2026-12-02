@@ -2,29 +2,61 @@
 // Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-export function chartKind(type: string | undefined): 'bar' | 'donut' | 'line' | 'map' {
-  switch (type) {
-    case 'CountyMapChart':
-    case 'ImageChart':
-      return 'map'
-    case 'DonutChart':
-    case 'GaugeChart':
-    case 'WaffleChart':
-    case 'TreemapChart':
-    case 'IconPercentChart':
-    case 'PolarAreaChart':
-    case 'RadarChart':
-    case 'SunburstChart':
-      return 'donut'
-    case 'TimelineSeparateChart':
-    case 'TimelineStackedChart':
-    case 'SmallMultiplesChart':
-    case 'RankChangeChart':
-    case 'ColumnLineChart':
-    case 'QuartileChart':
-    case 'SankeyChart':
-      return 'line'
-    default:
-      return 'bar'
-  }
+export type SkeletonKind =
+  | 'map'
+  | 'image'
+  | 'hbar'
+  | 'column'
+  | 'line'
+  | 'area'
+  | 'donut'
+  | 'gauge'
+  | 'radar'
+  | 'treemap'
+  | 'heatmap'
+  | 'waffle'
+  | 'icons'
+  | 'multiples'
+  | 'number'
+  | 'list'
+  | 'sankey'
+
+const KINDS: Record<string, SkeletonKind> = {
+  CountyMapChart: 'map',
+  ImageChart: 'image',
+  BarChart: 'hbar',
+  BarChartWithGoal: 'hbar',
+  ChangeChart: 'hbar',
+  ThresholdChart: 'hbar',
+  BarPercentChart: 'hbar',
+  QuartileChart: 'hbar',
+  ColumnChart: 'column',
+  NegativeColumnChart: 'column',
+  WaterTankChart: 'column',
+  TimelineSeparateChart: 'line',
+  ColumnLineChart: 'line',
+  RankChangeChart: 'line',
+  TimelineStackedChart: 'area',
+  DonutChart: 'donut',
+  SunburstChart: 'donut',
+  PolarAreaChart: 'donut',
+  GaugeChart: 'gauge',
+  RadarChart: 'radar',
+  TreemapChart: 'treemap',
+  HeatmapChart: 'heatmap',
+  CalendarChart: 'heatmap',
+  BubbleChart: 'heatmap',
+  IndicatorChart: 'heatmap',
+  WaffleChart: 'waffle',
+  IconPercentChart: 'icons',
+  SmallMultiplesChart: 'multiples',
+  NumberChart: 'number',
+  ListChart: 'list',
+  CandidateChart: 'list',
+  LiveBoardChart: 'list',
+  SankeyChart: 'sankey',
+}
+
+export function chartKind(type: string | undefined): SkeletonKind {
+  return KINDS[type ?? ''] ?? 'hbar'
 }

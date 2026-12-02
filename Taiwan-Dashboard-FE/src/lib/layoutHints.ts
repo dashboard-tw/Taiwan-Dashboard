@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { ComponentInfo, Dashboard } from '../api/types'
-import { chartKind } from './chartKind'
+import { chartKind, type SkeletonKind } from './chartKind'
 
-export type Kind = 'bar' | 'donut' | 'line' | 'map'
+export type Kind = SkeletonKind
 
 export interface SlotHint {
   kind: Kind
@@ -28,7 +28,7 @@ export function slotsOf(d: Dashboard | null): SlotHint[] {
 }
 
 export const UNKNOWN_SLOTS: SlotHint[] = Array.from({ length: 3 }, () => ({
-  kind: 'bar',
+  kind: 'hbar',
   wide: false,
   layers: false,
   pills: false,

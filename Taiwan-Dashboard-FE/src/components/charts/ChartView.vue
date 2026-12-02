@@ -32,6 +32,7 @@ import { resolvedTheme } from '../../theme'
 import AnimatedNumber from './AnimatedNumber.vue'
 import ApexChart from './ApexChart.vue'
 import ChartSkeleton from '../skeleton/ChartSkeleton.vue'
+import { chartKind } from '../../lib/chartKind'
 import CountyMap from './CountyMap.vue'
 import ImageFrames from './ImageFrames.vue'
 import CandidateList from './CandidateList.vue'
@@ -795,19 +796,7 @@ onMounted(() => {
   viewObserver.observe(root.value)
 })
 onBeforeUnmount(() => viewObserver?.disconnect())
-const skeletonKind = computed<'bar' | 'donut' | 'line' | 'map' | null>(() => {
-  const t = resolved.value
-  if (t === 'map' || t === 'donut') return t
-  if (t === 'gauge' || t === 'waffle') return 'donut'
-  if (t === 'heatmap' || t === 'calendar' || t === 'tanks' || t === 'threshold') return 'bar'
-  if (t === 'rank' || t === 'multiples') return 'line'
-  if (t === 'bar' || t === 'column' || t === 'treemap' || t === 'percentbar') return 'bar'
-  if (t === 'icons' || t === 'polar' || t === 'radar' || t === 'sunburst') return 'donut'
-  if (t === 'negcolumn' || t === 'goalbar' || t === 'indicator' || t === 'bubble') return 'bar'
-  if (t === 'quartile' || t === 'sankey') return 'line'
-  if (t === 'number' || t === 'list' || t === 'image') return null
-  return 'line'
-})
+const skeletonKind = computed(() => (resolved.value === 'map' ? 'map' : chartKind(props.type)))
 const barRows = computed(() =>
   resolved.value === 'bar' || resolved.value === 'goalbar'
     ? flat.value.labels.length
@@ -931,7 +920,7 @@ defineExpose({ pngDataUrl })
 <template>
   <div ref="root" :class="['chart-view', { scroll: barScroll }]" :style="{ height: outerHeight }">
     <p v-if="empty" class="empty muted">{{ emptyText }}</p>
-    <ChartSkeleton v-else-if="!inView && skeletonKind" :kind="skeletonKind" />
+    <ChartSkeleton v-else-if="!inView" :kind="skeletonKind" />
     <template v-else-if="resolved === 'map'">
       <CountyMap
         v-if="geo"
