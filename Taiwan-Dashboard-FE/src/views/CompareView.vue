@@ -10,6 +10,7 @@ import { useRouter } from 'vue-router'
 import { getComponentData, getComponents, peekComponents } from '../api/client'
 import type { ByCountyItem, ComponentInfo } from '../api/types'
 import AnimatedNumber from '../components/charts/AnimatedNumber.vue'
+import CompareRadar from '../components/CompareRadar.vue'
 import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
 import { COMPARE_GROUPS } from '../lib/compare'
@@ -112,6 +113,35 @@ function score(items: { slug: string }[]) {
   return { n, wa, wb }
 }
 
+function goodness(slug: string, code: string): number | null {
+  const dir = betterOf(slug)
+  const r = rank(slug, code)
+  const t = total(slug)
+  if (!dir || r === null || t < 2) return null
+  const top = ((t - r) / (t - 1)) * 100
+  return dir === 'high' ? top : 100 - top
+}
+const radarAxes = computed(() => {
+  const out: { label: string; a: number; b: number }[] = []
+  for (const g of COMPARE_GROUPS) {
+    const as: number[] = []
+    const bs: number[] = []
+    for (const { slug } of g.items) {
+      const ga = goodness(slug, props.a)
+      const gb = goodness(slug, props.b)
+      if (ga !== null && gb !== null) {
+        as.push(ga)
+        bs.push(gb)
+      }
+    }
+    if (as.length) {
+      const avg = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length
+      out.push({ label: g.title, a: avg(as), b: avg(bs) })
+    }
+  }
+  return out
+})
+
 function go(a: string | null, b: string | null) {
   if (!a || !b) return
   void router.replace(`/compare/${a}/${b}`)
@@ -153,6 +183,11 @@ const unknown = computed(() => catalog.counties.length > 0 && (!nameA.value || !
     <p v-if="unknown" class="notice">查無此縣市</p>
     <template v-else>
       <p class="hint">名次由高到低排。綠點表現較好，紅點需要注意。點指標名稱看完整圖表和來源。</p>
+      <section v-if="radarAxes.length >= 3" class="group card overview">
+        <h2>整體輪廓</h2>
+        <p class="score">用各組分得出好壞的指標，換算成在各縣市中的位置。</p>
+        <CompareRadar :axes="radarAxes" :name-a="nameA ?? ''" :name-b="nameB ?? ''" />
+      </section>
       <section v-for="g in COMPARE_GROUPS" :key="g.title" class="group card">
         <h2>{{ g.title }}</h2>
         <p v-if="score(g.items).n >= 2" class="score">
