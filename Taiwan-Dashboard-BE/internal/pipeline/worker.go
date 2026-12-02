@@ -19,6 +19,8 @@ type Job struct {
 	Name       string
 	Schedule   Schedule
 	RunAtStart bool
+	// StartLater 的工作在背景補跑啟動時那一次，不擋其他工作
+	StartLater bool
 	Run        func(ctx context.Context) error
 	LastRun    func(ctx context.Context) (time.Time, error)
 }
@@ -28,6 +30,7 @@ func PipelineJob(r *Runner, p Pipeline, s Schedule) Job {
 		Name:       p.Dataset().ID,
 		Schedule:   s,
 		RunAtStart: true,
+		StartLater: startLater(p),
 		Run: func(ctx context.Context) error {
 			if held, err := Processing(ctx, r.DB, p.Dataset().ID); err != nil || held {
 				return err
@@ -45,6 +48,11 @@ func PipelineJob(r *Runner, p Pipeline, s Schedule) Job {
 			return t.Time, err
 		},
 	}
+}
+
+func startLater(p Pipeline) bool {
+	l, ok := p.(interface{ StartLater() bool })
+	return ok && l.StartLater()
 }
 
 // Processing 表示資料集暫停抓取，前端顯示「資料來源處理中」
@@ -129,7 +137,7 @@ func (w *Worker) Start(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		if j.RunAtStart && !w.ranSinceLastSlot(ctx, j) {
+		if j.RunAtStart && !j.StartLater && !w.ranSinceLastSlot(ctx, j) {
 			failedAtStart[j.Name] = w.runOnce(ctx, j)
 		}
 	}
@@ -139,6 +147,9 @@ func (w *Worker) Start(ctx context.Context) {
 		wg.Add(1)
 		go func(j Job, failed bool) {
 			defer wg.Done()
+			if j.RunAtStart && j.StartLater && !w.ranSinceLastSlot(ctx, j) {
+				failed = w.runOnce(ctx, j)
+			}
 			w.loop(ctx, j, failed)
 		}(j, failedAtStart[j.Name])
 	}

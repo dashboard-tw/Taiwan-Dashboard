@@ -208,6 +208,9 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 	}
 }
 
+// StartLater 讓啟動時的第一次抓取在背景排隊，不擋其他資料
+func (p *Pipeline) StartLater() bool { return true }
+
 // RunTimeout 包含排隊等其他種類抓完的時間
 func (p *Pipeline) RunTimeout() time.Duration { return 4 * time.Hour }
 

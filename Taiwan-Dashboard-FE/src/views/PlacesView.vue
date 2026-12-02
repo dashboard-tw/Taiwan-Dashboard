@@ -65,7 +65,7 @@ const byID = computed(() => new Map(categories.value.map((c) => [c.id, c])))
 const groups = computed(() =>
   PLACE_GROUPS.map((g) => ({
     name: g,
-    list: categories.value.filter((c) => c.group === g),
+    list: categories.value.filter((c) => c.group === g && c.count > 0),
   })).filter((g) => g.list.length),
 )
 const origin = computed(() => mine.value ?? center.value)
