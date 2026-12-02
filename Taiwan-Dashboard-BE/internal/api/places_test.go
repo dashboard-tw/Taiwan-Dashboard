@@ -137,6 +137,10 @@ func TestPlaces(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "星巴克 高雄店") || strings.Contains(w.Body.String(), "路易莎") {
 		t.Errorf("search: %s", w.Body)
 	}
+	w = post(r, "/api/v1/places/nearby", `{"lat":25.033,"lon":121.565,"categories":["convenience"],"q":"7-eleven"}`)
+	if !strings.Contains(w.Body.String(), "7-ELEVEN") {
+		t.Errorf("search by brand: %s", w.Body)
+	}
 
 	for path, body := range map[string]string{
 		"/api/v1/places/nearby": `{"lat":35,"lon":139,"categories":["cafe"]}`,

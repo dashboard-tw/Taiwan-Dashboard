@@ -32,7 +32,7 @@ const osmSource = "OpenStreetMap 貢獻者"
 
 func osmCategory(id, name string) PlaceCategory {
 	return PlaceCategory{ID: id, Name: name, Group: "生活", Source: osmSource, Dataset: "osm_place",
-		base: `SELECT osm_id, name, lng, lat FROM data.osm_place WHERE category = '` + id + `'`,
+		base: `SELECT osm_id, name, lng, lat, coalesce(brand, '') FROM data.osm_place WHERE category = '` + id + `'`,
 		detail: `SELECT name, NULL, lng, lat, brand, opening_hours FROM data.osm_place
 			WHERE category = '` + id + `' AND osm_id = $1`,
 		labels: []string{"品牌", "營業時間"}}
@@ -120,6 +120,7 @@ type Place struct {
 	ID       string
 	Name     string
 	Lon, Lat float64
+	search   string
 }
 
 var errPlaceCategory = notFound("not_found", "找不到這個分類")
@@ -133,12 +134,22 @@ func (s *Service) places(ctx context.Context, c PlaceCategory) ([]Place, error) 
 			return nil, err
 		}
 		defer rows.Close()
+		cols, err := rows.Columns()
+		if err != nil {
+			return nil, err
+		}
 		out := []Place{}
 		for rows.Next() {
 			var p Place
-			if err := rows.Scan(&p.ID, &p.Name, &p.Lon, &p.Lat); err != nil {
+			var brand string
+			dest := []any{&p.ID, &p.Name, &p.Lon, &p.Lat}
+			if len(cols) > 4 {
+				dest = append(dest, &brand)
+			}
+			if err := rows.Scan(dest...); err != nil {
 				return nil, err
 			}
+			p.search = strings.ToLower(p.Name + " " + brand)
 			if p.Lat < 21.5 || p.Lat > 26.5 || p.Lon < 118 || p.Lon > 122.5 {
 				continue
 			}
@@ -234,7 +245,7 @@ func (s *Service) NearbyPlaces(ctx context.Context, lon, lat float64, categories
 			return nil, err
 		}
 		for _, p := range list {
-			if q != "" && !strings.Contains(strings.ToLower(p.Name), q) {
+			if q != "" && !strings.Contains(p.search, q) {
 				continue
 			}
 			d := distance(lon, lat, p.Lon, p.Lat)

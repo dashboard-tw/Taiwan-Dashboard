@@ -97,6 +97,22 @@ function toggle(id: string, on: boolean) {
   writeQuery()
 }
 
+const QUICK = [
+  { label: '7-ELEVEN', q: '7-eleven', c: 'convenience' },
+  { label: '全家', q: '全家', c: 'convenience' },
+  { label: '萊爾富', q: '萊爾富', c: 'convenience' },
+  { label: 'OK 超商', q: 'ok超商', c: 'convenience' },
+  { label: '全聯', q: '全聯', c: 'supermarket' },
+  { label: '家樂福', q: '家樂福', c: 'supermarket' },
+  { label: '星巴克', q: '星巴克', c: 'cafe' },
+  { label: '路易莎', q: '路易莎', c: 'cafe' },
+]
+
+function quickSearch(item: (typeof QUICK)[number]) {
+  if (!enabled.value.includes(item.c)) toggle(item.c, true)
+  q.value = item.q
+}
+
 const points = new Map<string, GeoJSON.FeatureCollection>()
 const shown = new Set<string>()
 
@@ -537,6 +553,16 @@ const listTitle = computed(() => {
 
         <section class="card panel near" :aria-busy="nearLoading">
           <h2>{{ listTitle }}</h2>
+          <div v-if="!searching" class="quick" role="group" aria-label="常用店家">
+            <button
+              v-for="item in QUICK"
+              :key="item.label"
+              type="button"
+              @click="quickSearch(item)"
+            >
+              {{ item.label }}
+            </button>
+          </div>
           <p v-if="!enabled.length" class="hint">請至少選一個分類。</p>
           <p v-else-if="!canList" class="hint">
             放大地圖或按「用我的位置」，這裡會列出最近的地點。
@@ -773,6 +799,25 @@ fieldset ul {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.6rem;
+}
+.quick button {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-s);
+  cursor: pointer;
+}
+.quick button:hover {
+  border-color: var(--accent);
 }
 .hint {
   margin: 0;
