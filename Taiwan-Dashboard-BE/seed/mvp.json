@@ -10600,7 +10600,7 @@
         {
           "scope": "national",
           "data_shape": "time",
-          "chart_sql": "SELECT d.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE d.offense WHEN '罪名合計' THEN '全部毒品案件' ELSE d.offense END AS y_axis, d.cases AS data\nFROM data.drug_prosecution_month d\nWHERE d.outcome = '偵查終結情形合計' AND d.offense IN ('罪名合計', '第一級毒品', '第二級毒品', '第三級毒品')\n  AND d.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1, 2"
+          "chart_sql": "SELECT d.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE d.offense WHEN '罪名合計' THEN '全部毒品案件' ELSE d.offense END AS y_axis, d.cases AS data\nFROM data.drug_prosecution_month d\nWHERE d.outcome = '偵查終結情形合計' AND d.offense IN ('罪名合計', '第一級毒品', '第二級毒品', '第三級毒品')\n  AND d.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1, array_position(ARRAY['罪名合計', '第一級毒品', '第二級毒品', '第三級毒品'], d.offense)"
         }
       ],
       "map_layers": []
