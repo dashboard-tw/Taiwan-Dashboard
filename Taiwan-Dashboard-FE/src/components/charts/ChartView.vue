@@ -148,7 +148,6 @@ function resolveVar(v: string): string {
 const barOptions = computed<ApexOptions>(() => {
   const { labels, values } = flat.value
   const colors = pointColors(labels, values, shape.value !== 'by_county' && labels.length <= 12)
-  const valueLabels = labels.length <= 25
   return {
     chart: { type: 'bar' },
     plotOptions: {
@@ -163,7 +162,7 @@ const barOptions = computed<ApexOptions>(() => {
     colors,
     legend: { show: false },
     dataLabels: {
-      enabled: valueLabels,
+      enabled: true,
       avoidOverlap: false,
       formatter: (v: number) =>
         `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}${isChange.value && (unit.value === '%' || unit.value === '‰') ? unit.value : ''}`,
@@ -183,13 +182,13 @@ const barOptions = computed<ApexOptions>(() => {
       axisBorder: { show: false },
       axisTicks: { show: false },
       labels: {
-        show: !valueLabels || values.some((v) => (v ?? 0) < 0),
+        show: values.some((v) => (v ?? 0) < 0),
         formatter: (v: string) => axisNumber(Number(v), axisDecimals(values), isBig(values)),
       },
     },
     yaxis: { labels: { maxWidth: labels.some((l) => l.length > 7) ? 150 : 110 } },
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
-    grid: { show: !valueLabels, padding: { right: 12 } },
+    grid: { show: false, padding: { right: 12 } },
   }
 })
 
@@ -301,6 +300,17 @@ const treemapOptions = computed<ApexOptions>(() => {
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
   }
 })
+
+const summable = computed(
+  () =>
+    /^(件|人|人次|次|家|所|座|隻|例|起|處|戶|輛|個|張|筆|元|萬元|億元|公噸|噸)$/.test(unit.value) &&
+    !/率|平均|指數|倍|比例|密度|每/.test(props.component.name),
+)
+function totalText(values: (number | null | undefined)[]): string {
+  const sum = values.reduce<number>((a, b) => a + (b ?? 0), 0)
+  return `${formatNumber(sum, decimals.value)}${unit.value ? ` ${unit.value}` : ''}`
+}
+const treemapTotal = computed(() => (summable.value ? totalText(flat.value.values) : ''))
 
 const treemapSeries = computed(() => [
   {
@@ -582,11 +592,12 @@ const skeletonKind = computed<'bar' | 'donut' | 'line' | 'map' | null>(() => {
 })
 const barScroll = computed(() => {
   if (resolved.value !== 'bar') return false
-  const need = flat.value.labels.length * 16 + 50
-  return flat.value.labels.length > 30 || (boxHeight.value > 0 && need > boxHeight.value + 1)
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  const need = (flat.value.labels.length * 1.75 + 3) * rem
+  return boxHeight.value > 0 && need > boxHeight.value + 1
 })
 const innerHeight = computed(() =>
-  barScroll.value ? `${flat.value.labels.length * 16 + 50}px` : '100%',
+  barScroll.value ? `${flat.value.labels.length * 1.75 + 3}rem` : '100%',
 )
 
 const MAX_SUMMARY = new Set(['quake-max-intensity-by-county'])
@@ -933,15 +944,22 @@ defineExpose({ pngDataUrl })
       :decimals="decimals"
       :unit="unit"
       :label="component.name"
+      :total="summable ? totalText(heatRows.flatMap((r) => r.data)) : ''"
     />
-    <ApexChart
-      v-else-if="resolved === 'treemap'"
-      ref="apex"
-      type="treemap"
-      :series="treemapSeries"
-      :options="treemapOptions"
-      :animated="apexAnimated"
-    />
+    <div v-else-if="resolved === 'treemap'" class="treemap">
+      <p v-if="treemapTotal" class="chart-total">
+        總合 <strong>{{ treemapTotal }}</strong>
+      </p>
+      <div class="treemap-chart">
+        <ApexChart
+          ref="apex"
+          type="treemap"
+          :series="treemapSeries"
+          :options="treemapOptions"
+          :animated="apexAnimated"
+        />
+      </div>
+    </div>
     <ul
       v-else-if="resolved === 'number'"
       :class="['numbers', { single: numberTiles.length === 1 }]"
@@ -1034,6 +1052,26 @@ defineExpose({ pngDataUrl })
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+.treemap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.treemap-chart {
+  flex: 1;
+  min-height: 0;
+}
+.chart-total {
+  margin: 0 0 0.25rem;
+  color: var(--text-secondary);
+  font-size: var(--font-s);
+}
+.chart-total strong {
+  margin-left: 0.25rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 500;
 }
 .donut-chart {
   flex: 1;

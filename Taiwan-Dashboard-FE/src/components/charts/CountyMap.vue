@@ -298,7 +298,8 @@ defineExpose({ pngDataUrl: () => pngDataUrl() })
         role="status"
         :style="{ left: `${tip.left}px`, top: `${tip.top}px` }"
       >
-        {{ tip.text }}
+        <span class="tip-name">{{ tip.text.split('：')[0] }}</span>
+        <strong class="tip-value">{{ tip.text.split('：').slice(1).join('：') }}</strong>
       </div>
     </Teleport>
   </div>
@@ -384,12 +385,23 @@ path.faded {
 .county-map-tooltip {
   position: fixed;
   z-index: 1000;
-  padding: 0.25rem 0.55rem;
-  border-radius: 6px;
-  background: var(--text-primary);
-  color: var(--bg);
-  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  box-shadow: 0 0 0.3rem rgb(0 0 0 / 0.45);
+  color: var(--text-primary);
   white-space: nowrap;
   pointer-events: none;
+}
+.tip-name {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+.tip-value {
+  font-size: 1rem;
+  font-weight: 500;
 }
 </style>

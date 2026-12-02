@@ -15,6 +15,7 @@ const props = defineProps<{
   decimals: number
   unit: string
   label: string
+  total?: string
 }>()
 
 const values = computed(() =>
@@ -61,6 +62,9 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
 
 <template>
   <div class="heat">
+    <p v-if="total" class="total">
+      總合 <strong>{{ total }}</strong>
+    </p>
     <table :class="{ ready }">
       <caption class="visually-hidden">
         {{
@@ -174,6 +178,17 @@ tbody td.none {
     transform: none;
     animation: none;
   }
+}
+.total {
+  margin: 0 0 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+.total strong {
+  margin-left: 0.25rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 500;
 }
 .scale {
   display: flex;
