@@ -10922,6 +10922,67 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "labor-insurance-wage-by-county",
+      "name": "各縣市平均投保薪資",
+      "topic": "labor",
+      "short_desc": "各縣市勞保被保險人的平均月投保薪資",
+      "long_desc": "勞動部勞工保險局每年統計。縣市是投保單位所在地，不是勞工住的地方。月投保薪資最高一級是 45,800 元，薪水更高的人也算在這一級。投保薪資不等於實際薪水。",
+      "use_case": "和各縣市所得、失業率對照看。",
+      "dataset_ids": ["labor_insurance"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "元",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/119861", "https://www.bli.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT l.county_code, round(sum(l.wage_grade::numeric * l.insured) / sum(l.insured)) AS data\nFROM data.labor_insurance l\nWHERE l.year = (SELECT max(year) FROM data.labor_insurance)\nGROUP BY l.county_code\nORDER BY l.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE l.sex WHEN 'F' THEN '女性' WHEN 'M' THEN '男性' ELSE '全體' END AS x_axis, round(sum(l.wage_grade::numeric * l.insured) / sum(l.insured)) AS data\nFROM data.labor_insurance l\nWHERE l.year = (SELECT max(year) FROM data.labor_insurance) AND l.county_code = :county\nGROUP BY ROLLUP (l.sex)\nORDER BY l.sex NULLS FIRST"
+        }
+      ],
+      "map_layers": [
+        {"title": "各縣市平均投保薪資", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "labor-insurance-trend",
+      "name": "勞保投保人數走勢",
+      "topic": "labor",
+      "short_desc": "每年勞工保險的投保人數",
+      "long_desc": "勞動部勞工保險局每年統計，分男性和女性。選縣市時看的是投保單位所在地，不是勞工住的地方。",
+      "use_case": "看有勞保的人變多還是變少。",
+      "dataset_ids": ["labor_insurance"],
+      "time_range": "current",
+      "chart_types": ["TimelineStackedChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/119861", "https://www.bli.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(l.year, 12, 31)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE l.sex WHEN 'F' THEN '女性' ELSE '男性' END AS y_axis, sum(l.insured) AS data\nFROM data.labor_insurance l\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_date(l.year, 12, 31)::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE l.sex WHEN 'F' THEN '女性' ELSE '男性' END AS y_axis, sum(l.insured) AS data\nFROM data.labor_insurance l\nWHERE l.county_code = :county\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -11609,7 +11670,9 @@
         {"component": "job-ratio-by-office", "size": "normal"},
         {"component": "migrant-per-1k", "size": "normal"},
         {"component": "migrant-nationality", "size": "normal"},
-        {"component": "migrant-by-industry", "size": "normal"}
+        {"component": "migrant-by-industry", "size": "normal"},
+        {"component": "labor-insurance-wage-by-county", "size": "normal"},
+        {"component": "labor-insurance-trend", "size": "normal"}
       ]
     },
     {
