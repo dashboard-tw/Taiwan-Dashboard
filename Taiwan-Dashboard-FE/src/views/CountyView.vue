@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { getDashboard, getDashboards, peek, peekDashboard } from '../api/client'
 import type { ComponentInfo, Dashboard, DashboardSummary } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
@@ -19,6 +19,7 @@ import { useCatalog } from '../stores/catalog'
 
 const props = defineProps<{ code: string }>()
 const router = useRouter()
+const route = useRoute()
 const catalog = useCatalog()
 void catalog.load()
 
@@ -64,6 +65,45 @@ const sections = computed(() => {
   return out
 })
 const nationalOnly = computed(() => components.value.filter((c) => !local(c)))
+const tabs = computed(() => [
+  ...sections.value.map((s) => ({ slug: s.slug, name: s.name, count: s.items.length })),
+  ...(nationalOnly.value.length
+    ? [{ slug: 'national', name: '只有全國資料', count: nationalOnly.value.length }]
+    : []),
+])
+const active = ref(typeof route.query.topic === 'string' ? route.query.topic : '')
+const current = computed(() =>
+  tabs.value.some((t) => t.slug === active.value) ? active.value : (tabs.value[0]?.slug ?? ''),
+)
+const shown = computed(() =>
+  current.value === 'national'
+    ? { slug: 'national', name: '只有全國資料的圖表', items: nationalOnly.value }
+    : sections.value.find((s) => s.slug === current.value),
+)
+const tabBar = ref<HTMLElement | null>(null)
+function pick(slug: string) {
+  active.value = slug
+  void router.replace({ query: { ...route.query, topic: slug } })
+  void nextTick(() => {
+    const el = tabBar.value
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })
+  })
+}
+function centerTab() {
+  const bar = tabBar.value
+  const btn = bar?.querySelector<HTMLElement>('button.on')
+  if (bar && btn) bar.scrollLeft = btn.offsetLeft - bar.clientWidth / 2 + btn.clientWidth / 2
+}
+watch([current, () => tabs.value.length], () => requestAnimationFrame(centerTab), {
+  flush: 'post',
+  immediate: true,
+})
+watch(
+  () => route.query.topic,
+  (t) => {
+    if (typeof t === 'string') active.value = t
+  },
+)
 
 const skeleton = computed(() => (components.value.length ? [] : UNKNOWN_SLOTS))
 
@@ -106,19 +146,23 @@ function changeCounty(c: string | null) {
       />
     </div>
     <template v-else>
-      <nav class="jump" aria-label="跳到主題">
-        <a v-for="sec in sections" :key="sec.slug" :href="`#sec-${sec.slug}`">{{ sec.name }}</a>
+      <nav ref="tabBar" class="topic-tabs" aria-label="主題">
+        <button
+          v-for="t in tabs"
+          :key="t.slug"
+          type="button"
+          :aria-pressed="current === t.slug"
+          :class="{ on: current === t.slug }"
+          @click="pick(t.slug)"
+        >
+          {{ t.name }}<span class="count">{{ t.count }}</span>
+        </button>
       </nav>
-      <section
-        v-for="sec in sections"
-        :key="sec.slug"
-        class="sec"
-        :aria-labelledby="`sec-${sec.slug}`"
-      >
-        <h2 :id="`sec-${sec.slug}`" class="sec-title">{{ sec.name }}</h2>
+      <section v-if="shown" :key="shown.slug" class="sec" aria-labelledby="sec-title">
+        <h2 id="sec-title" class="sec-title">{{ shown.name }}</h2>
         <div class="component-grid">
           <ComponentCard
-            v-for="c in sec.items"
+            v-for="c in shown.items"
             :key="c.slug"
             :class="{ wide: c.size === 'wide' }"
             :component="c"
@@ -127,41 +171,57 @@ function changeCounty(c: string | null) {
           />
         </div>
       </section>
-      <details v-if="nationalOnly.length" class="national">
-        <summary>只有全國資料的圖表（{{ nationalOnly.length }} 張）</summary>
-        <div class="component-grid">
-          <ComponentCard
-            v-for="c in nationalOnly"
-            :key="c.slug"
-            :class="{ wide: c.size === 'wide' }"
-            :component="c"
-            :county="code"
-            @select-county="changeCounty"
-          />
-        </div>
-      </details>
     </template>
   </div>
 </template>
 
 <style scoped>
-.jump {
+.topic-tabs {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 5;
   display: flex;
-  flex-wrap: wrap;
   gap: 0.4rem;
-  margin: 0 0 var(--font-m);
+  margin: 0 calc(-1 * var(--font-m)) 0;
+  padding: 0.5rem var(--font-m);
+  overflow-x: auto;
+  background: var(--bg);
+  scrollbar-width: none;
 }
-.jump a {
-  padding: 0.2rem 0.7rem;
+.topic-tabs::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 45em) {
+  .topic-tabs {
+    position: static;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+.topic-tabs button {
+  flex: none;
+  padding: 0.25rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   color: var(--text-primary);
+  font: inherit;
   font-size: var(--font-s);
-  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.jump a:hover {
+.topic-tabs button:hover {
   border-color: var(--accent);
+}
+.topic-tabs button.on {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #ffffff;
+}
+.count {
+  margin-left: 0.35rem;
+  opacity: 0.7;
+  font-size: 0.85em;
 }
 .sec {
   scroll-margin-top: calc(var(--header-h) + 0.5rem);
@@ -178,16 +238,6 @@ function changeCounty(c: string | null) {
 }
 .sec-title a:hover {
   text-decoration: underline;
-}
-.national {
-  margin-top: 2rem;
-}
-.national summary {
-  margin-bottom: var(--font-m);
-  color: var(--text-secondary);
-  font-size: var(--font-m);
-  font-weight: 600;
-  cursor: pointer;
 }
 .page-title {
   flex-wrap: wrap;
