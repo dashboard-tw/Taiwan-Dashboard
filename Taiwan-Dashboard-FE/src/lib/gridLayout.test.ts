@@ -60,6 +60,10 @@ describe('layout', () => {
     const { span } = layout(['m1', 'm2', 'm3', 'm4', 'm5'], 4, wide, map)
     expect(span.size).toBe(0)
   })
+  it('uses fewer columns when only maps would be left over', () => {
+    expect(layout(['m1', 'm2', 'm3', 'm4', 'W'], 3, wide, map).cols).toBe(2)
+    expect(layout(['m1', 'm2', 'm3', 'm4'], 4, wide, map).cols).toBe(4)
+  })
   it('never spans a map card', () => {
     const items = ['m1', 'a', 'W', 'm2', 'm3', 'b', 'm4', 'c']
     for (const cols of [2, 3, 4]) {

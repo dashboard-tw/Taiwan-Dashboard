@@ -81,8 +81,7 @@ const shown = computed(() =>
     ? { slug: 'national', name: '只有全國資料的圖表', items: nationalOnly.value }
     : sections.value.find((s) => s.slug === current.value),
 )
-const grid = ref<HTMLElement | null>(null)
-const gridCols = useGridColumns(grid)
+const gridCols = useGridColumns()
 const placed = computed(() =>
   layout(
     shown.value ? shown.value.items : [],
@@ -93,6 +92,11 @@ const placed = computed(() =>
 )
 const shownItems = computed(() => placed.value.order)
 const spanOf = computed(() => placed.value.span)
+const gridStyle = computed(() =>
+  placed.value.cols < gridCols.value
+    ? { gridTemplateColumns: `repeat(${placed.value.cols}, minmax(0, 1fr))` }
+    : undefined,
+)
 function spanStyle(c: ComponentInfo) {
   const n = spanOf.value.get(c)
   return n && n > 1 ? { gridColumn: `span ${n}` } : undefined
@@ -177,7 +181,7 @@ function changeCounty(c: string | null) {
       </nav>
       <section v-if="shown" :key="shown.slug" class="sec" aria-labelledby="sec-title">
         <h2 id="sec-title" class="sec-title">{{ shown.name }}</h2>
-        <div ref="grid" class="component-grid">
+        <div class="component-grid" :style="gridStyle">
           <ComponentCard
             v-for="c in shownItems"
             :key="c.slug"

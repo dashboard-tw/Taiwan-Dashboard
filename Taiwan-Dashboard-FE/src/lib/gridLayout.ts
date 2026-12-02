@@ -2,7 +2,7 @@
 // Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
 export function arrange<T>(items: T[], cols: number, isWide: (item: T) => boolean): T[] {
   if (cols <= 1) return items
@@ -27,14 +27,36 @@ export function arrange<T>(items: T[], cols: number, isWide: (item: T) => boolea
   return out
 }
 
+export interface Layout<T> {
+  order: T[]
+  span: Map<T, number>
+  cols: number
+}
+
 export function layout<T>(
   items: T[],
   cols: number,
   isWide: (item: T) => boolean,
   isMap: (item: T) => boolean,
-): { order: T[]; span: Map<T, number> } {
+): Layout<T> {
+  const best = place(items, cols, isWide, isMap)
+  if (!best.mapsLeft) return best
+  for (let c = cols - 1; c >= 2; c--) {
+    const next = place(items, c, isWide, isMap)
+    if (!next.mapsLeft) return next
+  }
+  return best
+}
+
+function place<T>(
+  items: T[],
+  cols: number,
+  isWide: (item: T) => boolean,
+  isMap: (item: T) => boolean,
+): Layout<T> & { mapsLeft: boolean } {
   const span = new Map<T, number>()
-  if (cols <= 1) return { order: items, span }
+  if (cols <= 1) return { order: items, span, cols, mapsLeft: false }
+  let mapsLeft = false
   const order = arrange(items, cols, isWide)
   const rows: number[][] = []
   let seg: number[] = []
@@ -60,7 +82,10 @@ export function layout<T>(
       }
     }
     const stretch = row.map((i) => order[i]!).filter((item) => !isMap(item))
-    if (!stretch.length) continue
+    if (!stretch.length) {
+      mapsLeft = true
+      continue
+    }
     const extra = cols - row.length
     const each = Math.floor(extra / stretch.length)
     let left = extra - each * stretch.length
@@ -70,32 +95,23 @@ export function layout<T>(
       if (add) span.set(item, 1 + add)
     }
   }
-  return { order, span }
+  return { order, span, cols, mapsLeft }
 }
 
-export function useGridColumns(el: Ref<HTMLElement | null>): Ref<number> {
+const breakpoints = ['(min-width: 45em)', '(min-width: 75em)', '(min-width: 100em)']
+
+export function useGridColumns(): Ref<number> {
   const cols = ref(1)
-  let observer: ResizeObserver | null = null
+  const lists = breakpoints.map((q) => window.matchMedia(q))
   function measure() {
-    const node = el.value
-    if (!node) return
-    const n = getComputedStyle(node).gridTemplateColumns.split(' ').filter(Boolean).length
-    if (n && n !== cols.value) cols.value = n
+    cols.value = 1 + lists.filter((m) => m.matches).length
   }
   onMounted(() => {
-    observer = new ResizeObserver(measure)
-    watch(
-      el,
-      (node, old) => {
-        if (old) observer?.unobserve(old)
-        if (node) {
-          observer?.observe(node)
-          measure()
-        }
-      },
-      { immediate: true },
-    )
+    measure()
+    for (const m of lists) m.addEventListener('change', measure)
   })
-  onBeforeUnmount(() => observer?.disconnect())
+  onBeforeUnmount(() => {
+    for (const m of lists) m.removeEventListener('change', measure)
+  })
   return cols
 }

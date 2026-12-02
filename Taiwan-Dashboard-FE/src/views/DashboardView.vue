@@ -74,8 +74,7 @@ const pairedCard = computed(() =>
     ? (dashboard.value?.components.find((c) => c.slug === PAIRED) ?? null)
     : null,
 )
-const grid = ref<HTMLElement | null>(null)
-const gridCols = useGridColumns(grid)
+const gridCols = useGridColumns()
 const placed = computed(() =>
   layout(
     gridComponents.value,
@@ -86,6 +85,11 @@ const placed = computed(() =>
 )
 const arranged = computed(() => placed.value.order)
 const spanOf = computed(() => placed.value.span)
+const gridStyle = computed(() =>
+  placed.value.cols < gridCols.value
+    ? { gridTemplateColumns: `repeat(${placed.value.cols}, minmax(0, 1fr))` }
+    : undefined,
+)
 function spanStyle(c: ComponentInfo) {
   const n = spanOf.value.get(c)
   return n && n > 1 ? { gridColumn: `span ${n}` } : undefined
@@ -261,7 +265,7 @@ async function share() {
         :pills="s.pills"
       />
     </div>
-    <div v-else ref="grid" class="component-grid">
+    <div v-else class="component-grid" :style="gridStyle">
       <ComponentCard
         v-for="c in arranged"
         :key="c.slug"
