@@ -52,7 +52,7 @@ describe('CalendarGrid', () => {
     ])
     const cells = shown(w)
     expect(cells).toHaveLength(2)
-    expect(cells[1]!.attributes('title')).toBe('2026/11/30（一）：15.0 %')
+    expect(cells[1]!.attributes('data-tip')).toBe('2026/11/30（一）：15.0 %')
   })
 
   it('outlines days without a value', () => {
@@ -61,7 +61,7 @@ describe('CalendarGrid', () => {
     const { w } = make(pts)
     const empty = w.findAll('.cells i.empty')
     expect(empty).toHaveLength(1)
-    expect(empty[0]!.attributes('title')).toContain('沒有資料')
+    expect(empty[0]!.attributes('data-tip')).toContain('沒有資料')
   })
 
   it('summarises the range for screen readers', () => {

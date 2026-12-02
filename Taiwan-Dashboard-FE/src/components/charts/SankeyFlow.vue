@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { vTip } from '../../lib/chartTip'
 import { computed, onMounted, ref } from 'vue'
 import { formatNumber } from '../../lib/format'
 
@@ -100,9 +101,14 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
         </clipPath>
       </defs>
       <g :clip-path="`url(#${clipId})`">
-        <path v-for="(l, i) in links" :key="i" :d="l.d" class="link" :style="{ fill: l.color }">
-          <title>{{ l.title }}</title>
-        </path>
+        <path
+          v-for="(l, i) in links"
+          :key="i"
+          v-tip="l.title"
+          :d="l.d"
+          class="link"
+          :style="{ fill: l.color }"
+        />
       </g>
       <g v-for="(r, ri) in rows" :key="r.name">
         <rect

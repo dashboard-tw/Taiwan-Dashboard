@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { vTip } from '../../lib/chartTip'
 import { computed, onMounted, ref } from 'vue'
 import { formatNumber } from '../../lib/format'
 
@@ -94,8 +95,8 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
         :class="{ on: active === i.name }"
         @mouseenter="active = i.name"
         @mouseleave="active = null"
+        v-tip="title(i)"
       >
-        <title>{{ title(i) }}</title>
         <text :x="LEFT - 8" :y="y(i.from) + 4" text-anchor="end">
           <tspan class="no">{{ i.from }}</tspan>
           {{ i.name }}

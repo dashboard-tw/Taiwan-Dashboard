@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { vTip } from '../../lib/chartTip'
 import { computed, onMounted, ref } from 'vue'
 import { formatNumber } from '../../lib/format'
 
@@ -51,7 +52,9 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
           <td
             v-for="(v, ci) in r.data"
             :key="ci"
-            :title="`${r.name}・${columns[ci]}：${v === null ? '沒有資料' : formatNumber(v, decimals) + unit}`"
+            v-tip="
+              `${r.name}・${columns[ci]}：${v === null ? '沒有資料' : formatNumber(v, decimals) + unit}`
+            "
           >
             <span
               v-if="v !== null"

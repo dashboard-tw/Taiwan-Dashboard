@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { vTip } from '../../lib/chartTip'
 import { computed, onMounted, ref } from 'vue'
 import { formatNumber } from '../../lib/format'
 
@@ -84,15 +85,18 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
           v-for="(s, i) in segments.outer"
           :key="`o${i}`"
           :d="s.d"
+          v-tip="s.title"
           :style="{ fill: s.color, fillOpacity: s.opacity }"
-        >
-          <title>{{ s.title }}</title>
-        </path>
+        />
       </g>
       <g class="ring inner">
-        <path v-for="(s, i) in segments.inner" :key="`i${i}`" :d="s.d" :style="{ fill: s.color }">
-          <title>{{ s.title }}</title>
-        </path>
+        <path
+          v-for="(s, i) in segments.inner"
+          :key="`i${i}`"
+          v-tip="s.title"
+          :d="s.d"
+          :style="{ fill: s.color }"
+        />
       </g>
       <text x="120" y="116" text-anchor="middle" class="t">總合</text>
       <text x="120" y="132" text-anchor="middle" class="v">

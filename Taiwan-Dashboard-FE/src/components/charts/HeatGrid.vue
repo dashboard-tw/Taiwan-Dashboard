@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { vTip } from '../../lib/chartTip'
 import { computed, onMounted, ref } from 'vue'
 import { formatNumber } from '../../lib/format'
 
@@ -91,7 +92,7 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
             v-for="(v, ci) in r.data"
             :key="ci"
             :style="cellStyle(v, ci, ri)"
-            :title="title(r.name, columns[ci] ?? '', v)"
+            v-tip="title(r.name, columns[ci] ?? '', v)"
             :class="{ none: v === null }"
           >
             <span v-if="showText && v !== null">{{ formatNumber(v, decimals) }}</span>

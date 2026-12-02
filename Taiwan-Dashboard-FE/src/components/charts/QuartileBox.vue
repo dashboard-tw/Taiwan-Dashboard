@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { vTip } from '../../lib/chartTip'
 import { computed, onMounted, ref } from 'vue'
 import { formatNumber } from '../../lib/format'
 
@@ -100,9 +101,8 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
         r="3.6"
         class="dot"
         :style="{ fill: color, animationDelay: `${300 + i * 20}ms` }"
-      >
-        <title>{{ d.label }}：{{ fmt(d.value) }}{{ unit }}</title>
-      </circle>
+        v-tip="`${d.label}：${fmt(d.value)}${unit}`"
+      />
     </svg>
     <dl class="stats">
       <div>

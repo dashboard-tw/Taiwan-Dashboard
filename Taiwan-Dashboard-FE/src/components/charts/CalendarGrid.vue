@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { vTip } from '../../lib/chartTip'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { formatNumber } from '../../lib/format'
 
@@ -267,7 +268,7 @@ onBeforeUnmount(() => {
             :key="c.i"
             :class="{ out: c.out, empty: c.empty }"
             :style="{ background: c.background, '--w': c.week }"
-            :title="c.title"
+            v-tip="c.title"
           ></i>
         </div>
       </div>

@@ -460,3 +460,29 @@ main:focus:not(:focus-visible) {
 .apexcharts-tooltip-text-y-label {
   color: var(--text-secondary);
 }
+
+.chart-tip {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  box-shadow: 0 0 0.3rem rgb(0 0 0 / 0.45);
+  color: var(--text-primary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.chart-tip[hidden] {
+  display: none;
+}
+.chart-tip-name {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+.chart-tip-value {
+  font-size: 1rem;
+  font-weight: 500;
+}
