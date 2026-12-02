@@ -180,6 +180,9 @@ TDX 管線的排程以每天約 120 次來分配：
 | `migrant_county` | `migrant/` | 勞動部勞動力發展署 產業及社福移工人數（各縣市按國籍，每年年底） | 每週（來源每年） |
 | `migrant_sector` | `migrant/` | 勞動部勞動力發展署 產業及社福移工人數（按產業與看護類別，每年年底） | 每週（來源每年） |
 | `library_county` | `library/` | 國立公共資訊圖書館 公共圖書館統計（各縣市借閱冊數、借閱人次、館藏、服務人口，每年） | 每週（來源每年） |
+| `groundwater_well` | `groundwater/` | 經濟部水利署 地下水觀測井井況（井位、縣市、分區） | 每週 |
+| `groundwater_level` | `groundwater/` | 經濟部水利署 地下水位即時資料（每天存一筆各井水位，保留兩年） | 每天 |
+| `land_subsidence` | `groundwater/` | 經濟部水利署 地層下陷 GNSS 監測（各站年度高程變化） | 每週（來源每年） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

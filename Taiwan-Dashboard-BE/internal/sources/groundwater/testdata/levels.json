@@ -1,0 +1,282 @@
+[
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "二龍",
+  "recordtime": "2026-12-02T07:10:00",
+  "voltage": "7.3",
+  "waterlevel": "1.13",
+  "wellidentifier": "3132011GW02050311"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "二龍",
+  "recordtime": "2026-12-02T07:20:00",
+  "voltage": "7.3",
+  "waterlevel": "1.12",
+  "wellidentifier": "3132011GW02050311"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "二龍",
+  "recordtime": "2026-12-02T07:30:00",
+  "voltage": "7.3",
+  "waterlevel": "1.12",
+  "wellidentifier": "3132011GW02050311"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "二龍",
+  "recordtime": "2026-12-02T07:40:00",
+  "voltage": "7.3",
+  "waterlevel": "1.12",
+  "wellidentifier": "3132011GW02050311"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "二龍",
+  "recordtime": "2026-12-02T07:50:00",
+  "voltage": "7.3",
+  "waterlevel": "1.12",
+  "wellidentifier": "3132011GW02050311"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "大隱(2)",
+  "recordtime": "2026-12-02T07:10:00",
+  "voltage": "7.35",
+  "waterlevel": "-999998.00",
+  "wellidentifier": "3132011GW02100121"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "大隱(2)",
+  "recordtime": "2026-12-02T07:20:00",
+  "voltage": "7.35",
+  "waterlevel": "-999998.00",
+  "wellidentifier": "3132011GW02100121"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "大隱(2)",
+  "recordtime": "2026-12-02T07:30:00",
+  "voltage": "7.35",
+  "waterlevel": "-999998.00",
+  "wellidentifier": "3132011GW02100121"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "大隱(2)",
+  "recordtime": "2026-12-02T07:40:00",
+  "voltage": "7.35",
+  "waterlevel": "-999998.00",
+  "wellidentifier": "3132011GW02100121"
+ },
+ {
+  "governmentunitidentifier": "第一河川分署",
+  "name": "大隱(2)",
+  "recordtime": "2026-12-02T07:50:00",
+  "voltage": "7.35",
+  "waterlevel": "-999998.00",
+  "wellidentifier": "3132011GW02100121"
+ },
+ {
+  "governmentunitidentifier": "第九河川分署",
+  "name": "府前(1)",
+  "recordtime": "2026-12-02T07:10:00",
+  "voltage": "7.28",
+  "waterlevel": "7.45",
+  "wellidentifier": "3132019GW15010311"
+ },
+ {
+  "governmentunitidentifier": "第九河川分署",
+  "name": "府前(1)",
+  "recordtime": "2026-12-02T07:20:00",
+  "voltage": "7.28",
+  "waterlevel": "7.45",
+  "wellidentifier": "3132019GW15010311"
+ },
+ {
+  "governmentunitidentifier": "第九河川分署",
+  "name": "府前(1)",
+  "recordtime": "2026-12-02T07:30:00",
+  "voltage": "7.28",
+  "waterlevel": "7.45",
+  "wellidentifier": "3132019GW15010311"
+ },
+ {
+  "governmentunitidentifier": "第九河川分署",
+  "name": "府前(1)",
+  "recordtime": "2026-12-02T07:40:00",
+  "voltage": "7.28",
+  "waterlevel": "7.45",
+  "wellidentifier": "3132019GW15010311"
+ },
+ {
+  "governmentunitidentifier": "第九河川分署",
+  "name": "府前(1)",
+  "recordtime": "2026-12-02T07:50:00",
+  "voltage": "7.28",
+  "waterlevel": "7.45",
+  "wellidentifier": "3132019GW15010311"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "九隆(2)",
+  "recordtime": "2026-12-02T07:10:00",
+  "voltage": "7.3",
+  "waterlevel": "15.65",
+  "wellidentifier": "3132015GW09040222"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "九隆(2)",
+  "recordtime": "2026-12-02T07:20:00",
+  "voltage": "7.3",
+  "waterlevel": "15.65",
+  "wellidentifier": "3132015GW09040222"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "九隆(2)",
+  "recordtime": "2026-12-02T07:30:00",
+  "voltage": "7.3",
+  "waterlevel": "15.65",
+  "wellidentifier": "3132015GW09040222"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "九隆(2)",
+  "recordtime": "2026-12-02T07:40:00",
+  "voltage": "7.3",
+  "waterlevel": "15.65",
+  "wellidentifier": "3132015GW09040222"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "九隆(2)",
+  "recordtime": "2026-12-02T07:50:00",
+  "voltage": "7.3",
+  "waterlevel": "15.65",
+  "wellidentifier": "3132015GW09040222"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(2)",
+  "recordtime": "2026-12-02T07:10:00",
+  "voltage": "7.3",
+  "waterlevel": "4.41",
+  "wellidentifier": "3132015GW09050321"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(2)",
+  "recordtime": "2026-12-02T07:20:00",
+  "voltage": "7.3",
+  "waterlevel": "4.41",
+  "wellidentifier": "3132015GW09050321"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(2)",
+  "recordtime": "2026-12-02T07:30:00",
+  "voltage": "7.3",
+  "waterlevel": "4.42",
+  "wellidentifier": "3132015GW09050321"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(2)",
+  "recordtime": "2026-12-02T07:40:00",
+  "voltage": "7.3",
+  "waterlevel": "4.42",
+  "wellidentifier": "3132015GW09050321"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(2)",
+  "recordtime": "2026-12-02T07:50:00",
+  "voltage": "7.3",
+  "waterlevel": "4.42",
+  "wellidentifier": "3132015GW09050321"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(3)",
+  "recordtime": "2026-12-02T07:10:00",
+  "voltage": "7.3",
+  "waterlevel": "4.03",
+  "wellidentifier": "3132015GW09050331"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(3)",
+  "recordtime": "2026-12-02T07:20:00",
+  "voltage": "7.3",
+  "waterlevel": "4.03",
+  "wellidentifier": "3132015GW09050331"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(3)",
+  "recordtime": "2026-12-02T07:30:00",
+  "voltage": "7.3",
+  "waterlevel": "4.03",
+  "wellidentifier": "3132015GW09050331"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(3)",
+  "recordtime": "2026-12-02T07:40:00",
+  "voltage": "7.3",
+  "waterlevel": "4.03",
+  "wellidentifier": "3132015GW09050331"
+ },
+ {
+  "governmentunitidentifier": "第五河川分署",
+  "name": "土庫(3)",
+  "recordtime": "2026-12-02T07:50:00",
+  "voltage": "7.3",
+  "waterlevel": "4.03",
+  "wellidentifier": "3132015GW09050331"
+ },
+ {
+  "governmentunitidentifier": "第四河川分署",
+  "name": "東芳(1)",
+  "recordtime": "2026-12-02T07:10:00",
+  "voltage": "7.33",
+  "waterlevel": "1.35",
+  "wellidentifier": "3132014GW07010211"
+ },
+ {
+  "governmentunitidentifier": "第四河川分署",
+  "name": "東芳(1)",
+  "recordtime": "2026-12-02T07:20:00",
+  "voltage": "7.33",
+  "waterlevel": "1.36",
+  "wellidentifier": "3132014GW07010211"
+ },
+ {
+  "governmentunitidentifier": "第四河川分署",
+  "name": "東芳(1)",
+  "recordtime": "2026-12-02T07:30:00",
+  "voltage": "7.33",
+  "waterlevel": "1.36",
+  "wellidentifier": "3132014GW07010211"
+ },
+ {
+  "governmentunitidentifier": "第四河川分署",
+  "name": "東芳(1)",
+  "recordtime": "2026-12-02T07:40:00",
+  "voltage": "7.33",
+  "waterlevel": "1.37",
+  "wellidentifier": "3132014GW07010211"
+ },
+ {
+  "governmentunitidentifier": "第四河川分署",
+  "name": "東芳(1)",
+  "recordtime": "2026-12-02T07:50:00",
+  "voltage": "7.33",
+  "waterlevel": "1.37",
+  "wellidentifier": "3132014GW07010211"
+ }
+]

@@ -547,6 +547,24 @@ const sources = [
     url: 'https://data.gov.tw/dataset/6425',
     freq: '每年',
   },
+  {
+    name: '地下水位',
+    agency: '經濟部水利署',
+    url: 'https://data.gov.tw/dataset/161082',
+    freq: '每日',
+  },
+  {
+    name: '地下水觀測井井況',
+    agency: '經濟部水利署',
+    url: 'https://data.gov.tw/dataset/32718',
+    freq: '每週',
+  },
+  {
+    name: '地層下陷 GNSS 監測',
+    agency: '經濟部水利署',
+    url: 'https://data.gov.tw/dataset/36694',
+    freq: '每年',
+  },
 ]
 
 const MINISTRIES = [
