@@ -97,8 +97,10 @@ const UP = '#dc2626'
 const DOWN = '#16a34a'
 
 function pointColors(labels: string[], values: (number | null)[], categorical = false): string[] {
-  if (isChange.value)
-    return values.map((v) => ((v ?? 0) > 0 ? UP : (v ?? 0) < 0 ? DOWN : '#a8a29e'))
+  if (isChange.value) {
+    const [up, down] = props.component.colors.length === 2 ? props.component.colors : [UP, DOWN]
+    return values.map((v) => ((v ?? 0) > 0 ? up! : (v ?? 0) < 0 ? down! : '#a8a29e'))
+  }
   const status = STATUS_LEVELS[props.component.slug]
   if (status) return labels.map((l) => status.find((x) => x.label === l)?.color ?? '#a8a29e')
   const lv = levelOf.value
