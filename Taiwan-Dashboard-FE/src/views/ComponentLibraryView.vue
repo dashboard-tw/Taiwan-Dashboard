@@ -50,6 +50,9 @@ const SYNONYMS: Record<string, string[]> = {
   托育: ['幼兒園', '托嬰', '育嬰'],
   酒駕: ['酒後'],
   外勞: ['移工'],
+  長照: ['長者', '老人', '照顧', '護理之家'],
+  高齡: ['長者', '老人', '老化', '長照'],
+  失能: ['長照', '照顧', '身心障礙'],
 }
 const searching = computed(() => q.value.trim() !== '')
 const shown = computed(() => {
