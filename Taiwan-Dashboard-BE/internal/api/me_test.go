@@ -198,10 +198,25 @@ func TestPublicComponentList(t *testing.T) {
 	if strings.Contains(body, "SELECT") || strings.Count(body, `"slug":`) != publishedSeed(t) {
 		t.Errorf("unexpected list %s", body)
 	}
-	if !strings.HasPrefix(strings.SplitN(body, `"slug":"`, 2)[1], "radar-image") ||
+	if !strings.HasPrefix(strings.SplitN(body, `"slug":"`, 2)[1], firstWeatherCard(t)) ||
 		!strings.Contains(strings.SplitN(body, `"topic":"`, 2)[1][:10], "weather") {
 		t.Errorf("list should start with the weather dashboard's first card: %.200s", body)
 	}
+}
+
+func firstWeatherCard(t *testing.T) string {
+	t.Helper()
+	bundle, err := component.ParseBundle(seed.MVP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range bundle.Dashboards {
+		if d.Slug == "weather" && len(d.Components) > 0 {
+			return d.Components[0].Component + `"`
+		}
+	}
+	t.Fatal("weather dashboard not found")
+	return ""
 }
 
 func publishedSeed(t *testing.T) int {
