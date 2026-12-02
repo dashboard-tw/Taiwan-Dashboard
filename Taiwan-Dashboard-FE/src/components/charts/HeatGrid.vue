@@ -117,7 +117,8 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   scrollbar-width: thin;
 }
 table {
