@@ -94,6 +94,8 @@ var PlaceCategories = []PlaceCategory{
 	osmCategory("optician", "眼鏡行", "生活"),
 	osmCategory("townhall", "公所", "生活"),
 	osmCategory("restaurant", "餐廳", "餐飲"),
+	refCategory("food", "在地美食", "餐飲", "交通部觀光署", "tourism_restaurant", "ref.tourism_restaurant",
+		"restaurant_id", "phone, hours", []string{"電話", "營業時間"}),
 	osmCategory("fastfood", "速食小吃", "餐飲"),
 	osmCategory("cafe", "咖啡廳", "餐飲"),
 	osmCategory("drinks", "飲料店", "餐飲"),
@@ -151,6 +153,14 @@ var PlaceCategories = []PlaceCategory{
 	osmCategory("fitness", "健身房", "休閒"),
 	osmCategory("cinema", "電影院", "休閒"),
 	osmCategory("museum", "博物館", "休閒"),
+	{ID: "event", Name: "藝文活動", Group: "休閒", Source: "文化部", Dataset: "culture_event",
+		base: `SELECT uid || '-' || seq, title, lon, lat FROM data.culture_event
+			WHERE lon IS NOT NULL AND lat IS NOT NULL AND ends_at >= now()`,
+		detail: `SELECT title, address, lon, lat, venue, category,
+			to_char(starts_at AT TIME ZONE 'Asia/Taipei', 'YYYY/MM/DD') || ' 到 ' ||
+			to_char(ends_at AT TIME ZONE 'Asia/Taipei', 'YYYY/MM/DD'), CASE WHEN is_free THEN '免費' END
+			FROM data.culture_event WHERE uid || '-' || seq = $1 AND lon IS NOT NULL`,
+		labels: []string{"場地", "類型", "日期", "費用"}},
 	refCategory("ltc", "長照據點", "照顧", "衛生福利部", "ltc_facility", "ref.ltc_facility", "facility_id",
 		"abc || ' 級', services", []string{"類型", "服務"}),
 	refCategory("childcare", "托嬰中心", "照顧", "衛生福利部", "childcare_center", "ref.childcare_center", "facility_id",
@@ -174,6 +184,16 @@ var PlaceCategories = []PlaceCategory{
 		"name", "", "NULL", "maintainer, altitude_m::text || ' 公尺'", []string{"管理單位", "海拔"}),
 	geomCategory("river", "水位站", "測站", "經濟部水利署", "river_station", "ref.river_station", "station_id",
 		"name", "is_active", "address", "river_name", []string{"河川"}),
+	geomCategory("riverq", "河川水質站", "測站", "環境部", "river_quality", "ref.river_quality_site", "site_id",
+		"name", "last_seen_at > now() - interval '400 days'", "NULL", "river, basin", []string{"河川", "流域"}),
+	geomCategory("flood", "淹水感測器", "測站", "經濟部水利署", "flood_sensor", "ref.flood_sensor", "station_code",
+		"name", "last_seen_at > now() - interval '120 days'", "NULL", "authority", []string{"管理單位"}),
+	geomCategory("reservoir", "水庫", "測站", "經濟部水利署", "reservoir_ref", "ref.reservoir", "reservoir_id",
+		"name", "", "NULL", "", nil),
+	geomCategory("tide", "潮位站", "測站", "交通部中央氣象署", "tide_forecast", "ref.tide_station", "station_id",
+		"name", "", "NULL", "", nil),
+	geomCategory("marine", "海象站", "測站", "交通部中央氣象署", "marine_obs", "ref.marine_station", "station_id",
+		"name", "", "NULL", "area", []string{"海域"}),
 }
 
 func placeCategory(id string) (PlaceCategory, bool) {

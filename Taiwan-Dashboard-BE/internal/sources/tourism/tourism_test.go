@@ -66,6 +66,7 @@ func TestRuns(t *testing.T) {
 	srv := pipelinetest.NewServer(t, map[string]string{
 		"/attraction.zip": "testdata/attraction.zip",
 		"/hotel.zip":      "testdata/hotel.zip",
+		"/restaurant.zip": "testdata/restaurant.zip",
 	})
 	ctx := context.Background()
 	env := srv.Env(db, time.Date(2026, 10, 23, 17, 0, 0, 0, pipeline.Taipei))
@@ -82,5 +83,26 @@ func TestRuns(t *testing.T) {
 	}
 	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM ref.tourism_hotel WHERE county_code IS NOT NULL AND geom IS NOT NULL`); n != 3 {
 		t.Errorf("located hotels = %d", n)
+	}
+	if res, err := (&RestaurantPipeline{URL: srv.URL + "/restaurant.zip"}).Run(ctx, env); err != nil ||
+		res.RowsInserted != 3 {
+		t.Fatalf("restaurants %+v, %v", res, err)
+	}
+	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM ref.tourism_restaurant WHERE county_code = '68000' AND geom IS NOT NULL`); n != 3 {
+		t.Errorf("located restaurants = %d", n)
+	}
+}
+
+func TestParseRestaurants(t *testing.T) {
+	list, err := ParseRestaurants(read(t, "testdata/restaurant.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 3 {
+		t.Fatalf("restaurants %+v", list)
+	}
+	r := list[0]
+	if r.Name != "佳樂蛋糕" || r.Address != "桃園市桃園區民生路124號" || r.Phone == "" || r.Lat == nil {
+		t.Errorf("first %+v", r)
 	}
 }

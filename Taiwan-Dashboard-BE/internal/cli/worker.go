@@ -288,6 +288,8 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 6*h + 30*m}},
 		{&tourism.HotelPipeline{URL: tourism.DefaultHotelURL},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 6*h + 40*m}},
+		{&tourism.RestaurantPipeline{URL: tourism.DefaultRestaurantURL},
+			pipeline.Schedule{Every: 60 * 24 * h, Offset: 6*h + 45*m}},
 		{&river.QualityPipeline{URL: river.DefaultQualityURL, APIKey: cfg.MoenvAPIKey},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 6*h + 50*m}},
 		{&power.RenewablePipeline{URL: power.DefaultRenewableURL},

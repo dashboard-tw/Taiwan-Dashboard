@@ -15,6 +15,7 @@ export const PLACE_STYLE: Record<string, { icon: string; color: string }> = {
   optician: { icon: 'visibility', color: '#4338ca' },
   townhall: { icon: 'domain', color: '#57534e' },
   restaurant: { icon: 'restaurant', color: '#ef4444' },
+  food: { icon: 'ramen_dining', color: '#9a3412' },
   fastfood: { icon: 'fastfood', color: '#f97316' },
   cafe: { icon: 'local_cafe', color: '#7c4a1e' },
   drinks: { icon: 'local_drink', color: '#0891b2' },
@@ -48,6 +49,7 @@ export const PLACE_STYLE: Record<string, { icon: string; color: string }> = {
   fitness: { icon: 'fitness_center', color: '#1e293b' },
   cinema: { icon: 'movie', color: '#a855f7' },
   museum: { icon: 'museum', color: '#92400e' },
+  event: { icon: 'theater_comedy', color: '#be185d' },
   ltc: { icon: 'elderly', color: '#db2777' },
   childcare: { icon: 'child_care', color: '#e11d48' },
   welfare: { icon: 'volunteer_activism', color: '#c2410c' },
@@ -61,6 +63,11 @@ export const PLACE_STYLE: Record<string, { icon: string; color: string }> = {
   weather: { icon: 'thermostat', color: '#fb923c' },
   rain: { icon: 'umbrella', color: '#3b82f6' },
   river: { icon: 'waves', color: '#075985' },
+  riverq: { icon: 'science', color: '#3f6212' },
+  flood: { icon: 'flood', color: '#1e40af' },
+  reservoir: { icon: 'water', color: '#0c4a6e' },
+  tide: { icon: 'tsunami', color: '#164e63' },
+  marine: { icon: 'sailing', color: '#1e3a5f' },
 }
 
 export const PLACE_GROUPS = [
