@@ -6,7 +6,7 @@ package opendata
 
 var extraTopics = map[string]string{
 	"ems_month": "medical", "elder_home_county": "society", "traffic_enforcement": "transport",
-	"migrant_county": "labor", "library_county": "facility", "land_subsidence": "environment",
+	"migrant_county": "labor", "library_county": "facility", "land_subsidence": "environment", "groundwater_level": "environment",
 	"migration_month": "population", "invoice_prize_county": "business", "drug_prosecution_month": "society",
 	"agri_disaster_crop": "agriculture",
 }
@@ -120,6 +120,26 @@ var extraDatasets = []Dataset{
 			 ORDER BY s.county_code`,
 		HistorySQL: history(`s.year::int, s.county_code, s.libraries, s.population, s.books, s.borrowers, s.loans, s.ebook_loans, s.events,
 			       s.event_attendance`, `data.library_county s`, countyOnly, yearEnd(`s.year`), `s.county_code::text`),
+	},
+	{
+		ID:          "groundwater_level",
+		Description: "水利署地下水觀測井的水位，每口井每天一筆，是抓取當下最近一小時讀數的中位數。官方只提供即時資料，本站從 2026 年 12 月 2 日開始保存。latest 是最近一天。",
+		HasCounty:   true,
+		LatestPaged: true,
+		Fields: []Field{
+			{"date", "date", "", "日期"},
+			{"well_id", "string", "", "觀測井井號"},
+			{"well_name", "string", "", "觀測井名稱"},
+			countyField,
+			{"zone", "string", "", "地下水分區"},
+			{"level_m", "number", "公尺", "水位"},
+		},
+		LatestSQL: listLatest(`l.date, l.well_id, s.name, s.county_code, s.zone, l.level_m::float8`,
+			`data.groundwater_level_daily l JOIN data.groundwater_well s ON s.well_id = l.well_id`,
+			countyOnly+` AND l.date = (SELECT max(date) FROM data.groundwater_level_daily)`, `l.well_id::text`),
+		HistorySQL: history(`l.date, l.well_id, s.name, s.county_code, s.zone, l.level_m::float8`,
+			`data.groundwater_level_daily l JOIN data.groundwater_well s ON s.well_id = l.well_id`, countyOnly,
+			dayStart(`l.date`), `l.well_id::text`),
 	},
 	{
 		ID:          "land_subsidence",

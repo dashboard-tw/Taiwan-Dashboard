@@ -22,6 +22,7 @@ const archive = [
   { name: '氣象站與雨量站', official: '只有最新一筆', since: '2026/10/22' },
   { name: '國道路段車速', official: '只有當下', since: '2026/10/23' },
   { name: '臺鐵列車誤點', official: '只有當下', since: '2026/10/24' },
+  { name: '地下水位', official: '只有最近一小時', since: '2026/12/2' },
 ]
 
 const sources = [
