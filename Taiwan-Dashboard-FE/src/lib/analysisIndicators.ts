@@ -39,6 +39,7 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'unemp-by-county', name: '失業率', group: '經濟與居住' },
   { slug: 'labor-violation-by-county', name: '每萬家違反勞動法令件數', group: '經濟與居住' },
   { slug: 'migrant-per-1k', name: '每千人移工數', group: '經濟與居住' },
+  { slug: 'invoice-big-prize-by-county', name: '每十萬人發票大獎', group: '經濟與居住' },
 
   { slug: 'crime-rate', name: '刑案發生率', group: '安全' },
   { slug: 'accident-a1-rate', name: '交通事故死亡率', group: '安全' },
@@ -60,6 +61,7 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'class-size', name: '平均每班學生數', group: '教育' },
   { slug: 'cram-per-students', name: '每千名學生補習班數', group: '教育' },
   { slug: 'kindergarten-public-share', name: '公共幼兒園比例', group: '教育' },
+  { slug: 'library-loans-per-person', name: '每人借閱冊數', group: '教育' },
 
   { slug: 'pm25-by-county', name: 'PM2.5 濃度', group: '環境' },
   { slug: 'aqi-by-county', name: '空氣品質指標', group: '環境' },
@@ -120,6 +122,11 @@ export const ANALYSIS_PAIRS: AnalysisPair[] = [
     x: 'aging-index-by-county',
     y: 'ems-rate-by-county',
     title: '越老化的縣市，救護車也出動得比較多嗎？',
+  },
+  {
+    x: 'income-by-county',
+    y: 'library-loans-per-person',
+    title: '所得高的縣市，圖書館借書也比較多嗎？',
   },
 ]
 
