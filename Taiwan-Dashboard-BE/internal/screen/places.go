@@ -30,8 +30,8 @@ type PlaceCategory struct {
 
 const osmSource = "OpenStreetMap 貢獻者"
 
-func osmCategory(id, name string) PlaceCategory {
-	return PlaceCategory{ID: id, Name: name, Group: "生活", Source: osmSource, Dataset: "osm_place",
+func osmCategory(id, name, group string) PlaceCategory {
+	return PlaceCategory{ID: id, Name: name, Group: group, Source: osmSource, Dataset: "osm_" + id,
 		base: `SELECT osm_id, name, lng, lat, coalesce(brand, '') FROM data.osm_place WHERE category = '` + id + `'`,
 		detail: `SELECT name, NULL, lng, lat, brand, opening_hours FROM data.osm_place
 			WHERE category = '` + id + `' AND osm_id = $1`,
@@ -55,6 +55,24 @@ func refCategory(id, name, group, source, dataset, table, idCol, extraCols strin
 		labels: labels}
 }
 
+// geomCategory 是 ref 表裡用 geom 存座標的測站類資料
+func geomCategory(id, name, group, source, dataset, table, idCol, nameExpr, where, address, extraCols string,
+	labels []string) PlaceCategory {
+	cols := ""
+	if extraCols != "" {
+		cols = ", " + extraCols
+	}
+	if where != "" {
+		where = " AND " + where
+	}
+	return PlaceCategory{ID: id, Name: name, Group: group, Source: source, Dataset: dataset,
+		base: `SELECT ` + idCol + `, ` + nameExpr + `, ST_X(geom), ST_Y(geom) FROM ` + table +
+			` WHERE geom IS NOT NULL` + where,
+		detail: `SELECT ` + nameExpr + `, ` + address + `, ST_X(geom), ST_Y(geom)` + cols + ` FROM ` + table +
+			` WHERE ` + idCol + ` = $1 AND geom IS NOT NULL`,
+		labels: labels}
+}
+
 const hashID = `left(md5(name || lat::text || lng::text), 16)`
 
 // PlaceCategories 依顯示順序排列。
@@ -65,19 +83,30 @@ var PlaceCategories = []PlaceCategory{
 			avg(lng)::float8, avg(lat)::float8
 			FROM data.public_toilet WHERE lat IS NOT NULL AND lng IS NOT NULL
 			GROUP BY round(lat, 4), round(lng, 4)`},
-	osmCategory("convenience", "便利商店"),
-	osmCategory("supermarket", "超市"),
-	osmCategory("cafe", "咖啡廳"),
-	osmCategory("park", "公園"),
-	{ID: "library", Name: "圖書館", Group: "生活", Source: "國立公共資訊圖書館", Dataset: "library",
-		base:   `SELECT ` + hashID + `, name, lng, lat FROM data.library WHERE lat IS NOT NULL AND lng IS NOT NULL`,
-		detail: `SELECT name, address, lng, lat FROM data.library WHERE ` + hashID + ` = $1 AND lat IS NOT NULL`},
-	{ID: "sports", Name: "運動場館", Group: "生活", Source: "運動部", Dataset: "sports_venue",
-		base: `SELECT ` + hashID + `, name, lng, lat FROM data.sports_venue
-			WHERE lat IS NOT NULL AND lng IS NOT NULL AND open_status IS DISTINCT FROM '不對外開放使用'`,
-		detail: `SELECT name, NULL, lng, lat, category, open_status FROM data.sports_venue
-			WHERE ` + hashID + ` = $1 AND lat IS NOT NULL`,
-		labels: []string{"類型", "開放情形"}},
+	osmCategory("convenience", "便利商店", "生活"),
+	osmCategory("supermarket", "超市", "生活"),
+	osmCategory("water", "飲水機", "生活"),
+	osmCategory("post", "郵局", "生活"),
+	osmCategory("atm", "ATM", "生活"),
+	osmCategory("bank", "銀行", "生活"),
+	osmCategory("laundry", "洗衣店", "生活"),
+	osmCategory("hair", "美髮", "生活"),
+	osmCategory("optician", "眼鏡行", "生活"),
+	osmCategory("townhall", "公所", "生活"),
+	osmCategory("restaurant", "餐廳", "餐飲"),
+	osmCategory("fastfood", "速食小吃", "餐飲"),
+	osmCategory("cafe", "咖啡廳", "餐飲"),
+	osmCategory("drinks", "飲料店", "餐飲"),
+	osmCategory("bakery", "麵包店", "餐飲"),
+	osmCategory("bar", "酒吧", "餐飲"),
+	osmCategory("market", "市場", "購物"),
+	osmCategory("mall", "百貨商場", "購物"),
+	osmCategory("chemist", "藥妝店", "購物"),
+	osmCategory("books", "書店", "購物"),
+	osmCategory("pharmacy", "藥局", "健康"),
+	osmCategory("medical", "醫院診所", "健康"),
+	osmCategory("dentist", "牙醫", "健康"),
+	osmCategory("vet", "動物醫院", "健康"),
 	{ID: "aed", Name: "AED", Group: "安全", Source: "衛生福利部", Dataset: "aed",
 		base: `SELECT DISTINCT ON (aed_id) aed_id, place, lng, lat FROM data.aed
 			WHERE lat IS NOT NULL AND lng IS NOT NULL ORDER BY aed_id`,
@@ -85,11 +114,13 @@ var PlaceCategories = []PlaceCategory{
 		labels: []string{"放置位置", "場所類型"}},
 	refCategory("shelter", "避難處所", "安全", "內政部消防署", "shelter", "ref.shelter", "shelter_id",
 		"disaster_types, CASE WHEN for_weaker THEN '適合' END", []string{"適用災害", "避難弱者"}),
-	refCategory("fuel", "加油站", "交通", "台灣中油", "fuel_station", "ref.fuel_station", "station_id",
-		"open_hours, CASE WHEN self_service THEN '有' WHEN NOT self_service THEN '沒有' END", []string{"營業時間", "自助加油"}),
-	refCategory("ev", "充電站", "交通", "交通部", "ev_station", "ref.ev_station", "station_id",
-		"service_time, concat_ws('，', nullif('交流 ' || ac_connectors, '交流 0'), nullif('直流 ' || dc_connectors, '直流 0')), array_to_string(connector_types, '、')",
-		[]string{"開放時間", "充電槍", "接頭"}),
+	osmCategory("police", "警察局", "安全"),
+	osmCategory("fire", "消防隊", "安全"),
+	refCategory("train", "火車站", "交通", "交通部", "tra_station", "ref.tra_station", "station_id", "", nil),
+	{ID: "bus", Name: "公車站", Group: "交通", Source: "交通部", Dataset: "bus_stop",
+		base: `SELECT min(stop_uid), min(name), avg(lng)::float8, avg(lat)::float8 FROM data.bus_stop
+			WHERE lat IS NOT NULL AND lng IS NOT NULL GROUP BY coalesce(station_id, stop_uid)`,
+		detail: `SELECT name, NULL, lng, lat FROM data.bus_stop WHERE stop_uid = $1 AND lat IS NOT NULL`},
 	refCategory("bike", "YouBike", "交通", "交通部", "bike_station", "ref.bike_station", "station_uid",
 		"capacity::text", []string{"車位"}),
 	{ID: "parking", Name: "停車場", Group: "交通", Source: "交通部", Dataset: "car_park",
@@ -97,14 +128,52 @@ var PlaceCategories = []PlaceCategory{
 		detail: `SELECT name, address, lng, lat, total_spaces::text FROM data.car_park
 			WHERE car_park_id = $1 AND lat IS NOT NULL LIMIT 1`,
 		labels: []string{"車位"}},
+	refCategory("fuel", "加油站", "交通", "台灣中油", "fuel_station", "ref.fuel_station", "station_id",
+		"open_hours, CASE WHEN self_service THEN '有' WHEN NOT self_service THEN '沒有' END", []string{"營業時間", "自助加油"}),
+	refCategory("ev", "充電站", "交通", "交通部", "ev_station", "ref.ev_station", "station_id",
+		"service_time, concat_ws('，', nullif('交流 ' || ac_connectors, '交流 0'), nullif('直流 ' || dc_connectors, '直流 0')), array_to_string(connector_types, '、')",
+		[]string{"開放時間", "充電槍", "接頭"}),
+	geomCategory("airport", "機場", "交通", "交通部", "airport", "ref.airport", "airport_id", "name",
+		"county_code IS NOT NULL", "NULL", "", nil),
+	osmCategory("school", "學校", "教育"),
+	osmCategory("kindergarten", "幼兒園", "教育"),
+	{ID: "library", Name: "圖書館", Group: "教育", Source: "國立公共資訊圖書館", Dataset: "library",
+		base:   `SELECT ` + hashID + `, name, lng, lat FROM data.library WHERE lat IS NOT NULL AND lng IS NOT NULL`,
+		detail: `SELECT name, address, lng, lat FROM data.library WHERE ` + hashID + ` = $1 AND lat IS NOT NULL`},
+	osmCategory("park", "公園", "休閒"),
+	osmCategory("playground", "遊戲場", "休閒"),
+	{ID: "sports", Name: "運動場館", Group: "休閒", Source: "運動部", Dataset: "sports_venue",
+		base: `SELECT ` + hashID + `, name, lng, lat FROM data.sports_venue
+			WHERE lat IS NOT NULL AND lng IS NOT NULL AND open_status IS DISTINCT FROM '不對外開放使用'`,
+		detail: `SELECT name, NULL, lng, lat, category, open_status FROM data.sports_venue
+			WHERE ` + hashID + ` = $1 AND lat IS NOT NULL`,
+		labels: []string{"類型", "開放情形"}},
+	osmCategory("fitness", "健身房", "休閒"),
+	osmCategory("cinema", "電影院", "休閒"),
+	osmCategory("museum", "博物館", "休閒"),
 	refCategory("ltc", "長照據點", "照顧", "衛生福利部", "ltc_facility", "ref.ltc_facility", "facility_id",
 		"abc || ' 級', services", []string{"類型", "服務"}),
 	refCategory("childcare", "托嬰中心", "照顧", "衛生福利部", "childcare_center", "ref.childcare_center", "facility_id",
 		"", nil),
+	{ID: "welfare", Name: "社福機構", Group: "照顧", Source: "衛生福利部", Dataset: "welfare_facility",
+		base:   `SELECT code, name, lng, lat FROM data.welfare_facility WHERE lat IS NOT NULL AND lng IS NOT NULL`,
+		detail: `SELECT name, address, lng, lat FROM data.welfare_facility WHERE code = $1 AND lat IS NOT NULL LIMIT 1`},
+	osmCategory("community", "活動中心", "照顧"),
 	refCategory("attraction", "景點", "旅遊", "交通部觀光署", "tourism_attraction", "ref.tourism_attraction", "attraction_id",
 		"CASE WHEN free THEN '免費' END", []string{"門票"}),
 	refCategory("hotel", "旅宿", "旅遊", "交通部觀光署", "tourism_hotel", "ref.tourism_hotel", "hotel_id",
 		"rooms::text, CASE WHEN lowest_price > 0 THEN lowest_price || ' 元起' END", []string{"房間數", "價格"}),
+	osmCategory("viewpoint", "觀景點", "旅遊"),
+	osmCategory("camp", "露營區", "旅遊"),
+	osmCategory("worship", "宮廟與教會", "旅遊"),
+	geomCategory("aqisite", "空品測站", "測站", "環境部", "aqi_obs", "ref.aqi_site", "site_id::text", "name || '測站'",
+		"", "NULL", "", nil),
+	geomCategory("weather", "氣象站", "測站", "交通部中央氣象署", "weather_obs", "ref.weather_station", "station_id",
+		"name", "", "NULL", "kind, altitude_m::text || ' 公尺'", []string{"類型", "海拔"}),
+	geomCategory("rain", "雨量站", "測站", "交通部中央氣象署", "rain_obs", "ref.rain_station", "station_id",
+		"name", "", "NULL", "maintainer, altitude_m::text || ' 公尺'", []string{"管理單位", "海拔"}),
+	geomCategory("river", "水位站", "測站", "經濟部水利署", "river_station", "ref.river_station", "station_id",
+		"name", "is_active", "address", "river_name", []string{"河川"}),
 }
 
 func placeCategory(id string) (PlaceCategory, bool) {

@@ -266,7 +266,7 @@ docs/                   設定說明與品牌素材
 - 本專案參考了[臺北城市儀表板](https://github.com/taipei-doit/Taipei-City-Dashboard)的架構與設計，詳見 [NOTICE](NOTICE)
 - 資料來自各機關的政府開放資料，每個圖表都有標示來源
 - 交通資料來自交通部 TDX 運輸資料流通服務
-- 生活地圖的便利商店、超市、咖啡廳和公園來自 [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者，以 ODbL 授權
+- 生活地圖的商店、餐飲、醫療、學校與公共設施來自 [OpenStreetMap](https://www.openstreetmap.org/copyright) 貢獻者，以 ODbL 授權
 
 ## 授權
 

@@ -19,6 +19,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" database/sql driver
 
+	"dashboard.tw/backend/internal/sources/osm"
 	"dashboard.tw/backend/migrations"
 )
 
@@ -172,7 +173,7 @@ var Datasets = []string{"aqi_obs", "reservoir_obs", "reservoir_ref", "river_stat
 	"crime_month", "er_crowding",
 	"nhi_indicator", "imaging_device", "self_pay_item", "home_care", "drug_claim",
 	"unemp_county", "wage_month", "occ_injury", "tax_revenue", "aed", "public_toilet", "library", "sports_venue", "building_permit", "low_income", "welfare_facility", "parental_leave", "death_cause", "cancer_incidence",
-	"car_park", "bus_stop", "osm_place",
+	"car_park", "bus_stop",
 	"market_daily", "trade", "industry_stat", "visitor_arrival", "crop_output",
 	"election", "protection_case", "fishery", "election_live", "referendum", "company_county",
 	"drought_alert", "water_use", "water_coverage", "recycling", "aqi_days", "reservoir_trophic",
@@ -180,7 +181,11 @@ var Datasets = []string{"aqi_obs", "reservoir_obs", "reservoir_ref", "river_stat
 
 func RegisterDatasets(t *testing.T, db *sql.DB) {
 	t.Helper()
-	for _, id := range Datasets {
+	ids := append([]string{}, Datasets...)
+	for _, k := range osm.Kinds {
+		ids = append(ids, "osm_"+k.ID)
+	}
+	for _, id := range ids {
 		if _, err := db.Exec(`
 			INSERT INTO app.dataset (id, name, source_agency, source_url, license, update_freq, stale_after)
 			VALUES ($1, $1, '測試', 'https://example.test', '測試授權', '1 hour', '3 hours')`, id); err != nil {

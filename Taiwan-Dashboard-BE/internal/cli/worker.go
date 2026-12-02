@@ -161,7 +161,6 @@ func registry(cfg config.Config) []scheduled {
 		{&stats.ToiletPipeline{URL: stats.DefaultToiletURL, APIKey: cfg.MoenvAPIKey},
 			pipeline.Schedule{Every: 30 * 24 * h, Offset: 10*h + 30*m}},
 		{&stats.LibraryPipeline{URL: stats.DefaultLibraryURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 10*h + 35*m}},
-		{&osm.Pipeline{URL: osm.DefaultURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 4*h + 25*m}},
 		{&stats.SportsPipeline{URL: stats.DefaultSportsURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 10*h + 40*m}},
 		{&stats.PermitPipeline{URL: stats.DefaultPermitURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 45*m}},
 		{&stats.CompanyPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 47*m}},
@@ -400,6 +399,11 @@ func registry(cfg config.Config) []scheduled {
 		scheduled{&transit.ParkingPipeline{TDX: bike2}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 3*h + 40*m}},
 		scheduled{&transit.BusStopPipeline{TDX: flight3}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 3*h + 50*m}},
 	)
+	// OpenStreetMap 每種地點每 60 天抓一次，每種錯開 36 小時
+	for i, k := range osm.Kinds {
+		reg = append(reg, scheduled{&osm.Pipeline{URL: osm.DefaultURL, Kind: k},
+			pipeline.Schedule{Every: 60 * 24 * h, Offset: time.Duration(i)*36*h + 4*h + 25*m}})
+	}
 	return reg
 }
 

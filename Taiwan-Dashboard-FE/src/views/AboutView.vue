@@ -645,7 +645,7 @@ const sources = [
     freq: '每月',
   },
   {
-    name: '便利商店、超市、咖啡廳與公園，以 ODbL 授權',
+    name: '生活地圖的商店、餐飲、醫療、學校與公共設施，以 ODbL 授權',
     agency: 'OpenStreetMap 貢獻者',
     url: 'https://www.openstreetmap.org/copyright',
     freq: '每月',

@@ -22,6 +22,13 @@ import {
 import { usePageTitle } from '../composables/usePageTitle'
 import { applyBasemapTheme, basemapStyle, TAIWAN } from '../lib/basemap'
 import { formatNumber } from '../lib/format'
+import {
+  clusterImage,
+  IMAGE_RATIO,
+  PlaceCluster,
+  pointImage,
+  type PointProps,
+} from '../lib/placeCluster'
 import { DEFAULT_PLACES, PLACE_GROUPS, placeStyle } from '../lib/placeStyle'
 import { resolvedTheme } from '../theme'
 
@@ -69,8 +76,11 @@ const canList = computed(
 const OSM = 'OpenStreetMap 貢獻者'
 const sources = computed(() => {
   const names = new Set(enabled.value.map((id) => byID.value.get(id)?.source).filter(Boolean))
-  const osm = names.delete(OSM)
-  return { gov: [...names].join('、'), osm }
+  names.delete(OSM)
+  const osm = enabled.value
+    .filter((id) => byID.value.get(id)?.source === OSM)
+    .map((id) => byID.value.get(id)!.name)
+  return { gov: [...names].join('、'), osm: osm.join('、') }
 })
 
 function readQuery(): string[] {
@@ -113,8 +123,27 @@ function quickSearch(item: (typeof QUICK)[number]) {
   q.value = item.q
 }
 
-const points = new Map<string, GeoJSON.FeatureCollection>()
+type PointFeature = GeoJSON.Feature<GeoJSON.Point, PointProps>
+const points = new Map<string, PointFeature[]>()
+const clusters = new Map<string, PlaceCluster>()
 const shown = new Set<string>()
+
+let iconFont: Promise<unknown> | null = null
+function loadIconFont() {
+  iconFont ??= document.fonts
+    ? Promise.all([
+        document.fonts.load('17px "Material Icons Round"', 'wc'),
+        document.fonts.load('700 12px "Noto Sans TC"', '0123456789k'),
+      ]).catch(() => undefined)
+    : Promise.resolve()
+  return iconFont
+}
+
+const loading = ref<string[]>([])
+function setLoading(id: string, on: boolean) {
+  loading.value = on ? [...loading.value, id] : loading.value.filter((x) => x !== id)
+  updateViewCounts()
+}
 
 async function show(id: string) {
   const m = map.value
@@ -122,73 +151,83 @@ async function show(id: string) {
   shown.add(id)
   let data = points.get(id)
   if (!data) {
+    setLoading(id, true)
     try {
-      const p = await getPlacePoints(id, byID.value.get(id)?.count ?? 0)
-      const features: GeoJSON.Feature[] = p.ids.map((pid, i) => ({
+      const [p] = await Promise.all([
+        getPlacePoints(id, byID.value.get(id)?.count ?? 0),
+        loadIconFont(),
+      ])
+      data = p.ids.map((pid, i) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [p.coords[2 * i]!, p.coords[2 * i + 1]!] },
         properties: { id: pid, c: id },
       }))
-      data = { type: 'FeatureCollection', features }
       points.set(id, data)
     } catch {
       shown.delete(id)
       message.value = '地點資料載入失敗，請稍後再試'
       return
+    } finally {
+      setLoading(id, false)
     }
   }
   if (!shown.has(id) || m.getSource(`p-${id}`)) return
-  const color = placeStyle(id).color
-  m.addSource(`p-${id}`, {
-    type: 'geojson',
-    data,
-    cluster: true,
-    clusterRadius: 40,
-    clusterMaxZoom: 14,
-  })
+  m.addSource(`p-${id}`, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   const before = m.getLayer('hits') ? 'hits' : undefined
+  const dim = searching.value ? 0.25 : 1
   m.addLayer(
     {
       id: `pc-${id}`,
-      type: 'circle',
+      type: 'symbol',
       source: `p-${id}`,
       filter: ['has', 'point_count'],
-      paint: {
-        'circle-color': color,
-        'circle-opacity': searching.value ? 0.2 : 0.82,
-        'circle-stroke-opacity': searching.value ? 0.2 : 1,
-        'circle-radius': clusterRadius(reduceMotion ? 1 : 0),
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 1.5,
+      layout: {
+        'icon-image': ['concat', `pcl-${id}-`, ['get', 'point_count_abbreviated']],
+        'icon-size': reduceMotion ? 1 : 0,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
       },
+      paint: { 'icon-opacity': dim },
     },
     before,
   )
   m.addLayer(
     {
       id: `pp-${id}`,
-      type: 'circle',
+      type: 'symbol',
       source: `p-${id}`,
       filter: ['!', ['has', 'point_count']],
-      paint: {
-        'circle-color': color,
-        'circle-opacity': searching.value ? 0.2 : 1,
-        'circle-stroke-opacity': searching.value ? 0.2 : 1,
-        'circle-radius': pointRadius(reduceMotion ? 1 : 0),
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 1.5,
+      layout: {
+        'icon-image': `ppt-${id}`,
+        'icon-size': pointSize(reduceMotion ? 1 : 0),
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
       },
+      paint: { 'icon-opacity': dim },
     },
     before,
   )
+  const pc = new PlaceCluster(m, `p-${id}`, data, !reduceMotion)
+  clusters.set(id, pc)
+  pc.update()
+  updateViewCounts()
   if (!reduceMotion) grow(id)
 }
 
-function clusterRadius(k: number): maplibregl.ExpressionSpecification {
-  return ['step', ['get', 'point_count'], 9 * k, 20, 12 * k, 100, 15 * k, 500, 19 * k]
-}
-function pointRadius(k: number): maplibregl.ExpressionSpecification {
-  return ['interpolate', ['linear'], ['zoom'], 7, 3 * k, 12, 5 * k, 16, 8 * k]
+function pointSize(k: number): maplibregl.ExpressionSpecification {
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    7,
+    0.45 * k,
+    12,
+    0.68 * k,
+    15,
+    0.95 * k,
+    17,
+    1.15 * k,
+  ]
 }
 
 // 點位從 0 長出來，稍微超過再回到原本大小
@@ -199,20 +238,56 @@ function grow(id: string) {
     if (!m || !m.getLayer(`pp-${id}`)) return
     const t = Math.min(1, (now - start) / 480)
     const c = 1.7
-    const k = 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2)
-    m.setPaintProperty(`pc-${id}`, 'circle-radius', clusterRadius(Math.max(0, k)))
-    m.setPaintProperty(`pp-${id}`, 'circle-radius', pointRadius(Math.max(0, k)))
+    const k = Math.max(0, 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2))
+    m.setLayoutProperty(`pc-${id}`, 'icon-size', k)
+    m.setLayoutProperty(`pp-${id}`, 'icon-size', pointSize(k))
     if (t < 1) requestAnimationFrame(step)
   }
   requestAnimationFrame(step)
 }
 
+function addPlaceImage(name: string) {
+  const m = map.value
+  if (!m || m.hasImage(name)) return
+  const cl = /^pcl-([a-z]+)-(.+)$/.exec(name)
+  if (cl) {
+    m.addImage(name, clusterImage(placeStyle(cl[1]!).color, cl[2]!), { pixelRatio: IMAGE_RATIO })
+    return
+  }
+  const pt = /^ppt-([a-z]+)$/.exec(name)
+  if (pt) {
+    const st = placeStyle(pt[1]!)
+    m.addImage(name, pointImage(st.color, st.icon), { pixelRatio: IMAGE_RATIO })
+  }
+}
+
+const viewCounts = ref<{ id: string; count: number | null }[]>([])
+const viewMax = computed(() => Math.max(1, ...viewCounts.value.map((v) => v.count ?? 0)))
+function updateViewCounts() {
+  viewCounts.value = enabled.value
+    .filter((id) => clusters.has(id) || loading.value.includes(id))
+    .map((id) => ({ id, count: clusters.get(id)?.countInView() ?? null }))
+}
+
+let lastZoom = -1
+function refreshClusters() {
+  const m = map.value
+  if (!m) return
+  const z = Math.floor(m.getZoom())
+  if (z === lastZoom) return
+  lastZoom = z
+  for (const pc of clusters.values()) pc.update()
+}
+
 function hide(id: string) {
   const m = map.value
   shown.delete(id)
+  clusters.get(id)?.stop()
+  clusters.delete(id)
   if (!m) return
   for (const l of [`pc-${id}`, `pp-${id}`]) if (m.getLayer(l)) m.removeLayer(l)
   if (m.getSource(`p-${id}`)) m.removeSource(`p-${id}`)
+  updateViewCounts()
 }
 
 function syncLayers() {
@@ -233,12 +308,16 @@ function bindLayerEvents() {
       const f = e.features?.[0]
       if (f) void select(id, String(f.properties?.id))
     })
-    m.on('click', `pc-${id}`, async (e: MapLayerMouseEvent) => {
+    m.on('click', `pc-${id}`, (e: MapLayerMouseEvent) => {
       const f = e.features?.[0]
-      const src = m.getSource(`p-${id}`) as GeoJSONSource | undefined
-      if (!f || !src) return
-      const z = await src.getClusterExpansionZoom(Number(f.properties?.cluster_id))
-      m.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: z })
+      const pc = clusters.get(id)
+      if (!f || !pc) return
+      const z = pc.expansionZoom(Number(f.properties?.cluster_id))
+      m.easeTo({
+        center: (f.geometry as GeoJSON.Point).coordinates as [number, number],
+        zoom: z,
+        duration: reduceMotion ? 0 : 700,
+      })
     })
     for (const l of [`pp-${id}`, `pc-${id}`]) {
       m.on('mouseenter', l, () => (m.getCanvas().style.cursor = 'pointer'))
@@ -374,10 +453,8 @@ watch([near, searching], () => {
   if (!m || !ready.value) return
   for (const id of shown) {
     if (!m.getLayer(`pp-${id}`)) continue
-    m.setPaintProperty(`pc-${id}`, 'circle-opacity', searching.value ? 0.2 : 0.82)
-    m.setPaintProperty(`pp-${id}`, 'circle-opacity', searching.value ? 0.2 : 1)
     for (const l of [`pc-${id}`, `pp-${id}`])
-      m.setPaintProperty(l, 'circle-stroke-opacity', searching.value ? 0.2 : 1)
+      m.setPaintProperty(l, 'icon-opacity', searching.value ? 0.25 : 1)
   }
   const src = m.getSource('hits') as GeoJSONSource | undefined
   src?.setData({
@@ -425,13 +502,13 @@ onMounted(async () => {
     m.addSource('hits', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     m.addLayer({
       id: 'hits',
-      type: 'circle',
+      type: 'symbol',
       source: 'hits',
-      paint: {
-        'circle-radius': 8,
-        'circle-color': ['get', 'color'],
-        'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': 2,
+      layout: {
+        'icon-image': ['concat', 'ppt-', ['get', 'c']],
+        'icon-size': 1,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
       },
     })
     m.on('click', 'hits', (e: MapLayerMouseEvent) => {
@@ -469,6 +546,12 @@ onMounted(async () => {
     syncLayers()
   })
   m.on('moveend', readView)
+  m.on('styleimagemissing', (e: { id: string }) => addPlaceImage(e.id))
+  m.on('zoom', refreshClusters)
+  m.on('moveend', () => {
+    for (const pc of clusters.values()) pc.update()
+    updateViewCounts()
+  })
   try {
     categories.value = await getPlaceCategories()
   } catch {
@@ -482,6 +565,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   clearTimeout(nearTimer)
   nearAbort?.abort()
+  for (const pc of clusters.values()) pc.stop()
   map.value?.remove()
 })
 
@@ -542,6 +626,8 @@ const listTitle = computed(() => {
                       >{{ placeStyle(c.id).icon }}</span
                     >
                     <span class="cat-name">{{ c.name }}</span>
+                    <span v-if="loading.includes(c.id)" class="cat-busy" aria-hidden="true" />
+                    <span v-if="loading.includes(c.id)" class="visually-hidden">，載入中</span>
                     <span class="visually-hidden">，{{ formatNumber(c.count) }} 處</span>
                   </label>
                 </li>
@@ -592,6 +678,26 @@ const listTitle = computed(() => {
 
       <div class="map-area">
         <div ref="el" class="map" role="region" aria-label="生活地圖"></div>
+        <div v-if="viewCounts.length" class="legend" role="group" aria-label="畫面中的地點數量">
+          <p class="legend-title">畫面中</p>
+          <ul aria-live="off">
+            <li v-for="v in viewCounts" :key="v.id">
+              <span class="lname">
+                <span class="ldot" :style="{ background: placeStyle(v.id).color }" />
+                {{ byID.get(v.id)?.name }}
+              </span>
+              <span class="lbar" :class="{ wait: v.count === null }" aria-hidden="true">
+                <span
+                  :style="{
+                    width: v.count === null ? '' : `${(v.count / viewMax) * 100}%`,
+                    background: placeStyle(v.id).color,
+                  }"
+                />
+              </span>
+              <span class="lnum">{{ v.count === null ? '載入中' : formatNumber(v.count) }}</span>
+            </li>
+          </ul>
+        </div>
         <section
           v-if="selected"
           ref="detailEl"
@@ -632,12 +738,127 @@ const listTitle = computed(() => {
 
     <p class="source">
       <template v-if="sources.gov">資料來源：{{ sources.gov }}，經本站整理。</template>
-      便利商店、超市、咖啡廳和公園的資料來自 OpenStreetMap 貢獻者，以 ODbL 授權。距離是直線距離。
+      <template v-if="sources.osm"
+        >{{ sources.osm }}的資料來自 OpenStreetMap 貢獻者，以 ODbL 授權。</template
+      >
+      距離是直線距離。
     </p>
   </div>
 </template>
 
 <style scoped>
+.legend {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  width: 15rem;
+  max-width: calc(100% - 4.5rem);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--surface, #fff) 92%, transparent);
+  box-shadow: 0 0.125rem 0.75rem rgb(0 0 0 / 0.18);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+.legend-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-muted, #64748b);
+}
+.legend ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+}
+.legend li {
+  display: grid;
+  grid-template-columns: 5.5em 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lname {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ldot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+.lbar {
+  height: 0.375rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  overflow: hidden;
+}
+.lbar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lnum {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 3em;
+}
+.lbar.wait span {
+  width: 40%;
+  opacity: 0.6;
+  animation: lbar-wait 1.1s ease-in-out infinite alternate;
+}
+@keyframes lbar-wait {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+.cat-busy {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-left: auto;
+  border: 0.125rem solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: cat-spin 0.7s linear infinite;
+}
+@keyframes cat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lbar span {
+    transition: none;
+  }
+  .lbar.wait span,
+  .cat-busy {
+    animation-duration: 3s;
+  }
+}
+@media (max-width: 30em) {
+  .legend {
+    width: auto;
+    font-size: 0.75rem;
+  }
+  .legend li {
+    grid-template-columns: auto auto;
+  }
+  .lbar {
+    display: none;
+  }
+}
 .page-title {
   flex-wrap: wrap;
 }

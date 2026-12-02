@@ -55,7 +55,7 @@ func (h screenHandlers) placesNearby(c *gin.Context) {
 		writeError(c, http.StatusBadRequest, "invalid_location", "位置格式不正確")
 		return
 	}
-	if len(in.Categories) == 0 || len(in.Categories) > 30 {
+	if len(in.Categories) == 0 || len(in.Categories) > 80 {
 		noStore(c)
 		writeError(c, http.StatusBadRequest, "invalid_category", "請選擇分類")
 		return
