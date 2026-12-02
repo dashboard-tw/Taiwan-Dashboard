@@ -12,7 +12,7 @@ import type { ComponentInfo, Dashboard, DashboardSummary } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import { UNKNOWN_SLOTS } from '../lib/layoutHints'
-import { arrange, spans, useGridColumns } from '../lib/gridLayout'
+import { layout, useGridColumns } from '../lib/gridLayout'
 import CountySelect from '../components/CountySelect.vue'
 import CountyHighlights from '../components/CountyHighlights.vue'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -83,10 +83,16 @@ const shown = computed(() =>
 )
 const grid = ref<HTMLElement | null>(null)
 const gridCols = useGridColumns(grid)
-const shownItems = computed(() =>
-  shown.value ? arrange(shown.value.items, gridCols.value, (c) => c.size === 'wide') : [],
+const placed = computed(() =>
+  layout(
+    shown.value ? shown.value.items : [],
+    gridCols.value,
+    (c) => c.size === 'wide',
+    (c) => c.chart_types[0] === 'CountyMapChart',
+  ),
 )
-const spanOf = computed(() => spans(shownItems.value, gridCols.value, (c) => c.size === 'wide'))
+const shownItems = computed(() => placed.value.order)
+const spanOf = computed(() => placed.value.span)
 function spanStyle(c: ComponentInfo) {
   const n = spanOf.value.get(c)
   return n && n > 1 ? { gridColumn: `span ${n}` } : undefined

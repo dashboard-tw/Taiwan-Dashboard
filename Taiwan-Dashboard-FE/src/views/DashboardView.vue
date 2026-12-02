@@ -17,7 +17,7 @@ import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import MapModeSkeleton from '../components/skeleton/MapModeSkeleton.vue'
 import { slotsOf } from '../lib/layoutHints'
-import { arrange, spans, useGridColumns } from '../lib/gridLayout'
+import { layout, useGridColumns } from '../lib/gridLayout'
 
 import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -76,10 +76,16 @@ const pairedCard = computed(() =>
 )
 const grid = ref<HTMLElement | null>(null)
 const gridCols = useGridColumns(grid)
-const arranged = computed(() =>
-  arrange(gridComponents.value, gridCols.value, (c) => c.size === 'wide'),
+const placed = computed(() =>
+  layout(
+    gridComponents.value,
+    gridCols.value,
+    (c) => c.size === 'wide',
+    (c) => c.chart_types[0] === 'CountyMapChart',
+  ),
 )
-const spanOf = computed(() => spans(arranged.value, gridCols.value, (c) => c.size === 'wide'))
+const arranged = computed(() => placed.value.order)
+const spanOf = computed(() => placed.value.span)
 function spanStyle(c: ComponentInfo) {
   const n = spanOf.value.get(c)
   return n && n > 1 ? { gridColumn: `span ${n}` } : undefined

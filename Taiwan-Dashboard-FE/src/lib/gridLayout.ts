@@ -24,46 +24,54 @@ export function arrange<T>(items: T[], cols: number, isWide: (item: T) => boolea
     const tail = rest ? out.splice(out.length - rest, rest) : []
     out.push(...pending, ...tail)
   }
-  const lastWide = out.map(isWide).lastIndexOf(true)
-  if (lastWide > 0 && out.length - lastWide - 1 === 1 && cols >= 3 && !isWide(out[lastWide - 1]!)) {
-    const [moved] = out.splice(lastWide - 1, 1)
-    out.splice(lastWide, 0, moved!)
-  }
   return out
 }
 
-function fill<T>(segment: T[], cols: number, out: Map<T, number>) {
+function fill<T>(segment: T[], cols: number, isMap: (item: T) => boolean, out: Map<T, number>) {
   const rest = segment.length % cols
-  if (!rest) return
-  const last = segment.slice(segment.length - rest)
-  if (rest === 1 && segment.length > cols && cols >= 3) {
-    const prev = segment.slice(segment.length - 1 - cols, segment.length - 1)
-    out.set(prev[0]!, 2)
-    out.set(prev[prev.length - 1]!, Math.ceil(cols / 2))
-    out.set(last[0]!, Math.floor(cols / 2))
-    return
+  if (!rest) return segment
+  const seg = [...segment]
+  const start = seg.length - rest
+  for (let i = seg.length - 1; i >= start; i--) {
+    if (!isMap(seg[i]!)) continue
+    for (let j = start - 1; j >= 0; j--) {
+      if (isMap(seg[j]!)) continue
+      ;[seg[i], seg[j]] = [seg[j]!, seg[i]!]
+      break
+    }
   }
-  if (rest === 1) return
-  const base = Math.floor(cols / rest)
-  let extra = cols % rest
-  for (const item of last) {
-    out.set(item, base + (extra > 0 ? 1 : 0))
-    if (extra > 0) extra--
+  const stretch = seg.slice(start).filter((item) => !isMap(item))
+  if (!stretch.length) return seg
+  let extra = cols - rest
+  const each = Math.floor(extra / stretch.length)
+  let left = extra - each * stretch.length
+  for (const item of stretch) {
+    const add = each + (left > 0 ? 1 : 0)
+    if (left > 0) left--
+    if (add) out.set(item, 1 + add)
+    extra -= add
   }
+  return seg
 }
 
-export function spans<T>(items: T[], cols: number, isWide: (item: T) => boolean): Map<T, number> {
-  const out = new Map<T, number>()
-  if (cols <= 1) return out
+export function layout<T>(
+  items: T[],
+  cols: number,
+  isWide: (item: T) => boolean,
+  isMap: (item: T) => boolean,
+): { order: T[]; span: Map<T, number> } {
+  const span = new Map<T, number>()
+  if (cols <= 1) return { order: items, span }
+  const order: T[] = []
   let segment: T[] = []
-  for (const item of items) {
+  for (const item of arrange(items, cols, isWide)) {
     if (isWide(item)) {
-      fill(segment, cols, out)
+      order.push(...fill(segment, cols, isMap, span), item)
       segment = []
     } else segment.push(item)
   }
-  fill(segment, cols, out)
-  return out
+  order.push(...fill(segment, cols, isMap, span))
+  return { order, span }
 }
 
 export function useGridColumns(el: Ref<HTMLElement | null>): Ref<number> {

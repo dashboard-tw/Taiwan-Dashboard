@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest'
-import { arrange, spans } from './gridLayout'
+import { arrange, layout } from './gridLayout'
 
 const wide = (s: string) => s.startsWith('W')
 
@@ -36,25 +36,30 @@ describe('arrange', () => {
   })
 })
 
-describe('spans', () => {
-  it('stretches a partial last row', () => {
-    const m = spans(['a', 'b', 'c', 'd', 'e', 'f'], 4, wide)
-    expect([m.get('e'), m.get('f')]).toEqual([2, 2])
-  })
-  it('pairs a lone last card with the one before it', () => {
-    const m = spans(['a', 'b', 'c', 'd', 'e'], 4, wide)
-    expect([m.get('a'), m.get('d'), m.get('e')]).toEqual([2, 2, 2])
-  })
-  it('leaves full rows alone', () => {
-    expect(spans(['a', 'b', 'W', 'c', 'd'], 2, wide).size).toBe(0)
-  })
-})
+const map = (s: string) => s.startsWith('m')
 
-describe('lone last card after a wide card', () => {
-  it('pulls one card down so the last row is shared', () => {
-    const items = arrange(['a', 'b', 'c', 'd', 'W', 'e'], 4, wide)
-    expect(items).toEqual(['a', 'b', 'c', 'W', 'd', 'e'])
-    const m = spans(items, 4, wide)
-    expect([m.get('a'), m.get('d'), m.get('e')]).toEqual([2, 2, 2])
+describe('layout', () => {
+  it('stretches only non-map cards in a partial last row', () => {
+    const { order, span } = layout(['a', 'b', 'c', 'd', 'm1', 'e'], 4, wide, map)
+    expect(order.slice(3)).toEqual(['m1', 'd', 'e'])
+    expect(span.get('m1')).toBeUndefined()
+    expect([span.get('d'), span.get('e')]).toEqual([2, 2])
+  })
+  it('swaps a map out of the last row', () => {
+    const { order, span } = layout(['a', 'm1', 'm2', 'b', 'm3'], 4, wide, map)
+    expect(order[4]).toBe('b')
+    expect(span.get('b')).toBe(4)
+    expect([...span.keys()].some(map)).toBe(false)
+  })
+  it('leaves a row of only maps alone', () => {
+    const { span } = layout(['m1', 'm2', 'm3', 'm4', 'm5'], 4, wide, map)
+    expect(span.size).toBe(0)
+  })
+  it('never spans a map card', () => {
+    const items = ['m1', 'a', 'W', 'm2', 'm3', 'b', 'm4', 'c']
+    for (const cols of [2, 3, 4]) {
+      const { span } = layout(items, cols, wide, map)
+      expect([...span.keys()].some(map)).toBe(false)
+    }
   })
 })
