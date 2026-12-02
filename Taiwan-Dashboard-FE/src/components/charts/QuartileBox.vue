@@ -48,8 +48,8 @@ const dots = computed(() => {
   for (const i of sorted.value) {
     const cx = x(i.value)
     let row = 0
-    while (placed.some((p) => Math.abs(p.cx - cx) < 9 && p.cy === 118 + row * 9)) row++
-    placed.push({ cx, cy: 118 + row * 9, label: i.label, value: i.value })
+    while (placed.some((p) => Math.abs(p.cx - cx) < 9 && p.cy === 124 + row * 9)) row++
+    placed.push({ cx, cy: 124 + row * 9, label: i.label, value: i.value })
   }
   return placed
 })
@@ -83,7 +83,7 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
         />
         <line :x1="x(stats.med)" :x2="x(stats.med)" y1="46" y2="94" class="median" />
       </g>
-      <text :x="x(stats.med)" y="38" text-anchor="middle" class="em">
+      <text :x="x(stats.med)" y="108" text-anchor="middle" class="em">
         中位數 {{ fmt(stats.med) }}
       </text>
       <text v-if="lowest" :x="x(stats.min)" y="24" text-anchor="start">
