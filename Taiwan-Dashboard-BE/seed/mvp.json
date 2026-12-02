@@ -10410,6 +10410,38 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "land-subsidence-by-county",
+      "name": "各縣市地層下陷速率",
+      "topic": "reservoir",
+      "short_desc": "最近一年各縣市地面下陷了幾公分",
+      "long_desc": "水利署 GNSS 固定站最近一個完整年度的高程變化，取同縣市各站平均。正值代表下陷，負值代表抬升。每年公布一次前一年的結果。只有設站的縣市有資料。",
+      "use_case": "看哪些地區的地層還在下陷，下陷得多快。",
+      "dataset_ids": ["land_subsidence"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "公分",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/36694"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH y AS (\n  SELECT max(year) AS y FROM data.land_subsidence_gnss WHERE rate_cm IS NOT NULL\n)\nSELECT s.county_code, round(-avg(s.rate_cm), 1) AS data\nFROM data.land_subsidence_gnss s, y\nWHERE s.year = y.y AND s.rate_cm IS NOT NULL AND s.county_code IS NOT NULL\nGROUP BY s.county_code\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH y AS (\n  SELECT max(year) AS y FROM data.land_subsidence_gnss WHERE rate_cm IS NOT NULL\n)\nSELECT s.station_name AS x_axis, round(-s.rate_cm, 1) AS data\nFROM data.land_subsidence_gnss s, y\nWHERE s.year = y.y AND s.rate_cm IS NOT NULL AND s.county_code = :county\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "各縣市地層下陷速率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     }
   ],
   "dashboards": [
@@ -10585,7 +10617,8 @@
         {"component": "drought-alert-latest", "size": "normal"},
         {"component": "reservoir-trophic", "size": "normal"},
         {"component": "reservoir-days-to-20", "size": "normal"},
-        {"component": "reservoir-30day-outlook", "size": "normal"}
+        {"component": "reservoir-30day-outlook", "size": "normal"},
+        {"component": "land-subsidence-by-county", "size": "normal"}
       ]
     },
     {
