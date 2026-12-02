@@ -35,6 +35,7 @@ import (
 	"dashboard.tw/backend/internal/sources/cwa"
 	"dashboard.tw/backend/internal/sources/debris"
 	"dashboard.tw/backend/internal/sources/disease"
+	"dashboard.tw/backend/internal/sources/drinkwater"
 	"dashboard.tw/backend/internal/sources/drug"
 	"dashboard.tw/backend/internal/sources/earthquake"
 	"dashboard.tw/backend/internal/sources/economy"
@@ -234,6 +235,10 @@ func registry(cfg config.Config) []scheduled {
 		{&newresident.Pipeline{Base: newresident.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 23*h + 47*m}},
 		{&animal.PopulationPipeline{URL: animal.DefaultPopulationURL},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 23*h + 41*m}},
+		{&drinkwater.TapPipeline{URL: drinkwater.DefaultTapURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 1*h + 29*m}},
+		{&drinkwater.PackagedPipeline{URL: drinkwater.DefaultPackagedURL, APIKey: cfg.MoenvAPIKey},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 25*h + 29*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

@@ -1,0 +1,222 @@
+[
+ {
+  "county": "屏東縣",
+  "test_date": "1141007",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,鐵,錳,汞,硝酸鹽氮,亞硝酸鹽氮,氨氮,總溶解固體量",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": "10013"
+ },
+ {
+  "county": "屏東縣",
+  "test_date": "1141007",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,鐵,錳,汞,硝酸鹽氮,亞硝酸鹽氮,氨氮,總溶解固體量",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": "10013"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1140312",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": "64000"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1131115",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": "64000"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1130604",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,鉛,鉻,鎘,鋇,銻,鎳,銀,硒,砷,汞,氰鹽,氟鹽,硝酸鹽氮,亞硝酸鹽氮,氨氮,酚類,陰離子界面活性劑,三氯乙烯,四氯化碳,1,1,1-三氯乙烷,1,2-二氯乙烷,氯乙烯,苯,對-二氯苯,1,1-二氯乙烯,安殺番,靈丹,丁基拉草,2,4-地,巴拉刈,納乃得,加保扶,滅必蝨,達馬松,大利松,巴拉松,一品松,亞素靈",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": "64000"
+ },
+ {
+  "county": "宜蘭縣",
+  "test_date": "1120605",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": null
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1130125",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,硝酸鹽氮,氨氮",
+  "items_failed": "氨氮",
+  "location_tested": "",
+  "county_code": null
+ },
+ {
+  "county": "宜蘭縣",
+  "test_date": "1130130",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": null
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1120822",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": null
+ },
+ {
+  "county": "彰化縣",
+  "test_date": "1120322",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": null
+ },
+ {
+  "county": "屏東縣",
+  "test_date": "1120328",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": null
+ },
+ {
+  "county": "臺東縣",
+  "test_date": "1110824",
+  "result": "不合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群",
+  "items_failed": "大腸桿菌群",
+  "location_tested": "",
+  "county_code": null
+ },
+ {
+  "county": "屏東縣",
+  "test_date": "1150514",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "濁度",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "10013"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1150519",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "64000"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1150519",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "64000"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1150519",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "64000"
+ },
+ {
+  "county": "南投縣",
+  "test_date": "1141111",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,硝酸鹽氮",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "10008"
+ },
+ {
+  "county": "南投縣",
+  "test_date": "1141104",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,硝酸鹽氮",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "10008"
+ },
+ {
+  "county": "澎湖縣",
+  "test_date": "1141127",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "濁度",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "10016"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1150519",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "64000"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1150519",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "64000"
+ },
+ {
+  "county": "高雄市",
+  "test_date": "1150519",
+  "result": "合格",
+  "org_tested": "",
+  "items_tested": "大腸桿菌群,濁度,色度,砷,硝酸鹽氮,亞硝酸鹽氮,氨氮",
+  "items_failed": "",
+  "location_tested": "",
+  "county_code": "64000"
+ }
+]

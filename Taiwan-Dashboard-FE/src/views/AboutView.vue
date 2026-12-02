@@ -608,6 +608,18 @@ const sources = [
     url: 'https://data.gov.tw/dataset/41771',
     freq: '約兩年',
   },
+  {
+    name: '自來水水質抽驗檢驗結果',
+    agency: '環境部',
+    url: 'https://data.gov.tw/dataset/89035',
+    freq: '每月',
+  },
+  {
+    name: '包裝及盛裝飲用水水源水質抽驗資料',
+    agency: '環境部',
+    url: 'https://data.gov.tw/dataset/28180',
+    freq: '每月',
+  },
 ]
 
 const MINISTRIES = [
