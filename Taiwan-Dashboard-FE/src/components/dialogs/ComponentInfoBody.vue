@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { getComponent } from '../../api/client'
+import { API_BASE, dataPath, getComponent } from '../../api/client'
 import type { ComponentInfo } from '../../api/types'
 import { useComponentData } from '../../composables/useComponentData'
 import { formatObserved } from '../../lib/format'
@@ -71,6 +71,9 @@ const history = useComponentData(
   'history',
   historyQuery,
   () => component.value.has_history,
+)
+const historyCsv = computed(
+  () => `${API_BASE}${dataPath(component.value.slug, 'history', historyQuery.value, 'csv')}`,
 )
 const historyEmpty = computed(() => {
   const d = history.result.value?.data as { data: unknown[] }[] | undefined
@@ -144,6 +147,13 @@ function hostname(link: string): string {
               <p>這段期間沒有資料</p>
             </div>
           </div>
+          <a
+            v-if="history.result.value && !historyEmpty"
+            class="history-csv"
+            :href="historyCsv"
+            download
+            >下載這段期間的 CSV</a
+          >
         </div>
 
         <h2>相關資料</h2>
@@ -255,6 +265,11 @@ h2 {
   opacity: 1;
   background: var(--text-muted);
   color: #ffffff;
+}
+.history-csv {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  font-size: var(--font-s);
 }
 .history-chart {
   position: relative;
