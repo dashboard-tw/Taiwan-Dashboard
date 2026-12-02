@@ -9961,7 +9961,7 @@
       "unit": "次",
       "decimals": 1,
       "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
-      "links": ["https://data.gov.tw/dataset/12096"],
+      "links": ["https://statis.moi.gov.tw/micst/webMain.aspx?k=defjsp"],
       "status": "published",
       "queries": [
         {
@@ -9992,7 +9992,7 @@
       "colors": [],
       "unit": "人",
       "decimals": 0,
-      "links": ["https://data.gov.tw/dataset/12096"],
+      "links": ["https://statis.moi.gov.tw/micst/webMain.aspx?k=defjsp"],
       "status": "published",
       "queries": [
         {
@@ -10021,7 +10021,7 @@
       "colors": [],
       "unit": "人",
       "decimals": 1,
-      "links": ["https://data.gov.tw/dataset/12096"],
+      "links": ["https://statis.moi.gov.tw/micst/webMain.aspx?k=defjsp"],
       "status": "published",
       "queries": [
         {
@@ -10045,7 +10045,7 @@
       "colors": [],
       "unit": "次",
       "decimals": 0,
-      "links": ["https://data.gov.tw/dataset/12096"],
+      "links": ["https://statis.moi.gov.tw/micst/webMain.aspx?k=defjsp"],
       "status": "published",
       "queries": [
         {
@@ -10416,7 +10416,7 @@
       "name": "各縣市地層下陷速率",
       "topic": "reservoir",
       "short_desc": "最近一年各縣市地面下陷了幾公分",
-      "long_desc": "水利署 GNSS 固定站最近一個完整年度的高程變化，取同縣市各站平均。正值代表下陷，負值代表抬升。每年公布一次前一年的結果。只有設站的縣市有資料。",
+      "long_desc": "水利署 GNSS 固定站最近一個完整年度的高程變化，取同縣市各站平均。正值代表下陷，負值代表抬升。每年公布一次前一年的結果。只有設站的縣市有資料。只有一個測站的縣市，數字僅供參考。",
       "use_case": "看哪些地區的地層還在下陷，下陷得多快。",
       "dataset_ids": ["land_subsidence"],
       "time_range": "current",

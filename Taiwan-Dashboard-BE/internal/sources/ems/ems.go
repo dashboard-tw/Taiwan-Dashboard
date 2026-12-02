@@ -117,7 +117,7 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 		ID:           "ems_month",
 		Name:         "各縣市每月消防緊急救護服務",
 		SourceAgency: "內政部消防署",
-		SourceURL:    "https://data.gov.tw/dataset/12096",
+		SourceURL:    "https://statis.moi.gov.tw/micst/webMain.aspx?k=defjsp",
 		UpdateFreq:   30 * 24 * time.Hour,
 		StaleAfter:   120 * 24 * time.Hour,
 	}

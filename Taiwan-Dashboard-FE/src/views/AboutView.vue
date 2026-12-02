@@ -508,7 +508,7 @@ const sources = [
   {
     name: '消防緊急救護服務',
     agency: '內政部消防署',
-    url: 'https://data.gov.tw/dataset/12096',
+    url: 'https://statis.moi.gov.tw/micst/webMain.aspx?k=defjsp',
     freq: '每月',
   },
   {
