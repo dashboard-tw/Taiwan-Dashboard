@@ -34,7 +34,7 @@ const emit = defineEmits<{ select: [code: string] }>()
 
 const shapes = computed(() => countyShapes(props.geo))
 
-const STEP_MS = 35
+const STEP_MS = 50
 const ROW_PX = 50
 
 const order = computed(() =>

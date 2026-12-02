@@ -69,7 +69,10 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
         :key="`${picked}-${i}`"
         viewBox="0 0 16 24"
         aria-hidden="true"
-        :style="{ color: i <= filledA ? colors[0] : colors[1], animationDelay: `${i * 12}ms` }"
+        :style="{
+          color: i <= filledA ? colors[0] : colors[1],
+          animationDelay: `${(i - 1) * 20}ms`,
+        }"
       >
         <circle cx="8" cy="4" r="3.6" fill="currentColor" />
         <path d="M3 10.5a5 5 0 0 1 10 0V17h-2.4v7H5.4v-7H3z" fill="currentColor" />
@@ -147,15 +150,13 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
   max-width: 1.25rem;
   height: auto;
   opacity: 0;
-  transform: translateY(0.4rem);
 }
 .grid.ready svg {
-  animation: rise 0.3s ease-out forwards;
+  animation: appear 0.1s linear both;
 }
-@keyframes rise {
+@keyframes appear {
   to {
     opacity: 1;
-    transform: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
