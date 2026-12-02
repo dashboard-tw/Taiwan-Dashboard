@@ -50,6 +50,16 @@ function stack(totals: number[]) {
 const left = computed(() => stack(leftTotals.value))
 const right = computed(() => stack(rightTotals.value))
 const fmt = (v: number) => formatNumber(v, props.decimals)
+function labelYs(nodes: { y: number; h: number }[]): number[] {
+  const ys: number[] = []
+  for (const n of nodes) {
+    const want = n.y + n.h / 2 + 4
+    ys.push(Math.max(want, (ys[ys.length - 1] ?? -Infinity) + 12))
+  }
+  return ys
+}
+const leftLabels = computed(() => labelYs(left.value))
+const rightLabels = computed(() => labelYs(right.value))
 
 const links = computed(() => {
   const out: { d: string; color: string; title: string }[] = []
@@ -102,14 +112,14 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
           :height="left[ri]!.h"
           :style="{ fill: colors[ri % colors.length] }"
         />
-        <text :x="X0 - 5" :y="left[ri]!.y + left[ri]!.h / 2 + 4" text-anchor="end">
+        <text :x="X0 - 5" :y="leftLabels[ri]" text-anchor="end">
           {{ r.name }}
           <tspan class="n">{{ fmt(leftTotals[ri]!) }}</tspan>
         </text>
       </g>
       <g v-for="(c, ci) in columns" :key="c">
         <rect :x="X1" :y="right[ci]!.y" :width="NODE" :height="right[ci]!.h" class="right" />
-        <text :x="X1 + NODE + 5" :y="right[ci]!.y + right[ci]!.h / 2 + 4">
+        <text :x="X1 + NODE + 5" :y="rightLabels[ci]">
           {{ c }}
           <tspan class="n">{{ fmt(rightTotals[ci]!) }}</tspan>
         </text>

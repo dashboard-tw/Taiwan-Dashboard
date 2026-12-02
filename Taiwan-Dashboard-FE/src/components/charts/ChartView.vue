@@ -588,6 +588,16 @@ const negColumnOptions = computed<ApexOptions>(() => {
       ...barRange(values),
       labels: { formatter: (v: number) => axisNumber(v, axisDecimals(values), isBig(values)) },
     },
+    xaxis: {
+      ...base.xaxis,
+      labels: {
+        rotate: values.length > 8 ? -90 : -45,
+        rotateAlways: values.length > 8,
+        hideOverlappingLabels: false,
+        trim: false,
+        style: { fontSize: values.length > 12 ? '10px' : '11px' },
+      },
+    },
     annotations: { yaxis: [{ y: 0, borderColor: resolveVar('var(--text-secondary)') }] },
   }
 })
