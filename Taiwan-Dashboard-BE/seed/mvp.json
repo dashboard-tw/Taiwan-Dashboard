@@ -10791,10 +10791,10 @@
         {"component": "fire-monthly", "size": "normal"},
         {"component": "fire-cause", "size": "normal"},
         {"component": "fire-arrival", "size": "normal"},
-        {"component": "ems-rate-by-county", "size": "wide"},
         {"component": "ems-cause", "size": "normal"},
-        {"component": "ems-ohca", "size": "normal"},
-        {"component": "ems-monthly", "size": "wide"}
+        {"component": "ems-rate-by-county", "size": "wide"},
+        {"component": "ems-monthly", "size": "wide"},
+        {"component": "ems-ohca", "size": "normal"}
       ]
     },
     {
@@ -11384,8 +11384,8 @@
         {"component": "dv-by-county", "size": "normal"},
         {"component": "child-protection-by-county", "size": "normal"},
         {"component": "protection-trend", "size": "normal"},
-        {"component": "dv-victim", "size": "normal"},
         {"component": "elder-home-per-1k-elderly", "size": "wide"},
+        {"component": "dv-victim", "size": "normal"},
         {"component": "elder-home-trend", "size": "normal"},
         {"component": "elder-home-bed-mix", "size": "normal"}
       ]
@@ -11428,17 +11428,17 @@
         {"component": "president-history", "size": "normal"},
         {"component": "party-vote-latest", "size": "normal"},
         {"component": "party-vote-trend", "size": "normal"},
-        {"component": "mayor-elected", "size": "wide"},
         {"component": "mayor-party", "size": "normal"},
+        {"component": "mayor-elected", "size": "wide"},
         {"component": "mayor-by-county", "size": "normal"},
         {"component": "mayor-by-town", "size": "normal"},
         {"component": "president-by-town", "size": "normal"},
         {"component": "legislator-seats", "size": "normal"},
         {"component": "legislator-history", "size": "normal"},
         {"component": "council-seats", "size": "normal"},
+        {"component": "referendum-result", "size": "wide"},
         {"component": "turnout-by-county", "size": "normal"},
         {"component": "turnout-trend", "size": "normal"},
-        {"component": "referendum-result", "size": "wide"},
         {"component": "referendum-turnout", "size": "normal"}
       ]
     },
