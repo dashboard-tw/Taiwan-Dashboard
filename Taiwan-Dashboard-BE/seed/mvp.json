@@ -11360,7 +11360,7 @@
         {"component": "fire-cause", "size": "normal"},
         {"component": "fire-arrival", "size": "normal"},
         {"component": "ems-cause", "size": "normal"},
-        {"component": "ems-rate-by-county", "size": "wide"},
+        {"component": "ems-rate-by-county", "size": "normal"},
         {"component": "ems-monthly", "size": "wide"},
         {"component": "ems-ohca", "size": "normal"}
       ]
@@ -11972,7 +11972,7 @@
         {"component": "dv-by-county", "size": "normal"},
         {"component": "child-protection-by-county", "size": "normal"},
         {"component": "protection-trend", "size": "normal"},
-        {"component": "elder-home-per-1k-elderly", "size": "wide"},
+        {"component": "elder-home-per-1k-elderly", "size": "normal"},
         {"component": "dv-victim", "size": "normal"},
         {"component": "elder-home-trend", "size": "normal"},
         {"component": "elder-home-bed-mix", "size": "normal"}
