@@ -183,6 +183,7 @@ TDX 管線的排程以每天約 120 次來分配：
 | `groundwater_well` | `groundwater/` | 經濟部水利署 地下水觀測井井況（井位、縣市、分區） | 每週 |
 | `groundwater_level` | `groundwater/` | 經濟部水利署 地下水位即時資料（每天存一筆各井水位，保留兩年） | 每天 |
 | `land_subsidence` | `groundwater/` | 經濟部水利署 地層下陷 GNSS 監測（各站年度高程變化） | 每週（來源每年） |
+| `migration_month` | `population/` | 戶政司 遷入遷出統計表 `ODRP011`（扣除縣市內遷移，加總成縣市） | 每週（來源每月） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

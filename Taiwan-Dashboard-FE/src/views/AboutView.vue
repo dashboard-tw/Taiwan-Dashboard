@@ -565,6 +565,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/36694',
     freq: '每年',
   },
+  {
+    name: '遷入遷出統計表',
+    agency: '內政部戶政司',
+    url: 'https://data.gov.tw/dataset/77144',
+    freq: '每月',
+  },
 ]
 
 const MINISTRIES = [

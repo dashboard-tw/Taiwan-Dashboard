@@ -221,6 +221,8 @@ func registry(cfg config.Config) []scheduled {
 		{&groundwater.WellPipeline{URL: groundwater.DefaultWellURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 3*24*h + 20*h + 17*m}},
 		{&groundwater.LevelPipeline{URL: groundwater.DefaultLevelURL}, pipeline.Schedule{Every: 24 * h, Offset: 20*h + 17*m}},
 		{&groundwater.SubsidencePipeline{URL: groundwater.DefaultGNSSURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 4*24*h + 20*h + 17*m}},
+		{&population.MigrationPipeline{URL: population.DefaultMigrationURL},
+			pipeline.Schedule{Every: 7 * 24 * h, Offset: 21*h + 23*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,
