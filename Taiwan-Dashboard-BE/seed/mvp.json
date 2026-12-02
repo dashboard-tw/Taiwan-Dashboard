@@ -8338,7 +8338,7 @@
       "use_case": "比較各地工作年齡人口的扶養負擔。",
       "dataset_ids": ["dependency"],
       "time_range": "current",
-      "chart_types": ["ColumnChart"],
+      "chart_types": ["BarChart"],
       "colors": [],
       "unit": "",
       "decimals": 1,
