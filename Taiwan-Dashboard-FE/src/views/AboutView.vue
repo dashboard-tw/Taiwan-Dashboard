@@ -620,6 +620,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/28180',
     freq: '每月',
   },
+  {
+    name: '勞工保險投保人數－按地區別、投保薪資及性別',
+    agency: '勞動部勞工保險局',
+    url: 'https://data.gov.tw/dataset/119861',
+    freq: '每年',
+  },
 ]
 
 const MINISTRIES = [

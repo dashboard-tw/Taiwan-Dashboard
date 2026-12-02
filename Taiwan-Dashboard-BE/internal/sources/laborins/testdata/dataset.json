@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "result": {
+    "title": "勞工保險投保人數-按地區別、投保薪資及性別",
+    "distribution": [
+      {
+        "resourceFormat": "CSV",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030232-2UH",
+        "resourceDescription": "113年"
+      },
+      {
+        "resourceFormat": "JSON",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030232-qUT",
+        "resourceDescription": "113年"
+      },
+      {
+        "resourceFormat": "WEBSERVICES",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/rest/datastore/A17000000J-030232-XTi",
+        "resourceDescription": "113年"
+      },
+      {
+        "resourceFormat": "XML",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030232-wu2",
+        "resourceDescription": "113年"
+      },
+      {
+        "resourceFormat": "CSV",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030232-9dv",
+        "resourceDescription": "114年"
+      },
+      {
+        "resourceFormat": "JSON",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030232-o55",
+        "resourceDescription": "114年"
+      },
+      {
+        "resourceFormat": "WEBSERVICES",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/rest/datastore/A17000000J-030232-bmq",
+        "resourceDescription": "114年"
+      },
+      {
+        "resourceFormat": "XML",
+        "resourceDownloadUrl": "https://apiservice.mol.gov.tw/OdService/download/A17000000J-030232-ftv",
+        "resourceDescription": "114年"
+      }
+    ]
+  }
+}

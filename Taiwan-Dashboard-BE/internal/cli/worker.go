@@ -54,6 +54,7 @@ import (
 	"dashboard.tw/backend/internal/sources/invoice"
 	"dashboard.tw/backend/internal/sources/jobs"
 	"dashboard.tw/backend/internal/sources/labor"
+	"dashboard.tw/backend/internal/sources/laborins"
 	"dashboard.tw/backend/internal/sources/library"
 	"dashboard.tw/backend/internal/sources/ltcstat"
 	"dashboard.tw/backend/internal/sources/migrant"
@@ -239,6 +240,7 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 1*h + 29*m}},
 		{&drinkwater.PackagedPipeline{URL: drinkwater.DefaultPackagedURL, APIKey: cfg.MoenvAPIKey},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 25*h + 29*m}},
+		{&laborins.Pipeline{Base: laborins.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 17*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,
