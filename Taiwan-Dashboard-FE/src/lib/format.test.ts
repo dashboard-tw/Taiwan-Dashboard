@@ -25,6 +25,7 @@ describe('formatPeriod', () => {
 
 describe('formatFreq', () => {
   it('names quarters and half years', () => {
+    expect(formatFreq(15 * day)).toBe('每半個月更新')
     expect(formatFreq(60 * day)).toBe('每兩個月更新')
     expect(formatFreq(91 * day)).toBe('每季更新')
     expect(formatFreq(182 * day)).toBe('每半年更新')

@@ -68,6 +68,7 @@ export function formatFreq(seconds: number | undefined): string {
   const d = h / 24
   if (d === 1) return '每天更新'
   if (d === 7) return '每週更新'
+  if (d >= 14 && d <= 16) return '每半個月更新'
   if (d >= 28 && d <= 31) return '每月更新'
   if (d >= 59 && d <= 62) return '每兩個月更新'
   if (d >= 89 && d <= 92) return '每季更新'
