@@ -72,6 +72,7 @@ export function formatFreq(seconds: number | undefined): string {
   if (d >= 59 && d <= 62) return '每兩個月更新'
   if (d >= 89 && d <= 92) return '每季更新'
   if (d >= 180 && d <= 184) return '每半年更新'
+  if (d >= 700) return '約兩年更新'
   if (d >= 360) return '每年更新'
   return `每${d}天更新`
 }

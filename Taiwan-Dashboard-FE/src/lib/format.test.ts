@@ -28,6 +28,8 @@ describe('formatFreq', () => {
     expect(formatFreq(60 * day)).toBe('每兩個月更新')
     expect(formatFreq(91 * day)).toBe('每季更新')
     expect(formatFreq(182 * day)).toBe('每半年更新')
+    expect(formatFreq(730 * day)).toBe('約兩年更新')
+    expect(formatFreq(365 * day)).toBe('每年更新')
     expect(formatFreq(10 * day)).toBe('每10天更新')
   })
 })

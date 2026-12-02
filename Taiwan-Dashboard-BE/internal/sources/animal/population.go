@@ -74,7 +74,7 @@ func (p *PopulationPipeline) Dataset() pipeline.Dataset {
 		Name:         "年度犬貓統計表",
 		SourceAgency: "農業部",
 		SourceURL:    "https://data.gov.tw/dataset/41771",
-		UpdateFreq:   7 * 24 * time.Hour,
+		UpdateFreq:   2 * 365 * 24 * time.Hour,
 		StaleAfter:   3 * 365 * 24 * time.Hour,
 	}
 }
