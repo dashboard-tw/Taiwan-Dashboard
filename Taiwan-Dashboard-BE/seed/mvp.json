@@ -1417,7 +1417,7 @@
       "use_case": "觀察乾旱或豐水期的水庫狀況。",
       "dataset_ids": ["reservoir_obs", "reservoir_ref"],
       "time_range": "month",
-      "chart_types": ["WaterTankChart", "BarChart"],
+      "chart_types": ["WaterTankChart", "ThresholdChart", "BarChart"],
       "colors": [],
       "unit": "%",
       "decimals": 1,
@@ -11100,6 +11100,126 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "income-rank-change",
+      "name": "平均所得名次變化",
+      "topic": "economy",
+      "short_desc": "各縣市平均每戶所得的名次，最新一年和前一年比",
+      "long_desc": "財政部綜合所得稅申報資料，每戶所得總額除以戶數。左邊是前一年的名次，右邊是最新一年。線往上代表名次上升。",
+      "use_case": "看哪些縣市的所得排名在變。",
+      "dataset_ids": ["income_town"],
+      "time_range": "current",
+      "chart_types": ["RankChangeChart"],
+      "colors": [],
+      "unit": "萬元",
+      "decimals": 1,
+      "links": ["https://www.fia.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT i.year::text || ' 年' AS x_axis, c.name AS y_axis, round(sum(i.income_k)::numeric / sum(i.households) / 10, 1) AS data\nFROM data.income_town i\nJOIN ref.county c ON c.code = i.county_code\nWHERE i.year >= (SELECT max(year) FROM data.income_town) - 1\nGROUP BY i.year, c.name, c.sort_order\nORDER BY i.year, c.sort_order"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "crime-rate-rank-change",
+      "name": "刑案發生率名次變化",
+      "topic": "crime",
+      "short_desc": "各縣市每十萬人刑案件數的名次，最近 12 個月和前 12 個月比",
+      "long_desc": "警政署每月的刑事案件發生件數，除以縣市人口再乘以十萬。名次由高到低排，第 1 名是刑案比例最高的縣市。",
+      "use_case": "看哪些縣市的治安排名在變。",
+      "dataset_ids": ["crime_month", "population_year"],
+      "time_range": "current",
+      "chart_types": ["RankChangeChart"],
+      "colors": [],
+      "unit": "件/十萬人",
+      "decimals": 1,
+      "links": ["https://data.gov.tw/dataset/9603"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "WITH m AS (SELECT max(month) AS mx FROM data.crime_month)\nSELECT CASE WHEN s.month > m.mx - interval '12 months' THEN '最近 12 個月' ELSE '前 12 個月' END AS x_axis,\n       c.name AS y_axis, round(sum(s.cases) * 1e5 / max(p.population), 1) AS data\nFROM data.crime_month s\nCROSS JOIN m\nJOIN ref.county c ON c.code = s.county_code\nJOIN data.population_year p ON p.county_code = s.county_code AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE s.category = '總計' AND s.month > m.mx - interval '24 months'\nGROUP BY 1, c.name, c.sort_order\nORDER BY min(s.month), c.sort_order"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "births-county-multiples",
+      "name": "各縣市每月出生數",
+      "topic": "population",
+      "short_desc": "22 個縣市最近兩年每月的出生數",
+      "long_desc": "內政部戶政司每月公布的出生登記數。每個縣市一格，用各自的刻度，方便看走勢。",
+      "use_case": "比較各縣市出生數的起伏。",
+      "dataset_ids": ["vital_month"],
+      "time_range": "twoyear",
+      "chart_types": ["SmallMultiplesChart"],
+      "colors": ["#0f766e"],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://www.ris.gov.tw/app/portal/346"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT v.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, c.name AS y_axis, v.births AS data\nFROM data.vital_month v\nJOIN ref.county c ON c.code = v.county_code\nWHERE v.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY c.sort_order, 1"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "crime-county-multiples",
+      "name": "各縣市每月刑案",
+      "topic": "crime",
+      "short_desc": "22 個縣市最近兩年每月的刑案件數",
+      "long_desc": "警政署每月的刑事案件發生件數。每個縣市一格，用各自的刻度，方便看走勢。",
+      "use_case": "找出刑案走勢和別的縣市不一樣的地方。",
+      "dataset_ids": ["crime_month"],
+      "time_range": "twoyear",
+      "chart_types": ["SmallMultiplesChart"],
+      "colors": ["#7c3aed"],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/9603"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, c.name AS y_axis, s.cases AS data\nFROM data.crime_month s\nJOIN ref.county c ON c.code = s.county_code\nWHERE s.category = '總計' AND s.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY c.sort_order, 1"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "power-reserve-forecast",
+      "name": "未來兩個月預估備轉容量率",
+      "topic": "power",
+      "short_desc": "台電預估未來每十天的尖峰備轉容量率",
+      "long_desc": "台電公布的未來電力供需預估，每十天一筆。備轉容量率低於 10% 代表供電吃緊，低於 6% 可能限電。預估會隨天氣和機組狀況調整。",
+      "use_case": "提早知道哪幾天電可能比較吃緊。",
+      "dataset_ids": ["power_supply_forecast"],
+      "time_range": "current",
+      "chart_types": ["ThresholdChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://www.taipower.com.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(f.forecast_date, 'MM/DD') AS x_axis, round(f.reserve_pct, 1) AS data\nFROM data.power_supply_forecast f\nWHERE f.published_on = (SELECT max(published_on) FROM data.power_supply_forecast)\n  AND f.forecast_date >= current_date\nORDER BY f.forecast_date\nLIMIT 8"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -11326,7 +11446,8 @@
         {"component": "energy-consumption-mix", "size": "normal"},
         {"component": "solar-capacity-county", "size": "normal"},
         {"component": "solar-density-county", "size": "normal"},
-        {"component": "solar-capacity-yearly", "size": "normal"}
+        {"component": "solar-capacity-yearly", "size": "normal"},
+        {"component": "power-reserve-forecast", "size": "normal"}
       ]
     },
     {
@@ -11575,13 +11696,14 @@
         {"component": "population-density", "size": "normal"},
         {"component": "population-change", "size": "normal"},
         {"component": "household-size", "size": "normal"},
-        {"component": "marriage-month-heatmap", "size": "wide"},
         {"component": "births-deaths-trend", "size": "normal"},
         {"component": "birth-rate-by-county", "size": "normal"},
         {"component": "marriage-trend", "size": "normal"},
         {"component": "foreign-by-county", "size": "normal"},
         {"component": "foreign-nationality", "size": "normal"},
         {"component": "marriage-rate-by-county", "size": "normal"},
+        {"component": "marriage-month-heatmap", "size": "wide"},
+        {"component": "births-county-multiples", "size": "wide"},
         {"component": "aging-index-by-county", "size": "normal"},
         {"component": "aging-index-trend", "size": "normal"},
         {"component": "dependency-by-county", "size": "normal"},
@@ -11626,9 +11748,11 @@
         {"component": "fraud-by-county", "size": "normal"},
         {"component": "crime-change-by-county", "size": "normal"},
         {"component": "drug-case-trend", "size": "wide"},
+        {"component": "crime-county-multiples", "size": "wide"},
         {"component": "crime-category-change", "size": "normal"},
         {"component": "drug-case-outcome", "size": "normal"},
-        {"component": "drug-case-offense", "size": "normal"}
+        {"component": "drug-case-offense", "size": "normal"},
+        {"component": "crime-rate-rank-change", "size": "normal"}
       ]
     },
     {
@@ -11657,7 +11781,8 @@
         {"component": "factory-change-by-county", "size": "normal"},
         {"component": "invoice-big-prize-by-county", "size": "normal"},
         {"component": "invoice-big-prize-industry", "size": "normal"},
-        {"component": "invoice-big-prize-trend", "size": "normal"}
+        {"component": "invoice-big-prize-trend", "size": "normal"},
+        {"component": "income-rank-change", "size": "normal"}
       ]
     },
     {
