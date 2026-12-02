@@ -77,6 +77,21 @@ const historyEmpty = computed(() => {
   return !d || d.every((s) => s.data.length === 0)
 })
 
+const cited = ref(false)
+async function cite() {
+  const c = component.value
+  const agencies = [...new Set((c.sources ?? []).map((x) => x.agency))].join('、')
+  const qs = props.county ? `?county=${props.county}` : ''
+  const text = `資料來源：${agencies}，經臺灣儀表板整理。${c.name}，${location.origin}/components/${c.slug}${qs}`
+  try {
+    await navigator.clipboard.writeText(text)
+    cited.value = true
+    setTimeout(() => (cited.value = false), 2000)
+  } catch {
+    window.prompt('請複製以下文字', text)
+  }
+}
+
 function hostname(link: string): string {
   try {
     return new URL(link).hostname
@@ -156,6 +171,10 @@ function hostname(link: string): string {
         </button>
         <button type="button" class="btn-highlight" @click="dialogs.openEmbed(component, county)">
           <span class="mi" aria-hidden="true">code</span>內嵌
+        </button>
+        <button type="button" class="btn-highlight" @click="cite">
+          <span class="mi" aria-hidden="true">{{ cited ? 'check' : 'content_copy' }}</span
+          >{{ cited ? '已複製' : '複製出處' }}
         </button>
       </div>
     </div>
