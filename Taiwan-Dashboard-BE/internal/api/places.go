@@ -18,7 +18,7 @@ func (h screenHandlers) placeCategories(c *gin.Context) {
 		h.fail(c, err)
 		return
 	}
-	respondJSON(c, gin.H{"data": list}, false, cachePlaces)
+	respondJSON(c, gin.H{"data": list}, false, cachePublic)
 }
 
 func (h screenHandlers) placePoints(c *gin.Context) {
@@ -27,7 +27,11 @@ func (h screenHandlers) placePoints(c *gin.Context) {
 		h.fail(c, err)
 		return
 	}
-	respondJSON(c, gin.H{"data": p}, false, cachePlaces)
+	cc := cachePlaces
+	if len(p.IDs) == 0 {
+		cc = cachePublic
+	}
+	respondJSON(c, gin.H{"data": p}, false, cc)
 }
 
 func (h screenHandlers) placeDetail(c *gin.Context) {

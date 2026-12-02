@@ -66,9 +66,11 @@ const searching = computed(() => q.value.trim() !== '')
 const canList = computed(
   () => enabled.value.length > 0 && (!!mine.value || searching.value || zoom.value >= NEAR_ZOOM),
 )
+const OSM = 'OpenStreetMap 貢獻者'
 const sources = computed(() => {
   const names = new Set(enabled.value.map((id) => byID.value.get(id)?.source).filter(Boolean))
-  return [...names].join('、')
+  const osm = names.delete(OSM)
+  return { gov: [...names].join('、'), osm }
 })
 
 function readQuery(): string[] {
@@ -128,7 +130,7 @@ async function show(id: string) {
     clusterRadius: 40,
     clusterMaxZoom: 14,
   })
-  const before = m.getLayer('sel') ? 'sel' : undefined
+  const before = m.getLayer('hits') ? 'hits' : undefined
   m.addLayer(
     {
       id: `pc-${id}`,
@@ -137,7 +139,8 @@ async function show(id: string) {
       filter: ['has', 'point_count'],
       paint: {
         'circle-color': color,
-        'circle-opacity': 0.82,
+        'circle-opacity': searching.value ? 0.2 : 0.82,
+        'circle-stroke-opacity': searching.value ? 0.2 : 1,
         'circle-radius': clusterRadius(reduceMotion ? 1 : 0),
         'circle-stroke-color': '#ffffff',
         'circle-stroke-width': 1.5,
@@ -153,6 +156,8 @@ async function show(id: string) {
       filter: ['!', ['has', 'point_count']],
       paint: {
         'circle-color': color,
+        'circle-opacity': searching.value ? 0.2 : 1,
+        'circle-stroke-opacity': searching.value ? 0.2 : 1,
         'circle-radius': pointRadius(reduceMotion ? 1 : 0),
         'circle-stroke-color': '#ffffff',
         'circle-stroke-width': 1.5,
@@ -346,6 +351,30 @@ async function loadNear() {
 }
 
 watch([enabled, q, mine], scheduleNear, { deep: true })
+
+// 搜尋時其他點變淡，只突顯搜尋結果
+watch([near, searching], () => {
+  const m = map.value
+  if (!m || !ready.value) return
+  for (const id of shown) {
+    if (!m.getLayer(`pp-${id}`)) continue
+    m.setPaintProperty(`pc-${id}`, 'circle-opacity', searching.value ? 0.2 : 0.82)
+    m.setPaintProperty(`pp-${id}`, 'circle-opacity', searching.value ? 0.2 : 1)
+    for (const l of [`pc-${id}`, `pp-${id}`])
+      m.setPaintProperty(l, 'circle-stroke-opacity', searching.value ? 0.2 : 1)
+  }
+  const src = m.getSource('hits') as GeoJSONSource | undefined
+  src?.setData({
+    type: 'FeatureCollection',
+    features: searching.value
+      ? near.value.map((p) => ({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+          properties: { id: p.id, c: p.category, color: placeStyle(p.category).color },
+        }))
+      : [],
+  })
+})
 watch(enabled, syncLayers)
 
 function readView() {
@@ -375,7 +404,26 @@ onMounted(async () => {
   m.touchZoomRotate.disableRotation()
   m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
   map.value = m
+  if (import.meta.env.DEV) (window as unknown as { __map: MapLibreMap }).__map = m
   m.on('load', () => {
+    m.addSource('hits', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    m.addLayer({
+      id: 'hits',
+      type: 'circle',
+      source: 'hits',
+      paint: {
+        'circle-radius': 8,
+        'circle-color': ['get', 'color'],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    })
+    m.on('click', 'hits', (e: MapLayerMouseEvent) => {
+      const f = e.features?.[0]
+      if (f) void select(String(f.properties?.c), String(f.properties?.id))
+    })
+    m.on('mouseenter', 'hits', () => (m.getCanvas().style.cursor = 'pointer'))
+    m.on('mouseleave', 'hits', () => (m.getCanvas().style.cursor = ''))
     m.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     m.addLayer({
       id: 'sel',
@@ -442,7 +490,7 @@ const listTitle = computed(() => {
         <label class="search">
           <span class="visually-hidden">搜尋地點名稱</span>
           <span class="mi" aria-hidden="true">search</span>
-          <input v-model="q" type="search" placeholder="搜尋名稱，例如星巴克" maxlength="40" />
+          <input v-model="q" type="search" placeholder="搜尋店名或地點" maxlength="40" />
         </label>
         <button v-if="!mine" type="button" class="locate" :disabled="locating" @click="locate">
           <span class="mi" aria-hidden="true">my_location</span
@@ -478,7 +526,7 @@ const listTitle = computed(() => {
                       >{{ placeStyle(c.id).icon }}</span
                     >
                     <span class="cat-name">{{ c.name }}</span>
-                    <span class="count">{{ formatNumber(c.count) }}</span>
+                    <span class="visually-hidden">，{{ formatNumber(c.count) }} 處</span>
                   </label>
                 </li>
               </ul>
@@ -557,8 +605,8 @@ const listTitle = computed(() => {
     </div>
 
     <p class="source">
-      資料來源：{{ sources || '各機關' }}，經本站整理。便利商店、超市、咖啡廳和公園的資料來自
-      OpenStreetMap 貢獻者，以 ODbL 授權。距離是直線距離。
+      <template v-if="sources.gov">資料來源：{{ sources.gov }}，經本站整理。</template>
+      便利商店、超市、咖啡廳和公園的資料來自 OpenStreetMap 貢獻者，以 ODbL 授權。距離是直線距離。
     </p>
   </div>
 </template>
@@ -627,7 +675,7 @@ const listTitle = computed(() => {
 }
 .layout {
   display: grid;
-  grid-template-columns: 22rem minmax(0, 1fr);
+  grid-template-columns: 24rem minmax(0, 1fr);
   gap: var(--font-m);
   height: calc(100vh - var(--header-h) - 3.2rem - var(--font-m) * 3);
   min-height: 30rem;
@@ -663,7 +711,7 @@ legend {
 }
 fieldset ul {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.25rem;
   margin: 0;
   padding: 0;
@@ -672,9 +720,9 @@ fieldset ul {
 .cat {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 2.25rem;
-  padding: 0.2rem 0.4rem;
+  gap: 0.3rem;
+  min-height: 2rem;
+  padding: 0.15rem 0.3rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: pointer;
@@ -708,6 +756,11 @@ fieldset ul {
   background: var(--button-muted) !important;
   color: var(--text-secondary);
 }
+.cat .dot {
+  width: 1.35rem;
+  height: 1.35rem;
+  font-size: 0.85rem;
+}
 .dot.small {
   width: 1.4rem;
   height: 1.4rem;
@@ -716,12 +769,10 @@ fieldset ul {
 .cat-name {
   flex: 1;
   min-width: 0;
-  font-size: var(--font-ms);
-}
-.count {
-  color: var(--text-muted);
   font-size: var(--font-s);
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hint {
   margin: 0;
@@ -851,6 +902,14 @@ fieldset ul {
 }
 .ph.cats {
   height: 30rem;
+}
+@media (min-width: 47.5em) and (max-width: 80em) {
+  .layout {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+  fieldset ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 47.4375em) {
   .layout {

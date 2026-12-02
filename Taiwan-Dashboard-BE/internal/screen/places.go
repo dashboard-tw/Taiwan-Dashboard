@@ -314,7 +314,7 @@ func (s *Service) simpleDetail(ctx context.Context, c PlaceCategory, id string) 
 }
 
 // toiletSuffixRe 拿掉名稱後面的廁所類型與樓層，同一個地點才會顯示同一個名稱。
-const toiletSuffixRe = `(男|女|無障礙|親子|性別友善|混合|廁所|廁|[A-Za-z0-9]|\s|[-_－()（）])+$`
+const toiletSuffixRe = `([(（](男|女|無障礙|親子|性別友善|混合|廁所|廁)+[)）]|男|女|無障礙|親子|性別友善|混合|廁所|廁|[A-Za-z0-9]|\s|[-_－])+$`
 
 var toiletSuffix = regexp.MustCompile(toiletSuffixRe)
 

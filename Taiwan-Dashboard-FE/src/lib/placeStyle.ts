@@ -5,7 +5,7 @@
 export const PLACE_STYLE: Record<string, { icon: string; color: string }> = {
   toilet: { icon: 'wc', color: '#0284c7' },
   convenience: { icon: 'local_convenience_store', color: '#ea580c' },
-  supermarket: { icon: 'local_grocery_store', color: '#b45309' },
+  supermarket: { icon: 'local_grocery_store', color: '#c026d3' },
   cafe: { icon: 'local_cafe', color: '#7c4a1e' },
   park: { icon: 'park', color: '#16a34a' },
   library: { icon: 'local_library', color: '#7c3aed' },
@@ -13,7 +13,7 @@ export const PLACE_STYLE: Record<string, { icon: string; color: string }> = {
   aed: { icon: 'monitor_heart', color: '#dc2626' },
   shelter: { icon: 'night_shelter', color: '#9333ea' },
   fuel: { icon: 'local_gas_station', color: '#475569' },
-  ev: { icon: 'ev_station', color: '#2563eb' },
+  ev: { icon: 'ev_station', color: '#1e3a8a' },
   bike: { icon: 'pedal_bike', color: '#ca8a04' },
   parking: { icon: 'local_parking', color: '#64748b' },
   ltc: { icon: 'elderly', color: '#db2777' },

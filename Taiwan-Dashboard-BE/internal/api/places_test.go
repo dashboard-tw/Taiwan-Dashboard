@@ -25,7 +25,8 @@ func placesRouter(t *testing.T) http.Handler {
 			('A1', '信義公園A男', '63000', '男廁所', '公園', '特優級', false, 25.03301, 121.56501, '臺北市信義區'),
 			('A2', '信義公園A女', '63000', '女廁所', '公園', '特優級', true, 25.03302, 121.56502, '臺北市信義區'),
 			('A3', '信義公園B無障礙', '63000', '無障礙廁所', '公園', '特優級', false, 25.03303, 121.56503, '臺北市信義區'),
-			('B1', '高雄車站男', '64000', '男廁所', '交通', '優等級', false, 22.6394, 120.3024, NULL);
+			('B1', '高雄車站男', '64000', '男廁所', '交通', '優等級', false, 22.6394, 120.3024, NULL),
+			('C1', '中央公園(東側)(女)', '64000', '女廁所', '公園', '優等級', false, 22.62, 120.30, NULL);
 		INSERT INTO data.osm_place (osm_id, category, name, brand, opening_hours, lat, lng) VALUES
 			('n1', 'cafe', '路易莎咖啡 信義店', '路易莎咖啡', 'Mo-Su 07:00-21:00', 25.034, 121.566),
 			('n2', 'cafe', '星巴克 高雄店', '星巴克', NULL, 22.64, 120.30),
@@ -66,11 +67,17 @@ func TestPlaces(t *testing.T) {
 	for _, c := range cats.Data {
 		counts[c.ID] = c.Count
 	}
-	if len(cats.Data) != len(screen.PlaceCategories) || counts["toilet"] != 2 || counts["cafe"] != 2 || counts["aed"] != 1 {
+	if len(cats.Data) != len(screen.PlaceCategories) || counts["toilet"] != 3 || counts["cafe"] != 2 || counts["aed"] != 1 {
 		t.Fatalf("counts = %v", counts)
 	}
-	if cc := w.Header().Get("Cache-Control"); cc != cachePlaces {
+	if cc := w.Header().Get("Cache-Control"); cc != cachePublic {
 		t.Errorf("Cache-Control = %q", cc)
+	}
+	if cc := do(r, "/api/v1/places/toilet").Header().Get("Cache-Control"); cc != cachePlaces {
+		t.Errorf("points Cache-Control = %q", cc)
+	}
+	if cc := do(r, "/api/v1/places/hotel").Header().Get("Cache-Control"); cc != cachePublic {
+		t.Errorf("empty points Cache-Control = %q", cc)
 	}
 
 	// 每個分類的清單與詳細資料查詢都要能執行
@@ -92,6 +99,9 @@ func TestPlaces(t *testing.T) {
 			t.Errorf("toilet detail missing %s: %s", want, w.Body)
 		}
 	}
+	if w := do(r, "/api/v1/places/toilet/C1"); !strings.Contains(w.Body.String(), `"name":"中央公園(東側)"`) {
+		t.Errorf("toilet name with parentheses: %s", w.Body)
+	}
 	w = do(r, "/api/v1/places/cafe/n1")
 	if !strings.Contains(w.Body.String(), `"營業時間","Mo-Su 07:00-21:00"`) || !strings.Contains(w.Body.String(), `"source":"OpenStreetMap 貢獻者"`) {
 		t.Errorf("cafe detail: %s", w.Body)
@@ -111,7 +121,7 @@ func TestPlaces(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &near); err != nil {
 		t.Fatal(err)
 	}
-	if len(near.Data) != 5 || near.Data[0].Category != "toilet" || near.Data[0].Name != "信義公園" {
+	if len(near.Data) != 6 || near.Data[0].Category != "toilet" || near.Data[0].Name != "信義公園" {
 		t.Fatalf("nearby = %+v", near.Data)
 	}
 	for i := 1; i < len(near.Data); i++ {
