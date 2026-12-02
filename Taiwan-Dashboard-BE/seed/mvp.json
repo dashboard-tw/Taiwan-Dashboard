@@ -11039,6 +11039,67 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "accident-a2-rate",
+      "name": "每十萬人交通事故受傷",
+      "topic": "safety",
+      "short_desc": "各縣市每十萬人 A2 事故受傷人數",
+      "long_desc": "A2 類指有人受傷、24 小時內沒有人死亡的事故。受傷人數除以縣市戶籍人口。資料來自內政部警政署，每半個月更新。還沒結束的月份不列入。本站從 2026 年開始保存這份資料，還不滿 12 個月時，是今年以來的合計。",
+      "use_case": "比較各縣市受傷事故的風險。",
+      "dataset_ids": ["accident_a2", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "人/十萬人",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/13139"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH ms AS (\n  SELECT n.month FROM data.accident_a2_national n\n  WHERE n.last_day = (n.month + interval '1 month - 1 day')::date\n  ORDER BY n.month DESC LIMIT 12),\nd AS (\n  SELECT a.county_code, sum(a.injuries) AS n FROM data.accident_a2_month a\n  JOIN ms ON ms.month = a.month GROUP BY 1)\nSELECT p.county_code, round(coalesce(d.n, 0) * 1e5 / p.population, 1) AS data\nFROM data.population_year p\nLEFT JOIN d ON d.county_code = p.county_code\nWHERE p.year = (SELECT max(year) FROM data.population_year)\nORDER BY p.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH ms AS (\n  SELECT n.month FROM data.accident_a2_national n\n  WHERE n.last_day = (n.month + interval '1 month - 1 day')::date\n  ORDER BY n.month DESC LIMIT 12),\nr AS (\n  SELECT p.county_code, coalesce(sum(a.injuries), 0) AS n, max(p.population) AS population\n  FROM data.population_year p\n  LEFT JOIN (data.accident_a2_month a JOIN ms ON ms.month = a.month) ON a.county_code = p.county_code\n  WHERE p.year = (SELECT max(year) FROM data.population_year)\n  GROUP BY p.county_code)\nSELECT s.x_axis, s.data FROM (\n  SELECT 1 AS k, c.name AS x_axis, round(r.n * 1e5 / r.population, 1) AS data\n  FROM r JOIN ref.county c ON c.code = r.county_code WHERE r.county_code = :county\n  UNION ALL\n  SELECT 2, '全國', round(sum(r.n) * 1e5 / sum(r.population), 1) FROM r\n) s\nORDER BY s.k"
+        }
+      ],
+      "map_layers": [
+        {"title": "每十萬人 A2 事故受傷", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "accident-a2-monthly",
+      "name": "每月受傷交通事故",
+      "topic": "safety",
+      "short_desc": "每月 A2 交通事故件數與受傷人數",
+      "long_desc": "A2 類指有人受傷、24 小時內沒有人死亡的事故。資料來自內政部警政署，依發生月份加總。還沒結束的月份不列入。",
+      "use_case": "看受傷事故是變多還是變少。",
+      "dataset_ids": ["accident_a2"],
+      "time_range": "twoyear",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/13139"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT n.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.y_axis, s.data\nFROM data.accident_a2_national n,\nLATERAL (VALUES ('事故件數', n.accidents), ('受傷人數', n.injuries)) AS s (y_axis, data)\nWHERE n.last_day = (n.month + interval '1 month - 1 day')::date\n  AND n.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND n.month < (:to::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT a.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.y_axis, s.data\nFROM data.accident_a2_month a\nJOIN data.accident_a2_national n ON n.month = a.month,\nLATERAL (VALUES ('事故件數', a.accidents), ('受傷人數', a.injuries)) AS s (y_axis, data)\nWHERE a.county_code = :county\n  AND n.last_day = (n.month + interval '1 month - 1 day')::date\n  AND a.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND a.month < (:to::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -11437,9 +11498,11 @@
         {"component": "accident-a1-monthly", "size": "normal"},
         {"component": "accident-a1-cause", "size": "normal"},
         {"component": "accident-a1-vehicle", "size": "normal"},
+        {"component": "accident-a2-monthly", "size": "wide"},
         {"component": "dui-rate-by-county", "size": "normal"},
         {"component": "traffic-violation-items", "size": "normal"},
-        {"component": "dui-monthly", "size": "normal"}
+        {"component": "dui-monthly", "size": "normal"},
+        {"component": "accident-a2-rate", "size": "normal"}
       ]
     },
     {
