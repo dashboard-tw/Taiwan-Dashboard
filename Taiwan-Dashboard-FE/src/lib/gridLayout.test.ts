@@ -51,6 +51,11 @@ describe('layout', () => {
     expect(span.get('b')).toBe(4)
     expect([...span.keys()].some(map)).toBe(false)
   })
+  it('brings a non-map card across a wide card', () => {
+    const { order, span } = layout(['m1', 'a', 'm2', 'm3', 'W', 'm4'], 4, wide, map)
+    expect(order).toEqual(['m1', 'm4', 'm2', 'm3', 'W', 'a'])
+    expect(span.get('a')).toBe(4)
+  })
   it('leaves a row of only maps alone', () => {
     const { span } = layout(['m1', 'm2', 'm3', 'm4', 'm5'], 4, wide, map)
     expect(span.size).toBe(0)

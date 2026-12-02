@@ -27,33 +27,6 @@ export function arrange<T>(items: T[], cols: number, isWide: (item: T) => boolea
   return out
 }
 
-function fill<T>(segment: T[], cols: number, isMap: (item: T) => boolean, out: Map<T, number>) {
-  const rest = segment.length % cols
-  if (!rest) return segment
-  const seg = [...segment]
-  const start = seg.length - rest
-  for (let i = seg.length - 1; i >= start; i--) {
-    if (!isMap(seg[i]!)) continue
-    for (let j = start - 1; j >= 0; j--) {
-      if (isMap(seg[j]!)) continue
-      ;[seg[i], seg[j]] = [seg[j]!, seg[i]!]
-      break
-    }
-  }
-  const stretch = seg.slice(start).filter((item) => !isMap(item))
-  if (!stretch.length) return seg
-  let extra = cols - rest
-  const each = Math.floor(extra / stretch.length)
-  let left = extra - each * stretch.length
-  for (const item of stretch) {
-    const add = each + (left > 0 ? 1 : 0)
-    if (left > 0) left--
-    if (add) out.set(item, 1 + add)
-    extra -= add
-  }
-  return seg
-}
-
 export function layout<T>(
   items: T[],
   cols: number,
@@ -62,15 +35,41 @@ export function layout<T>(
 ): { order: T[]; span: Map<T, number> } {
   const span = new Map<T, number>()
   if (cols <= 1) return { order: items, span }
-  const order: T[] = []
-  let segment: T[] = []
-  for (const item of arrange(items, cols, isWide)) {
-    if (isWide(item)) {
-      order.push(...fill(segment, cols, isMap, span), item)
-      segment = []
-    } else segment.push(item)
+  const order = arrange(items, cols, isWide)
+  const rows: number[][] = []
+  let seg: number[] = []
+  const close = () => {
+    const rest = seg.length % cols
+    if (rest) rows.push(seg.slice(seg.length - rest))
+    seg = []
   }
-  order.push(...fill(segment, cols, isMap, span))
+  order.forEach((item, i) => {
+    if (isWide(item)) close()
+    else seg.push(i)
+  })
+  close()
+  const partial = new Set(rows.flat())
+  const movable = (i: number) => !partial.has(i) && !isWide(order[i]!) && !isMap(order[i]!)
+  for (const row of rows) {
+    for (const i of [...row].reverse()) {
+      if (!isMap(order[i]!)) continue
+      for (let j = row[0]! - 1; j >= 0; j--) {
+        if (!movable(j)) continue
+        ;[order[i], order[j]] = [order[j]!, order[i]!]
+        break
+      }
+    }
+    const stretch = row.map((i) => order[i]!).filter((item) => !isMap(item))
+    if (!stretch.length) continue
+    const extra = cols - row.length
+    const each = Math.floor(extra / stretch.length)
+    let left = extra - each * stretch.length
+    for (const item of stretch) {
+      const add = each + (left > 0 ? 1 : 0)
+      if (left > 0) left--
+      if (add) span.set(item, 1 + add)
+    }
+  }
   return { order, span }
 }
 
