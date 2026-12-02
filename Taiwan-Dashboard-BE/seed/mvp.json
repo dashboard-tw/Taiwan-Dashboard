@@ -10742,6 +10742,67 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "new-resident-students-share",
+      "name": "新住民子女學生比例",
+      "topic": "education",
+      "short_desc": "各縣市國中小學生中新住民子女的比例",
+      "long_desc": "新住民子女就讀國中小的人數除以全體國中小學生數。新住民子女指父或母原籍為外國或大陸地區。為兩份資料都有的最新學年度。縣市模式分別列出國小與國中。",
+      "use_case": "了解各地學校的新住民子女多寡。",
+      "dataset_ids": ["new_resident_students", "school_students"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "GaugeChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/46320", "https://data.gov.tw/dataset/6239"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH y AS (\n  SELECT max(n.school_year) AS school_year FROM data.new_resident_county n\n  WHERE n.school_year IN (SELECT school_year FROM data.school_students)\n), nr AS (\n  SELECT n.county_code, sum(n.male + n.female) AS students\n  FROM data.new_resident_county n, y\n  WHERE n.school_year = y.school_year\n  GROUP BY n.county_code\n), s AS (\n  SELECT s.county_code, sum(s.students) AS students\n  FROM data.school_students s, y\n  WHERE s.school_year = y.school_year AND s.level IN ('elementary', 'junior')\n  GROUP BY s.county_code\n)\nSELECT nr.county_code, round(nr.students * 100.0 / s.students, 1) AS data\nFROM nr JOIN s ON s.county_code = nr.county_code\nWHERE s.students > 0\nORDER BY nr.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH y AS (\n  SELECT max(n.school_year) AS school_year FROM data.new_resident_county n\n  WHERE n.school_year IN (SELECT school_year FROM data.school_students)\n)\nSELECT CASE n.level WHEN 'elementary' THEN '國小' ELSE '國中' END AS x_axis, round((n.male + n.female) * 100.0 / s.students, 1) AS data\nFROM data.new_resident_county n\nJOIN y ON n.school_year = y.school_year\nJOIN data.school_students s ON s.school_year = n.school_year AND s.county_code = n.county_code AND s.level = n.level\nWHERE n.county_code = :county AND s.students > 0\nORDER BY n.level"
+        }
+      ],
+      "map_layers": [
+        {"title": "新住民子女比例", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "new-resident-students-trend",
+      "name": "新住民子女學生數走勢",
+      "topic": "education",
+      "short_desc": "歷年就讀國中小的新住民子女人數，依父母原生國籍分",
+      "long_desc": "教育部統計處每學年公布一次。人數較少的國籍合併為其他。縣市模式依國小與國中分列。",
+      "use_case": "看新住民子女學生數的變化。",
+      "dataset_ids": ["new_resident_students"],
+      "time_range": "current",
+      "chart_types": ["TimelineStackedChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/46320"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(n.school_year + 1911, 9, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, CASE WHEN n.nationality IN ('大陸地區', '越南', '印尼', '菲律賓', '泰國') THEN n.nationality ELSE '其他' END AS y_axis, sum(n.male + n.female) AS data\nFROM data.new_resident_nationality n\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(n.school_year + 1911, 9, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, CASE n.level WHEN 'elementary' THEN '國小' ELSE '國中' END AS y_axis, n.male + n.female AS data\nFROM data.new_resident_county n\nWHERE n.county_code = :county\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -11244,7 +11305,9 @@
         {"component": "kindergarten-public-share", "size": "normal"},
         {"component": "library-loans-per-person", "size": "normal"},
         {"component": "library-loans-trend", "size": "normal"},
-        {"component": "library-books-per-person", "size": "normal"}
+        {"component": "library-books-per-person", "size": "normal"},
+        {"component": "new-resident-students-trend", "size": "wide"},
+        {"component": "new-resident-students-share", "size": "normal"}
       ]
     },
     {
