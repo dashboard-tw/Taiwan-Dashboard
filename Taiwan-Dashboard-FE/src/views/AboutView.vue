@@ -626,6 +626,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/119861',
     freq: '每年',
   },
+  {
+    name: '原住民族人口－按縣市與族別',
+    agency: '原住民族委員會',
+    url: 'https://data.gov.tw/dataset/145512',
+    freq: '每月',
+  },
 ]
 
 const MINISTRIES = [
