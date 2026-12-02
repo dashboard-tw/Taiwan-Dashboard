@@ -48,6 +48,11 @@ const time = (days: number) => [
   },
 ]
 
+const time2 = (days: number) => [
+  ...time(days),
+  { name: '第二', data: time(days)[0]!.data.map((p) => ({ ...p, y: p.y + 1 })) },
+]
+
 const cases: [string, string, (n: number) => unknown][] = [
   ['CountyMapChart', 'by_county', byCounty],
   ['BarChart', 'by_county', byCounty],
@@ -68,6 +73,10 @@ const cases: [string, string, (n: number) => unknown][] = [
   ['ThresholdChart', 'two_d', twoD],
   ['TimelineSeparateChart', 'time', time],
   ['TimelineStackedChart', 'time', time],
+  ['IconPercentChart', 'time', time2],
+  ['IconPercentChart', 'two_d', twoD],
+  ['BarPercentChart', 'three_d', threeD],
+  ['ColumnLineChart', 'time', time2],
 ]
 
 describe('ChartView', () => {

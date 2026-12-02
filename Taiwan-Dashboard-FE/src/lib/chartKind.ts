@@ -11,11 +11,13 @@ export function chartKind(type: string | undefined): 'bar' | 'donut' | 'line' | 
     case 'GaugeChart':
     case 'WaffleChart':
     case 'TreemapChart':
+    case 'IconPercentChart':
       return 'donut'
     case 'TimelineSeparateChart':
     case 'TimelineStackedChart':
     case 'SmallMultiplesChart':
     case 'RankChangeChart':
+    case 'ColumnLineChart':
       return 'line'
     default:
       return 'bar'

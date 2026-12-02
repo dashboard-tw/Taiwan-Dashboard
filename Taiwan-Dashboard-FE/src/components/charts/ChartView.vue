@@ -41,6 +41,7 @@ import CalendarGrid from './CalendarGrid.vue'
 import WaterTanks from './WaterTanks.vue'
 import WaffleGrid from './WaffleGrid.vue'
 import RankChange from './RankChange.vue'
+import IconPercent from './IconPercent.vue'
 import SmallMultiples from './SmallMultiples.vue'
 import ThresholdBars from './ThresholdBars.vue'
 
@@ -451,13 +452,88 @@ const seriesPalette = computed(() =>
   resolvedTheme.value === 'dark' ? SERIES_COLORS_DARK : SERIES_COLORS,
 )
 
+const timeStep = computed(
+  () => props.meta.step ?? (pointsApart(360) ? 'year' : pointsApart(27) ? 'month' : 'day'),
+)
+
+const iconData = computed(() => {
+  const palette = seriesPalette.value
+  const colors: [string, string] = [palette[0]!, palette[1]!]
+  if (shape.value === 'time') {
+    const [a, b] = timeSeries.value
+    if (!a || !b) return null
+    const periods = a.data
+      .map((p, i) => ({ x: p.x, a: p.y ?? 0, b: b.data[i]?.y ?? 0 }))
+      .slice(-5)
+      .reverse()
+      .map((p) => ({
+        label: formatAxisTime(new Date(p.x).toISOString(), timeStep.value),
+        a: p.a,
+        b: p.b,
+      }))
+    return { names: [a.name, b.name] as [string, string], colors, periods }
+  }
+  const { labels, values } = flat.value
+  if (labels.length < 2) return null
+  return {
+    names: [labels[0]!, labels[1]!] as [string, string],
+    colors,
+    periods: [{ label: '', a: values[0] ?? 0, b: values[1] ?? 0 }],
+  }
+})
+
+const percentOptions = computed<ApexOptions>(() => {
+  const cats = heatCategories.value
+  return {
+    chart: { type: 'bar', stacked: true, stackType: '100%' },
+    plotOptions: { bar: { horizontal: true, barHeight: '70%', borderRadius: 2 } },
+    colors: cats.map((_, i) => seriesPalette.value[i % seriesPalette.value.length]!),
+    stroke: { width: 1, colors: [resolveVar('var(--surface)')] },
+    dataLabels: { enabled: false },
+    legend: { show: true, position: 'top', horizontalAlign: 'left' },
+    grid: { show: false },
+    xaxis: {
+      categories: heatRows.value.map((r) => r.name),
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+      labels: { formatter: (v: string) => `${v}%` },
+    },
+    tooltip: { y: { formatter: (v: number) => fmt(v) } },
+  }
+})
+const percentSeries = computed(() =>
+  heatCategories.value.map((name, j) => ({
+    name,
+    data: heatRows.value.map((r) => r.data[j] ?? 0),
+  })),
+)
+
+const columnLineSeries = computed(() =>
+  timeSeries.value.slice(0, 2).map((s, i) => ({ ...s, type: i === 0 ? 'column' : 'line' })),
+)
+const columnLineOptions = computed<ApexOptions>(() => {
+  const base = timeOptions.value
+  const palette = seriesPalette.value
+  return {
+    ...base,
+    chart: { type: 'line', stacked: false },
+    colors: [palette[1]!, palette[2]!],
+    stroke: { width: [0, 2], curve: 'straight' },
+    fill: { opacity: [0.9, 1] },
+    markers: { size: [0, 3], strokeWidth: 0 },
+    plotOptions: { bar: { columnWidth: '60%', borderRadius: 2 } },
+    legend: { show: true, position: 'bottom' },
+    grid: { show: false },
+  }
+})
+
 const timeOptions = computed<ApexOptions>(() => {
   const names = timeSeries.value.map((s) => s.name)
   const colors =
     props.component.topic === 'power'
       ? names.map((n, i) => POWER_COLORS[n] ?? SERIES_COLORS[i % SERIES_COLORS.length]!)
       : names.map((_, i) => seriesPalette.value[i % seriesPalette.value.length]!)
-  const step = props.meta.step ?? (pointsApart(360) ? 'year' : pointsApart(27) ? 'month' : 'day')
+  const step = timeStep.value
   const stacked = props.type === 'TimelineStackedChart'
   return {
     chart: { type: stacked ? 'area' : 'line', stacked },
@@ -586,19 +662,25 @@ const skeletonKind = computed<'bar' | 'donut' | 'line' | 'map' | null>(() => {
   if (t === 'gauge' || t === 'waffle') return 'donut'
   if (t === 'heatmap' || t === 'calendar' || t === 'tanks' || t === 'threshold') return 'bar'
   if (t === 'rank' || t === 'multiples') return 'line'
-  if (t === 'bar' || t === 'column' || t === 'treemap') return 'bar'
+  if (t === 'bar' || t === 'column' || t === 'treemap' || t === 'percentbar') return 'bar'
+  if (t === 'icons') return 'donut'
   if (t === 'number' || t === 'list' || t === 'image') return null
   return 'line'
 })
+const barRows = computed(() =>
+  resolved.value === 'bar'
+    ? flat.value.labels.length
+    : resolved.value === 'percentbar'
+      ? heatRows.value.length
+      : 0,
+)
 const barScroll = computed(() => {
-  if (resolved.value !== 'bar') return false
+  if (!barRows.value) return false
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-  const need = (flat.value.labels.length * 1.75 + 3) * rem
+  const need = (barRows.value * 1.75 + 4) * rem
   return boxHeight.value > 0 && need > boxHeight.value + 1
 })
-const innerHeight = computed(() =>
-  barScroll.value ? `${flat.value.labels.length * 1.75 + 3}rem` : '100%',
-)
+const innerHeight = computed(() => (barScroll.value ? `${barRows.value * 1.75 + 4}rem` : '100%'))
 
 const MAX_SUMMARY = new Set(['quake-max-intensity-by-county'])
 const mapSummaryLabel = computed(() => (MAX_SUMMARY.has(props.component.slug) ? '最大' : '平均'))
@@ -618,6 +700,9 @@ const resolved = computed(() => {
   if (props.type === 'SmallMultiplesChart' && shape.value === 'time') return 'multiples'
   if (props.type === 'RankChangeChart' && shape.value === 'three_d') return 'rank'
   if (props.type === 'ThresholdChart' && shape.value !== 'time' && levels.value) return 'threshold'
+  if (props.type === 'IconPercentChart' && iconData.value) return 'icons'
+  if (props.type === 'BarPercentChart' && shape.value === 'three_d') return 'percentbar'
+  if (props.type === 'ColumnLineChart' && timeSeries.value.length >= 2) return 'columnline'
   if (shape.value === 'time') return 'time'
   if (props.type === 'HeatmapChart' && shape.value === 'three_d') return 'heatmap'
   if (props.type === 'GaugeChart') return 'gauge'
@@ -786,7 +871,9 @@ const timeChartOptions = computed<ApexOptions>(() => ({
 }))
 
 const apexAnimated = computed(() =>
-  ['bar', 'column', 'donut', 'treemap', 'gauge'].includes(resolved.value),
+  ['bar', 'column', 'donut', 'treemap', 'gauge', 'percentbar', 'columnline'].includes(
+    resolved.value,
+  ),
 )
 
 const apex = ref<InstanceType<typeof ApexChart> | null>(null)
@@ -911,6 +998,34 @@ defineExpose({ pngDataUrl })
       :unit="unit"
       :label="component.name"
     />
+    <IconPercent
+      v-else-if="resolved === 'icons' && iconData"
+      :names="iconData.names"
+      :colors="iconData.colors"
+      :periods="iconData.periods"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
+    <div v-else-if="resolved === 'percentbar'" class="inner" :style="{ height: innerHeight }">
+      <ApexChart
+        v-if="measured"
+        ref="apex"
+        type="bar"
+        :series="percentSeries"
+        :options="percentOptions"
+        :animated="apexAnimated"
+      />
+    </div>
+    <div v-else-if="resolved === 'columnline'" class="inner">
+      <ApexChart
+        ref="apex"
+        type="line"
+        :series="columnLineSeries"
+        :options="columnLineOptions"
+        :animated="apexAnimated"
+      />
+    </div>
     <RankChange
       v-else-if="resolved === 'rank'"
       :rows="heatRows"
