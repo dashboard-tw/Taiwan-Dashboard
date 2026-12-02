@@ -493,7 +493,7 @@ h2 .tag {
   height: 1.625rem;
   margin-top: 4px;
 }
-@container foot (max-width: 21rem) {
+@container foot (max-width: 28rem) {
   .tags-3 .tag {
     padding: 0 2px;
   }
