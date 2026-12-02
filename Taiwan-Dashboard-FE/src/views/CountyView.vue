@@ -12,6 +12,7 @@ import type { ComponentInfo, Dashboard, DashboardSummary } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import { UNKNOWN_SLOTS } from '../lib/layoutHints'
+import { arrange, useGridColumns } from '../lib/gridLayout'
 import CountySelect from '../components/CountySelect.vue'
 import CountyHighlights from '../components/CountyHighlights.vue'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -79,6 +80,11 @@ const shown = computed(() =>
   current.value === 'national'
     ? { slug: 'national', name: '只有全國資料的圖表', items: nationalOnly.value }
     : sections.value.find((s) => s.slug === current.value),
+)
+const grid = ref<HTMLElement | null>(null)
+const gridCols = useGridColumns(grid)
+const shownItems = computed(() =>
+  shown.value ? arrange(shown.value.items, gridCols.value, (c) => c.size === 'wide') : [],
 )
 const tabBar = ref<HTMLElement | null>(null)
 function pick(slug: string) {
@@ -160,9 +166,9 @@ function changeCounty(c: string | null) {
       </nav>
       <section v-if="shown" :key="shown.slug" class="sec" aria-labelledby="sec-title">
         <h2 id="sec-title" class="sec-title">{{ shown.name }}</h2>
-        <div class="component-grid">
+        <div ref="grid" class="component-grid">
           <ComponentCard
-            v-for="c in shown.items"
+            v-for="c in shownItems"
             :key="c.slug"
             :class="{ wide: c.size === 'wide' }"
             :component="c"

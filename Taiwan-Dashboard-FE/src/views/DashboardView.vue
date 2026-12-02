@@ -17,6 +17,7 @@ import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import MapModeSkeleton from '../components/skeleton/MapModeSkeleton.vue'
 import { slotsOf } from '../lib/layoutHints'
+import { arrange, useGridColumns } from '../lib/gridLayout'
 
 import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -72,6 +73,11 @@ const pairedCard = computed(() =>
   props.slug === 'earthquake'
     ? (dashboard.value?.components.find((c) => c.slug === PAIRED) ?? null)
     : null,
+)
+const grid = ref<HTMLElement | null>(null)
+const gridCols = useGridColumns(grid)
+const arranged = computed(() =>
+  arrange(gridComponents.value, gridCols.value, (c) => c.size === 'wide'),
 )
 const gridComponents = computed(() =>
   (dashboard.value?.components ?? []).filter((c) => c !== pairedCard.value),
@@ -244,9 +250,9 @@ async function share() {
         :pills="s.pills"
       />
     </div>
-    <div v-else class="component-grid">
+    <div v-else ref="grid" class="component-grid">
       <ComponentCard
-        v-for="c in gridComponents"
+        v-for="c in arranged"
         :key="c.slug"
         :class="{ wide: c.size === 'wide' }"
         :component="c"
