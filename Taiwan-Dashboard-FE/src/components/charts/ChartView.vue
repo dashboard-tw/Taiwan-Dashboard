@@ -230,7 +230,7 @@ const columnOptions = computed<ApexOptions>(() => {
     colors: pointColors(labels, values),
     legend: { show: false },
     dataLabels: {
-      enabled: labels.length <= 12,
+      enabled: labels.length <= 8,
       avoidOverlap: false,
       formatter: (v: number) => formatNumber(v, decimals.value),
       style: { colors: [resolvedTheme.value === 'dark' ? '#f5f5f4' : '#1c1917'], fontWeight: 500 },

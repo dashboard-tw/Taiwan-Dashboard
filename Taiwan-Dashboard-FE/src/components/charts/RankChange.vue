@@ -16,10 +16,10 @@ const props = defineProps<{
   label: string
 }>()
 
-const ROW = 15
-const TOP = 22
-const LEFT = 108
-const RIGHT = 192
+const ROW = 13.5
+const TOP = 20
+const LEFT = 128
+const RIGHT = 212
 
 function ranks(col: number): Map<string, number> {
   const list = props.rows
@@ -80,7 +80,7 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
 <template>
   <div class="rank">
     <svg
-      :viewBox="`0 0 300 ${height}`"
+      :viewBox="`0 0 340 ${height}`"
       :class="{ ready, focus: active !== null }"
       role="img"
       :aria-label="`${label}：${summary || '名次沒有變化'}`"
@@ -134,8 +134,9 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
   scrollbar-width: thin;
 }
 svg {
+  flex: none;
   width: 100%;
-  max-width: 26rem;
+  max-width: 28rem;
   margin: 0 auto;
   font-size: 10.5px;
 }

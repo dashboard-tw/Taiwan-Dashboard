@@ -98,7 +98,9 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
 }
 ul {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+  grid-auto-rows: minmax(4.6rem, 1fr);
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -107,7 +109,7 @@ ul {
 li {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1.9rem auto;
+  grid-template-rows: auto minmax(1.9rem, 1fr) auto;
   padding: 4px 6px 3px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
