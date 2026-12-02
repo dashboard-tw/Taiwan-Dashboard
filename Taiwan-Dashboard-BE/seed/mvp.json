@@ -10442,6 +10442,59 @@
       "map_layers": [
         {"title": "各縣市地層下陷速率", "layer_type": "fill", "source_type": "county_boundary"}
       ]
+    },
+    {
+      "slug": "net-migration-by-county",
+      "name": "各縣市社會增加率",
+      "topic": "population",
+      "short_desc": "近 12 個月遷入減遷出，每千人",
+      "long_desc": "近 12 個月遷入人數減遷出人數，再除以年底戶籍人口。同一縣市內的搬家不算。正數代表搬進來的人比較多。",
+      "use_case": "看哪些縣市的人在搬進來，哪些在搬出去。",
+      "dataset_ids": ["migration_month", "population_year"],
+      "time_range": "current",
+      "chart_types": ["ChangeChart", "BarChart"],
+      "colors": ["#2563eb", "#f59e0b"],
+      "unit": "‰",
+      "decimals": 1,
+      "links": ["https://www.ris.gov.tw/app/portal/346"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.short_name AS x_axis, round(sum(m.moved_in - m.moved_out) * 1000.0 / max(p.population), 1) AS data\nFROM data.migration_month m\nJOIN data.population_year p ON p.county_code = m.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nJOIN ref.county c ON c.code = m.county_code\nWHERE m.month > (SELECT max(month) FROM data.migration_month) - interval '12 months'\nGROUP BY c.short_name\nORDER BY data DESC"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "migration-trend",
+      "name": "每月遷入與遷出",
+      "topic": "population",
+      "short_desc": "每月遷入與遷出的人數",
+      "long_desc": "內政部戶政司每月公布，約晚一個月。同一縣市內的搬家不算。全國的數字是各縣市加總。",
+      "use_case": "看人口移動的季節變化，和遷入遷出哪邊多。",
+      "dataset_ids": ["migration_month"],
+      "time_range": "twoyear",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://www.ris.gov.tw/app/portal/346"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT m.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.y_axis, sum(s.data) AS data\nFROM data.migration_month m,\n     LATERAL (VALUES ('遷入', m.moved_in), ('遷出', m.moved_out)) AS s (y_axis, data)\nWHERE m.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT m.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.y_axis, sum(s.data) AS data\nFROM data.migration_month m,\n     LATERAL (VALUES ('遷入', m.moved_in), ('遷出', m.moved_out)) AS s (y_axis, data)\nWHERE m.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10919,7 +10972,9 @@
         {"component": "marriage-rate-by-county", "size": "normal"},
         {"component": "aging-index-by-county", "size": "normal"},
         {"component": "aging-index-trend", "size": "normal"},
-        {"component": "dependency-by-county", "size": "normal"}
+        {"component": "dependency-by-county", "size": "normal"},
+        {"component": "net-migration-by-county", "size": "normal"},
+        {"component": "migration-trend", "size": "normal"}
       ]
     },
     {
