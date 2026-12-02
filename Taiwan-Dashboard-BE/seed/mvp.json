@@ -10803,6 +10803,67 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "stray-dog-per-10k",
+      "name": "各縣市遊蕩犬估計數",
+      "topic": "animal",
+      "short_desc": "最近一次調查每萬人的遊蕩犬估計數",
+      "long_desc": "農業部推估的遊蕩犬數量，大約兩年調查一次。這是估計數，不是實際清點的數字。每萬人的數字用同年的戶籍人口計算。",
+      "use_case": "比較各縣市遊蕩犬的多寡。",
+      "dataset_ids": ["pet_population", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "隻／萬人",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/41771", "https://animal.moa.gov.tw/Frontend/Know/PageTabList?TabID=31B05CB46007226417F0F5FB8A80096E"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT s.county_code, round(10000.0 * s.stray_dogs / p.population, 1) AS data\nFROM data.pet_population s\nJOIN LATERAL (\n  SELECT y.population FROM data.population_year y\n  WHERE y.county_code = s.county_code\n  ORDER BY abs(y.year - s.year), y.year DESC\n  LIMIT 1\n) p ON p.population > 0\nWHERE s.stray_dogs IS NOT NULL\n  AND s.year = (SELECT max(year) FROM data.pet_population WHERE stray_dogs IS NOT NULL)\nORDER BY s.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT (s.year - 1911)::text || ' 年' AS x_axis, round(10000.0 * s.stray_dogs / p.population, 1) AS data\nFROM data.pet_population s\nJOIN LATERAL (\n  SELECT y.population FROM data.population_year y\n  WHERE y.county_code = s.county_code\n  ORDER BY abs(y.year - s.year), y.year DESC\n  LIMIT 1\n) p ON p.population > 0\nWHERE s.county_code = :county AND s.stray_dogs IS NOT NULL\nORDER BY s.year"
+        }
+      ],
+      "map_layers": [
+        {"title": "各縣市遊蕩犬估計數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "pet-population-trend",
+      "name": "家犬、家貓與遊蕩犬估計數",
+      "topic": "animal",
+      "short_desc": "歷年家犬、家貓與遊蕩犬的估計數",
+      "long_desc": "農業部的估計數，大約兩年調查一次。家犬貓和遊蕩犬輪流在不同年份調查。102 年起家犬改用登記資料推估，所以從 102 年開始列出。",
+      "use_case": "看家裡養的貓狗和街上的狗怎麼變化。",
+      "dataset_ids": ["pet_population"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "隻",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/41771", "https://animal.moa.gov.tw/Frontend/Know/PageTabList?TabID=31B05CB46007226417F0F5FB8A80096E"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(s.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, v.name AS y_axis, sum(v.n) AS data\nFROM data.pet_population s\nCROSS JOIN LATERAL (VALUES ('家犬', s.household_dogs), ('家貓', s.household_cats), ('遊蕩犬', s.stray_dogs)) AS v(name, n)\nGROUP BY 1, 2\nHAVING count(v.n) = count(*)\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT make_timestamptz(s.year, 1, 1, 0, 0, 0, 'Asia/Taipei') AS x_axis, v.name AS y_axis, v.n AS data\nFROM data.pet_population s\nCROSS JOIN LATERAL (VALUES ('家犬', s.household_dogs), ('家貓', s.household_cats), ('遊蕩犬', s.stray_dogs)) AS v(name, n)\nWHERE s.county_code = :county AND v.n IS NOT NULL\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -11369,7 +11430,9 @@
         {"component": "animal-by-county", "size": "normal"},
         {"component": "shelter-trend", "size": "normal"},
         {"component": "shelter-adopt-rate", "size": "normal"},
-        {"component": "shelter-death-rate", "size": "normal"}
+        {"component": "pet-population-trend", "size": "wide"},
+        {"component": "shelter-death-rate", "size": "normal"},
+        {"component": "stray-dog-per-10k", "size": "normal"}
       ]
     },
     {
