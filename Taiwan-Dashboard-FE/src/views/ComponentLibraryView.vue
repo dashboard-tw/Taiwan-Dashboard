@@ -102,13 +102,7 @@ const skeleton = computed(() => (list.value ? list.value.map(slotOf) : UNKNOWN_S
       <p>元件庫載入失敗</p>
     </div>
     <div v-else-if="!list" class="component-grid">
-      <CardSkeleton
-        v-for="(s, i) in skeleton"
-        :key="i"
-        :class="{ wide: s.wide }"
-        :kind="s.kind"
-        :pills="s.pills"
-      />
+      <CardSkeleton v-for="(s, i) in skeleton" :key="i" :kind="s.kind" :pills="s.pills" />
     </div>
     <div v-else class="component-grid">
       <ComponentCard v-for="c in shown" :key="c.slug" :component="c" />

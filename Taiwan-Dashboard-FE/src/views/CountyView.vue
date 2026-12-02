@@ -12,7 +12,6 @@ import type { ComponentInfo, Dashboard, DashboardSummary } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import { UNKNOWN_SLOTS } from '../lib/layoutHints'
-import { layout, useGridColumns } from '../lib/gridLayout'
 import CountySelect from '../components/CountySelect.vue'
 import CountyHighlights from '../components/CountyHighlights.vue'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -81,26 +80,7 @@ const shown = computed(() =>
     ? { slug: 'national', name: '只有全國資料的圖表', items: nationalOnly.value }
     : sections.value.find((s) => s.slug === current.value),
 )
-const gridCols = useGridColumns()
-const placed = computed(() =>
-  layout(
-    shown.value ? shown.value.items : [],
-    gridCols.value,
-    (c) => c.size === 'wide',
-    (c) => c.chart_types[0] === 'CountyMapChart',
-  ),
-)
-const shownItems = computed(() => placed.value.order)
-const spanOf = computed(() => placed.value.span)
-const gridStyle = computed(() =>
-  placed.value.cols < gridCols.value
-    ? { gridTemplateColumns: `repeat(${placed.value.cols}, minmax(0, 1fr))` }
-    : undefined,
-)
-function spanStyle(c: ComponentInfo) {
-  const n = spanOf.value.get(c)
-  return n && n > 1 ? { gridColumn: `span ${n}` } : undefined
-}
+const shownItems = computed(() => (shown.value ? shown.value.items : []))
 const tabBar = ref<HTMLElement | null>(null)
 function pick(slug: string) {
   active.value = slug
@@ -158,13 +138,7 @@ function changeCounty(c: string | null) {
     <p v-if="unknown" class="notice">查無此縣市：{{ code }}</p>
     <p v-else-if="error" class="notice">縣市總覽載入失敗</p>
     <div v-else-if="!components.length" class="component-grid">
-      <CardSkeleton
-        v-for="(s, i) in skeleton"
-        :key="i"
-        :class="{ wide: s.wide }"
-        :kind="s.kind"
-        :pills="s.pills"
-      />
+      <CardSkeleton v-for="(s, i) in skeleton" :key="i" :kind="s.kind" :pills="s.pills" />
     </div>
     <template v-else>
       <nav ref="tabBar" class="topic-tabs" aria-label="主題">
@@ -181,12 +155,10 @@ function changeCounty(c: string | null) {
       </nav>
       <section v-if="shown" :key="shown.slug" class="sec" aria-labelledby="sec-title">
         <h2 id="sec-title" class="sec-title">{{ shown.name }}</h2>
-        <div class="component-grid" :style="gridStyle">
+        <div class="component-grid">
           <ComponentCard
             v-for="c in shownItems"
             :key="c.slug"
-            :class="{ wide: c.size === 'wide' }"
-            :style="spanStyle(c)"
             :component="c"
             :county="code"
             @select-county="changeCounty"

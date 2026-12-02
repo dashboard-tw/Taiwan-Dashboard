@@ -12,12 +12,11 @@ import { getDashboard, getTyphoons, peekDashboard, type TyphoonEvent } from '../
 import EarthquakeReports from '../components/EarthquakeReports.vue'
 import { pageTyphoon } from '../lib/pageContext'
 import { typhoonName, typhoonPeriod } from '../lib/typhoon'
-import type { ComponentInfo, Dashboard } from '../api/types'
+import type { Dashboard } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import MapModeSkeleton from '../components/skeleton/MapModeSkeleton.vue'
 import { slotsOf } from '../lib/layoutHints'
-import { layout, useGridColumns } from '../lib/gridLayout'
 
 import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
@@ -74,26 +73,7 @@ const pairedCard = computed(() =>
     ? (dashboard.value?.components.find((c) => c.slug === PAIRED) ?? null)
     : null,
 )
-const gridCols = useGridColumns()
-const placed = computed(() =>
-  layout(
-    gridComponents.value,
-    gridCols.value,
-    (c) => c.size === 'wide',
-    (c) => c.chart_types[0] === 'CountyMapChart',
-  ),
-)
-const arranged = computed(() => placed.value.order)
-const spanOf = computed(() => placed.value.span)
-const gridStyle = computed(() =>
-  placed.value.cols < gridCols.value
-    ? { gridTemplateColumns: `repeat(${placed.value.cols}, minmax(0, 1fr))` }
-    : undefined,
-)
-function spanStyle(c: ComponentInfo) {
-  const n = spanOf.value.get(c)
-  return n && n > 1 ? { gridColumn: `span ${n}` } : undefined
-}
+const arranged = computed(() => gridComponents.value)
 const gridComponents = computed(() =>
   (dashboard.value?.components ?? []).filter((c) => c !== pairedCard.value),
 )
@@ -257,20 +237,12 @@ async function share() {
       @select-county="selectCounty"
     />
     <div v-else-if="!dashboard" class="component-grid">
-      <CardSkeleton
-        v-for="(s, i) in skeleton"
-        :key="i"
-        :class="{ wide: s.wide }"
-        :kind="s.kind"
-        :pills="s.pills"
-      />
+      <CardSkeleton v-for="(s, i) in skeleton" :key="i" :kind="s.kind" :pills="s.pills" />
     </div>
-    <div v-else class="component-grid" :style="gridStyle">
+    <div v-else class="component-grid">
       <ComponentCard
         v-for="c in arranged"
         :key="c.slug"
-        :class="{ wide: c.size === 'wide' }"
-        :style="spanStyle(c)"
         :component="c"
         :county="county"
         @select-county="selectCounty"

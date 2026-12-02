@@ -23,9 +23,15 @@ const values = computed(() =>
 const min = computed(() => (values.value.length ? Math.min(...values.value) : 0))
 const max = computed(() => (values.value.length ? Math.max(...values.value) : 0))
 const showText = computed(() => props.columns.length <= 12)
-const labelStep = computed(() =>
-  props.columns.length > 30 ? 4 : props.columns.length > 12 ? 3 : 1,
-)
+function labelWidth(text: string): number {
+  let w = 0.6
+  for (const ch of text) w += ch.charCodeAt(0) > 255 ? 1 : 0.6
+  return w
+}
+const labelStep = computed(() => {
+  const widest = Math.max(0, ...props.columns.map(labelWidth))
+  return Math.max(1, Math.ceil((props.columns.length * widest) / 26))
+})
 
 function share(v: number | null): number {
   if (v === null) return 0
@@ -115,7 +121,7 @@ table {
   font-size: 0.6875rem;
 }
 thead th {
-  overflow: hidden;
+  overflow: visible;
   color: var(--text-muted);
   font-weight: 400;
   text-align: center;
@@ -131,10 +137,8 @@ tbody th {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-@media (max-width: 45em) {
-  thead th.minor {
-    color: transparent;
-  }
+thead th.minor {
+  color: transparent;
 }
 thead td {
   width: 3.6rem;
