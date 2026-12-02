@@ -10652,6 +10652,96 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "agri-disaster-by-county",
+      "name": "各縣市農業災害損失",
+      "topic": "farming",
+      "short_desc": "最新一年各縣市農作物因天然災害造成的損失",
+      "long_desc": "農業部農糧署的農作物災害損失年報，包含颱風、豪雨、寒害等天然災害。單位是億元。縣市模式依災害列出損失。",
+      "use_case": "了解哪些縣市的農作物受災最嚴重。",
+      "dataset_ids": ["agri_disaster_crop"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "億元",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/113948"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT d.county_code, round(sum(d.value_k) / 1e5, 2) AS data\nFROM data.agri_disaster_crop d\nWHERE d.year = (SELECT max(year) FROM data.agri_disaster_crop)\nGROUP BY d.county_code\nORDER BY d.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT d.disaster AS x_axis, round(sum(d.value_k) / 1e5, 2) AS data\nFROM data.agri_disaster_crop d\nWHERE d.county_code = :county AND d.year = (SELECT max(year) FROM data.agri_disaster_crop)\nGROUP BY d.disaster\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ],
+      "map_layers": [
+        {"title": "農業災害損失", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "agri-disaster-by-kind",
+      "name": "歷年各類農業災害損失",
+      "topic": "farming",
+      "short_desc": "每年颱風、豪雨、寒害等災害造成的農作物損失",
+      "long_desc": "農業部農糧署的農作物災害損失年報，災害分成颱風、豪雨、寒害、乾旱等類別。顏色越深，損失越多。單位是億元。",
+      "use_case": "看哪一類災害對農業的影響最大。",
+      "dataset_ids": ["agri_disaster_crop"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": [],
+      "unit": "億元",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/113948"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "WITH s AS (\n  SELECT year, kind, sum(value_k) AS v FROM data.agri_disaster_crop GROUP BY year, kind\n), y AS (SELECT DISTINCT year FROM s), k AS (SELECT DISTINCT kind FROM s)\nSELECT y.year || ' 年' AS x_axis, k.kind AS y_axis, round(coalesce(s.v, 0) / 1e5, 2) AS data\nFROM y CROSS JOIN k\nLEFT JOIN s ON s.year = y.year AND s.kind = k.kind\nORDER BY y.year, array_position(ARRAY['颱風', '豪雨', '寒害', '乾旱', '高溫', '強風', '冰雹', '地震', '其他'], k.kind)"
+        },
+        {
+          "scope": "county",
+          "data_shape": "three_d",
+          "chart_sql": "WITH s AS (\n  SELECT year, kind, sum(value_k) AS v FROM data.agri_disaster_crop WHERE county_code = :county GROUP BY year, kind\n), y AS (SELECT DISTINCT year FROM data.agri_disaster_crop), k AS (SELECT DISTINCT kind FROM s)\nSELECT y.year || ' 年' AS x_axis, k.kind AS y_axis, round(coalesce(s.v, 0) / 1e5, 2) AS data\nFROM y CROSS JOIN k\nLEFT JOIN s ON s.year = y.year AND s.kind = k.kind\nORDER BY y.year, array_position(ARRAY['颱風', '豪雨', '寒害', '乾旱', '高溫', '強風', '冰雹', '地震', '其他'], k.kind)"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "agri-disaster-latest",
+      "name": "最近的農業災害",
+      "topic": "farming",
+      "short_desc": "最近幾次天然災害造成的農作物損失與受害面積",
+      "long_desc": "農業部農糧署的農作物災害損失年報，每次災害一列。年報在隔年年中公布。最近幾個月的災害還沒有列入。",
+      "use_case": "回顧最近哪些颱風或豪雨讓農民損失最多。",
+      "dataset_ids": ["agri_disaster_crop"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/113948"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT d.year || ' 年｜' || d.disaster\n       || E'\\n' || '損失 ' || CASE WHEN sum(d.value_k) >= 1e5 THEN to_char(round(sum(d.value_k) / 1e5, 1), 'FM999,990.0') || ' 億元'\n                              ELSE to_char(round(sum(d.value_k) / 10), 'FM999,990') || ' 萬元' END\n       || '，受害 ' || to_char(round(sum(d.area_ha)), 'FM999,999,990') || ' 公頃' AS x_axis,\n       NULL::numeric AS data\nFROM data.agri_disaster_crop d\nGROUP BY d.year, d.disaster\nORDER BY d.year DESC, min(d.month) DESC NULLS LAST, d.disaster\nLIMIT 15"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT d.year || ' 年｜' || d.disaster\n       || E'\\n' || '損失 ' || CASE WHEN sum(d.value_k) >= 1e5 THEN to_char(round(sum(d.value_k) / 1e5, 1), 'FM999,990.0') || ' 億元'\n                              ELSE to_char(round(sum(d.value_k) / 10), 'FM999,990') || ' 萬元' END\n       || '，受害 ' || to_char(round(sum(d.area_ha), 1), 'FM999,999,990.0') || ' 公頃' AS x_axis,\n       NULL::numeric AS data\nFROM data.agri_disaster_crop d\nWHERE d.county_code = :county\nGROUP BY d.year, d.disaster\nORDER BY d.year DESC, min(d.month) DESC NULLS LAST, d.disaster\nLIMIT 15"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -10982,7 +11072,10 @@
       "components": [
         {"component": "crop-top", "size": "normal"},
         {"component": "fishery-by-county", "size": "normal"},
-        {"component": "fishery-trend", "size": "normal"}
+        {"component": "fishery-trend", "size": "normal"},
+        {"component": "agri-disaster-by-county", "size": "normal"},
+        {"component": "agri-disaster-by-kind", "size": "normal"},
+        {"component": "agri-disaster-latest", "size": "normal"}
       ]
     },
     {
