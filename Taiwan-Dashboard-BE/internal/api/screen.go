@@ -265,7 +265,11 @@ func (h screenHandlers) data(history bool) gin.HandlerFunc {
 				name += "-history"
 			}
 			c.Header("Content-Disposition", `attachment; filename="`+name+`.csv"`)
-			respond(c, "text/csv; charset=utf-8", toCSV(res.Rows), res.Meta.Stale, cacheControl)
+			rows := res.Rows
+			if cat, _, err := h.svc.Catalog(c.Request.Context()); err == nil {
+				rows = withCountyNames(rows, cat)
+			}
+			respond(c, "text/csv; charset=utf-8", toCSV(rows), res.Meta.Stale, cacheControl)
 			return
 		}
 		respondJSON(c, gin.H{"data": res.Chart.Data, "meta": res.Meta}, res.Meta.Stale, cacheControl)
@@ -445,6 +449,25 @@ func parseTime(v string) (*time.Time, error) {
 	}
 	t = t.Truncate(time.Minute)
 	return &t, nil
+}
+
+func withCountyNames(rows component.Rows, cat *component.Catalog) component.Rows {
+	if len(rows.Columns) == 0 || rows.Columns[0] != "county_code" || cat == nil {
+		return rows
+	}
+	names := make(map[string]string, len(cat.Counties))
+	for _, c := range cat.Counties {
+		names[c.Code] = c.Name
+	}
+	out := component.Rows{Columns: append([]string{"county_code", "county_name"}, rows.Columns[1:]...)}
+	if len(rows.Types) > 0 {
+		out.Types = append([]string{rows.Types[0], "text"}, rows.Types[1:]...)
+	}
+	for _, r := range rows.Values {
+		v := append([]any{r[0], names[csvout.Value(r[0])]}, r[1:]...)
+		out.Values = append(out.Values, v)
+	}
+	return out
 }
 
 func toCSV(rows component.Rows) []byte {

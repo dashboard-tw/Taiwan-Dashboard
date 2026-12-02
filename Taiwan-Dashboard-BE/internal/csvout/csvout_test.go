@@ -21,6 +21,12 @@ func TestBytes(t *testing.T) {
 	if out != want {
 		t.Errorf("got %q\nwant %q", out, want)
 	}
+	if got := Value("-0.6"); got != "-0.6" {
+		t.Errorf("negative numbers must stay numeric: %s", got)
+	}
+	if got := Value("-1+1"); got != "'-1+1" {
+		t.Errorf("formulas must be escaped: %s", got)
+	}
 	if !strings.HasPrefix(Value(1e21), "1000000000000000000000") {
 		t.Errorf("large numbers must not use exponents: %s", Value(1e21))
 	}
