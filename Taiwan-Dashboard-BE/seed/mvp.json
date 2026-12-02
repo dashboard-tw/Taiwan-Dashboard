@@ -6436,7 +6436,7 @@
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.subcategory AS x_axis, count(*) AS data\nFROM data.welfare_facility s\nWHERE s.county_code = :county\nGROUP BY s.subcategory\nORDER BY data DESC, x_axis\nLIMIT 12"
+          "chart_sql": "SELECT coalesce(n.name, s.subcategory) AS x_axis, count(*) AS data\nFROM data.welfare_facility s\nLEFT JOIN (VALUES ('T0101', '政府機關'), ('T0102', '家暴性侵防治中心'), ('T0103', '社會福利服務中心'), ('T0104', '老人服務中心'), ('T0105', '社區心理衛生中心'), ('T0106', '毒品危害防制中心'), ('T0107', '鄉鎮市區公所'), ('T0108', '衛生所'), ('T0109', '長期照顧管理中心'), ('T0199', '其他公部門'), ('T0201', '學校'), ('T0202', '學校'), ('T0203', '家庭教育中心'), ('T0301', '矯正機關'), ('T0302', '矯正機關'), ('T0303', '矯正機關'), ('T0304', '矯正機關'), ('T0305', '矯正機關'), ('T0306', '矯正機關'), ('T0401', '醫院'), ('T0402', '診所'), ('T0499', '其他醫事機構'), ('T0501', '護理之家與居家護理'), ('T0502', '精神復健機構'), ('T0503', '康復之家'), ('T0504', '心理諮商與治療所'), ('T0601', '居家式長照機構'), ('T0602', '社區式長照機構'), ('T0603', '住宿式長照機構'), ('T0604', '綜合式長照機構'), ('T0605', '榮譽國民之家'), ('T0701', '托嬰中心'), ('T0703', '早期療育機構'), ('T0705', '老人長期照護中心'), ('T0706', '老人養護中心'), ('T0707', '失智照顧機構'), ('T0708', '老人安養中心'), ('T0709', '身心障礙發展中心'), ('T0710', '身心障礙教養機構'), ('T0711', '身心障礙福利服務中心'), ('T0801', '身心障礙團體'), ('T0802', '社會福利團體'), ('T0803', '社工師事務所'), ('T0804', '社工師公會'), ('T0805', '照顧服務合作社'), ('T0901', '社會福利基金會')) AS n (code, name) ON n.code = s.subcategory\nWHERE s.county_code = :county\nGROUP BY 1\nORDER BY data DESC, x_axis\nLIMIT 12"
         }
       ],
       "map_layers": [
