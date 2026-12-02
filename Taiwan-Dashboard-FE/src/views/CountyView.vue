@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { TOPICS } from '../lib/topics'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getDashboard, getDashboards, peek, peekDashboard } from '../api/client'
@@ -27,7 +28,14 @@ const name = computed(() => catalog.countyName(props.code))
 const unknown = computed(() => catalog.counties.length > 0 && !name.value)
 usePageTitle(computed(() => (name.value ? `${name.value}總覽` : '')))
 
-const NOT_TOPICS = ['home', 'typhoon', 'typhoon-event', 'mapdata', 'changes']
+const NOT_TOPICS = [
+  'home',
+  'typhoon',
+  'typhoon-event',
+  'mapdata',
+  'changes',
+  ...TOPICS.filter((t) => t.redirect).map((t) => t.slug),
+]
 function merge(boards: Dashboard[]): ComponentInfo[] {
   const seen = new Set<string>()
   return boards.flatMap((b) => b.components).filter((c) => !seen.has(c.slug) && !!seen.add(c.slug))

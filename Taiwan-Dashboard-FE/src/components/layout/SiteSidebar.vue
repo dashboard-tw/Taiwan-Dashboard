@@ -93,7 +93,10 @@ const typhoon = useTyphoonAlert()
 const election = useElectionAlert()
 const disaster = useDisasterAlert()
 
-const groups = TOPIC_GROUPS.map((g) => ({ ...g, topics: TOPICS.filter((tp) => tp.group === g.id) }))
+const groups = TOPIC_GROUPS.map((g) => ({
+  ...g,
+  topics: TOPICS.filter((tp) => tp.group === g.id && !tp.redirect),
+}))
 
 function topicActive(slug: string) {
   return route.params.topic === slug

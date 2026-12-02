@@ -20,22 +20,15 @@ var siteGroups = []struct {
 	Name  string
 	Slugs []string
 }{
-	{"天氣", []string{"weather", "forecast", "health", "ocean"}},
-	{"防災", []string{"warning", "closure", "earthquake", "flood", "fire"}},
-	{"環境", []string{"aqi", "reservoir", "sustain"}},
-	{"能源", []string{"power", "power-use", "fuel"}},
-	{"民生", []string{"outage"}},
-	{"醫療衛生", []string{"resources", "er", "disease", "food", "death"}},
-	{"交通", []string{"traffic", "safety", "rail", "aviation", "bike"}},
-	{"經濟", []string{"economy", "trade", "finance"}},
-	{"勞動", []string{"labor"}},
-	{"農業", []string{"agri", "farming"}},
-	{"住宅與建設", []string{"housing", "building"}},
-	{"公共設施", []string{"facility"}},
-	{"人口", []string{"population", "education"}},
-	{"社會", []string{"welfare", "crime", "animal"}},
-	{"選舉", []string{"election"}},
-	{"觀光", []string{"tourism"}},
+	{"天氣與空品", []string{"weather", "forecast", "aqi", "ocean"}},
+	{"防災", []string{"warning", "earthquake", "flood", "fire"}},
+	{"環境與能源", []string{"reservoir", "water", "sustain", "pollution", "power", "renewable", "power-use"}},
+	{"生活", []string{"outage", "fuel", "agri", "food", "housing", "tourism"}},
+	{"交通", []string{"traffic", "safety", "rail", "aviation"}},
+	{"醫療", []string{"resources", "er", "disease", "death"}},
+	{"經濟與就業", []string{"economy", "business", "finance", "trade", "farming", "labor", "labor-violation"}},
+	{"人口與社會", []string{"population", "births", "migrants", "education", "welfare", "crime", "animal", "facility"}},
+	{"選舉", []string{"election", "local-election"}},
 }
 
 func llmsTxt(svc *screen.Service, base string) gin.HandlerFunc {

@@ -14,7 +14,10 @@ usePageTitle('網站導覽')
 const catalog = useCatalog()
 void catalog.load()
 
-const groups = TOPIC_GROUPS.map((g) => ({ ...g, topics: TOPICS.filter((tp) => tp.group === g.id) }))
+const groups = TOPIC_GROUPS.map((g) => ({
+  ...g,
+  topics: TOPICS.filter((tp) => tp.group === g.id && !tp.redirect),
+}))
 
 const others = [
   { to: '/', label: '首頁總覽' },
