@@ -209,7 +209,8 @@ function barRange(values: (number | null)[], room = 1.15): { min?: number; max?:
 function niceMax(v: number): number | undefined {
   if (v <= 0) return undefined
   const step = 10 ** Math.floor(Math.log10(v))
-  return Math.ceil(v / step) * step
+  const nice = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((m) => m * step >= v) ?? 10
+  return nice * step
 }
 
 const barSeries = computed(() => [{ name: props.component.name, data: flat.value.values }])
@@ -416,6 +417,9 @@ const timeOptions = computed<ApexOptions>(() => {
     dataLabels: { enabled: false },
     xaxis: {
       type: 'datetime',
+      ...(step === 'month' || step === 'year'
+        ? { tickAmount: Math.max(1, Math.min(6, (timeSeries.value[0]?.data.length ?? 2) - 1)) }
+        : {}),
       labels: {
         datetimeUTC: false,
         formatter: (_: string, ts?: number) =>

@@ -115,6 +115,11 @@ const stats = computed(() => {
 function levelOf(v: number): CalendarLevel | null {
   const ls = props.levels
   if (!ls?.length) return null
+  if (ls.every((l) => l.max === undefined)) {
+    let level = ls[0]!
+    for (const l of ls) if (l.min === undefined || v >= l.min) level = l
+    return level
+  }
   const hit = ls.find(
     (l) => (l.min === undefined || v >= l.min) && (l.max === undefined || v < l.max),
   )
