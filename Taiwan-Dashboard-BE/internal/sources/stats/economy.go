@@ -443,12 +443,12 @@ func (p *PermitPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Re
 
 // ---------- 低收入戶（衛福部，每年） ----------
 
-const DefaultLowIncomeURL = "https://www.mohw.gov.tw/dl-90020-7030b9b8-4621-4f91-b7ea-f5ba81747b00.html"
+const DefaultLowIncomeURL = "https://www.mohw.gov.tw/dl-102334-d982f4bd-767e-464b-b8ff-d84fd1bfc66e.html"
 
 type LowIncomePipeline struct{ URL string }
 
 func (p *LowIncomePipeline) Dataset() pipeline.Dataset {
-	return ds("low_income", "低收入戶及中低收入戶戶數與人數", "衛生福利部社會救助及社工司", "https://data.gov.tw/dataset/160963", 30*day, 523*day)
+	return ds("low_income", "低收入戶及中低收入戶戶數與人數", "衛生福利部社會救助及社工司", "https://data.gov.tw/dataset/178543", 30*day, 523*day)
 }
 
 func ParseLowIncome(b []byte) ([][]any, error) {
