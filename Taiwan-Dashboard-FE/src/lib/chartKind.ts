@@ -14,6 +14,8 @@ export function chartKind(type: string | undefined): 'bar' | 'donut' | 'line' | 
       return 'donut'
     case 'TimelineSeparateChart':
     case 'TimelineStackedChart':
+    case 'SmallMultiplesChart':
+    case 'RankChangeChart':
       return 'line'
     default:
       return 'bar'

@@ -397,7 +397,7 @@ export function levelsFor(slug: string, topic: string, unit: string): Level[] | 
   )
     return CLOSURE_LEVELS
   if (FACILITY_LEVELS[slug]) return FACILITY_LEVELS[slug]!
-  if (slug === 'power-reserve') return RESERVE_LEVELS
+  if (slug === 'power-reserve' || slug === 'power-reserve-forecast') return RESERVE_LEVELS
   if (slug === 'shelter-open') return SHELTER_PEOPLE_LEVELS
   if (slug === 'river-quality-by-county' || slug === 'river-quality-worst') return RPI_LEVELS
   if (slug === 'debris-flow-alert') return DEBRIS_LEVELS

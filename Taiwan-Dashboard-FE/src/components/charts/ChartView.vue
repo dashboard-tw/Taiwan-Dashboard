@@ -39,6 +39,9 @@ import HeatGrid from './HeatGrid.vue'
 import CalendarGrid from './CalendarGrid.vue'
 import WaterTanks from './WaterTanks.vue'
 import WaffleGrid from './WaffleGrid.vue'
+import RankChange from './RankChange.vue'
+import SmallMultiples from './SmallMultiples.vue'
+import ThresholdBars from './ThresholdBars.vue'
 
 const props = defineProps<{
   type: string
@@ -521,7 +524,8 @@ const skeletonKind = computed<'bar' | 'donut' | 'line' | 'map' | null>(() => {
   const t = resolved.value
   if (t === 'map' || t === 'donut') return t
   if (t === 'gauge' || t === 'waffle') return 'donut'
-  if (t === 'heatmap' || t === 'calendar' || t === 'tanks') return 'bar'
+  if (t === 'heatmap' || t === 'calendar' || t === 'tanks' || t === 'threshold') return 'bar'
+  if (t === 'rank' || t === 'multiples') return 'line'
   if (t === 'bar' || t === 'column' || t === 'treemap') return 'bar'
   if (t === 'number' || t === 'list' || t === 'image') return null
   return 'line'
@@ -550,6 +554,9 @@ const resolved = computed(() => {
   if (props.type === 'CalendarChart' && shape.value === 'time') return 'calendar'
   if (props.type === 'WaterTankChart' && shape.value !== 'time') return 'tanks'
   if (props.type === 'WaffleChart' && shape.value !== 'time') return 'waffle'
+  if (props.type === 'SmallMultiplesChart' && shape.value === 'time') return 'multiples'
+  if (props.type === 'RankChangeChart' && shape.value === 'three_d') return 'rank'
+  if (props.type === 'ThresholdChart' && shape.value !== 'time' && levels.value) return 'threshold'
   if (shape.value === 'time') return 'time'
   if (props.type === 'HeatmapChart' && shape.value === 'three_d') return 'heatmap'
   if (props.type === 'GaugeChart') return 'gauge'
@@ -839,6 +846,31 @@ defineExpose({ pngDataUrl })
     <WaterTanks
       v-else-if="resolved === 'tanks'"
       :items="tankItems"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
+    <RankChange
+      v-else-if="resolved === 'rank'"
+      :rows="heatRows"
+      :columns="heatCategories"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
+    <SmallMultiples
+      v-else-if="resolved === 'multiples'"
+      :series="timeSeries"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+      :color="component.colors[0] ?? SERIES_COLORS[0]!"
+    />
+    <ThresholdBars
+      v-else-if="resolved === 'threshold' && levels"
+      :labels="flat.labels"
+      :values="flat.values"
+      :levels="levels"
       :decimals="decimals"
       :unit="unit"
       :label="component.name"
