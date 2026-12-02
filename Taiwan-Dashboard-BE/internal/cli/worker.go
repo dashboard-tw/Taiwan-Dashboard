@@ -23,6 +23,7 @@ import (
 	"dashboard.tw/backend/internal/opendata"
 	"dashboard.tw/backend/internal/pipeline"
 	"dashboard.tw/backend/internal/sources/agri"
+	"dashboard.tw/backend/internal/sources/agridisaster"
 	"dashboard.tw/backend/internal/sources/alerts"
 	"dashboard.tw/backend/internal/sources/animal"
 	"dashboard.tw/backend/internal/sources/aqi"
@@ -228,6 +229,7 @@ func registry(cfg config.Config) []scheduled {
 		{&invoice.CountyPipeline{URL: invoice.DefaultCountyURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 22*h + 7*m}},
 		{&invoice.IndustryPipeline{URL: invoice.DefaultIndustryURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 24*h + 22*h + 7*m}},
 		{&drug.Pipeline{URL: drug.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 22*h + 23*m}},
+		{&agridisaster.Pipeline{IndexURL: agridisaster.DefaultIndexURL, FileURL: agridisaster.DefaultFileURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 23*h + 29*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

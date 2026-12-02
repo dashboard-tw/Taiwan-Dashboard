@@ -589,6 +589,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/101326',
     freq: '每月',
   },
+  {
+    name: '農作物災害損失',
+    agency: '農業部農糧署',
+    url: 'https://data.gov.tw/dataset/113948',
+    freq: '每年',
+  },
 ]
 
 const MINISTRIES = [
