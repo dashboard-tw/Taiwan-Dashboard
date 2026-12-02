@@ -10983,6 +10983,62 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "indigenous-share-by-county",
+      "name": "各縣市原住民人口比例",
+      "topic": "population",
+      "short_desc": "原住民人口占各縣市人口的比例",
+      "long_desc": "原住民族委員會每月公布的原住民人口，除以年底戶籍人口。包含平地、山地與平埔原住民。",
+      "use_case": "看原住民人口在各地的分布。",
+      "dataset_ids": ["indigenous_population", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/145512"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT i.county_code, round(100.0 * sum(i.population) / max(p.population), 2) AS data\nFROM data.indigenous_population i\nJOIN data.population_year p ON p.county_code = i.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nWHERE i.month = (SELECT max(month) FROM data.indigenous_population)\nGROUP BY i.county_code\nORDER BY i.county_code"
+        }
+      ],
+      "map_layers": [
+        {"title": "原住民人口比例", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "indigenous-by-tribe",
+      "name": "原住民族各族人口",
+      "topic": "population",
+      "short_desc": "各族的原住民人口",
+      "long_desc": "原住民族委員會每月公布。尚未申報族別的人不列入。選縣市後顯示該縣市的各族人口。",
+      "use_case": "了解臺灣原住民族的組成。",
+      "dataset_ids": ["indigenous_population"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "BarChart"],
+      "colors": [],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/145512"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT i.tribe AS x_axis, sum(i.population) AS data\nFROM data.indigenous_population i\nWHERE i.month = (SELECT max(month) FROM data.indigenous_population) AND i.tribe <> '尚未申報'\nGROUP BY i.tribe\nORDER BY data DESC, x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT i.tribe AS x_axis, i.population AS data\nFROM data.indigenous_population i\nWHERE i.county_code = :county AND i.tribe <> '尚未申報' AND i.population > 0\n  AND i.month = (SELECT max(month) FROM data.indigenous_population)\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -11467,7 +11523,9 @@
         {"component": "aging-index-trend", "size": "normal"},
         {"component": "dependency-by-county", "size": "normal"},
         {"component": "net-migration-by-county", "size": "normal"},
-        {"component": "migration-trend", "size": "normal"}
+        {"component": "migration-trend", "size": "normal"},
+        {"component": "indigenous-share-by-county", "size": "normal"},
+        {"component": "indigenous-by-tribe", "size": "normal"}
       ]
     },
     {
