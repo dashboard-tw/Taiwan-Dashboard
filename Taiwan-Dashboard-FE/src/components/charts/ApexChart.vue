@@ -30,7 +30,7 @@ if (typeof window !== 'undefined') {
 }
 
 const props = defineProps<{
-  type: 'bar' | 'donut' | 'line' | 'area' | 'treemap' | 'radialBar'
+  type: 'bar' | 'donut' | 'line' | 'area' | 'treemap' | 'radialBar' | 'radar' | 'polarArea'
   series: ApexOptions['series']
   options: ApexOptions
   height?: number | string

@@ -77,6 +77,16 @@ const cases: [string, string, (n: number) => unknown][] = [
   ['IconPercentChart', 'two_d', twoD],
   ['BarPercentChart', 'three_d', threeD],
   ['ColumnLineChart', 'time', time2],
+  ['RadarChart', 'two_d', twoD],
+  ['RadarChart', 'three_d', threeD],
+  ['NegativeColumnChart', 'two_d', twoD],
+  ['BarChartWithGoal', 'by_county', byCounty],
+  ['PolarAreaChart', 'two_d', twoD],
+  ['IndicatorChart', 'by_county', byCounty],
+  ['QuartileChart', 'by_county', byCounty],
+  ['BubbleChart', 'three_d', threeD],
+  ['SunburstChart', 'three_d', threeD],
+  ['SankeyChart', 'three_d', threeD],
 ]
 
 describe('ChartView', () => {

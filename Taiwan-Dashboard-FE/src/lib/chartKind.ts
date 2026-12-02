@@ -12,12 +12,17 @@ export function chartKind(type: string | undefined): 'bar' | 'donut' | 'line' | 
     case 'WaffleChart':
     case 'TreemapChart':
     case 'IconPercentChart':
+    case 'PolarAreaChart':
+    case 'RadarChart':
+    case 'SunburstChart':
       return 'donut'
     case 'TimelineSeparateChart':
     case 'TimelineStackedChart':
     case 'SmallMultiplesChart':
     case 'RankChangeChart':
     case 'ColumnLineChart':
+    case 'QuartileChart':
+    case 'SankeyChart':
       return 'line'
     default:
       return 'bar'

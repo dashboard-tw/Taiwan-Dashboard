@@ -42,6 +42,11 @@ import WaterTanks from './WaterTanks.vue'
 import WaffleGrid from './WaffleGrid.vue'
 import RankChange from './RankChange.vue'
 import IconPercent from './IconPercent.vue'
+import IndicatorGrid from './IndicatorGrid.vue'
+import QuartileBox from './QuartileBox.vue'
+import BubbleGrid from './BubbleGrid.vue'
+import SunburstRings from './SunburstRings.vue'
+import SankeyFlow from './SankeyFlow.vue'
 import SmallMultiples from './SmallMultiples.vue'
 import ThresholdBars from './ThresholdBars.vue'
 
@@ -527,6 +532,130 @@ const columnLineOptions = computed<ApexOptions>(() => {
   }
 })
 
+const radarData = computed(() => {
+  if (shape.value === 'three_d')
+    return {
+      labels: heatCategories.value,
+      series: heatRows.value.map((r) => ({ name: r.name, data: r.data.map((v) => v ?? 0) })),
+    }
+  const { labels, values } = flat.value
+  return { labels, series: [{ name: props.component.name, data: values.map((v) => v ?? 0) }] }
+})
+const radarOptions = computed<ApexOptions>(() => {
+  const all = radarData.value.series.flatMap((s) => s.data)
+  const lo = Math.min(0, ...all)
+  const muted = resolveVar('var(--text-secondary)')
+  return {
+    chart: { type: 'radar' },
+    labels: radarData.value.labels,
+    colors: radarData.value.series.map(
+      (_, i) => seriesPalette.value[(i + 1) % seriesPalette.value.length]!,
+    ),
+    stroke: { width: 2 },
+    fill: { opacity: 0.25 },
+    markers: { size: 3, strokeWidth: 0 },
+    dataLabels: { enabled: false },
+    legend: { show: radarData.value.series.length > 1, position: 'bottom' },
+    yaxis: { show: false, min: lo, max: niceMax(Math.max(...all, 0)) },
+    plotOptions: {
+      radar: {
+        polygons: {
+          strokeColors: resolveVar('var(--border)'),
+          connectorColors: resolveVar('var(--border)'),
+          fill: { colors: ['transparent'] },
+        },
+      },
+    },
+    xaxis: { labels: { style: { colors: radarData.value.labels.map(() => muted) } } },
+    tooltip: { y: { formatter: (v: number) => fmt(v) } },
+  }
+})
+
+const negColumnOptions = computed<ApexOptions>(() => {
+  const base = columnOptions.value
+  const { values } = flat.value
+  const up = seriesPalette.value[0]!
+  const down = seriesPalette.value[2]!
+  return {
+    ...base,
+    colors: values.map((v) => ((v ?? 0) >= 0 ? up : down)),
+    dataLabels: {
+      ...base.dataLabels,
+      enabled: values.length <= 12,
+      formatter: (v: number) => `${v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}`,
+    },
+    yaxis: {
+      ...barRange(values),
+      labels: { formatter: (v: number) => axisNumber(v, axisDecimals(values), isBig(values)) },
+    },
+    annotations: { yaxis: [{ y: 0, borderColor: resolveVar('var(--text-secondary)') }] },
+  }
+})
+
+const goalAverage = computed(() => {
+  const nums = flat.value.values.filter((v): v is number => v !== null)
+  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0
+})
+const goalSeries = computed(() => [
+  {
+    name: props.component.name,
+    data: flat.value.labels.map((x, i) => ({
+      x,
+      y: flat.value.values[i] ?? 0,
+      goals: [
+        {
+          name: '縣市平均',
+          value: goalAverage.value,
+          strokeWidth: 3,
+          strokeHeight: 16,
+          strokeColor: resolveVar('var(--text-primary)'),
+        },
+      ],
+    })),
+  },
+])
+const goalOptions = computed<ApexOptions>(() => {
+  const base = barOptions.value
+  return {
+    ...base,
+    colors: [seriesPalette.value[1]!],
+    plotOptions: { bar: { ...base.plotOptions?.bar, distributed: false } },
+    legend: {
+      show: true,
+      position: 'top',
+      horizontalAlign: 'left',
+      showForSingleSeries: true,
+      customLegendItems: [props.component.name, `縣市平均 ${fmt(goalAverage.value)}`],
+      markers: { fillColors: [seriesPalette.value[1]!, resolveVar('var(--text-primary)')] },
+    },
+  }
+})
+
+const polarOptions = computed<ApexOptions>(() => {
+  const { labels, values } = flat.value
+  return {
+    chart: { type: 'polarArea' },
+    labels,
+    colors: pointColors(labels, values, true),
+    stroke: { width: 2, colors: [resolveVar('var(--surface)')] },
+    fill: { opacity: 0.9 },
+    legend: { show: true, position: 'bottom' },
+    yaxis: { show: false },
+    dataLabels: { enabled: false },
+    plotOptions: {
+      polarArea: {
+        rings: { strokeWidth: 1, strokeColor: resolveVar('var(--border)') },
+        spokes: { strokeWidth: 0 },
+      },
+    },
+    tooltip: { y: { formatter: (v: number) => fmt(v) } },
+  }
+})
+
+const pointItems = computed(() =>
+  flat.value.labels.map((label, i) => ({ label, value: flat.value.values[i] ?? null })),
+)
+
 const timeOptions = computed<ApexOptions>(() => {
   const names = timeSeries.value.map((s) => s.name)
   const colors =
@@ -663,12 +792,14 @@ const skeletonKind = computed<'bar' | 'donut' | 'line' | 'map' | null>(() => {
   if (t === 'heatmap' || t === 'calendar' || t === 'tanks' || t === 'threshold') return 'bar'
   if (t === 'rank' || t === 'multiples') return 'line'
   if (t === 'bar' || t === 'column' || t === 'treemap' || t === 'percentbar') return 'bar'
-  if (t === 'icons') return 'donut'
+  if (t === 'icons' || t === 'polar' || t === 'radar' || t === 'sunburst') return 'donut'
+  if (t === 'negcolumn' || t === 'goalbar' || t === 'indicator' || t === 'bubble') return 'bar'
+  if (t === 'quartile' || t === 'sankey') return 'line'
   if (t === 'number' || t === 'list' || t === 'image') return null
   return 'line'
 })
 const barRows = computed(() =>
-  resolved.value === 'bar'
+  resolved.value === 'bar' || resolved.value === 'goalbar'
     ? flat.value.labels.length
     : resolved.value === 'percentbar'
       ? heatRows.value.length
@@ -703,6 +834,18 @@ const resolved = computed(() => {
   if (props.type === 'IconPercentChart' && iconData.value) return 'icons'
   if (props.type === 'BarPercentChart' && shape.value === 'three_d') return 'percentbar'
   if (props.type === 'ColumnLineChart' && timeSeries.value.length >= 2) return 'columnline'
+  if (shape.value !== 'time') {
+    const flatShape = shape.value !== 'three_d'
+    if (props.type === 'RadarChart') return 'radar'
+    if (props.type === 'NegativeColumnChart' && flatShape) return 'negcolumn'
+    if (props.type === 'BarChartWithGoal' && flatShape) return 'goalbar'
+    if (props.type === 'PolarAreaChart' && flatShape) return 'polar'
+    if (props.type === 'IndicatorChart' && flatShape && levels.value) return 'indicator'
+    if (props.type === 'QuartileChart' && flatShape) return 'quartile'
+    if (props.type === 'BubbleChart' && !flatShape) return 'bubble'
+    if (props.type === 'SunburstChart' && !flatShape) return 'sunburst'
+    if (props.type === 'SankeyChart' && !flatShape) return 'sankey'
+  }
   if (shape.value === 'time') return 'time'
   if (props.type === 'HeatmapChart' && shape.value === 'three_d') return 'heatmap'
   if (props.type === 'GaugeChart') return 'gauge'
@@ -871,9 +1014,19 @@ const timeChartOptions = computed<ApexOptions>(() => ({
 }))
 
 const apexAnimated = computed(() =>
-  ['bar', 'column', 'donut', 'treemap', 'gauge', 'percentbar', 'columnline'].includes(
-    resolved.value,
-  ),
+  [
+    'bar',
+    'column',
+    'donut',
+    'treemap',
+    'gauge',
+    'percentbar',
+    'columnline',
+    'radar',
+    'negcolumn',
+    'goalbar',
+    'polar',
+  ].includes(resolved.value),
 )
 
 const apex = ref<InstanceType<typeof ApexChart> | null>(null)
@@ -994,6 +1147,87 @@ defineExpose({ pngDataUrl })
     <WaterTanks
       v-else-if="resolved === 'tanks'"
       :items="tankItems"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
+    <div v-else-if="resolved === 'radar'" class="inner">
+      <ApexChart
+        ref="apex"
+        type="radar"
+        :series="radarData.series"
+        :options="radarOptions"
+        :animated="apexAnimated"
+      />
+    </div>
+    <div v-else-if="resolved === 'negcolumn'" class="inner">
+      <ApexChart
+        ref="apex"
+        type="bar"
+        :series="barSeries"
+        :options="negColumnOptions"
+        :animated="apexAnimated"
+      />
+    </div>
+    <div v-else-if="resolved === 'goalbar'" class="inner" :style="{ height: innerHeight }">
+      <ApexChart
+        v-if="measured"
+        ref="apex"
+        type="bar"
+        :series="goalSeries"
+        :options="goalOptions"
+        :animated="apexAnimated"
+      />
+    </div>
+    <div v-else-if="resolved === 'polar'" class="inner">
+      <ApexChart
+        ref="apex"
+        type="polarArea"
+        :series="donutSeries"
+        :options="polarOptions"
+        :animated="apexAnimated"
+      />
+    </div>
+    <IndicatorGrid
+      v-else-if="resolved === 'indicator' && levels && levelOf"
+      :items="pointItems"
+      :levels="levels"
+      :level-of="levelOf"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
+    <QuartileBox
+      v-else-if="resolved === 'quartile'"
+      :items="pointItems"
+      :color="seriesPalette[1]!"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
+    <BubbleGrid
+      v-else-if="resolved === 'bubble'"
+      :rows="heatRows"
+      :columns="heatCategories"
+      :colors="seriesPalette"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
+    <SunburstRings
+      v-else-if="resolved === 'sunburst'"
+      :rows="heatRows"
+      :columns="heatCategories"
+      :colors="seriesPalette"
+      :decimals="decimals"
+      :unit="unit"
+      :label="component.name"
+    />
+    <SankeyFlow
+      v-else-if="resolved === 'sankey'"
+      :rows="heatRows"
+      :columns="heatCategories"
+      :colors="seriesPalette"
       :decimals="decimals"
       :unit="unit"
       :label="component.name"
