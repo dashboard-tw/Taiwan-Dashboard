@@ -207,7 +207,7 @@ func (s *Service) loadNearby(ctx context.Context, t Town, lon, lat float64) (*Ne
 	rows, err := s.App.QueryContext(ctx, `
 		SELECT starts_at, ends_at, weather, temp_c::float8, rain_chance_pct::float8
 		  FROM data.town_forecast WHERE geocode = $1 AND ends_at > now()
-		 ORDER BY starts_at LIMIT 3`, t.Geocode)
+		 ORDER BY starts_at LIMIT 6`, t.Geocode)
 	if err != nil {
 		return nil, err
 	}
