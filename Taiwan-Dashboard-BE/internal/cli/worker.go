@@ -58,6 +58,7 @@ import (
 	"dashboard.tw/backend/internal/sources/migrant"
 	"dashboard.tw/backend/internal/sources/moenvcase"
 	"dashboard.tw/backend/internal/sources/moenvstat"
+	"dashboard.tw/backend/internal/sources/newresident"
 	"dashboard.tw/backend/internal/sources/nhi"
 	"dashboard.tw/backend/internal/sources/outage"
 	"dashboard.tw/backend/internal/sources/population"
@@ -230,6 +231,7 @@ func registry(cfg config.Config) []scheduled {
 		{&invoice.IndustryPipeline{URL: invoice.DefaultIndustryURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 24*h + 22*h + 7*m}},
 		{&drug.Pipeline{URL: drug.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 22*h + 23*m}},
 		{&agridisaster.Pipeline{IndexURL: agridisaster.DefaultIndexURL, FileURL: agridisaster.DefaultFileURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 23*h + 29*m}},
+		{&newresident.Pipeline{Base: newresident.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 23*h + 47*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

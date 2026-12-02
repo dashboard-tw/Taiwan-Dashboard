@@ -596,6 +596,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/113948',
     freq: '每年',
   },
+  {
+    name: '新住民子女就讀國中小學生數',
+    agency: '教育部統計處',
+    url: 'https://data.gov.tw/dataset/46320',
+    freq: '每學年',
+  },
 ]
 
 const MINISTRIES = [
