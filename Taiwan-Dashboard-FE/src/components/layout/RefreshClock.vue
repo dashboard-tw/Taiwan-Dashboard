@@ -17,6 +17,10 @@ const remaining = computed(() => {
   const m = Math.floor(s / 60)
   return m > 0 ? `${m} 分 ${String(s % 60).padStart(2, '0')} 秒後更新` : `${s} 秒後更新`
 })
+const short = computed(() => {
+  const s = Math.max(0, Math.ceil((nextAt.value - now.value) / 1000))
+  return s >= 60 ? `${Math.ceil(s / 60)} 分後更新` : `${s} 秒後更新`
+})
 
 const coolUntil = ref(0)
 const cooling = computed(() => now.value < coolUntil.value)
@@ -35,7 +39,8 @@ function click() {
     :title="cooling ? '剛更新過，請稍候再試' : '按一下馬上更新資料'"
     @click="click"
   >
-    <span aria-live="off">{{ refreshing ? '更新中…' : remaining }}</span>
+    <span aria-live="off" class="long">{{ refreshing ? '更新中…' : remaining }}</span>
+    <span aria-live="off" class="short">{{ refreshing ? '更新中…' : short }}</span>
   </button>
 </template>
 
@@ -70,5 +75,21 @@ function click() {
 }
 .refresh-clock.raised {
   bottom: 80px;
+}
+.short {
+  display: none;
+}
+@media (max-width: 40em) {
+  .refresh-clock {
+    right: 8px;
+    bottom: 8px;
+    padding: 1px 8px;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
 }
 </style>
