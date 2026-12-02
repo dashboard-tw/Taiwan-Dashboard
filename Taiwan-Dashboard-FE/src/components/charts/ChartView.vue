@@ -143,13 +143,13 @@ const barOptions = computed<ApexOptions>(() => {
       enabled: labels.length <= 25,
       avoidOverlap: false,
       formatter: (v: number) =>
-        `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}`,
+        `${isChange.value && v > 0 ? '+' : ''}${formatNumber(v, decimals.value)}${isChange.value && unit.value === '%' ? '%' : ''}`,
       style: { colors: [resolvedTheme.value === 'dark' ? '#f5f5f4' : '#1c1917'], fontWeight: 500 },
       offsetX: Math.max(
         26,
         ...values.map(
           (v) =>
-            (formatNumber(v ?? 0, decimals.value).length + (isChange.value ? 1 : 0)) * 3.6 + 10,
+            (formatNumber(v ?? 0, decimals.value).length + (isChange.value ? 2 : 0)) * 3.6 + 10,
         ),
       ),
     },
@@ -173,8 +173,10 @@ function axisDecimals(values: (number | null)[]): number {
 }
 
 function labelRoom(values: (number | null)[]): number {
-  const len = Math.max(0, ...values.map((v) => formatNumber(v ?? 0, decimals.value).length))
-  return Math.max(1.15, 1 + len * 0.04)
+  const len =
+    Math.max(0, ...values.map((v) => formatNumber(v ?? 0, decimals.value).length)) +
+    (isChange.value ? 2 : 0)
+  return Math.max(1.15, 1 + len * 0.06)
 }
 
 function axisNumber(v: number, digits: number, big = Math.abs(v) >= 1e5): string {
