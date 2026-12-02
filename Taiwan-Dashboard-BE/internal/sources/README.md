@@ -194,6 +194,7 @@ TDX 管線的排程以每天約 120 次來分配：
 | `drinking_water_packaged` | `drinkwater/` | 環境部 包裝及盛裝飲用水水源水質抽驗資料 `dws_p_06` | 每週（來源每月） |
 | `labor_insurance` | `laborins/` | 勞動部勞工保險局 勞工保險投保人數（按縣市、月投保薪資等級與性別，每年） | 每週（來源每年） |
 | `indigenous_population` | `population/` | 原住民族委員會 台閩縣市鄉鎮市區原住民族人口（按性別族別，加總成縣市） | 每週（來源每月） |
+| `accident_a2` | `accidenta2/` | 內政部警政署 即時交通事故資料 A2 類（按縣市每月加總件數與受傷人數） | 每週（來源每半個月） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。

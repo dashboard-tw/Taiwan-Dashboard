@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "result": {
+    "datasetId": 13139,
+    "title": "即時交通事故資料(A2類)",
+    "distribution": [
+      {
+        "resourceDescription": "115_NPA_TMA2_09.zip",
+        "resourceFormat": "ZIP",
+        "resourceDownloadUrl": "https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/986931B3-0E46-4F94-BF52-A2911499301F/resource/AF160B89-F60F-4829-B3C5-0DA1FB3BDC37/download"
+      },
+      {
+        "resourceDescription": "115_NPA_TMA2_11.zip",
+        "resourceFormat": "ZIP",
+        "resourceDownloadUrl": "https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/986931B3-0E46-4F94-BF52-A2911499301F/resource/B75F8FAD-ED7D-4FD4-A0BC-651EC003E3B5/download"
+      },
+      {
+        "resourceDescription": "說明文件",
+        "resourceFormat": "PDF",
+        "resourceDownloadUrl": "https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/986931B3-0E46-4F94-BF52-A2911499301F/resource/00000000-0000-0000-0000-000000000000/download"
+      }
+    ]
+  }
+}

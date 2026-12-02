@@ -22,6 +22,7 @@ import (
 	"dashboard.tw/backend/internal/db"
 	"dashboard.tw/backend/internal/opendata"
 	"dashboard.tw/backend/internal/pipeline"
+	"dashboard.tw/backend/internal/sources/accidenta2"
 	"dashboard.tw/backend/internal/sources/agri"
 	"dashboard.tw/backend/internal/sources/agridisaster"
 	"dashboard.tw/backend/internal/sources/alerts"
@@ -242,6 +243,7 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 25*h + 29*m}},
 		{&laborins.Pipeline{Base: laborins.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 17*m}},
 		{&population.IndigenousPipeline{URL: population.DefaultIndigenousURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 29*m}},
+		{&accidenta2.Pipeline{Base: accidenta2.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 53*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

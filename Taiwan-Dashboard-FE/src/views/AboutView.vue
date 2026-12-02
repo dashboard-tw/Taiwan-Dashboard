@@ -632,6 +632,12 @@ const sources = [
     url: 'https://data.gov.tw/dataset/145512',
     freq: '每月',
   },
+  {
+    name: 'A2 類道路交通事故',
+    agency: '內政部警政署',
+    url: 'https://data.gov.tw/dataset/13139',
+    freq: '每半個月',
+  },
 ]
 
 const MINISTRIES = [
