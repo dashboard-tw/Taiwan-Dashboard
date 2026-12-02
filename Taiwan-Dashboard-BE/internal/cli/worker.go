@@ -34,6 +34,7 @@ import (
 	"dashboard.tw/backend/internal/sources/cwa"
 	"dashboard.tw/backend/internal/sources/debris"
 	"dashboard.tw/backend/internal/sources/disease"
+	"dashboard.tw/backend/internal/sources/drug"
 	"dashboard.tw/backend/internal/sources/earthquake"
 	"dashboard.tw/backend/internal/sources/economy"
 	"dashboard.tw/backend/internal/sources/eduresource"
@@ -48,6 +49,7 @@ import (
 	"dashboard.tw/backend/internal/sources/fuel"
 	"dashboard.tw/backend/internal/sources/groundwater"
 	"dashboard.tw/backend/internal/sources/housing"
+	"dashboard.tw/backend/internal/sources/invoice"
 	"dashboard.tw/backend/internal/sources/jobs"
 	"dashboard.tw/backend/internal/sources/labor"
 	"dashboard.tw/backend/internal/sources/library"
@@ -223,6 +225,9 @@ func registry(cfg config.Config) []scheduled {
 		{&groundwater.SubsidencePipeline{URL: groundwater.DefaultGNSSURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 4*24*h + 20*h + 17*m}},
 		{&population.MigrationPipeline{URL: population.DefaultMigrationURL},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 21*h + 23*m}},
+		{&invoice.CountyPipeline{URL: invoice.DefaultCountyURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 22*h + 7*m}},
+		{&invoice.IndustryPipeline{URL: invoice.DefaultIndustryURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 24*h + 22*h + 7*m}},
+		{&drug.Pipeline{URL: drug.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 22*h + 23*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

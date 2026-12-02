@@ -571,6 +571,24 @@ const sources = [
     url: 'https://data.gov.tw/dataset/77144',
     freq: '每月',
   },
+  {
+    name: '中獎電子發票統計－依鄉鎮市區',
+    agency: '財政部財政資訊中心',
+    url: 'https://data.gov.tw/dataset/24840',
+    freq: '每兩個月',
+  },
+  {
+    name: '中獎電子發票統計－依行業別',
+    agency: '財政部財政資訊中心',
+    url: 'https://data.gov.tw/dataset/24839',
+    freq: '每兩個月',
+  },
+  {
+    name: '地方檢察署毒品案件偵查終結件數',
+    agency: '法務部統計處',
+    url: 'https://data.gov.tw/dataset/101326',
+    freq: '每月',
+  },
 ]
 
 const MINISTRIES = [

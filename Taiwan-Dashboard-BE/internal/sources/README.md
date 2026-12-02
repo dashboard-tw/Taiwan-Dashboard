@@ -184,6 +184,9 @@ TDX 管線的排程以每天約 120 次來分配：
 | `groundwater_level` | `groundwater/` | 經濟部水利署 地下水位即時資料（每天存一筆各井水位，保留兩年） | 每天 |
 | `land_subsidence` | `groundwater/` | 經濟部水利署 地層下陷 GNSS 監測（各站年度高程變化） | 每週（來源每年） |
 | `migration_month` | `population/` | 戶政司 遷入遷出統計表 `ODRP011`（扣除縣市內遷移，加總成縣市） | 每週（來源每月） |
+| `invoice_prize_county` | `invoice/` | 財政部財政資訊中心 電子發票中獎落點（各縣市每期各獎別張數，由鄉鎮市區加總） | 每週（來源每兩月） |
+| `invoice_prize_industry` | `invoice/` | 財政部財政資訊中心 電子發票中獎落點（各行業每期各獎別張數） | 每週（來源每兩月） |
+| `drug_prosecution_month` | `drug/` | 法務部統計處 地方檢察署毒品案件偵查終結件數（全國，按罪名及偵查終結情形） | 每週（來源每月） |
 | 四個主檔 | 1～21 | 每月 | 約 1.3 |
 
 可以另外設定 `TDX_CLIENT_ID_2`、`TDX_CLIENT_SECRET_2`、`TDX_CLIENT_ID_3`、`TDX_CLIENT_SECRET_3`，TDX 管線會分給各帳號，各自計算額度。
