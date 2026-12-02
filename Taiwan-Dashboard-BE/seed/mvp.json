@@ -10472,7 +10472,7 @@
       "name": "每月遷入與遷出",
       "topic": "population",
       "short_desc": "每月遷入與遷出的人數",
-      "long_desc": "內政部戶政司每月公布，約晚一個月。同一縣市內的搬家不算。全國的數字是各縣市加總。",
+      "long_desc": "內政部戶政司每月公布，約晚一個月。同一縣市內的搬家不算。全國顯示每月跨縣市搬家的人數，縣市模式比較遷入與遷出。",
       "use_case": "看人口移動的季節變化，和遷入遷出哪邊多。",
       "dataset_ids": ["migration_month"],
       "time_range": "twoyear",
@@ -10486,7 +10486,7 @@
         {
           "scope": "national",
           "data_shape": "time",
-          "chart_sql": "SELECT m.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.y_axis, sum(s.data) AS data\nFROM data.migration_month m,\n     LATERAL (VALUES ('遷入', m.moved_in), ('遷出', m.moved_out)) AS s (y_axis, data)\nWHERE m.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\n  AND (:county::char(5) IS NULL OR m.county_code = :county)\nGROUP BY 1, 2\nORDER BY 1, 2"
+          "chart_sql": "SELECT m.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '跨縣市搬家' AS y_axis, sum(m.moved_in) AS data\nFROM data.migration_month m\nWHERE m.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nGROUP BY 1\nORDER BY 1"
         },
         {
           "scope": "county",
