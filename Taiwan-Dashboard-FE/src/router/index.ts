@@ -10,16 +10,16 @@ import { isChunkError, reloadForNewBuild } from '../lib/staleBuild'
 import { allowAnalytics } from '../lib/track'
 
 const topic = `:topic(${[...TOPICS.filter((t) => !t.redirect).map((t) => t.slug), ...EXTRA_DASHBOARDS].join('|')})`
+const county = ':county(\\d{5})'
 const moved = TOPICS.filter((t) => t.redirect).flatMap((t) => [
   { path: `/${t.slug}`, redirect: `/${t.redirect}` },
   { path: `/${t.slug}/map`, redirect: `/${t.redirect}/map` },
   {
-    path: `/${t.slug}/:county(\d{5})`,
+    path: `/${t.slug}/${county}`,
     redirect: (r: { params: { county?: string | string[] } }) =>
       `/${t.redirect}/${r.params.county}`,
   },
 ])
-const county = ':county(\\d{5})'
 const typhoonId = ':id(\\d{4}-\\d{1,3})'
 
 export const router = createRouter({

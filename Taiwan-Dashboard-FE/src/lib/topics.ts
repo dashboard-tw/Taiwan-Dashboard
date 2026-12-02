@@ -72,7 +72,7 @@ export const TOPICS: TopicInfo[] = [
   },
   {
     slug: 'warning',
-    label: '警特報與停班課',
+    label: '警特報',
     title: '警特報與停班課',
     group: 'disaster',
     mapComponent: 'weather-warning-by-county',
@@ -184,7 +184,7 @@ export const TOPICS: TopicInfo[] = [
   },
   {
     slug: 'food',
-    label: '食品與藥品安全',
+    label: '食藥安全',
     title: '食品與藥品安全',
     group: 'living',
     mapComponent: null,
@@ -248,7 +248,7 @@ export const TOPICS: TopicInfo[] = [
   },
   {
     slug: 'er',
-    label: '急診與醫療品質',
+    label: '急診與醫療',
     title: '急診與醫療品質',
     group: 'medical',
     mapComponent: 'er-crowding-by-county',
@@ -320,7 +320,7 @@ export const TOPICS: TopicInfo[] = [
   },
   {
     slug: 'labor-violation',
-    label: '勞動違法與職災',
+    label: '勞動違法',
     title: '勞動違法與職災',
     group: 'economy',
     mapComponent: 'labor-violation-by-county',
@@ -400,7 +400,7 @@ export const TOPICS: TopicInfo[] = [
   },
   {
     slug: 'local-election',
-    label: '地方選舉與公投',
+    label: '地方選舉',
     title: '地方選舉與公投',
     group: 'election',
     mapComponent: 'mayor-by-county',
