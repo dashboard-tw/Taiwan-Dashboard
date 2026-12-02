@@ -43,11 +43,9 @@ const reducedMotion =
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const rises = computed(
-  () =>
-    !!props.animated &&
-    !reducedMotion &&
-    (props.type === 'bar' || props.type === 'line' || props.type === 'area'),
+  () => !!props.animated && !reducedMotion && (props.type === 'line' || props.type === 'area'),
 )
+const staggers = computed(() => !!props.animated && !reducedMotion && props.type === 'bar')
 
 type Point = number | null | { x?: unknown; y?: unknown; [k: string]: unknown }
 function lowest(series: ApexOptions['series']): number {
@@ -151,14 +149,22 @@ const themed = computed<ApexOptions>(() => {
             easing: 'easeOutBack',
             dynamicAnimation: { enabled: true, speed: 800 },
           }
-        : props.animated && !reducedMotion
+        : staggers.value
           ? {
               enabled: true,
               speed: 800,
-              animateGradually: { enabled: true, delay: 150 },
-              dynamicAnimation: { enabled: true, speed: 350 },
+              easing: 'easeOutBack',
+              animateGradually: { enabled: true, delay: 70 },
+              dynamicAnimation: { enabled: true, speed: 500 },
             }
-          : { enabled: false },
+          : props.animated && !reducedMotion
+            ? {
+                enabled: true,
+                speed: 800,
+                animateGradually: { enabled: true, delay: 150 },
+                dynamicAnimation: { enabled: true, speed: 350 },
+              }
+            : { enabled: false },
       zoom: { enabled: false },
       ...props.options.chart,
     },

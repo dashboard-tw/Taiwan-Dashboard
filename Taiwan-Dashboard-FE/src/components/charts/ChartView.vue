@@ -523,7 +523,7 @@ const columnLineOptions = computed<ApexOptions>(() => {
     ...base,
     chart: { type: 'line', stacked: false },
     colors: [palette[1]!, palette[2]!],
-    stroke: { width: [0, 2], curve: 'straight' },
+    stroke: { width: [0, 2], curve: 'monotoneCubic' },
     fill: { opacity: [0.9, 1] },
     markers: { size: [0, 3], strokeWidth: 0 },
     plotOptions: { bar: { columnWidth: '60%', borderRadius: 2 } },
@@ -677,7 +677,7 @@ const timeOptions = computed<ApexOptions>(() => {
   return {
     chart: { type: stacked ? 'area' : 'line', stacked },
     colors,
-    stroke: { width: stacked ? 1 : 2, curve: 'straight' },
+    stroke: { width: stacked ? 1 : 2, curve: 'monotoneCubic' },
     fill: stacked ? { type: 'solid', opacity: 0.8 } : undefined,
     markers: {
       size: (timeSeries.value[0]?.data.length ?? 0) <= (stacked ? 1 : 24) ? 3 : 0,
