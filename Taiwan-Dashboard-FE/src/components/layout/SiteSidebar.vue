@@ -18,6 +18,13 @@ const props = defineProps<{ collapsed: boolean; open: boolean }>()
 
 const TOOLS = [
   {
+    to: '/places',
+    name: 'places',
+    icon: 'explore',
+    label: '生活地圖',
+    hint: '公廁、超商、咖啡廳、公園、AED 等地點',
+  },
+  {
     to: '/nearby',
     name: 'nearby',
     icon: 'near_me',
@@ -183,6 +190,7 @@ function toolActive(tl: (typeof TOOLS)[number]) {
         :to="tl.to"
         :aria-current="toolActive(tl) ? 'page' : undefined"
         :title="tl.hint"
+        :class="{ wide: tl.name === 'places' }"
       >
         <span class="mi" aria-hidden="true">{{ tl.icon }}</span
         ><span class="tool-label">{{ tl.label }}</span>
@@ -459,8 +467,17 @@ nav a[aria-current='page'] {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+.tools-grid a.wide {
+  grid-column: span 2;
+  flex-direction: row;
+  gap: 6px;
+  min-height: 2.6rem;
+}
 .tools-grid.collapsed {
   grid-template-columns: 1fr;
+}
+.tools-grid.collapsed a.wide {
+  grid-column: auto;
 }
 .tools-grid.collapsed a {
   min-height: 2.6rem;

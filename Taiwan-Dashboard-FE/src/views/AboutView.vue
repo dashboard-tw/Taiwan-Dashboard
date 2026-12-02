@@ -638,6 +638,18 @@ const sources = [
     url: 'https://data.gov.tw/dataset/13139',
     freq: '每半個月',
   },
+  {
+    name: '全國公廁建檔資料',
+    agency: '環境部',
+    url: 'https://data.moenv.gov.tw/dataset/detail/FAC_P_07',
+    freq: '每月',
+  },
+  {
+    name: '便利商店、超市、咖啡廳與公園，以 ODbL 授權',
+    agency: 'OpenStreetMap 貢獻者',
+    url: 'https://www.openstreetmap.org/copyright',
+    freq: '每月',
+  },
 ]
 
 const MINISTRIES = [

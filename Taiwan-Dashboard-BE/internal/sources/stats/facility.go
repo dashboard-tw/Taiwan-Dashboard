@@ -118,7 +118,8 @@ func ParseToilets(b []byte) ([][]any, error) {
 			county = r["county"]
 		}
 		lat, lng := coord(r["latitude"], r["longitude"])
-		out = append(out, []any{r["number"], r["name"], county, r["type"], r["type2"], r["grade"], r["diaper"] == "1", lat, lng})
+		out = append(out, []any{r["number"], r["name"], county, r["type"], r["type2"], r["grade"], r["diaper"] == "1", lat, lng,
+			pipeline.NullIfEmpty(strings.TrimSpace(r["address"]))})
 	}
 	return out, nil
 }
@@ -174,7 +175,7 @@ func (p *ToiletPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Re
 		return res, fmt.Errorf("公廁只有 %d 筆", len(data))
 	}
 	res.RowsInserted, err = replaceAll(ctx, env, "data.public_toilet",
-		`INSERT INTO data.public_toilet (number, name, county_code, type, place_type, grade, diaper, lat, lng) VALUES`, data)
+		`INSERT INTO data.public_toilet (number, name, county_code, type, place_type, grade, diaper, lat, lng, address) VALUES`, data)
 	res.ObserveTime(env.Now())
 	return res, err
 }

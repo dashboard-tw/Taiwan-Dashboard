@@ -63,6 +63,7 @@ import (
 	"dashboard.tw/backend/internal/sources/moenvstat"
 	"dashboard.tw/backend/internal/sources/newresident"
 	"dashboard.tw/backend/internal/sources/nhi"
+	"dashboard.tw/backend/internal/sources/osm"
 	"dashboard.tw/backend/internal/sources/outage"
 	"dashboard.tw/backend/internal/sources/population"
 	"dashboard.tw/backend/internal/sources/power"
@@ -160,6 +161,7 @@ func registry(cfg config.Config) []scheduled {
 		{&stats.ToiletPipeline{URL: stats.DefaultToiletURL, APIKey: cfg.MoenvAPIKey},
 			pipeline.Schedule{Every: 30 * 24 * h, Offset: 10*h + 30*m}},
 		{&stats.LibraryPipeline{URL: stats.DefaultLibraryURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 10*h + 35*m}},
+		{&osm.Pipeline{URL: osm.DefaultURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 4*h + 25*m}},
 		{&stats.SportsPipeline{URL: stats.DefaultSportsURL}, pipeline.Schedule{Every: 30 * 24 * h, Offset: 10*h + 40*m}},
 		{&stats.PermitPipeline{URL: stats.DefaultPermitURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 10*h + 45*m}},
 		{&stats.CompanyPipeline{Base: stats.DataGovBase}, pipeline.Schedule{Every: 24 * h, Offset: 10*h + 47*m}},

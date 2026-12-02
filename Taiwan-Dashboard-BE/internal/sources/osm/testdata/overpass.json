@@ -1,0 +1,112 @@
+{
+ "version": 0.6,
+ "osm3s": {
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 188460473,
+   "lat": 22.8724438,
+   "lon": 121.2262611,
+   "tags": {
+    "amenity": "cafe",
+    "name": "都蘭紅糖咖啡館",
+    "name:zh": "都蘭紅糖咖啡館"
+   }
+  },
+  {
+   "type": "node",
+   "id": 244453297,
+   "lat": 25.0152336,
+   "lon": 121.3089738,
+   "tags": {
+    "brand": "7-Eleven",
+    "name": "7-Eleven",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 244453298,
+   "lat": 25.0185034,
+   "lon": 121.3106625,
+   "tags": {
+    "brand": "7-Eleven",
+    "name": "7-Eleven",
+    "opening_hours": "24/7",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "node",
+   "id": 270132703,
+   "lat": 24.3465662,
+   "lon": 120.626617,
+   "tags": {
+    "brand": "全聯福利中心",
+    "brand:zh": "全聯福利中心",
+    "name": "全聯福利中心",
+    "name:zh": "全聯福利中心",
+    "opening_hours": "Mo-Su 07:00-22:00",
+    "shop": "supermarket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 281655995,
+   "lat": 22.644426,
+   "lon": 120.2538901,
+   "tags": {
+    "amenity": "cafe",
+    "name": "海岸咖啡"
+   }
+  },
+  {
+   "type": "way",
+   "id": 24204689,
+   "center": {
+    "lat": 22.7222195,
+    "lon": 120.312439
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "楠梓和平公園",
+    "name:zh": "楠梓和平公園"
+   }
+  },
+  {
+   "type": "way",
+   "id": 24204691,
+   "center": {
+    "lat": 22.7215536,
+    "lon": 120.310672
+   },
+   "tags": {
+    "leisure": "park",
+    "name": "楠梓和平公園",
+    "name:zh": "楠梓和平公園"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2149958234,
+   "lat": 25.168202,
+   "lon": 121.4452052,
+   "tags": {
+    "shop": "convenience",
+    "brand": "全家便利商店"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1,
+   "lat": 35.6,
+   "lon": 139.7,
+   "tags": {
+    "amenity": "cafe",
+    "name": "Tokyo"
+   }
+  }
+ ]
+}

@@ -216,14 +216,24 @@ async function share() {
     <p v-if="slug === 'power' && county" class="notice">電力資料僅有全國數據。</p>
 
     <NearbyEntry v-if="isHome && !map && !county" />
-    <RouterLink v-if="isHome && !map && !county" to="/changes" class="changes-link card">
-      <span class="mi" aria-hidden="true">trending_up</span>
-      <span>
-        <strong>最近有什麼明顯變化？</strong>
-        <span class="sub">刑案增減、水庫還能撐幾天、物價漲最多的項目、流感重症</span>
-      </span>
-      <span class="mi go" aria-hidden="true">chevron_right</span>
-    </RouterLink>
+    <div v-if="isHome && !map && !county" class="entry-links">
+      <RouterLink to="/places" class="changes-link places card">
+        <span class="mi" aria-hidden="true">explore</span>
+        <span>
+          <strong>附近哪裡有公廁、超商、AED？</strong>
+          <span class="sub">生活地圖：公廁、便利商店、咖啡廳、公園、加油站、充電站</span>
+        </span>
+        <span class="mi go" aria-hidden="true">chevron_right</span>
+      </RouterLink>
+      <RouterLink to="/changes" class="changes-link card">
+        <span class="mi" aria-hidden="true">trending_up</span>
+        <span>
+          <strong>最近有什麼明顯變化？</strong>
+          <span class="sub">刑案增減、水庫還能撐幾天、物價漲最多的項目、流感重症</span>
+        </span>
+        <span class="mi go" aria-hidden="true">chevron_right</span>
+      </RouterLink>
+    </div>
 
     <div v-if="error" class="placeholder">
       <span class="mi" aria-hidden="true">error</span>
@@ -261,17 +271,30 @@ async function share() {
 </template>
 
 <style scoped>
+.entry-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--font-m) * 0.5);
+  margin: calc(var(--font-m) * -0.5) 0 var(--font-m);
+}
+@media (min-width: 50em) {
+  .entry-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .changes-link {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin: calc(var(--font-m) * -0.5) 0 var(--font-m);
   padding: 0.6rem var(--font-m);
   color: var(--text-primary);
   text-decoration: none;
 }
 .changes-link .mi {
   color: #d97706;
+}
+.changes-link.places .mi:first-child {
+  color: var(--accent);
 }
 .changes-link .go {
   margin-left: auto;

@@ -117,6 +117,11 @@ export const router = createRouter({
       component: () => import('../views/NearbyView.vue'),
     },
     {
+      path: '/places',
+      name: 'places',
+      component: () => import('../views/PlacesView.vue'),
+    },
+    {
       path: `/county/:code(\\d{5})`,
       name: 'county',
       component: () => import('../views/CountyView.vue'),
