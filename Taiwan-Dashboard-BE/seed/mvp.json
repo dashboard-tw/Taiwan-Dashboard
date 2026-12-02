@@ -10864,6 +10864,64 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "drinking-water-fail-by-county",
+      "name": "各縣市自來水抽驗不合格率",
+      "topic": "sustain",
+      "short_desc": "最近一年自來水水質抽驗不合格的比例",
+      "long_desc": "地方環保局每年抽驗自來水水質。這裡把最近五年加起來，用不合格件數除以抽驗件數。全國每年抽驗約一萬兩千件，不合格多在二十件以下。抽驗件數少的縣市，一件不合格就會讓比例明顯變高。",
+      "use_case": "比較各縣市自來水抽驗的結果。",
+      "dataset_ids": ["drinking_water_tap"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 3,
+      "links": ["https://data.gov.tw/dataset/89035"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT t.county_code, round(100.0 * sum(t.failed) / sum(t.tested), 3) AS data\nFROM data.drinking_water_test t\nWHERE t.source = 'tap' AND t.period_type = 'year' AND t.tested > 0\n  AND t.period > (SELECT max(period) FROM data.drinking_water_test WHERE source = 'tap' AND period_type = 'year') - interval '5 years'\nGROUP BY t.county_code\nORDER BY t.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(t.period, 'YYYY') || ' 年' AS x_axis, round(100.0 * t.failed / t.tested, 2) AS data\nFROM data.drinking_water_test t\nWHERE t.source = 'tap' AND t.period_type = 'year' AND t.tested > 0 AND t.county_code = :county\nORDER BY t.period"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "drinking-water-fail-trend",
+      "name": "自來水抽驗不合格率走勢",
+      "topic": "sustain",
+      "short_desc": "每年自來水水質抽驗不合格的比例",
+      "long_desc": "每年的不合格件數除以抽驗件數。資料從 2021 年開始。當年的數字要等隔年才會公布。",
+      "use_case": "看自來水抽驗結果每年有沒有變化。",
+      "dataset_ids": ["drinking_water_tap"],
+      "time_range": "current",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/89035"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT t.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, '全國' AS y_axis,\n       round(100.0 * sum(t.failed) / nullif(sum(t.tested), 0), 2) AS data\nFROM data.drinking_water_test t\nWHERE t.source = 'tap' AND t.period_type = 'year'\nGROUP BY t.period\nHAVING sum(t.tested) > 0\nORDER BY 1"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, s.y_axis, s.data\nFROM (\n  SELECT t.period, r.short_name AS y_axis, round(100.0 * t.failed / t.tested, 2) AS data\n  FROM data.drinking_water_test t\n  JOIN ref.county r ON r.code = t.county_code\n  WHERE t.source = 'tap' AND t.period_type = 'year' AND t.tested > 0 AND t.county_code = :county\n  UNION ALL\n  SELECT t.period, '全國', round(100.0 * sum(t.failed) / nullif(sum(t.tested), 0), 2)\n  FROM data.drinking_water_test t\n  WHERE t.source = 'tap' AND t.period_type = 'year'\n  GROUP BY t.period\n  HAVING sum(t.tested) > 0\n) s\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -11066,7 +11124,9 @@
         {"component": "pollution-complaint-rate", "size": "normal"},
         {"component": "pollution-complaint-types", "size": "normal"},
         {"component": "env-fine-amount", "size": "normal"},
-        {"component": "complaint-fine-ratio", "size": "normal"}
+        {"component": "complaint-fine-ratio", "size": "normal"},
+        {"component": "drinking-water-fail-by-county", "size": "normal"},
+        {"component": "drinking-water-fail-trend", "size": "normal"}
       ]
     },
     {
