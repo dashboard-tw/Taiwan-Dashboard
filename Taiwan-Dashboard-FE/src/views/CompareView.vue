@@ -13,7 +13,7 @@ import AnimatedNumber from '../components/charts/AnimatedNumber.vue'
 import CountySelect from '../components/CountySelect.vue'
 import { usePageTitle } from '../composables/usePageTitle'
 import { COMPARE_GROUPS } from '../lib/compare'
-import { betterLabel, verdict } from '../lib/better'
+import { betterLabel, betterOf, verdict } from '../lib/better'
 import { useCatalog } from '../stores/catalog'
 
 const props = defineProps<{ a: string; b: string }>()
@@ -95,6 +95,23 @@ function position(slug: string, code: string): number | null {
   return ((v - min) / (max - min)) * 100
 }
 
+function score(items: { slug: string }[]) {
+  let n = 0
+  let wa = 0
+  let wb = 0
+  for (const { slug } of items) {
+    const dir = betterOf(slug)
+    const va = value(slug, props.a)
+    const vb = value(slug, props.b)
+    if (!dir || va === null || vb === null) continue
+    n++
+    if (va === vb) continue
+    if (va > vb === (dir === 'high')) wa++
+    else wb++
+  }
+  return { n, wa, wb }
+}
+
 function go(a: string | null, b: string | null) {
   if (!a || !b) return
   void router.replace(`/compare/${a}/${b}`)
@@ -138,6 +155,11 @@ const unknown = computed(() => catalog.counties.length > 0 && (!nameA.value || !
       <p class="hint">名次由高到低排。綠點表現較好，紅點需要注意。點指標名稱看完整圖表和來源。</p>
       <section v-for="g in COMPARE_GROUPS" :key="g.title" class="group card">
         <h2>{{ g.title }}</h2>
+        <p v-if="score(g.items).n >= 2" class="score">
+          分得出好壞的 {{ score(g.items).n }} 項中，{{ nameA }}較好 {{ score(g.items).wa }} 項，{{
+            nameB
+          }}較好 {{ score(g.items).wb }} 項。
+        </p>
         <table>
           <thead>
             <tr>
@@ -209,6 +231,11 @@ const unknown = computed(() => catalog.counties.length > 0 && (!nameA.value || !
 .hint {
   color: var(--text-muted);
   max-width: 40em;
+}
+.score {
+  margin: -0.25rem 0 0.5rem;
+  color: var(--text-secondary);
+  font-size: var(--font-ms);
 }
 .hint {
   margin: 0 0 var(--font-m);
