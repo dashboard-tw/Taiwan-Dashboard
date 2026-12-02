@@ -73,7 +73,7 @@ func TestPlaces(t *testing.T) {
 	if cc := w.Header().Get("Cache-Control"); cc != cachePublic {
 		t.Errorf("Cache-Control = %q", cc)
 	}
-	if cc := do(r, "/api/v1/places/toilet").Header().Get("Cache-Control"); cc != cachePlaces {
+	if cc := do(r, "/api/v1/places/toilet?v=3").Header().Get("Cache-Control"); cc != cachePlaces {
 		t.Errorf("points Cache-Control = %q", cc)
 	}
 	if cc := do(r, "/api/v1/places/hotel").Header().Get("Cache-Control"); cc != cachePublic {

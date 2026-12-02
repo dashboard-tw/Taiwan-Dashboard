@@ -42,9 +42,11 @@ export async function getPlaceCategories(): Promise<PlaceCategory[]> {
   return (await getJson<PlaceCategory[]>('/places', { cache: 'default' })).data
 }
 
-export async function getPlacePoints(category: string): Promise<PlacePoints> {
+export async function getPlacePoints(category: string, version = 0): Promise<PlacePoints> {
   return (
-    await getJson<PlacePoints>(`/places/${encodeURIComponent(category)}`, { cache: 'default' })
+    await getJson<PlacePoints>(`/places/${encodeURIComponent(category)}?v=${version}`, {
+      cache: 'default',
+    })
   ).data
 }
 

@@ -123,7 +123,7 @@ async function show(id: string) {
   let data = points.get(id)
   if (!data) {
     try {
-      const p = await getPlacePoints(id)
+      const p = await getPlacePoints(id, byID.value.get(id)?.count ?? 0)
       const features: GeoJSON.Feature[] = p.ids.map((pid, i) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [p.coords[2 * i]!, p.coords[2 * i + 1]!] },

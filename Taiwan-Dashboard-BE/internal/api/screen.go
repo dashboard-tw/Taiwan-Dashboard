@@ -57,7 +57,7 @@ func registerScreen(g *gin.RouterGroup, svc *screen.Service, base string) {
 	g.POST("/nearby", h.nearbyPoint)
 	g.GET("/places", allowParams(), h.placeCategories)
 	g.POST("/places/nearby", h.placesNearby)
-	g.GET("/places/:category", allowParams(), h.placePoints)
+	g.GET("/places/:category", allowParams("v"), h.placePoints)
 	g.GET("/places/:category/:id", allowParams(), h.placeDetail)
 }
 
