@@ -11166,8 +11166,8 @@
         {"component": "crime-category", "size": "normal"},
         {"component": "fraud-by-county", "size": "normal"},
         {"component": "crime-change-by-county", "size": "normal"},
-        {"component": "crime-category-change", "size": "normal"},
         {"component": "drug-case-trend", "size": "wide"},
+        {"component": "crime-category-change", "size": "normal"},
         {"component": "drug-case-outcome", "size": "normal"},
         {"component": "drug-case-offense", "size": "normal"}
       ]
@@ -11198,7 +11198,7 @@
         {"component": "factory-change-by-county", "size": "normal"},
         {"component": "invoice-big-prize-by-county", "size": "normal"},
         {"component": "invoice-big-prize-industry", "size": "normal"},
-        {"component": "invoice-big-prize-trend", "size": "wide"}
+        {"component": "invoice-big-prize-trend", "size": "normal"}
       ]
     },
     {
