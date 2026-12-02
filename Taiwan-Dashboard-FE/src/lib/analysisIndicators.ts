@@ -33,8 +33,10 @@ export const ANALYSIS_INDICATORS: AnalysisIndicator[] = [
   { slug: 'turnout-by-county', name: '總統選舉投票率', group: '人口' },
   { slug: 'aging-index-by-county', name: '老化指數', group: '人口' },
   { slug: 'marriage-rate-by-county', name: '粗結婚率', group: '人口' },
+  { slug: 'indigenous-share-by-county', name: '原住民人口比例', group: '人口' },
 
   { slug: 'income-by-county', name: '平均所得', group: '經濟與居住' },
+  { slug: 'labor-insurance-wage-by-county', name: '平均投保薪資', group: '經濟與居住' },
   { slug: 'housing-price-by-county', name: '房價', group: '經濟與居住' },
   { slug: 'unemp-by-county', name: '失業率', group: '經濟與居住' },
   { slug: 'labor-violation-by-county', name: '每萬家違反勞動法令件數', group: '經濟與居住' },
