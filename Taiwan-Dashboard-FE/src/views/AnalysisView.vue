@@ -138,6 +138,12 @@ const verdict = computed(() => {
   return { label: st.label, sentence: `${xName.value}高的縣市，${trend}。` }
 })
 
+const skewed = computed(() => {
+  const s = stats.value
+  if (!s || s.r === null || s.rho === null || s.n < MIN_POINTS) return false
+  return Math.abs(s.r - s.rho) >= 0.2
+})
+
 // 圖的尺寸
 const box = ref<HTMLElement | null>(null)
 const width = ref(640)
@@ -508,6 +514,9 @@ function rText(v: number | null | undefined) {
               <dd>{{ stats ? `${stats.n} 個` : '—' }}</dd>
             </div>
           </dl>
+          <p v-if="skewed" class="caveat">
+            r 和 Spearman 差很多，可能是少數縣市特別高或特別低。看圖上離其他點很遠的縣市。
+          </p>
           <p class="caveat">相關不代表因果，可能有其他原因同時影響兩者。</p>
         </section>
       </div>
