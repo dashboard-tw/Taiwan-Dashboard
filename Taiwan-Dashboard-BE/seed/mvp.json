@@ -10495,6 +10495,163 @@
         }
       ],
       "map_layers": []
+    },
+    {
+      "slug": "invoice-big-prize-by-county",
+      "name": "各縣市發票大獎",
+      "topic": "economy",
+      "short_desc": "最近一年各縣市每十萬人開出幾張發票大獎",
+      "long_desc": "大獎是特別獎、特獎和頭獎。只算電子發票，不含紙本發票。縣市是開出發票的店家所在地，不是中獎人的住處。張數除以縣市戶籍人口。資料來自財政部財政資訊中心，每兩個月更新。縣市模式顯示每期的數字。",
+      "use_case": "比較各縣市開出的大獎張數。",
+      "dataset_ids": ["invoice_prize_county", "population_year"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "張/十萬人",
+      "decimals": 2,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/24840"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT p.county_code, round(coalesce(sum(i.invoices), 0) * 1e5 / max(p.population), 2) AS data\nFROM data.population_year p\nLEFT JOIN data.invoice_prize_county i ON i.county_code = p.county_code AND i.prize_code IN ('A', '0', '1') AND i.period > (SELECT max(period) FROM data.invoice_prize_county) - interval '12 months'\nWHERE p.year = (SELECT max(year) FROM data.population_year)\nGROUP BY p.county_code\nORDER BY p.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT to_char(s.period, 'YYYY/MM') || '-' || to_char(s.period + interval '1 month', 'MM') AS x_axis, round(coalesce(sum(i.invoices), 0) * 1e5 / (SELECT p.population FROM data.population_year p WHERE p.county_code = :county ORDER BY p.year DESC LIMIT 1), 2) AS data\nFROM (SELECT DISTINCT period FROM data.invoice_prize_county) s\nLEFT JOIN data.invoice_prize_county i ON i.period = s.period AND i.county_code = :county AND i.prize_code IN ('A', '0', '1')\nGROUP BY s.period\nORDER BY s.period"
+        }
+      ],
+      "map_layers": [
+        {"title": "每十萬人發票大獎張數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "invoice-big-prize-industry",
+      "name": "發票大獎開在哪些行業",
+      "topic": "economy",
+      "short_desc": "最近一年開出最多發票大獎的 10 個行業",
+      "long_desc": "大獎是特別獎、特獎和頭獎。只算電子發票，不含紙本發票。行業是開出發票的店家登記的行業。資料來自財政部財政資訊中心，每兩個月更新。",
+      "use_case": "看大獎多半開在哪類店家。",
+      "dataset_ids": ["invoice_prize_industry"],
+      "time_range": "current",
+      "chart_types": ["TreemapChart", "BarChart"],
+      "colors": [],
+      "unit": "張",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/24839"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT i.industry_name AS x_axis, sum(i.invoices) AS data\nFROM data.invoice_prize_industry i\nWHERE i.prize_code IN ('A', '0', '1') AND i.period > (SELECT max(period) FROM data.invoice_prize_industry) - interval '12 months'\nGROUP BY i.industry_name\nORDER BY data DESC, x_axis\nLIMIT 10"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "invoice-big-prize-trend",
+      "name": "每期發票大獎張數",
+      "topic": "economy",
+      "short_desc": "每期電子發票開出的特別獎、特獎和頭獎張數",
+      "long_desc": "只算電子發票，不含紙本發票。每兩個月開獎一次。資料來自財政部財政資訊中心。",
+      "use_case": "看每期開出幾張大獎。",
+      "dataset_ids": ["invoice_prize_county"],
+      "time_range": "current",
+      "chart_types": ["TimelineStackedChart"],
+      "colors": [],
+      "unit": "張",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/24840"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, coalesce(sum(i.invoices), 0) AS data\nFROM (SELECT DISTINCT period FROM data.invoice_prize_county) s\nCROSS JOIN (VALUES ('A', '特別獎'), ('0', '特獎'), ('1', '頭獎')) AS v(code, name)\nLEFT JOIN data.invoice_prize_county i ON i.period = s.period AND i.prize_code = v.code\nGROUP BY s.period, v.name\nORDER BY 1, 2"
+        },
+        {
+          "scope": "county",
+          "data_shape": "time",
+          "chart_sql": "SELECT s.period::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, v.name AS y_axis, coalesce(sum(i.invoices), 0) AS data\nFROM (SELECT DISTINCT period FROM data.invoice_prize_county) s\nCROSS JOIN (VALUES ('A', '特別獎'), ('0', '特獎'), ('1', '頭獎')) AS v(code, name)\nLEFT JOIN data.invoice_prize_county i ON i.period = s.period AND i.prize_code = v.code AND i.county_code = :county\nGROUP BY s.period, v.name\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "drug-case-trend",
+      "name": "毒品案件偵查終結件數",
+      "topic": "crime",
+      "short_desc": "全國地檢署每月偵查終結的毒品案件數",
+      "long_desc": "法務部統計處的地方檢察署毒品案件偵查終結件數，全國合計，每月更新。分成全部案件和第一級到第三級毒品。資料從 111 年 1 月開始。",
+      "use_case": "看毒品案件是變多還是變少。",
+      "dataset_ids": ["drug_prosecution_month"],
+      "time_range": "fiveyear",
+      "chart_types": ["TimelineSeparateChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/101326"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "time",
+          "chart_sql": "SELECT d.month::timestamp AT TIME ZONE 'Asia/Taipei' AS x_axis, CASE d.offense WHEN '罪名合計' THEN '全部毒品案件' ELSE d.offense END AS y_axis, d.cases AS data\nFROM data.drug_prosecution_month d\nWHERE d.outcome = '偵查終結情形合計' AND d.offense IN ('罪名合計', '第一級毒品', '第二級毒品', '第三級毒品')\n  AND d.month >= (:from::timestamptz AT TIME ZONE 'Asia/Taipei')::date\nORDER BY 1, 2"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "drug-case-outcome",
+      "name": "毒品案件偵查結果",
+      "topic": "crime",
+      "short_desc": "最近 12 個月毒品案件的起訴、緩起訴與不起訴件數",
+      "long_desc": "全國地檢署偵查終結的毒品案件，依偵查結果加總最近 12 個月的件數。「其他」是起訴、緩起訴和不起訴以外的結案。",
+      "use_case": "了解毒品案件偵查後怎麼處理。",
+      "dataset_ids": ["drug_prosecution_month"],
+      "time_range": "current",
+      "chart_types": ["DonutChart", "BarChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/101326"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT d.outcome AS x_axis, sum(d.cases) AS data\nFROM data.drug_prosecution_month d\nWHERE d.offense = '罪名合計' AND d.outcome <> '偵查終結情形合計'\n  AND d.month > (SELECT max(month) FROM data.drug_prosecution_month) - interval '12 months'\nGROUP BY d.outcome\nORDER BY min(CASE d.outcome WHEN '起訴' THEN 1 WHEN '緩起訴處分' THEN 2 WHEN '不起訴處分' THEN 3 ELSE 4 END)"
+        }
+      ],
+      "map_layers": []
+    },
+    {
+      "slug": "drug-case-offense",
+      "name": "毒品案件罪名分布",
+      "topic": "crime",
+      "short_desc": "最近 12 個月各級毒品的製賣運輸、持有與施用件數",
+      "long_desc": "全國地檢署偵查終結的毒品案件，依毒品級別和罪名加總最近 12 個月的件數。施用第三級、第四級毒品不是刑事案件，所以沒有這兩格。",
+      "use_case": "看哪一級毒品、哪一種罪名的案件最多。",
+      "dataset_ids": ["drug_prosecution_month"],
+      "time_range": "current",
+      "chart_types": ["HeatmapChart"],
+      "colors": [],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/101326"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "three_d",
+          "chart_sql": "SELECT CASE WHEN d.offense LIKE '%純製賣運輸' THEN '製造販賣運輸' WHEN d.offense LIKE '%施用' THEN '施用' ELSE '持有' END AS x_axis,\n       '第' || left(d.offense, 4) AS y_axis, sum(d.cases) AS data\nFROM data.drug_prosecution_month d\nWHERE d.outcome = '偵查終結情形合計' AND d.offense ~ '^[一二三四]級毒品(純製賣運輸|施用|持有)$'\n  AND d.month > (SELECT max(month) FROM data.drug_prosecution_month) - interval '12 months'\nGROUP BY 1, 2\nORDER BY min(strpos('一二三四', left(d.offense, 1))), min(CASE WHEN d.offense LIKE '%純製賣運輸' THEN 1 WHEN d.offense LIKE '%持有' THEN 2 ELSE 3 END)"
+        }
+      ],
+      "map_layers": []
     }
   ],
   "dashboards": [
@@ -11009,7 +11166,10 @@
         {"component": "crime-category", "size": "normal"},
         {"component": "fraud-by-county", "size": "normal"},
         {"component": "crime-change-by-county", "size": "normal"},
-        {"component": "crime-category-change", "size": "normal"}
+        {"component": "crime-category-change", "size": "normal"},
+        {"component": "drug-case-trend", "size": "wide"},
+        {"component": "drug-case-outcome", "size": "normal"},
+        {"component": "drug-case-offense", "size": "normal"}
       ]
     },
     {
@@ -11035,7 +11195,10 @@
         {"component": "business-sales-by-county", "size": "normal"},
         {"component": "factory-by-county", "size": "normal"},
         {"component": "factory-industry-mix", "size": "normal"},
-        {"component": "factory-change-by-county", "size": "normal"}
+        {"component": "factory-change-by-county", "size": "normal"},
+        {"component": "invoice-big-prize-by-county", "size": "normal"},
+        {"component": "invoice-big-prize-industry", "size": "normal"},
+        {"component": "invoice-big-prize-trend", "size": "wide"}
       ]
     },
     {
