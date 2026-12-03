@@ -258,3 +258,18 @@ func text(v any) string {
 		return fmt.Sprint(x)
 	}
 }
+
+// ByCountyValues 取出 by_county 圖表裡有數值的縣市
+func ByCountyValues(ch Chart) (map[string]float64, bool) {
+	rows, ok := ch.Data.([]byCounty)
+	if !ok {
+		return nil, false
+	}
+	out := make(map[string]float64, len(rows))
+	for _, r := range rows {
+		if r.Data != nil && !math.IsNaN(*r.Data) && !math.IsInf(*r.Data, 0) {
+			out[r.County] = *r.Data
+		}
+	}
+	return out, true
+}

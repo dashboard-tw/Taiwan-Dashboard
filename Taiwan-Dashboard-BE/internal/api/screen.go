@@ -49,6 +49,8 @@ func registerScreen(g *gin.RouterGroup, svc *screen.Service, base string) {
 	g.GET("/components/:slug/history", allowParams("county", "from", "to", "typhoon", "format"), h.data(true))
 	g.GET("/components/:slug/layers/:file", allowParams("county", "typhoon"), h.layer)
 	g.GET("/components/:slug/embed", allowParams("county", "theme", "width", "height"), h.embed(base))
+	g.GET("/analysis/:x/:y", openCORS(), allowParams(), h.analysis)
+	g.OPTIONS("/analysis/:x/:y", openCORS())
 	g.GET("/typhoons", allowParams(), h.typhoons)
 	g.GET("/earthquakes", allowParams(), h.quakes)
 	g.GET("/earthquakes/:id", allowParams(), h.quake)
@@ -211,6 +213,26 @@ func (h screenHandlers) component(c *gin.Context) {
 	stale = stale || srcStale
 	view := componentView{Component: comp, Scopes: comp.Scopes(), HasHistory: comp.HasHistory(), Sources: sources}
 	respondJSON(c, gin.H{"data": view, "meta": staleMeta(stale)}, stale, cachePublic)
+}
+
+func (h screenHandlers) analysis(c *gin.Context) {
+	x, y := c.Param("x"), c.Param("y")
+	for _, slug := range []string{x, y} {
+		if !slugRe.MatchString(slug) {
+			h.fail(c, &screen.Error{Status: http.StatusNotFound, Code: "component_not_found", Message: "找不到這個元件：" + slug})
+			return
+		}
+	}
+	a, err := h.svc.Analysis(c.Request.Context(), x, y)
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	cacheControl := cachePublic
+	if a.Stale() {
+		cacheControl = cacheStale
+	}
+	respondJSON(c, gin.H{"data": a, "meta": staleMeta(a.Stale())}, a.Stale(), cacheControl)
 }
 
 func (h screenHandlers) data(history bool) gin.HandlerFunc {

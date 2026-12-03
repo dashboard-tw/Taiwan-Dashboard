@@ -64,6 +64,14 @@ func envelope(data obj, meta string) obj {
 	}
 }
 
+func withDesc(schema obj, desc string) obj {
+	out := obj{"description": desc}
+	for k, v := range schema {
+		out[k] = v
+	}
+	return out
+}
+
 func param(name, in, desc string, schema obj, required bool) obj {
 	return obj{"name": name, "in": in, "description": desc, "schema": schema, "required": required}
 }
@@ -459,6 +467,42 @@ func OpenAPI(o SpecOptions) obj {
 			r := errorResponses(400, 404)
 			r["200"] = obj{"description": "iframe 嵌入碼", "content": obj{"text/html": obj{"schema": obj{"type": "string",
 				"examples": []string{`<iframe id="dashboard-tw-aqi-by-county" title="各縣市空氣品質指標" src="https://dashboard.tw/embed/aqi-by-county" width="450" height="400" style="border-radius: 5px" frameborder="0" loading="lazy"></iframe>`}}}}}
+			return r
+		}(),
+	}}
+
+	tags = append(tags, obj{"name": "交叉分析", "description": "比較兩個各縣市指標，不需要 API 憑證，也不計入額度"})
+	num := obj{"type": []string{"number", "null"}}
+	indicator := obj{"type": "object", "properties": obj{
+		"slug": obj{"type": "string"}, "name": obj{"type": "string"}, "unit": obj{"type": "string"},
+		"observed_at": obj{"type": []string{"string", "null"}, "format": "date-time"},
+		"sources":     obj{"type": "array", "items": obj{"type": "object"}},
+	}}
+	paths["/analysis/{x}/{y}"] = obj{"get": obj{
+		"tags": []string{"交叉分析"}, "summary": "比較兩個各縣市指標", "operationId": "getAnalysis",
+		"description": "回傳每個縣市的兩個數值，以及相關係數和迴歸線。元件代碼就是元件頁網址最後一段，只接受各縣市數值的元件。兩邊都有數值的縣市少於 5 個時，相關係數是 null。",
+		"security":    []obj{},
+		"parameters": []obj{
+			param("x", "path", "橫軸的元件代碼", obj{"type": "string", "examples": []string{"income-by-county"}}, true),
+			param("y", "path", "縱軸的元件代碼", obj{"type": "string", "examples": []string{"housing-price-by-county"}}, true),
+		},
+		"responses": func() obj {
+			r := errorResponses(400, 404)
+			r["200"] = obj{"description": "兩個指標的比較", "content": obj{"application/json": obj{"schema": obj{
+				"type": "object", "properties": obj{
+					"data": obj{"type": "object", "properties": obj{
+						"x": indicator, "y": indicator,
+						"n":         obj{"type": "integer", "description": "兩邊都有數值的縣市數"},
+						"pearson":   withDesc(num, "皮爾森相關係數"),
+						"spearman":  withDesc(num, "斯皮爾曼等級相關係數"),
+						"slope":     withDesc(num, "迴歸線斜率"),
+						"intercept": withDesc(num, "迴歸線截距"),
+						"counties": obj{"type": "array", "items": obj{"type": "object", "properties": obj{
+							"county_code": obj{"type": "string"}, "county_name": obj{"type": "string"}, "x": num, "y": num,
+						}}},
+					}},
+					"meta": obj{"type": "object"},
+				}}}}}
 			return r
 		}(),
 	}}

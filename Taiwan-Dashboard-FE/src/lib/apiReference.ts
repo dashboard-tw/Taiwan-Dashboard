@@ -415,6 +415,57 @@ ${META}
       { code: 404, name: 'component_not_found', text: '找不到這個元件' },
     ],
   },
+  {
+    slug: 'analysis',
+    method: 'GET',
+    path: '/analysis/{x}/{y}',
+    title: '交叉分析',
+    summary:
+      '比較兩個各縣市指標。回傳每個縣市的兩個數值、相關係數和迴歸線。不需要 API 憑證，也不算額度。',
+    auth: false,
+    params: [
+      {
+        name: 'x',
+        in: 'path',
+        type: 'string',
+        required: true,
+        text: '橫軸的元件代碼，例如 income-by-county。',
+      },
+      {
+        name: 'y',
+        in: 'path',
+        type: 'string',
+        required: true,
+        text: '縱軸的元件代碼，例如 housing-price-by-county。',
+      },
+    ],
+    example: (base) => ({
+      curl: `curl "${base}/analysis/income-by-county/housing-price-by-county"`,
+    }),
+    response: `{
+  "data": {
+    "x": { "slug": "income-by-county", "name": "各縣市所得", "unit": "萬元", ... },
+    "y": { "slug": "housing-price-by-county", "name": "各縣市房價", "unit": "萬元/坪", ... },
+    "n": 21,
+    "pearson": 0.6559,
+    "spearman": 0.8246,
+    "slope": 0.3923,
+    "intercept": -5.3509,
+    "counties": [
+      { "county_code": "63000", "county_name": "臺北市", "x": 128.9, "y": 84.3 },
+      { "county_code": "65000", "county_name": "新北市", "x": 86.5, "y": 44.8 },
+      ...
+    ]
+  },
+  "meta": {}
+}`,
+    statuses: [
+      { code: 200, name: 'OK', text: '成功' },
+      { code: 400, name: 'not_by_county', text: '這個元件不是各縣市的數值' },
+      { code: 400, name: 'same_indicator', text: 'x 和 y 是同一個元件' },
+      { code: 404, name: 'component_not_found', text: '找不到這個元件' },
+    ],
+  },
 ]
 
 export function endpointBySlug(slug: string): Endpoint | undefined {

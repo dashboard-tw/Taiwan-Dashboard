@@ -251,3 +251,50 @@ func TestTyphoonPages(t *testing.T) {
 		t.Errorf("malformed typhoon on a layer: %d", w.Code)
 	}
 }
+
+func TestScreenAnalysis(t *testing.T) {
+	r := seededRouter(t)
+	w := do(r, "/api/v1/analysis/aqi-by-county/population-by-county")
+	if w.Code != http.StatusOK {
+		t.Fatalf("analysis: %d %s", w.Code, w.Body)
+	}
+	if w.Header().Get("Access-Control-Allow-Origin") != "*" {
+		t.Error("the analysis API is part of the open data API and must allow other origins")
+	}
+	var body struct {
+		Data struct {
+			X        struct{ Slug, Name string }
+			N        int
+			Pearson  *float64
+			Counties []struct {
+				Code string   `json:"county_code"`
+				X    *float64 `json:"x"`
+			}
+		}
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Data.X.Slug != "aqi-by-county" || body.Data.X.Name == "" || len(body.Data.Counties) != 22 {
+		t.Errorf("unexpected body %s", w.Body)
+	}
+	if body.Data.Pearson != nil || body.Data.N != 0 {
+		t.Errorf("no county has both values, got n=%d r=%v", body.Data.N, body.Data.Pearson)
+	}
+	for _, c := range body.Data.Counties {
+		if c.Code == "63000" && (c.X == nil || *c.X != 40) {
+			t.Errorf("Taipei x = %v, want 40", c.X)
+		}
+	}
+	for path, want := range map[string]int{
+		"/api/v1/analysis/aqi-by-county/aqi-by-county":    http.StatusBadRequest,
+		"/api/v1/analysis/aqi-by-county/power-load-today": http.StatusBadRequest,
+		"/api/v1/analysis/aqi-by-county/nope-nope":        http.StatusNotFound,
+		"/api/v1/analysis/aqi-by-county/NOPE":             http.StatusNotFound,
+		"/api/v1/analysis/aqi-by-county/rain-by-county?x": http.StatusBadRequest,
+	} {
+		if w := do(r, path); w.Code != want {
+			t.Errorf("%s = %d, want %d: %s", path, w.Code, want, w.Body)
+		}
+	}
+}
