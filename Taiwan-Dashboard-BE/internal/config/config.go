@@ -68,6 +68,8 @@ type Mail struct {
 
 var ErrDevLoginInProduction = errors.New("AUTH_DEV_LOGIN must not be enabled when APP_ENV=production")
 
+var ErrDevLoginShared = errors.New("AUTH_DEV_LOGIN must not be enabled with DATABASE_SHARED")
+
 func Load() (Config, error) {
 	return load(os.Getenv)
 }
@@ -147,6 +149,9 @@ func load(getenv func(string) string) (Config, error) {
 
 	if cfg.Env == EnvProduction && cfg.AuthDevLogin {
 		return Config{}, ErrDevLoginInProduction
+	}
+	if cfg.SharedDatabase && cfg.AuthDevLogin {
+		return Config{}, ErrDevLoginShared
 	}
 	if cfg.Env == EnvDevelopment && len(cfg.Origins) == 0 {
 		cfg.Origins = []string{"http://localhost:5173", "http://127.0.0.1:5173"}

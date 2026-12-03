@@ -203,8 +203,11 @@ func newServeCmd(version string) *cobra.Command {
 				notifier.Wait()
 				dispatcher.Wait()
 			}()
-			notifier.Start(ctx)
-			dispatcher.Start(ctx)
+			// 共用資料庫時寄信和通知只由資料庫所在的主機負責
+			if !cfg.SharedDatabase {
+				notifier.Start(ctx)
+				dispatcher.Start(ctx)
+			}
 			if cfg.ClientIPHeader == "" && cfg.Env == config.EnvProduction {
 				slog.Warn("CLIENT_IP_HEADER is not set; behind a proxy every visitor shares one rate limit")
 			}

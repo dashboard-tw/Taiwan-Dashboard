@@ -33,21 +33,22 @@ func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps, version string
 	g.GET("/version", func(c *gin.Context) { writeData(c, http.StatusOK, gin.H{"version": version}, nil) })
 	h := adminHandlers{db: a.Store.DB, store: a.Store, run: ad.RunDataset, query: ad.Reader, order: ad.RunOrder,
 		all: &runAll{}, imageDir: a.ImageDir, notify: a.Notify, hooks: a.Hooks, sealer: sealerOf(a.Store), site: siteOf(a.Origins)}
+	recent := recentSignIn(a.Store)
 	g.GET("/overview", h.overview)
 	g.GET("/alert-sounds", h.alertSounds)
-	g.PUT("/alert-sounds/:kind", h.uploadAlertSound)
-	g.DELETE("/alert-sounds/:kind", h.deleteAlertSound)
+	g.PUT("/alert-sounds/:kind", recent, h.uploadAlertSound)
+	g.DELETE("/alert-sounds/:kind", recent, h.deleteAlertSound)
 	g.GET("/mail-templates", h.mailTemplates)
-	g.PUT("/mail-templates/:key", h.updateMailTemplate)
+	g.PUT("/mail-templates/:key", recent, h.updateMailTemplate)
 	g.POST("/mail-templates/:key/preview", h.previewMailTemplate)
 	g.POST("/mail-templates/:key/test", h.testMailTemplate)
 	g.GET("/mail-queue", h.mailQueue)
 	g.POST("/mail-queue/:id/retry", h.retryMail)
 	g.GET("/mail-suppressions", h.mailSuppressions)
 	g.GET("/channels", h.channels)
-	g.POST("/channels", h.createChannel)
-	g.PUT("/channels/:id", h.updateChannel)
-	g.DELETE("/channels/:id", h.deleteChannel)
+	g.POST("/channels", recent, h.createChannel)
+	g.PUT("/channels/:id", recent, h.updateChannel)
+	g.DELETE("/channels/:id", recent, h.deleteChannel)
 	g.POST("/channels/:id/test", h.testChannel)
 	g.DELETE("/mail-suppressions/:id", h.deleteSuppression)
 	g.GET("/datasets", h.datasets)
@@ -61,21 +62,21 @@ func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps, version string
 	g.PUT("/ref/power-units/:id", h.updatePowerUnit)
 	g.GET("/api-survey", h.apiSurvey)
 	g.GET("/api-usage", h.apiUsage)
-	g.DELETE("/users/:id/api-key", h.revokeUserKey)
+	g.DELETE("/users/:id/api-key", recent, h.revokeUserKey)
 	g.POST("/users/search", newLimiter(30, 10).middleware(), h.searchUsers)
 	g.GET("/users/:id", h.userDetail)
 	g.GET("/apps", h.showcaseApps)
 	g.POST("/apps/:id/review", h.reviewApp)
-	g.PATCH("/users/:id", h.updateUser)
+	g.PATCH("/users/:id", recent, h.updateUser)
 	g.GET("/components", h.components)
-	g.POST("/components", h.createComponent)
+	g.POST("/components", recent, h.createComponent)
 	g.POST("/components/preview", h.previewComponent)
 	g.GET("/components/:slug", h.componentSpec)
-	g.PUT("/components/:slug", h.updateComponent)
-	g.POST("/components/:slug/status", h.setStatus)
+	g.PUT("/components/:slug", recent, h.updateComponent)
+	g.POST("/components/:slug/status", recent, h.setStatus)
 	g.GET("/components/:slug/versions", h.componentVersions)
 	g.GET("/components/:slug/versions/:version", h.componentVersion)
-	g.POST("/components/:slug/versions/:version/restore", h.restoreVersion)
+	g.POST("/components/:slug/versions/:version/restore", recent, h.restoreVersion)
 }
 
 type adminHandlers struct {
@@ -205,4 +206,15 @@ func (h adminHandlers) pipelineRuns(c *gin.Context) {
 func adminFail(c *gin.Context, err error) {
 	slog.Error("admin api", "path", c.Request.URL.Path, "error", err)
 	writeError(c, http.StatusInternalServerError, "internal_error", "伺服器發生錯誤")
+}
+
+// recentSignIn 讓高權限的後台操作要求最近登入過
+func recentSignIn(s *auth.Store) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !s.SignedInRecently(currentUser(c)) {
+			writeError(c, http.StatusForbidden, "reauth_required", "請重新登入，再操作一次")
+			return
+		}
+		c.Next()
+	}
 }

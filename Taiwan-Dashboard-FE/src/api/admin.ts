@@ -2,9 +2,19 @@
 // Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { getJson, sendJson } from './client'
+import { getJson, sendJson as send } from './client'
+import { askReauth } from '../lib/reauth'
 import type { DataShape, Scope, Topic } from './types'
 import type { MyApp } from './apps'
+
+async function sendJson<T>(method: string, path: string, body?: unknown): Promise<T | null> {
+  try {
+    return await send<T>(method, path, body)
+  } catch (e) {
+    askReauth(e, location.pathname + location.search)
+    throw e
+  }
+}
 
 export interface ReservoirRef {
   id: string

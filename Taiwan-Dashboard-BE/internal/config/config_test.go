@@ -88,6 +88,13 @@ func TestLoadRejectsDevLoginInProduction(t *testing.T) {
 	}
 }
 
+func TestLoadRejectsDevLoginWithSharedDatabase(t *testing.T) {
+	_, err := load(envFrom(map[string]string{"AUTH_DEV_LOGIN": "true", "DATABASE_SHARED": "true"}))
+	if !errors.Is(err, ErrDevLoginShared) {
+		t.Fatalf("err = %v, want ErrDevLoginShared", err)
+	}
+}
+
 func TestLoadAllowsDevLoginInDevelopment(t *testing.T) {
 	cfg, err := load(envFrom(map[string]string{"AUTH_DEV_LOGIN": "true"}))
 	if err != nil {

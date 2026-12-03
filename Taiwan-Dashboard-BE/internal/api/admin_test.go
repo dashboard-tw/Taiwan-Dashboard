@@ -154,6 +154,30 @@ func TestAdminEndpointsAuthorization(t *testing.T) {
 	}
 }
 
+func TestAdminSensitiveNeedsRecentSignIn(t *testing.T) {
+	e := newAdminEnv(t)
+	admin := e.signInAs(t, auth.RoleAdmin, "active")
+	if _, err := e.db.Exec(`UPDATE app.session SET created_at = now() - interval '1 hour'`); err != nil {
+		t.Fatal(err)
+	}
+	for _, ep := range [][2]string{
+		{"PATCH", "/api/v1/admin/users/1"},
+		{"PUT", "/api/v1/admin/mail-templates/welcome"},
+		{"POST", "/api/v1/admin/channels"},
+		{"DELETE", "/api/v1/admin/channels/1"},
+		{"PUT", "/api/v1/admin/components/x"},
+		{"DELETE", "/api/v1/admin/users/1/api-key"},
+	} {
+		w := e.send(ep[0], ep[1], admin, "{}")
+		if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "reauth_required") {
+			t.Errorf("%s %s with an old sign-in: %d %s", ep[0], ep[1], w.Code, w.Body)
+		}
+	}
+	if w := e.send("GET", "/api/v1/admin/overview", admin, nil); w.Code != http.StatusOK {
+		t.Errorf("reading with an old sign-in: %d", w.Code)
+	}
+}
+
 func TestAdminUpdateReservoir(t *testing.T) {
 	e := newAdminEnv(t)
 	admin := e.signInAs(t, auth.RoleAdmin, "active")
