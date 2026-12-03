@@ -109,7 +109,8 @@ func TestPageCSPHashesInlineScripts(t *testing.T) {
 func TestAdminCSPOnlySelf(t *testing.T) {
 	for _, p := range []string{"/admin", "/admin/users"} {
 		csp := pageCSP([]byte(`<script>alert(1)</script>`), p)
-		if strings.Contains(csp, "https://") || !strings.Contains(csp, "sha256-") {
+		if strings.Contains(csp, "googletagmanager") || strings.Contains(csp, "youtube") || !strings.Contains(csp, "sha256-") ||
+			!strings.Contains(csp, "https://challenges.cloudflare.com") {
 			t.Errorf("%s csp %q", p, csp)
 		}
 	}

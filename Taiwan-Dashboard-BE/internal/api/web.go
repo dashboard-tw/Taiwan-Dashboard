@@ -97,9 +97,10 @@ func pageCSP(page []byte, p string) string {
 		sum := sha256.Sum256(m[1])
 		src = append(src, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
 	}
-	// 後台只執行本站的腳本
+	// 後台只執行本站的腳本和登入用的人機驗證
+	src = append(src, "https://challenges.cloudflare.com")
 	if !adminPage(p) {
-		src = append(src, "https://www.googletagmanager.com", "https://*.google-analytics.com", "https://static.cloudflareinsights.com", "https://challenges.cloudflare.com",
+		src = append(src, "https://www.googletagmanager.com", "https://*.google-analytics.com", "https://static.cloudflareinsights.com",
 			"https://www.youtube.com")
 	}
 	csp := "script-src " + strings.Join(src, " ") + "; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"
