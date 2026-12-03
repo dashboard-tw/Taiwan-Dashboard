@@ -269,13 +269,38 @@ func hostOf(raw string) string {
 	return u.Scheme
 }
 
+// isMetadataURL 只接受白名單網域、預設的 443 埠、沒有查詢字串的 https 網址
 func isMetadataURL(id string) bool {
 	u, err := url.Parse(id)
-	return err == nil && u.Scheme == "https" && u.Host != "" && u.Path != "" && u.Path != "/" &&
-		u.Fragment == "" && u.User == nil && !strings.Contains(u.Path, "/./") && !strings.Contains(u.Path, "/../")
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.Path == "" || u.Path == "/" ||
+		u.Fragment != "" || strings.Contains(id, "#") || u.User != nil || u.RawQuery != "" || strings.Contains(id, "?") ||
+		strings.Contains(u.Path, "/./") || strings.Contains(u.Path, "/../") {
+		return false
+	}
+	if p := u.Port(); p != "" && p != "443" {
+		return false
+	}
+	return slices.Contains(metadataHosts, u.Hostname())
 }
 
-func (o *oauthServer) client(ctx context.Context, id string) (*auth.OAuthClient, error) {
+// metadataHosts 是可以用網址當 client_id 的網域。其他網址不會去抓
+var metadataHosts = []string{"claude.ai"}
+
+// 沒看過的 metadata 網址才會抓。每個來源 IP 每小時最多 6 次，全站每小時最多 120 次
+var (
+	metadataPerIP = &limiter{buckets: map[string]*bucket{}, rate: 6.0 / 3600, burst: 3, now: time.Now}
+	metadataAll   = &limiter{buckets: map[string]*bucket{}, rate: 120.0 / 3600, burst: 20, now: time.Now}
+)
+
+func allowMetadataFetch(ip string) bool {
+	if ok, _ := metadataPerIP.allow(ip); !ok {
+		return false
+	}
+	ok, _ := metadataAll.allow("all")
+	return ok
+}
+
+func (o *oauthServer) client(ctx context.Context, id, ip string) (*auth.OAuthClient, error) {
 	if !strings.HasPrefix(id, "https://") {
 		return o.store.OAuthClientByID(ctx, id)
 	}
@@ -289,7 +314,11 @@ func (o *oauthServer) client(ctx context.Context, id string) (*auth.OAuthClient,
 	if cached != nil && cached.FetchedAt != nil && time.Since(*cached.FetchedAt) < auth.MetadataDocTTL {
 		return cached, nil
 	}
-	fresh, ferr := o.fetch(ctx, id)
+	var fresh *auth.OAuthClient
+	ferr := errors.New("too many metadata fetches")
+	if allowMetadataFetch(ip) {
+		fresh, ferr = o.fetch(ctx, id)
+	}
 	if ferr != nil {
 		slog.Warn("fetch client metadata", "client", id, "error", ferr)
 		if cached != nil && cached.FetchedAt != nil && time.Since(*cached.FetchedAt) < 7*auth.MetadataDocTTL {
@@ -433,8 +462,8 @@ func (o *oauthServer) validResource(r string) bool {
 	return r == "" || r == o.site || r == o.site+"/mcp" || r == o.site+"/mcp/sse"
 }
 
-func (o *oauthServer) parseAuthorize(ctx context.Context, q url.Values) (*authorizeReq, *oauthError, bool) {
-	cl, err := o.client(ctx, q.Get("client_id"))
+func (o *oauthServer) parseAuthorize(ctx context.Context, q url.Values, ip string) (*authorizeReq, *oauthError, bool) {
+	cl, err := o.client(ctx, q.Get("client_id"), ip)
 	if errors.Is(err, auth.ErrOAuthClient) {
 		return nil, oauthErr("invalid_client", "找不到此應用，請重新連接"), false
 	}
@@ -505,7 +534,7 @@ func redirectLabel(raw string) string {
 }
 
 func (o *oauthServer) authorizeInfo(c *gin.Context) {
-	a, e, redirectable := o.parseAuthorize(c.Request.Context(), c.Request.URL.Query())
+	a, e, redirectable := o.parseAuthorize(c.Request.Context(), c.Request.URL.Query(), c.ClientIP())
 	if e != nil {
 		out := gin.H{"error": e.Code, "message": e.Description}
 		if redirectable {
@@ -540,7 +569,7 @@ func (o *oauthServer) authorizeDecide(c *gin.Context) {
 		writeError(c, http.StatusBadRequest, "bad_request", "請求格式不對")
 		return
 	}
-	a, e, redirectable := o.parseAuthorize(c.Request.Context(), q)
+	a, e, redirectable := o.parseAuthorize(c.Request.Context(), q, c.ClientIP())
 	if e != nil {
 		if redirectable {
 			writeData(c, http.StatusOK, gin.H{"redirect": o.errorBack(a, e)}, nil)
@@ -575,7 +604,7 @@ func (o *oauthServer) tokenClient(c *gin.Context) (*auth.OAuthClient, *oauthErro
 	} else {
 		id, secret = c.PostForm("client_id"), c.PostForm("client_secret")
 	}
-	cl, err := o.client(c.Request.Context(), id)
+	cl, err := o.client(c.Request.Context(), id, c.ClientIP())
 	if errors.Is(err, auth.ErrOAuthClient) {
 		return nil, oauthErr("invalid_client", "unknown client")
 	}

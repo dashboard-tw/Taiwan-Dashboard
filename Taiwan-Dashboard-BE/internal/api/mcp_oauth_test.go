@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -98,6 +99,55 @@ func TestClientMetadataDocument(t *testing.T) {
 	}
 	if _, err := fetchClientDoc(context.Background(), metadataHTTP, id); err == nil {
 		t.Error("a loopback metadata URL was fetched")
+	}
+}
+
+func TestMetadataURLRules(t *testing.T) {
+	for id, want := range map[string]bool{
+		"https://claude.ai/oauth/mcp-oauth-client-metadata":     true,
+		"https://claude.ai:443/oauth/mcp-oauth-client-metadata": true,
+		"https://app.example/oauth/client.json":                 false,
+		"https://webhook.site/abc/md.json":                      false,
+		"https://claude.ai.evil.example/client.json":            false,
+		"https://app.example:443/oauth/client.json":             false,
+		"https://app.example:8443/oauth/client.json":            false,
+		"https://app.example:2083/client.json":                  false,
+		"https://app.example/client.json?ev=1":                  false,
+		"https://app.example/client.json?":                      false,
+		"https://app.example/client.json#x":                     false,
+		"https://1.2.3.4/client.json":                           false,
+		"https://[2001:db8::1]/client.json":                     false,
+		"https://localhost/client.json":                         false,
+		"https://app.example./client.json":                      false,
+		"https://user@app.example/client.json":                  false,
+		"https://app.example/":                                  false,
+		"http://app.example/client.json":                        false,
+		"https://app.example/a/../client.json":                  false,
+	} {
+		if got := isMetadataURL(id); got != want {
+			t.Errorf("isMetadataURL(%q) = %v, want %v", id, got, want)
+		}
+	}
+}
+
+func TestMetadataFetchLimit(t *testing.T) {
+	oldIP, oldAll := metadataPerIP, metadataAll
+	defer func() { metadataPerIP, metadataAll = oldIP, oldAll }()
+	metadataPerIP = &limiter{buckets: map[string]*bucket{}, rate: 6.0 / 3600, burst: 3, now: time.Now}
+	metadataAll = &limiter{buckets: map[string]*bucket{}, rate: 120.0 / 3600, burst: 4, now: time.Now}
+	for i := 0; i < 3; i++ {
+		if !allowMetadataFetch("198.51.100.1") {
+			t.Fatalf("fetch %d was refused", i)
+		}
+	}
+	if allowMetadataFetch("198.51.100.1") {
+		t.Error("a fourth fetch from one IP was allowed")
+	}
+	if !allowMetadataFetch("198.51.100.2") {
+		t.Error("another IP was refused")
+	}
+	if allowMetadataFetch("198.51.100.3") {
+		t.Error("the site-wide limit was not applied")
 	}
 }
 
