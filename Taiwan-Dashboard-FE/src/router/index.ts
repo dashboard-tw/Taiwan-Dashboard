@@ -217,6 +217,16 @@ async function openLogin(redirect: string, error: string | undefined, hasCurrent
   return hasCurrentPage ? false : { path: '/' }
 }
 
+const isAdminPath = (p: string) => p === '/admin' || p.startsWith('/admin/')
+
+// 進出後台都重新載入頁面，後台才會套用只允許本站腳本的 CSP
+router.beforeEach((to, from) => {
+  if (from.matched.length > 0 && isAdminPath(to.path) !== isAdminPath(from.path)) {
+    window.location.assign(to.fullPath)
+    return false
+  }
+})
+
 router.beforeEach((to) => {
   allowAnalytics(to.path)
 })
@@ -232,7 +242,7 @@ router.beforeEach(async (to, from) => {
       hasCurrentPage,
     )
   }
-  if (to.path === '/admin' || to.path.startsWith('/admin/')) {
+  if (isAdminPath(to.path)) {
     const { useAuth } = await import('../stores/auth')
     const auth = useAuth()
     await auth.load(true)

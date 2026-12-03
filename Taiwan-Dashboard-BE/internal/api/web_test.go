@@ -106,6 +106,18 @@ func TestPageCSPHashesInlineScripts(t *testing.T) {
 	}
 }
 
+func TestAdminCSPOnlySelf(t *testing.T) {
+	for _, p := range []string{"/admin", "/admin/users"} {
+		csp := pageCSP([]byte(`<script>alert(1)</script>`), p)
+		if strings.Contains(csp, "https://") || !strings.Contains(csp, "sha256-") {
+			t.Errorf("%s csp %q", p, csp)
+		}
+	}
+	if csp := pageCSP(nil, "/administrator"); !strings.Contains(csp, "googletagmanager") {
+		t.Errorf("a public page lost its scripts: %q", csp)
+	}
+}
+
 func TestNotIndexableUntilLaunch(t *testing.T) {
 	h := webRouter(t, false)
 	for _, p := range []string{"/", "/api/v1/health"} {
