@@ -170,6 +170,27 @@ func TestRunnerSkipsWhenLocked(t *testing.T) {
 	}
 }
 
+func TestRunnerSkipsProcessing(t *testing.T) {
+	r := newRunner(t)
+	ctx := context.Background()
+	p := &fakePipeline{res: pipeline.Result{RowsInserted: 1}}
+	if err := r.RegisterDatasets(ctx, []pipeline.Pipeline{p}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pipeline.SetProcessing(ctx, r.DB, []string{"fake"}, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Run(ctx, p); !errors.Is(err, pipeline.ErrProcessing) {
+		t.Fatalf("err = %v, want ErrProcessing", err)
+	}
+	if n := pipelinetest.Count(t, r.DB, `SELECT count(*) FROM app.pipeline_run`); n != 0 {
+		t.Errorf("a held run must not be recorded, found %d", n)
+	}
+	if status, _ := datasetStatus(t, r); status != "processing" {
+		t.Errorf("status = %q, want processing", status)
+	}
+}
+
 func TestRunnerNotifiesAfterNewRows(t *testing.T) {
 	r := newRunner(t)
 	ctx := context.Background()

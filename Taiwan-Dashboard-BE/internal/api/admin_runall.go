@@ -105,6 +105,8 @@ func (j *runAll) run(ctx context.Context, run func(ctx context.Context, id strin
 			switch {
 			case errors.Is(err, pipeline.ErrAlreadyRunning):
 				st.Status, st.Message = "skipped", "worker 正在抓這個資料集，略過"
+			case errors.Is(err, pipeline.ErrProcessing):
+				st.Status, st.Message = "skipped", "暫停抓取中，略過"
 			case errors.Is(err, pipeline.ErrNotConfigured):
 				st.Status, st.Message = "skipped", pipeline.Truncate(err.Error(), 200)
 			case err != nil:

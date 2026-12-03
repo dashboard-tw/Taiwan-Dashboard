@@ -19,6 +19,8 @@ const DatasetChannel = "dataset_updated"
 
 var ErrAlreadyRunning = errors.New("pipeline already running")
 
+var ErrProcessing = errors.New("資料來源處理中，暫停抓取")
+
 type Runner struct {
 	DB       *sql.DB
 	Fetch    *Fetcher
@@ -59,6 +61,12 @@ type Gated interface {
 func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 	d := p.Dataset()
 	log := r.Logger.With("dataset", d.ID)
+
+	if held, err := Processing(ctx, r.DB, d.ID); err != nil {
+		return Result{}, err
+	} else if held {
+		return Result{}, ErrProcessing
+	}
 
 	// 要排隊的 pipeline 先排隊，輪到了才拿資料庫連線
 	if g, ok := p.(Gated); ok {

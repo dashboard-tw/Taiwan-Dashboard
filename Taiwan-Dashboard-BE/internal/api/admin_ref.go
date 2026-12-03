@@ -323,7 +323,7 @@ func (h adminHandlers) runDataset(c *gin.Context) {
 	done := make(chan outcome, 1)
 	go func() {
 		res, err := h.run(ctx, id)
-		if !errors.Is(err, ErrUnknownDataset) && !errors.Is(err, pipeline.ErrAlreadyRunning) {
+		if !errors.Is(err, ErrUnknownDataset) && !errors.Is(err, pipeline.ErrAlreadyRunning) && !errors.Is(err, pipeline.ErrProcessing) {
 			detail := map[string]any{"rows_fetched": res.RowsFetched, "rows_inserted": res.RowsInserted}
 			if err != nil {
 				detail["error"] = err.Error()
@@ -349,6 +349,9 @@ func (h adminHandlers) runDataset(c *gin.Context) {
 		return
 	case errors.Is(err, pipeline.ErrAlreadyRunning):
 		writeError(c, http.StatusConflict, "already_running", "這個資料集正在抓取中，請稍後再試")
+		return
+	case errors.Is(err, pipeline.ErrProcessing):
+		writeError(c, http.StatusConflict, "processing", "這個資料集暫停抓取中")
 		return
 	}
 	if err != nil {
