@@ -51,9 +51,23 @@ func (r *Runner) RegisterDatasets(ctx context.Context, pipelines []Pipeline) err
 	return nil
 }
 
+// Gated 是需要和其他 pipeline 輪流跑的 pipeline
+type Gated interface {
+	Gate(ctx context.Context) (release func(), err error)
+}
+
 func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 	d := p.Dataset()
 	log := r.Logger.With("dataset", d.ID)
+
+	// 要排隊的 pipeline 先排隊，輪到了才拿資料庫連線
+	if g, ok := p.(Gated); ok {
+		release, err := g.Gate(ctx)
+		if err != nil {
+			return Result{}, err
+		}
+		defer release()
+	}
 
 	conn, err := r.DB.Conn(ctx)
 	if err != nil {

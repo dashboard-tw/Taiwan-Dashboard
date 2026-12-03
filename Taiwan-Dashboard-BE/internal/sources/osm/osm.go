@@ -211,8 +211,10 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 // StartLater 讓啟動時的第一次抓取在背景排隊，不擋其他資料
 func (p *Pipeline) StartLater() bool { return true }
 
-// RunTimeout 包含排隊等其他種類抓完的時間
-func (p *Pipeline) RunTimeout() time.Duration { return 4 * time.Hour }
+// Gate 讓各種類輪流抓。排隊時不佔資料庫連線
+func (p *Pipeline) Gate(ctx context.Context) (func(), error) { return waitTurn(ctx) }
+
+func (p *Pipeline) RunTimeout() time.Duration { return 30 * time.Minute }
 
 const maxBody = 80 << 20
 
@@ -272,12 +274,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	if env.Fetch != nil && env.Fetch.UserAgent != "" {
 		ua = env.Fetch.UserAgent
 	}
-	done, err := waitTurn(ctx)
-	if err != nil {
-		return res, err
-	}
 	body, err := p.fetch(ctx, ua)
-	done()
 	if err != nil {
 		return res, err
 	}

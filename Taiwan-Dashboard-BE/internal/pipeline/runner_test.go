@@ -245,3 +245,46 @@ func TestReleaseOrphanRuns(t *testing.T) {
 		t.Errorf("the recent run should stay running, %d left", c)
 	}
 }
+
+type gatedPipeline struct {
+	fakePipeline
+	gate chan struct{}
+}
+
+func (g *gatedPipeline) Gate(ctx context.Context) (func(), error) {
+	select {
+	case <-g.gate:
+		return func() {}, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func TestRunnerGateHoldsNoConnection(t *testing.T) {
+	r := newRunner(t)
+	r.DB.SetMaxOpenConns(2)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	p := &gatedPipeline{gate: make(chan struct{})}
+	if err := r.RegisterDatasets(ctx, []pipeline.Pipeline{p}); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	for range 4 {
+		go func() {
+			_, _ = r.Run(ctx, p)
+			done <- struct{}{}
+		}()
+	}
+	time.Sleep(200 * time.Millisecond)
+	qctx, qcancel := context.WithTimeout(ctx, 2*time.Second)
+	defer qcancel()
+	var one int
+	if err := r.DB.QueryRowContext(qctx, `SELECT 1`).Scan(&one); err != nil {
+		t.Fatalf("waiting runs held every connection: %v", err)
+	}
+	cancel()
+	for range 4 {
+		<-done
+	}
+}
