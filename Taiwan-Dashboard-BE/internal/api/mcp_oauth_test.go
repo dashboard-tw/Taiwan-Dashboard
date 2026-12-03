@@ -106,6 +106,7 @@ func TestMetadataURLRules(t *testing.T) {
 	for id, want := range map[string]bool{
 		"https://claude.ai/oauth/mcp-oauth-client-metadata":     true,
 		"https://claude.ai:443/oauth/mcp-oauth-client-metadata": true,
+		"https://antigravity.google/oauth/client-metadata.json": true,
 		"https://app.example/oauth/client.json":                 false,
 		"https://webhook.site/abc/md.json":                      false,
 		"https://claude.ai.evil.example/client.json":            false,

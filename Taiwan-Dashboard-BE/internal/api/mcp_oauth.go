@@ -284,7 +284,7 @@ func isMetadataURL(id string) bool {
 }
 
 // metadataHosts 是可以用網址當 client_id 的網域。其他網址不會去抓
-var metadataHosts = []string{"claude.ai"}
+var metadataHosts = []string{"claude.ai", "antigravity.google"}
 
 // 沒看過的 metadata 網址才會抓。每個來源 IP 每小時最多 6 次，全站每小時最多 120 次
 var (
