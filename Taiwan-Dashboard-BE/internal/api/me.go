@@ -310,6 +310,8 @@ func clientFail(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, auth.ErrClientNotFound):
 		writeError(c, http.StatusNotFound, "not_found", "找不到這組憑證")
+	case errors.Is(err, auth.ErrBusyNetwork):
+		writeError(c, http.StatusTooManyRequests, "busy_network", "這個網路今天建立憑證的帳號太多，請明天再試")
 	case errors.Is(err, auth.ErrTooManyClients):
 		writeError(c, http.StatusConflict, "too_many_clients", fmt.Sprintf("每個帳號最多 %d 組憑證", auth.MaxClients))
 	default:

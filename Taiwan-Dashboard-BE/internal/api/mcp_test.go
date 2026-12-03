@@ -202,3 +202,26 @@ func userIDOf(t *testing.T, e authEnv, session string) int64 {
 	}
 	return u.ID
 }
+
+func TestIssueTokenKeepsNewest(t *testing.T) {
+	e := newOpenEnv(t)
+	a := e.signInAs(t, auth.RoleUser, "active")
+	clientID, secret, _ := e.newClient(t, a, "token 上限")
+	var tokens []string
+	for range auth.MaxTokensPerKey + 3 {
+		tok, _, err := e.store.IssueToken(context.Background(), clientID, secret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tokens = append(tokens, tok)
+	}
+	if n := e.count(t, `SELECT count(*) FROM app.api_token`); n != auth.MaxTokensPerKey {
+		t.Errorf("%d tokens kept, want %d", n, auth.MaxTokensPerKey)
+	}
+	if _, err := e.store.LookupToken(context.Background(), tokens[len(tokens)-1]); err != nil {
+		t.Errorf("newest token: %v", err)
+	}
+	if _, err := e.store.LookupToken(context.Background(), tokens[0]); err == nil {
+		t.Error("oldest token still works")
+	}
+}

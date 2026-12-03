@@ -15,6 +15,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -67,7 +68,11 @@ var (
 	ErrInvalidClient  = errors.New("invalid client credentials")
 	ErrClientNotFound = errors.New("credential not found")
 	ErrTooManyClients = errors.New("too many credentials")
+	ErrBusyNetwork    = errors.New("too many accounts created credentials from this network today")
 )
+
+// MaxAccountsPerIP 是同一個 IP 一天內可以建立憑證的帳號數
+const MaxAccountsPerIP = 3
 
 type APIClient struct {
 	ID         int64      `json:"id"`
@@ -157,6 +162,21 @@ func (s *Store) CreateClient(ctx context.Context, userID int64, name, ip string)
 		return nil, "", err
 	}
 	c := APIClient{Name: name, ClientID: clientID, SecretHint: secretHint(secret), Enabled: true}
+	if net.ParseIP(ip) != nil {
+		var others int
+		err := db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
+			return tx.QueryRowContext(ctx, `
+				SELECT count(DISTINCT user_id) FROM app.audit_log
+				 WHERE action = 'client.create' AND ip = $1::inet AND user_id <> $2 AND created_at > now() - interval '1 day'`,
+				ip, userID).Scan(&others)
+		})
+		if err != nil {
+			return nil, "", err
+		}
+		if others >= MaxAccountsPerIP {
+			return nil, "", ErrBusyNetwork
+		}
+	}
 	err = db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
 		var dev bool
 		if err := tx.QueryRowContext(ctx, `SELECT is_dev FROM app.users WHERE id = $1 FOR UPDATE`, userID).Scan(&dev); err != nil {
@@ -305,9 +325,15 @@ func (s *Store) IssueToken(ctx context.Context, clientID, secret string) (string
 		if _, err := tx.ExecContext(ctx, `DELETE FROM app.api_token WHERE api_key_id = $1 AND expires_at < $2`, id, s.now()); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, `
+		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO app.api_token (token_hash, api_key_id, expires_at) VALUES ($1, $2, $3)`,
-			hashOf(token), id, expires)
+			hashOf(token), id, expires); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `
+			DELETE FROM app.api_token WHERE api_key_id = $1 AND token_hash NOT IN (
+				SELECT token_hash FROM app.api_token WHERE api_key_id = $1 ORDER BY expires_at DESC LIMIT $2)`,
+			id, MaxTokensPerKey)
 		return err
 	})
 	if err != nil {
@@ -315,6 +341,9 @@ func (s *Store) IssueToken(ctx context.Context, clientID, secret string) (string
 	}
 	return token, expires, nil
 }
+
+// MaxTokensPerKey 是一組憑證同時有效的 token 數，超過時最舊的失效
+const MaxTokensPerKey = 5
 
 func (s *Store) LookupToken(ctx context.Context, token string) (*KeyOwner, error) {
 	return s.lookupToken(ctx, token, false)
