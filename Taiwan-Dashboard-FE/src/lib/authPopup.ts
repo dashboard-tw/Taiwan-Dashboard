@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { resolvedTheme } from '../theme'
+import logoNavy from '../assets/brand/logo-navy.webm'
+import logoWhite from '../assets/brand/logo-white.webm'
 
 const CHANNEL = 'dashboardtw-auth'
 const MARK = 'dashboardtw:auth-popup'
@@ -68,7 +70,7 @@ function logo(animate: boolean): HTMLElement {
   const still = !animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   if (still) return staticMark()
   const v = document.createElement('video')
-  v.src = `/brand/logo-${resolvedTheme.value === 'dark' ? 'white' : 'navy'}.webm`
+  v.src = resolvedTheme.value === 'dark' ? logoWhite : logoNavy
   v.muted = true
   v.autoplay = true
   v.loop = true
