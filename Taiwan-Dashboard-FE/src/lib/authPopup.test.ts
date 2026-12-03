@@ -60,6 +60,14 @@ describe('handleAuthPopup', () => {
     expect(sessionStorage.getItem(MARK)).toBeNull()
     expect(document.getElementById('app')!.textContent).toContain('登入完成')
   })
+
+  it('says 綁定 when the popup was opened to link an account', () => {
+    vi.spyOn(window, 'close').mockImplementation(() => {})
+    sessionStorage.setItem(MARK, 'link')
+    window.history.replaceState(null, '', '/me/account')
+    expect(handleAuthPopup()).toBe(true)
+    expect(document.getElementById('app')!.textContent).toContain('綁定完成')
+  })
 })
 
 describe('waitForAuthPopup', () => {
