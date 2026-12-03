@@ -711,6 +711,11 @@ const shown = computed(() => {
         圖表可以下載與嵌入，資料也能透過
         <RouterLink to="/developers">開放資料 API</RouterLink> 免費取得。
       </p>
+      <p>
+        本站列於政府資料開放平臺「<a href="https://data.gov.tw/high_value_datasets" rel="noopener"
+          >高應用價值主題專區</a
+        >」的<a href="https://data.gov.tw/applications/136217" rel="noopener">主題應用案例</a>。
+      </p>
       <IntroVideo class="video" place="about" />
 
       <h2 id="archive">本站保存的歷史紀錄</h2>
