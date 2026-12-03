@@ -132,20 +132,12 @@ func newServeCmd(version string) *cobra.Command {
 				}
 				pipelines[id] = s.pipeline
 			}
-			runner := &pipeline.Runner{
-				DB:      appDB,
-				Fetch:   pipeline.NewFetcher(version),
-				Now:     time.Now,
-				Logger:  slog.Default(),
-				Timeout: 5 * time.Minute,
-			}
-			runner.OnFinish = pipelineNotifier(appDB)
+			// 手動抓取交給 worker，網站本身不持有上游金鑰
 			runDataset := func(ctx context.Context, id string) (pipeline.Result, error) {
-				p, ok := pipelines[id]
-				if !ok {
+				if _, ok := pipelines[id]; !ok {
 					return pipeline.Result{}, api.ErrUnknownDataset
 				}
-				return runner.Run(context.WithoutCancel(ctx), p)
+				return pipeline.RequestRun(context.WithoutCancel(ctx), appDB, id, time.Second, 2*time.Minute, time.Hour)
 			}
 			if cfg.SharedDatabase {
 				runDataset = nil

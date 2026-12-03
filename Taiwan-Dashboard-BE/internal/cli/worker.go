@@ -482,7 +482,17 @@ func newWorkerCmd(version string) *cobra.Command {
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
 			slog.Info("worker started", "pipelines", len(reg))
+			byID := map[string]pipeline.Pipeline{}
+			for _, s := range reg {
+				byID[s.pipeline.Dataset().ID] = s.pipeline
+			}
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				pipeline.ServeRequests(ctx, runner, byID, 2*time.Second, 4)
+			}()
 			(&pipeline.Worker{Jobs: jobs, Now: time.Now, Logger: slog.Default()}).Start(ctx)
+			<-done
 			slog.Info("worker stopped")
 			return nil
 		},
