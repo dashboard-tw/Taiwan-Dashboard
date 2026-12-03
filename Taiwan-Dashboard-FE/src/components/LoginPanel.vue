@@ -35,6 +35,7 @@ const busy = ref('')
 const ERRORS: Record<string, string> = {
   cancelled: '已取消登入。',
   expired: '登入逾時，請重新登入。',
+  reauth: '請重新登入，登入後再操作一次。',
   failed: '登入失敗，請再試一次。',
   too_new: 'GitHub 帳號需註冊滿 30 天才能登入，可以先改用 Google 登入。',
   disabled: '此帳號已停用。',
