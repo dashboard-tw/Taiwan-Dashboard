@@ -79,10 +79,10 @@ export async function turnstileToken(action: string): Promise<string> {
   const api = window.turnstile
   if (!api) throw new Error('人機驗證載入失敗，請重新整理後再試一次')
 
-  const dialog = document.querySelector<HTMLElement>('.dialog-panel')
+  const host = document.querySelector<HTMLElement>('.dialog-panel, [data-turnstile-slot]')
   const box = document.createElement('div')
-  box.className = dialog ? 'turnstile-box' : 'turnstile-box turnstile-float'
-  ;(dialog ?? document.body).append(box)
+  box.className = host ? 'turnstile-box' : 'turnstile-box turnstile-float'
+  ;(host ?? document.body).append(box)
   let id = ''
   try {
     return await new Promise<string>((resolve, reject) => {

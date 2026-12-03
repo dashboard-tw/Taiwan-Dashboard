@@ -52,8 +52,17 @@ function showMessage(text: string) {
   el.textContent = ''
   const p = document.createElement('p')
   p.textContent = text
-  p.style.cssText = 'margin:3rem auto;max-width:20rem;text-align:center;font:15px/1.7 sans-serif'
+  p.style.cssText =
+    'margin:3rem auto 1rem;max-width:20rem;text-align:center;font:15px/1.7 sans-serif'
   el.append(p)
+}
+
+function showWaiting() {
+  showMessage('正在前往登入頁面…')
+  const slot = document.createElement('div')
+  slot.dataset.turnstileSlot = ''
+  slot.style.cssText = 'display:flex;justify-content:center'
+  document.getElementById('app')?.append(slot)
 }
 
 export function handleAuthPopup(): boolean {
@@ -70,7 +79,7 @@ export function handleAuthPopup(): boolean {
     try {
       sessionStorage.setItem(MARK, '1')
     } catch {}
-    showMessage('正在前往登入頁面…')
+    showWaiting()
     void startFromPopup()
     return true
   }
