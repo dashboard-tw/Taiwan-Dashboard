@@ -86,15 +86,30 @@ func queryAll(ctx context.Context, tx *sql.Tx, q Compiled, p Params) (Rows, erro
 }
 
 func VerifyReader(ctx context.Context, db *sql.DB) error {
-	var user string
-	var appUsage, superuser, canWrite bool
+	var user, roles, create, definer string
+	var appUsage, superuser, attrs, canWrite bool
 	err := db.QueryRowContext(ctx, `
 		SELECT current_user,
 		       has_schema_privilege('app', 'USAGE'),
-		       (SELECT rolsuper FROM pg_roles WHERE rolname = current_user),
-		       EXISTS (SELECT 1 FROM information_schema.table_privileges
-		                WHERE grantee = current_user AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'))`).
-		Scan(&user, &appUsage, &superuser, &canWrite)
+		       r.rolsuper,
+		       r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls OR r.rolreplication,
+		       EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+		                WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+		                  AND (has_table_privilege(c.oid, 'INSERT') OR has_table_privilege(c.oid, 'UPDATE')
+		                       OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE'))),
+		       coalesce((SELECT string_agg(g.rolname, ',') FROM pg_roles g
+		                  WHERE g.rolname IN ('pg_read_server_files', 'pg_write_server_files', 'pg_execute_server_program',
+		                                      'pg_read_all_data', 'pg_write_all_data', 'pg_signal_backend', 'dashboardtw')
+		                    AND pg_has_role(current_user, g.oid, 'USAGE')), ''),
+		       coalesce((SELECT string_agg(nspname, ',') FROM pg_namespace
+		                  WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema'
+		                    AND has_schema_privilege(oid, 'CREATE')), ''),
+		       coalesce((SELECT string_agg(p.oid::regprocedure::text, ',') FROM pg_proc p
+		                   JOIN pg_namespace n ON n.oid = p.pronamespace
+		                  WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+		                    AND has_function_privilege(p.oid, 'EXECUTE')), '')
+		  FROM pg_roles r WHERE r.rolname = current_user`).
+		Scan(&user, &appUsage, &superuser, &attrs, &canWrite, &roles, &create, &definer)
 	if err != nil {
 		return fmt.Errorf("check reader role: %w", err)
 	}
@@ -103,8 +118,16 @@ func VerifyReader(ctx context.Context, db *sql.DB) error {
 		return fmt.Errorf("%w: connected as superuser %s", ErrUnsafeReader, user)
 	case appUsage:
 		return fmt.Errorf("%w: role %s can read the app schema", ErrUnsafeReader, user)
+	case attrs:
+		return fmt.Errorf("%w: role %s can create roles or databases, bypass RLS or replicate", ErrUnsafeReader, user)
 	case canWrite:
 		return fmt.Errorf("%w: role %s can modify tables", ErrUnsafeReader, user)
+	case roles != "":
+		return fmt.Errorf("%w: role %s is a member of %s", ErrUnsafeReader, user, roles)
+	case create != "":
+		return fmt.Errorf("%w: role %s can create objects in %s", ErrUnsafeReader, user, create)
+	case definer != "":
+		return fmt.Errorf("%w: role %s can run security definer functions %s", ErrUnsafeReader, user, definer)
 	}
 	return nil
 }

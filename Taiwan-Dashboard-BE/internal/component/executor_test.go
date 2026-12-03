@@ -107,6 +107,12 @@ func TestVerifyReader(t *testing.T) {
 	if err := component.VerifyReader(ctx, db); !errors.Is(err, component.ErrUnsafeReader) {
 		t.Errorf("admin pool: err = %v, want ErrUnsafeReader", err)
 	}
+	if _, err := db.Exec(`CREATE FUNCTION public.reader_escape() RETURNS int LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := component.VerifyReader(ctx, testdb.Reader(t, db)); !errors.Is(err, component.ErrUnsafeReader) {
+		t.Errorf("security definer function: err = %v, want ErrUnsafeReader", err)
+	}
 }
 
 func TestImportSeedAndLoadCatalog(t *testing.T) {
