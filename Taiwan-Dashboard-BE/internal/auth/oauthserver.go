@@ -232,6 +232,17 @@ func (s *Store) ExchangeOAuthCode(ctx context.Context, c *OAuthClient, code, red
 	return out, nil
 }
 
+// AuthorizedBefore 表示會員曾經授權過這個應用
+func (s *Store) AuthorizedBefore(ctx context.Context, userID int64, clientID string) (bool, error) {
+	var ok bool
+	err := db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
+		return tx.QueryRowContext(ctx, `
+			SELECT EXISTS (SELECT 1 FROM app.api_key WHERE user_id = $1 AND oauth_client_id = $2 AND kind = 'oauth')`,
+			userID, clientID).Scan(&ok)
+	})
+	return ok, err
+}
+
 func (s *Store) oauthGrant(ctx context.Context, tx *sql.Tx, userID int64, c *OAuthClient, ip string) (int64, error) {
 	var id int64
 	err := tx.QueryRowContext(ctx, `

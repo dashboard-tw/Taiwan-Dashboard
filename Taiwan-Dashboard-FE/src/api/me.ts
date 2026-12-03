@@ -165,6 +165,7 @@ export interface OAuthRequestInfo {
   redirect?: string
   client?: { name: string; uri: string; verified_host: string }
   redirect_host?: string
+  authorized_before?: boolean
 }
 
 export async function getOAuthRequest(query: string): Promise<OAuthRequestInfo> {

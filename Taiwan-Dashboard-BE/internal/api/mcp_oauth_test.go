@@ -223,7 +223,7 @@ func TestMCPOAuth(t *testing.T) {
 		"code_challenge": {challenge}, "code_challenge_method": {"S256"}, "state": {"xyz"},
 		"resource": {testOrigin + "/mcp"}, "scope": {"mcp"}}
 	_, info, _ := do("GET", "/api/v1/oauth/authorize?"+q.Encode(), "", "", session)
-	if data, _ := info["data"].(map[string]any); data == nil || data["redirect_host"] != "本機程式" {
+	if data, _ := info["data"].(map[string]any); data == nil || data["redirect_host"] != "本機程式" || data["authorized_before"] != false {
 		t.Fatalf("authorize info = %v", info)
 	}
 	approve := func(query url.Values, yes bool) *url.URL {
@@ -264,6 +264,10 @@ func TestMCPOAuth(t *testing.T) {
 	refresh, _ := tok["refresh_token"].(string)
 	if code != 200 || access == "" || refresh == "" || tok["token_type"] != "Bearer" {
 		t.Fatalf("token = %d %v", code, tok)
+	}
+	_, info, _ = do("GET", "/api/v1/oauth/authorize?"+q.Encode(), "", "", session)
+	if data, _ := info["data"].(map[string]any); data == nil || data["authorized_before"] != true {
+		t.Errorf("authorize info after a grant = %v", info)
 	}
 
 	callMCP := func(token string) (*mcp.CallToolResult, error) {

@@ -548,10 +548,19 @@ func (o *oauthServer) authorizeInfo(c *gin.Context) {
 	if a.client.MetadataDoc {
 		verified = hostOf(a.client.ID)
 	}
+	before := false
+	if u := currentUser(c); u != nil && verified == "" {
+		ok, err := o.store.AuthorizedBefore(c.Request.Context(), u.ID, a.client.ID)
+		if err != nil {
+			slog.Error("authorized before", "error", err)
+		}
+		before = ok
+	}
 	writeData(c, http.StatusOK, gin.H{
-		"client":        gin.H{"name": a.client.Name, "uri": a.client.ClientURI, "verified_host": verified},
-		"redirect_host": redirectLabel(a.redirect),
-		"scope":         auth.OAuthScope,
+		"client":            gin.H{"name": a.client.Name, "uri": a.client.ClientURI, "verified_host": verified},
+		"redirect_host":     redirectLabel(a.redirect),
+		"scope":             auth.OAuthScope,
+		"authorized_before": before,
 	}, nil)
 }
 

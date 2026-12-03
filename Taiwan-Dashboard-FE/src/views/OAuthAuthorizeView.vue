@@ -25,6 +25,10 @@ const info = ref<OAuthRequestInfo | null>(null)
 const error = ref('')
 const back = ref<{ url: string; host: string } | null>(null)
 const busy = ref<'approve' | 'deny' | null>(null)
+const confirmed = ref(false)
+const needConfirm = computed(
+  () => !!info.value?.client && !info.value.client.verified_host && !info.value.authorized_before,
+)
 const leaving = ref(false)
 const ready = ref(false)
 
@@ -135,12 +139,21 @@ function close() {
           <li><span class="mi" aria-hidden="true">menu_book</span>讀取 API 開發文件</li>
         </ul>
         <p class="account">{{ auth.me?.display_name }} · 授權後回到 {{ info.redirect_host }}</p>
+        <label v-if="needConfirm" class="confirm">
+          <input v-model="confirmed" type="checkbox" />
+          這次授權是我從自己的 AI 工具開始的
+        </label>
         <p v-if="error" class="warn" role="alert">{{ error }}</p>
         <div class="actions">
           <button type="button" class="deny" :disabled="busy !== null" @click="decide(false)">
             {{ busy === 'deny' ? '處理中' : '拒絕' }}
           </button>
-          <button type="button" class="approve" :disabled="busy !== null" @click="decide(true)">
+          <button
+            type="button"
+            class="approve"
+            :disabled="busy !== null || (needConfirm && !confirmed)"
+            @click="decide(true)"
+          >
             {{ busy === 'approve' ? '處理中' : '授權' }}
           </button>
         </div>
@@ -240,6 +253,16 @@ function close() {
 }
 .unverified {
   color: var(--text-secondary);
+}
+.confirm {
+  display: flex;
+  gap: 0.5em;
+  align-items: flex-start;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.confirm input {
+  margin-top: 0.2em;
 }
 .from .mi {
   color: var(--accent);
