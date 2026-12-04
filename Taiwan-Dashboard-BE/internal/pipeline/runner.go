@@ -45,6 +45,8 @@ type Runner struct {
 	Logger   *slog.Logger
 	Timeout  time.Duration // per run
 	OnFinish func(ctx context.Context, d Dataset, runErr error)
+	// IgnoreGap 只給命令列手動抓單一資料集用
+	IgnoreGap bool
 }
 
 func (r *Runner) RegisterDatasets(ctx context.Context, pipelines []Pipeline) error {
@@ -112,7 +114,7 @@ func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 		_, _ = conn.ExecContext(context.Background(), `SELECT pg_advisory_unlock(hashtext($1))`, "pipeline:"+d.ID)
 	}()
 
-	if sp, ok := p.(Spaced); ok {
+	if sp, ok := p.(Spaced); ok && !r.IgnoreGap {
 		if err := r.checkGap(ctx, d.ID, sp.MinGap()); err != nil {
 			if errors.Is(err, ErrTooSoon) {
 				log.Warn("skipped: fetched too recently")

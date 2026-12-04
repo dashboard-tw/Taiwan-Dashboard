@@ -576,7 +576,7 @@ func maintenanceJobs(r *pipeline.Runner) []pipeline.Job {
 }
 
 func newWorkerRunCmd(version string) *cobra.Command {
-	var all bool
+	var all, force bool
 	cmd := &cobra.Command{
 		Use:   "run [dataset...]",
 		Short: "Run pipelines once and exit",
@@ -594,6 +594,10 @@ func newWorkerRunCmd(version string) *cobra.Command {
 			byID := map[string]pipeline.Pipeline{}
 			for _, s := range reg {
 				byID[s.pipeline.Dataset().ID] = s.pipeline
+			}
+
+			if force && (all || len(args) != 1) {
+				return fmt.Errorf("--force works with one dataset at a time")
 			}
 
 			var selected []pipeline.Pipeline
@@ -617,6 +621,7 @@ func newWorkerRunCmd(version string) *cobra.Command {
 				return err
 			}
 			defer closeDB()
+			runner.IgnoreGap = force
 			if err := runner.RegisterDatasets(cmd.Context(), pipelinesOf(reg)); err != nil {
 				return err
 			}
@@ -643,6 +648,7 @@ func newWorkerRunCmd(version string) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&all, "all", false, "run every pipeline")
+	cmd.Flags().BoolVar(&force, "force", false, "fetch one dataset even if it was fetched recently")
 	return cmd
 }
 

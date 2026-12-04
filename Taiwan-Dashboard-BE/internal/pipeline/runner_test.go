@@ -366,3 +366,19 @@ func TestRunnerWaitsAfterAFailedAttempt(t *testing.T) {
 		t.Fatal("retry after 7h must be allowed")
 	}
 }
+
+func TestRunnerIgnoreGap(t *testing.T) {
+	r := newRunner(t)
+	ctx := context.Background()
+	p := &spacedPipeline{fakePipeline{res: pipeline.Result{RowsInserted: 1}}}
+	if err := r.RegisterDatasets(ctx, []pipeline.Pipeline{p}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Run(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	r.IgnoreGap = true
+	if _, err := r.Run(ctx, p); err != nil {
+		t.Fatalf("forced run err = %v", err)
+	}
+}
