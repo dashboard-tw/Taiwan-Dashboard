@@ -193,3 +193,5 @@ func countyCodes(ctx context.Context, env pipeline.Env) (map[string]bool, error)
 	}
 	return out, rows.Err()
 }
+
+func (p *MedicalPipeline) MinGap() pipeline.Gap { return pipeline.NHIGap }

@@ -20,6 +20,7 @@ var ErrNoWorker = errors.New("worker 沒有回應，請確認 worker 正在執�
 var requestCodes = map[string]error{
 	"already_running": ErrAlreadyRunning,
 	"processing":      ErrProcessing,
+	"too_soon":        ErrTooSoon,
 	"not_configured":  ErrNotConfigured,
 }
 

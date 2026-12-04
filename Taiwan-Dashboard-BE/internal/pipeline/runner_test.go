@@ -309,3 +309,60 @@ func TestRunnerGateHoldsNoConnection(t *testing.T) {
 		<-done
 	}
 }
+
+type spacedPipeline struct{ fakePipeline }
+
+func (p *spacedPipeline) MinGap() pipeline.Gap {
+	return pipeline.Gap{AfterSuccess: 6 * 24 * time.Hour, AfterAttempt: 6 * time.Hour}
+}
+
+func TestRunnerKeepsTheGap(t *testing.T) {
+	r := newRunner(t)
+	ctx := context.Background()
+	p := &spacedPipeline{fakePipeline{res: pipeline.Result{RowsInserted: 1}}}
+	if err := r.RegisterDatasets(ctx, []pipeline.Pipeline{p}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Run(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Run(ctx, p); !errors.Is(err, pipeline.ErrTooSoon) {
+		t.Fatalf("second run err = %v, want ErrTooSoon", err)
+	}
+	if n := pipelinetest.Count(t, r.DB, `SELECT count(*) FROM app.pipeline_run`); n != 1 {
+		t.Errorf("a skipped run must not be recorded, found %d runs", n)
+	}
+
+	base := time.Now()
+	r.Now = func() time.Time { return base.Add(5 * 24 * time.Hour) }
+	if _, err := r.Run(ctx, p); !errors.Is(err, pipeline.ErrTooSoon) {
+		t.Fatalf("run after 5 days err = %v, want ErrTooSoon", err)
+	}
+
+	r.Now = func() time.Time { return base.Add(7 * 24 * time.Hour) }
+	p.err = errors.New("boom")
+	if _, err := r.Run(ctx, p); err == nil || errors.Is(err, pipeline.ErrTooSoon) {
+		t.Fatalf("run after 7 days err = %v, want the pipeline error", err)
+	}
+}
+
+func TestRunnerWaitsAfterAFailedAttempt(t *testing.T) {
+	r := newRunner(t)
+	ctx := context.Background()
+	p := &spacedPipeline{fakePipeline{err: errors.New("connection reset")}}
+	if err := r.RegisterDatasets(ctx, []pipeline.Pipeline{p}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Run(ctx, p); err == nil {
+		t.Fatal("want the pipeline error")
+	}
+	base := time.Now()
+	r.Now = func() time.Time { return base.Add(time.Hour) }
+	if _, err := r.Run(ctx, p); !errors.Is(err, pipeline.ErrTooSoon) {
+		t.Fatalf("retry after 1h err = %v, want ErrTooSoon", err)
+	}
+	r.Now = func() time.Time { return base.Add(7 * time.Hour) }
+	if _, err := r.Run(ctx, p); errors.Is(err, pipeline.ErrTooSoon) {
+		t.Fatal("retry after 7h must be allowed")
+	}
+}

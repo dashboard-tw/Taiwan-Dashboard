@@ -525,3 +525,9 @@ func (p *DrugPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 	res.ObserveTime(env.Now())
 	return res, err
 }
+
+func (p *IndicatorPipeline) MinGap() pipeline.Gap { return pipeline.NHIGap }
+func (p *ImagingPipeline) MinGap() pipeline.Gap   { return pipeline.NHIGap }
+func (p *SelfPayPipeline) MinGap() pipeline.Gap   { return pipeline.NHIGap }
+func (p *HomeCarePipeline) MinGap() pipeline.Gap  { return pipeline.NHIGap }
+func (p *DrugPipeline) MinGap() pipeline.Gap      { return pipeline.NHIGap }

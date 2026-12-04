@@ -21,6 +21,23 @@ var ErrAlreadyRunning = errors.New("pipeline already running")
 
 var ErrProcessing = errors.New("資料來源處理中，暫停抓取")
 
+// ErrTooSoon 表示這個來源剛抓過，還不能再抓
+var ErrTooSoon = errors.New("這個來源剛抓過，暫時不能再抓")
+
+// Gap 是同一個資料集兩次抓取之間至少要隔多久
+type Gap struct {
+	AfterSuccess time.Duration
+	AfterAttempt time.Duration
+}
+
+// Spaced 是來源要求降低頻率的 pipeline。排程、重試、手動抓取都受限制
+type Spaced interface {
+	MinGap() Gap
+}
+
+// NHIGap 是健保署資料的間隔。健保署會封鎖抓取太頻繁的 IP
+var NHIGap = Gap{AfterSuccess: 6 * 24 * time.Hour, AfterAttempt: 6 * time.Hour}
+
 type Runner struct {
 	DB       *sql.DB
 	Fetch    *Fetcher
@@ -95,6 +112,15 @@ func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 		_, _ = conn.ExecContext(context.Background(), `SELECT pg_advisory_unlock(hashtext($1))`, "pipeline:"+d.ID)
 	}()
 
+	if sp, ok := p.(Spaced); ok {
+		if err := r.checkGap(ctx, d.ID, sp.MinGap()); err != nil {
+			if errors.Is(err, ErrTooSoon) {
+				log.Warn("skipped: fetched too recently")
+			}
+			return Result{}, err
+		}
+	}
+
 	var runID int64
 	if err := r.DB.QueryRowContext(ctx,
 		`INSERT INTO app.pipeline_run (dataset_id) VALUES ($1) RETURNING id`, d.ID).Scan(&runID); err != nil {
@@ -127,6 +153,24 @@ func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 	log.Info("run finished", "fetched", res.RowsFetched, "inserted", res.RowsInserted,
 		"warnings", len(res.Warnings), "observed", res.LastObservedAt.In(Taipei).Format(time.DateTime), "elapsed", elapsed)
 	return res, nil
+}
+
+func (r *Runner) checkGap(ctx context.Context, id string, g Gap) error {
+	var success, attempt sql.NullTime
+	err := r.DB.QueryRowContext(ctx, `
+		SELECT max(started_at) FILTER (WHERE status IN ('success', 'partial')), max(started_at)
+		  FROM app.pipeline_run WHERE dataset_id = $1`, id).Scan(&success, &attempt)
+	if err != nil {
+		return fmt.Errorf("check last run: %w", err)
+	}
+	now := r.Now()
+	if success.Valid && now.Sub(success.Time) < g.AfterSuccess {
+		return ErrTooSoon
+	}
+	if attempt.Valid && now.Sub(attempt.Time) < g.AfterAttempt {
+		return ErrTooSoon
+	}
+	return nil
 }
 
 func (r *Runner) finish(ctx context.Context, d Dataset, runID int64, res Result, runErr error) error {

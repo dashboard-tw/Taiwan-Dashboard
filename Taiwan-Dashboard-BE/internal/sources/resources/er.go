@@ -159,3 +159,5 @@ func (p *ERPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result
 	}
 	return res, tx.Commit()
 }
+
+func (p *ERPipeline) MinGap() pipeline.Gap { return pipeline.NHIGap }
