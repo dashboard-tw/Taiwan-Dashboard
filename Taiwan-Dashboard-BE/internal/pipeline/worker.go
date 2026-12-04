@@ -71,11 +71,10 @@ func SetProcessing(ctx context.Context, db *sql.DB, ids []string, on bool) (int6
 	if !on {
 		q = `UPDATE app.dataset SET status = 'ok', updated_at = now() WHERE id = ANY($1) AND status = 'processing'`
 	}
-	res, err := db.ExecContext(ctx, q, pgtype.FlatArray[string](ids))
-	if err != nil {
-		return 0, err
-	}
-	return res.RowsAffected()
+	var n int64
+	err := db.QueryRowContext(ctx, `WITH u AS (`+q+` RETURNING id)
+		SELECT count(*) FROM u, LATERAL (SELECT pg_notify($2, u.id)) n`, pgtype.FlatArray[string](ids), DatasetChannel).Scan(&n)
+	return n, err
 }
 
 // ErrRunFailed 表示管線這次失敗，錯誤已經記在 pipeline_run
