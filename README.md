@@ -278,7 +278,7 @@ docs/                   設定說明與品牌素材
 歡迎回報問題、提出建議或送出 Pull Request。
 
 - [參與開發](CONTRIBUTING.md)：開發流程與送出前要跑的檢查
-- [行為準則](CODE_OF_CONDUCT.md)：適用之行為規範
+- [行為準則](CODE_OF_CONDUCT.md)：參與討論時要遵守的規則
 - [資安政策](SECURITY.md)：資安問題請私下回報，不要開公開的 issue
 - [Discord](https://discord.gg/gU5gndueZH)：討論與提問
 
