@@ -25,7 +25,6 @@ import { useTyphoonAlert } from '../composables/useTyphoonAlert'
 import { useElectionAlert } from '../composables/useElectionAlert'
 import { useDisasterAlert } from '../composables/useDisasterAlert'
 import { useCatalog } from '../stores/catalog'
-import NearbyEntry from '../components/NearbyEntry.vue'
 
 const props = defineProps<{
   slug: string
@@ -215,26 +214,6 @@ async function share() {
     <p v-if="unknownCounty" class="notice">查無此縣市代碼：{{ county }}</p>
     <p v-if="slug === 'power' && county" class="notice">電力資料僅有全國數據。</p>
 
-    <NearbyEntry v-if="isHome && !map && !county" />
-    <div v-if="isHome && !map && !county" class="entry-links">
-      <RouterLink to="/places" class="changes-link places card">
-        <span class="mi" aria-hidden="true">explore</span>
-        <span>
-          <strong>附近哪裡有公廁、超商、AED？</strong>
-          <span class="sub">生活地圖：公廁、便利商店、咖啡廳、公園、加油站、充電站</span>
-        </span>
-        <span class="mi go" aria-hidden="true">chevron_right</span>
-      </RouterLink>
-      <RouterLink to="/changes" class="changes-link card">
-        <span class="mi" aria-hidden="true">trending_up</span>
-        <span>
-          <strong>最近有什麼明顯變化？</strong>
-          <span class="sub">刑案增減、水庫還能撐幾天、物價漲最多的項目、流感重症</span>
-        </span>
-        <span class="mi go" aria-hidden="true">chevron_right</span>
-      </RouterLink>
-    </div>
-
     <div v-if="error" class="placeholder">
       <span class="mi" aria-hidden="true">error</span>
       <p>儀表板載入失敗</p>
@@ -271,46 +250,6 @@ async function share() {
 </template>
 
 <style scoped>
-.entry-links {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: calc(var(--font-m) * 0.5);
-  margin: calc(var(--font-m) * -0.5) 0 var(--font-m);
-}
-@media (min-width: 50em) {
-  .entry-links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.changes-link {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem var(--font-m);
-  color: var(--text-primary);
-  text-decoration: none;
-}
-.changes-link .mi {
-  color: #d97706;
-}
-.changes-link.places .mi:first-child {
-  color: var(--accent);
-}
-.changes-link .go {
-  margin-left: auto;
-  color: var(--text-muted);
-}
-.changes-link strong {
-  display: block;
-  font-size: var(--font-ms);
-}
-.changes-link .sub {
-  color: var(--text-muted);
-  font-size: var(--font-s);
-}
-.changes-link:hover strong {
-  text-decoration: underline;
-}
 .quake-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
