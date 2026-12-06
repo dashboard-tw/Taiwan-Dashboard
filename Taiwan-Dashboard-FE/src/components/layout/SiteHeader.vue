@@ -419,6 +419,12 @@ const section = computed(() =>
   .menu-toggle {
     display: grid;
   }
+  .tabs {
+    position: static;
+    transform: none;
+    margin-left: auto;
+    white-space: nowrap;
+  }
   :root[data-font] .text-link {
     display: none;
   }
