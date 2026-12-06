@@ -14,9 +14,10 @@ const WIDTH = 440
 const HEIGHT = 580
 const INSET = { w: 132, h: 120, gap: 8 }
 
-const BARS = [92, 80, 71, 64, 57, 49, 42, 35]
+const BARS = [82, 78, 72, 70, 62, 55, 48, 41]
 const COLS = [55, 82, 68, 90, 47, 74, 60, 38, 66, 52]
-const HEAT = Array.from({ length: 48 }, (_, i) => 0.35 + ((i * 37) % 11) / 18)
+const HEAT = Array.from({ length: 24 * 9 }, (_, i) => 0.35 + ((i * 37) % 11) / 18)
+const CAL = Array.from({ length: 7 * 22 }, (_, i) => 0.35 + ((i * 29) % 13) / 20)
 function hex(r: number, scale: number[] = [1, 1, 1, 1, 1, 1]): string {
   return scale
     .map((s, i) => {
@@ -46,29 +47,39 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
       <span class="b axis"></span>
     </div>
 
-    <svg
-      v-else-if="kind === 'line' || kind === 'area'"
-      class="svg"
-      viewBox="0 0 300 150"
-      preserveAspectRatio="none"
-    >
-      <line v-for="y in [25, 60, 95, 130]" :key="y" x1="20" x2="300" :y1="y" :y2="y" class="grid" />
-      <path
-        v-if="kind === 'area'"
-        class="fill"
-        d="M20 130 L20 95 C60 90 80 60 120 70 S180 100 220 80 S270 45 300 55 L300 130 Z"
+    <svg v-else-if="kind === 'line'" class="svg" viewBox="0 0 300 150" preserveAspectRatio="none">
+      <line
+        v-for="y in [17, 60, 103, 146]"
+        :key="y"
+        x1="27"
+        x2="300"
+        :y1="y"
+        :y2="y"
+        class="grid"
       />
-      <path class="stroke" d="M20 95 C60 90 80 60 120 70 S180 100 220 80 S270 45 300 55" />
+      <path class="stroke" d="M27 103 C66 97 86 60 125 72 S183 109 222 85 S271 42 300 54" />
       <path
-        v-if="kind === 'line'"
         class="stroke faint"
-        d="M20 118 C60 115 90 105 130 110 S190 120 230 108 S280 100 300 102"
+        d="M27 131 C66 128 95 115 134 121 S193 134 232 119 S281 112 300 112"
       />
     </svg>
-
-    <div v-else-if="kind === 'donut' || kind === 'gauge'" class="ring-wrap">
-      <span :class="['ring', { gauge: kind === 'gauge' }]"><span class="hole"></span></span>
-      <span class="chips"><span v-for="i in 4" :key="i" class="b chip"></span></span>
+    <svg v-else-if="kind === 'area'" class="svg" viewBox="0 0 300 150" preserveAspectRatio="none">
+      <line v-for="y in [22, 54, 85, 117]" :key="y" x1="14" x2="300" :y1="y" :y2="y" class="grid" />
+      <path
+        class="fill"
+        d="M14 117 L14 85 C56 81 76 54 118 63 S180 90 222 72 S272 40 300 49 L300 117 Z"
+      />
+      <path class="stroke" d="M14 85 C56 81 76 54 118 63 S180 90 222 72 S272 40 300 49" />
+      <rect x="105" y="137" width="36" height="6" rx="2" class="solid" />
+      <rect x="159" y="137" width="36" height="6" rx="2" class="solid" />
+    </svg>
+    <div v-else-if="kind === 'donut' || kind === 'gauge'" :class="['ring-wrap', kind]">
+      <div class="ring-box">
+        <span :class="['ring', { gauge: kind === 'gauge' }]"><span class="hole"></span></span>
+      </div>
+      <span v-if="kind === 'donut'" class="chips"
+        ><span v-for="i in 3" :key="i" class="b chip"></span
+      ></span>
     </div>
 
     <svg v-else-if="kind === 'radar'" class="svg" viewBox="0 0 200 160">
@@ -86,14 +97,40 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
     </div>
 
     <div v-else-if="kind === 'heatmap'" class="heatmap">
-      <span v-for="(o, i) in HEAT" :key="i" class="b cell" :style="{ opacity: o }"></span>
+      <span class="b heat-head"></span>
+      <div class="heat-rows">
+        <template v-for="r in 9" :key="r">
+          <span class="b heat-label"></span>
+          <span
+            v-for="c in 24"
+            :key="c"
+            class="b cell"
+            :style="{ opacity: HEAT[(r - 1) * 24 + c - 1] }"
+          ></span>
+        </template>
+      </div>
+      <span class="b heat-scale"></span>
+    </div>
+    <div v-else-if="kind === 'calendar'" class="calendar">
+      <div class="cal-plot">
+        <div class="cal-board">
+          <span v-for="(o, i) in CAL" :key="i" class="b cal-cell" :style="{ opacity: o }"></span>
+        </div>
+      </div>
+      <span class="b cal-legend"></span>
+    </div>
+    <div v-else-if="kind === 'tanks'" class="tanks">
+      <div v-for="i in 5" :key="i" class="tank">
+        <span class="b tank-body"></span>
+        <span class="b tank-label"></span>
+      </div>
     </div>
 
     <div v-else-if="kind === 'waffle'" class="waffle">
       <div class="dots">
         <span v-for="(o, i) in WAFFLE" :key="i" class="b dot" :style="{ opacity: o }"></span>
       </div>
-      <div class="keys"><span v-for="i in 5" :key="i" class="b key"></span></div>
+      <div class="keys"><span v-for="i in 7" :key="i" class="b key"></span></div>
     </div>
 
     <div v-else-if="kind === 'icons'" class="icons">
@@ -135,7 +172,10 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
       <path class="fill" d="M68 126 C150 126 150 108 232 108 L232 150 C150 150 150 150 68 150 Z" />
     </svg>
 
-    <div v-else-if="kind === 'image'" class="image b"></div>
+    <div v-else-if="kind === 'image'" class="image">
+      <span class="b image-view"></span>
+      <span class="b image-controls"></span>
+    </div>
 
     <div v-else class="map">
       <svg class="map-svg" :viewBox="`0 0 ${WIDTH} ${HEIGHT}`">
@@ -200,27 +240,29 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 .hbar {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
+  gap: 9px;
   height: 100%;
+  padding: 34px 40px 0 20px;
 }
 .row {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.5rem;
+  gap: 10px;
 }
 .label {
   flex-shrink: 0;
-  width: 3.5rem;
+  width: 30px;
   height: 0.6rem;
 }
 .bar {
-  height: 0.9rem;
+  height: 20px;
 }
 .column {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 0.5rem 0.25rem 0;
+  padding: 30px 4px 0 40px;
 }
 .cols {
   display: flex;
@@ -234,8 +276,9 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
   border-radius: 4px 4px 0 0;
 }
 .axis {
-  height: 0.5rem;
-  margin-top: 0.4rem;
+  flex-shrink: 0;
+  height: 8px;
+  margin-top: 6px;
   opacity: 0.6;
 }
 .svg {
@@ -267,18 +310,24 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 .ring-wrap {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
   height: 100%;
+}
+.ring-box {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
 }
 .ring {
   display: grid;
   place-items: center;
-  width: min(9.5rem, 55%);
+  height: 95%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--surface-muted);
+}
+.ring-wrap.gauge .ring {
+  height: 56%;
 }
 .ring.gauge {
   background: conic-gradient(var(--surface-muted) 0 75%, transparent 75% 100%);
@@ -291,7 +340,12 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 }
 .chips {
   display: flex;
-  gap: 0.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 18px;
+  margin-top: 4px;
 }
 .chip {
   width: 2.5rem;
@@ -303,6 +357,7 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
   grid-template-rows: 1.4fr 1fr 0.8fr;
   gap: 3px;
   height: 100%;
+  padding-top: 24px;
 }
 .t1 {
   grid-row: 1 / 4;
@@ -324,26 +379,108 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
   display: none;
 }
 .heatmap {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 3px;
-  align-content: center;
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  padding: 2px;
+}
+.heat-head {
+  flex-shrink: 0;
+  height: 19px;
+  opacity: 0.6;
+}
+.heat-rows {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 58px repeat(24, 1fr);
+  grid-auto-rows: 24px;
+  gap: 2px;
+  align-content: start;
+  min-height: 0;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.heat-label {
+  height: 0.6rem;
+  align-self: center;
+  margin-right: 8px;
 }
 .cell {
-  aspect-ratio: 1.6;
+  border-radius: 2px;
+}
+.heat-scale {
+  flex-shrink: 0;
+  height: 17px;
+  margin-top: 6px;
+  opacity: 0.6;
+}
+.calendar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.cal-plot {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  padding: 0 12px;
+}
+.cal-board {
+  display: grid;
+  grid-template-rows: repeat(7, auto);
+  grid-template-columns: repeat(22, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  width: 100%;
+}
+.cal-cell {
+  aspect-ratio: 1;
+  border-radius: 2px;
+}
+.cal-legend {
+  flex-shrink: 0;
+  width: 40%;
+  height: 18px;
+  margin: 8px auto 0;
+  opacity: 0.6;
+}
+.tanks {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  padding-top: 12px;
+}
+.tank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 60px;
+}
+.tank-body {
+  width: 100%;
+  height: 88px;
+  border-radius: 6px;
+}
+.tank-label {
+  width: 70%;
+  height: 0.6rem;
 }
 .waffle {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 16px;
   height: 100%;
 }
 .dots {
   display: grid;
-  grid-template-columns: repeat(10, 0.75rem);
+  grid-template-columns: repeat(10, 1fr);
   gap: 3px;
+  height: min(calc(100% - 45px), 160px);
+  aspect-ratio: 1;
 }
 .dot {
   aspect-ratio: 1;
@@ -352,11 +489,12 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 .keys {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 5px;
+  width: 128px;
 }
 .key {
-  width: 4rem;
-  height: 0.6rem;
+  width: 100%;
+  height: 18px;
 }
 .icons {
   display: flex;
@@ -389,7 +527,9 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 .multiples {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  grid-auto-rows: 74px;
+  gap: 6px;
+  align-content: start;
   height: 100%;
 }
 .tile {
@@ -399,17 +539,19 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 .number {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem 1rem;
+  gap: 8px 12px;
   align-content: center;
   height: 100%;
-  padding: 0 0.5rem;
+  padding: 4px 0;
 }
 .stat {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 0.4rem;
-  padding-left: 0.6rem;
-  border-left: 2px solid var(--surface-muted);
+  height: 66px;
+  padding: 6px 12px;
+  border-left: 3px solid var(--surface-muted);
 }
 .small {
   width: 3.5rem;
@@ -422,14 +564,14 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 .list {
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
   height: 100%;
 }
 .item {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
-  gap: 0.35rem;
-  padding-bottom: 0.5rem;
+  gap: 8px;
+  padding: 13px 2px;
   border-bottom: 1px solid var(--surface-muted);
 }
 .line1 {
@@ -442,8 +584,19 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
   opacity: 0.7;
 }
 .image {
+  display: flex;
+  flex-direction: column;
   height: 100%;
+}
+.image-view {
+  flex: 1;
   border-radius: 4px;
+}
+.image-controls {
+  flex-shrink: 0;
+  height: 24px;
+  margin-top: 6px;
+  opacity: 0.6;
 }
 .map {
   position: relative;

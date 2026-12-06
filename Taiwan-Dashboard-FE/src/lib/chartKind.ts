@@ -14,6 +14,8 @@ export type SkeletonKind =
   | 'radar'
   | 'treemap'
   | 'heatmap'
+  | 'calendar'
+  | 'tanks'
   | 'waffle'
   | 'icons'
   | 'multiples'
@@ -32,7 +34,7 @@ const KINDS: Record<string, SkeletonKind> = {
   QuartileChart: 'hbar',
   ColumnChart: 'column',
   NegativeColumnChart: 'column',
-  WaterTankChart: 'column',
+  WaterTankChart: 'tanks',
   TimelineSeparateChart: 'line',
   ColumnLineChart: 'line',
   RankChangeChart: 'line',
@@ -44,7 +46,7 @@ const KINDS: Record<string, SkeletonKind> = {
   RadarChart: 'radar',
   TreemapChart: 'treemap',
   HeatmapChart: 'heatmap',
-  CalendarChart: 'heatmap',
+  CalendarChart: 'calendar',
   BubbleChart: 'heatmap',
   IndicatorChart: 'heatmap',
   WaffleChart: 'waffle',
