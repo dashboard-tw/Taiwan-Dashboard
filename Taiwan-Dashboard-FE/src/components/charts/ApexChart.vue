@@ -213,7 +213,7 @@ const themed = computed<ApexOptions>(() => {
               enabled: true,
               speed: 800,
               easing: 'easeOutBack',
-              animateGradually: { enabled: true, delay: 70 },
+              animateGradually: { enabled: true, delay: 150 },
               dynamicAnimation: { enabled: true, speed: 500 },
             }
           : props.animated && !reducedMotion
