@@ -38,6 +38,40 @@ export function cycleTheme() {
 
 export function initTheme() {
   apply(choice.value)
+  applyFont(font.value)
+}
+
+export type FontScale = 'normal' | 'large' | 'xlarge'
+
+const FONT_KEY = 'dashboardtw:font'
+
+const font = ref<FontScale>(readFont())
+
+export const fontScale = computed(() => font.value)
+
+export function setFontScale(next: FontScale) {
+  font.value = next
+  applyFont(next)
+  try {
+    if (next === 'normal') localStorage.removeItem(FONT_KEY)
+    else localStorage.setItem(FONT_KEY, next)
+  } catch {}
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize'))
+}
+
+function applyFont(f: FontScale) {
+  if (typeof document === 'undefined') return
+  if (f === 'normal' || location.pathname.startsWith('/embed/'))
+    document.documentElement.removeAttribute('data-font')
+  else document.documentElement.setAttribute('data-font', f)
+}
+
+function readFont(): FontScale {
+  try {
+    const v = localStorage.getItem(FONT_KEY)
+    if (v === 'large' || v === 'xlarge') return v
+  } catch {}
+  return 'normal'
 }
 
 export function forceTheme(theme: 'light' | 'dark') {

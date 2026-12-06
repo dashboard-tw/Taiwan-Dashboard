@@ -161,7 +161,7 @@ img,
   box-sizing: border-box;
   border: 3px solid;
   color: var(--text-primary);
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 700;
 }
 .who {
@@ -200,7 +200,7 @@ img,
   grid-area: value;
   white-space: nowrap;
   color: var(--text-primary);
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

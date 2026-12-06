@@ -268,7 +268,7 @@ function toolActive(tl: (typeof TOOLS)[number]) {
   position: sticky;
   top: var(--header-h);
   align-self: start;
-  width: 196px;
+  width: 12.25rem;
   height: calc(100vh - var(--header-h));
   overflow-y: auto;
   margin: var(--font-m) 0;
@@ -279,7 +279,7 @@ function toolActive(tl: (typeof TOOLS)[number]) {
   scrollbar-width: none;
 }
 .sidebar.collapsed {
-  width: 64px;
+  width: 4rem;
   padding-right: 8px;
 }
 .head {
@@ -407,7 +407,7 @@ nav a[aria-current='page'] {
     position: fixed;
     z-index: 60;
     left: 0;
-    width: 240px;
+    width: min(15rem, 85vw);
     margin: 0;
     padding-top: var(--font-m);
     transform: translateX(-100%);

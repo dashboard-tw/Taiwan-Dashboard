@@ -1066,7 +1066,7 @@ h1 {
 
 .layout {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: 16.5rem minmax(0, 1fr);
   max-width: 1440px;
   margin: 0 auto;
 }

@@ -10,8 +10,8 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../../stores/auth'
 import { useDialogs } from '../../stores/dialog'
-import { cycleTheme, themeChoice } from '../../theme'
 import BrandMark from './BrandMark.vue'
+import DisplaySettings from './DisplaySettings.vue'
 
 defineProps<{ sidebarOpen?: boolean }>()
 defineEmits<{ toggleSidebar: [] }>()
@@ -55,13 +55,6 @@ const section = computed(() =>
     : route.path.startsWith('/showcase')
       ? 'showcase'
       : null,
-)
-
-const themeLabel = computed(
-  () =>
-    ({ system: t('theme.system'), light: t('theme.light'), dark: t('theme.dark') })[
-      themeChoice.value
-    ],
 )
 </script>
 
@@ -125,15 +118,7 @@ const themeLabel = computed(
       >
         <span class="mi" aria-hidden="true">search</span>
       </RouterLink>
-      <button
-        type="button"
-        class="icon-btn"
-        :title="`${t('theme.label')}：${themeLabel}`"
-        :aria-label="`${t('theme.label')}：${themeLabel}`"
-        @click="cycleTheme"
-      >
-        <span class="mi" aria-hidden="true">contrast</span>
-      </button>
+      <DisplaySettings />
       <button
         type="button"
         class="icon-btn"
@@ -217,7 +202,7 @@ const themeLabel = computed(
   align-items: center;
   gap: 0.6rem;
   height: var(--header-base-h);
-  padding: 0 1rem;
+  padding: 0 min(1rem, 16px);
   background: var(--header-bg);
   color: #ffffff;
   border-bottom: 1px solid var(--header-border);
@@ -231,8 +216,8 @@ const themeLabel = computed(
   text-decoration: none;
 }
 .logo {
-  width: 2.125rem;
-  height: 2.125rem;
+  width: min(2.125rem, 36px);
+  height: min(2.125rem, 36px);
 }
 .names {
   display: flex;
@@ -310,17 +295,29 @@ const themeLabel = computed(
     padding: 0;
   }
 }
+:root[data-font] .text-link .label {
+  display: none;
+}
+:root[data-font] .text-link {
+  justify-content: center;
+  width: min(2.4rem, 44px);
+  height: min(2.4rem, 44px);
+  padding: 0;
+}
+:root[data-font] .text-link .mi {
+  font-size: min(1.15rem, 22px);
+}
 .icon-btn {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: min(2.4rem, 44px);
+  height: min(2.4rem, 44px);
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: #ffffff;
-  font-size: 1.15rem;
+  font-size: min(1.15rem, 22px);
   cursor: pointer;
 }
 .icon-btn:hover {
@@ -402,9 +399,28 @@ const themeLabel = computed(
   display: none;
   margin-left: -0.5rem;
 }
+:root[data-font] .tabs {
+  position: static;
+  transform: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+@media (max-width: 74.9375em) {
+  :root[data-font] .names {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 @media (max-width: 62.4375em) {
   .menu-toggle {
     display: grid;
+  }
+  :root[data-font] .text-link {
+    display: none;
   }
 }
 @media (max-width: 44.9375em) {
