@@ -286,13 +286,8 @@ const section = computed(() =>
   color: var(--header-accent);
 }
 @media (max-width: 74.9375em) {
-  .text-link .label {
-    display: none;
-  }
   .text-link {
-    justify-content: center;
-    width: 2.4rem;
-    padding: 0;
+    display: none;
   }
 }
 :root[data-font] .text-link .label {
@@ -425,14 +420,10 @@ const section = computed(() =>
     margin-left: auto;
     white-space: nowrap;
   }
-  :root[data-font] .text-link {
-    display: none;
-  }
 }
 @media (max-width: 44.9375em) {
   .tabs,
-  .name-en,
-  .text-link {
+  .name-en {
     display: none;
   }
   .name-zh {
