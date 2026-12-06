@@ -111,7 +111,9 @@ curl "https://dashboard.tw/api/v1/datasets/aqi_obs/latest?county=63000" \
   -H "Authorization: Bearer $DASHBOARD_TW_TOKEN"
 ```
 
-用 JavaScript 的話，可以直接用官方套件：
+### JavaScript 官方套件
+
+[開源專案庫](https://github.com/dashboard-tw/js-sdk)
 
 ```bash
 npm install @dashboard-tw/sdk
@@ -124,6 +126,29 @@ const tw = createClient()
 const { data } = await tw.latest('aqi_obs', { county: '63000' })
 ```
 
+### Python 官方套件
+
+[開源專案庫](https://github.com/dashboard-tw/tw-dashboard/)
+
+```bash
+pip install tw-dashboard
+```
+
+```py
+import asyncio
+import os
+
+from tw_dashboard import Client, County
+
+
+async def main() -> None:
+    async with Client(client_id=os.environ["CLIENT_ID"], client_secret=os.environ["CLIENT_SECRET"]) as client:
+        data = await client.latest_aed(county=County.TAIPEI_CITY)
+
+
+asyncio.run(main())
+```
+
 完整的端點、資料集與錯誤碼請看 [API 文件](https://dashboard.tw/developers)。
 
 ## 相關專案
@@ -131,7 +156,7 @@ const { data } = await tw.latest('aqi_obs', { county: '63000' })
 | 專案 | 說明 |
 |---|---|
 | [js-sdk](https://github.com/dashboard-tw/js-sdk) | 官方 JavaScript 套件，取得資料，也能在 Vue、React 與網頁嵌入圖表 |
-| [tw-dashboard](https://github.com/dashboard-tw/tw-dashboard) | Python 非同步套件，由社群貢獻者維護 |
+| [tw-dashboard](https://github.com/dashboard-tw/tw-dashboard) | Python 官方非同步套件，由貢獻者持續維護 |
 | [SampleCode](https://github.com/dashboard-tw/SampleCode) | 十多種程式語言呼叫開放資料 API 的範例 |
 | [DiscordBot](https://github.com/dashboard-tw/DiscordBot) | 用 Rust 寫的 Discord 機器人範例 |
 | [WaterMonitor](https://github.com/dashboard-tw/WaterMonitor) | 全臺水庫水情儀表板範例 |
@@ -253,7 +278,7 @@ docs/                   設定說明與品牌素材
 歡迎回報問題、提出建議或送出 Pull Request。
 
 - [參與開發](CONTRIBUTING.md)：開發流程與送出前要跑的檢查
-- [行為準則](CODE_OF_CONDUCT.md)
+- [行為準則](CODE_OF_CONDUCT.md)：適用之行為規範
 - [資安政策](SECURITY.md)：資安問題請私下回報，不要開公開的 issue
 - [Discord](https://discord.gg/gU5gndueZH)：討論與提問
 
