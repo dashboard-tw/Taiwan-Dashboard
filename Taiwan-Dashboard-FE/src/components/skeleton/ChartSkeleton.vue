@@ -9,6 +9,10 @@ import type { SkeletonKind } from '../../lib/chartKind'
 import TaiwanLogo from '../layout/TaiwanLogo.vue'
 
 defineProps<{ kind: SkeletonKind }>()
+// 跟 lib/countyShapes.ts 的地圖尺寸一致
+const WIDTH = 440
+const HEIGHT = 580
+const INSET = { w: 132, h: 120, gap: 8 }
 
 const BARS = [92, 80, 71, 64, 57, 49, 42, 35]
 const COLS = [55, 82, 68, 90, 47, 74, 60, 38, 66, 52]
@@ -134,11 +138,30 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
     <div v-else-if="kind === 'image'" class="image b"></div>
 
     <div v-else class="map">
+      <svg class="map-svg" :viewBox="`0 0 ${WIDTH} ${HEIGHT}`">
+        <rect
+          v-for="i in 2"
+          :key="i"
+          class="inset"
+          x="4"
+          :y="4 + (i - 1) * (INSET.h + INSET.gap)"
+          :width="INSET.w"
+          :height="INSET.h"
+          rx="6"
+        />
+        <TaiwanLogo
+          class="island"
+          x="114.3"
+          y="8.05"
+          width="309.6"
+          height="565"
+          preserveAspectRatio="none"
+        />
+      </svg>
       <div class="map-total">
         <span class="b small"></span>
         <span class="b value"></span>
       </div>
-      <TaiwanLogo class="island" />
     </div>
   </div>
 </template>
@@ -424,21 +447,27 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 }
 .map {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   height: 100%;
+}
+.map-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.inset {
+  fill: transparent;
+  stroke: var(--border-strong);
+  stroke-dasharray: 3 3;
 }
 .map-total {
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .island {
-  height: 85%;
   color: var(--surface-muted);
 }
 @media (prefers-reduced-motion: reduce) {
