@@ -111,13 +111,7 @@ function topicActive(slug: string) {
 function toolActive(tl: (typeof TOOLS)[number]) {
   return tl.name === 'changes' ? topicActive('changes') : route.name === tl.name
 }
-const toolsOpen = ref(TOOLS.some(toolActive))
-watch(
-  () => route.fullPath,
-  () => {
-    if (TOOLS.some(toolActive)) toolsOpen.value = true
-  },
-)
+const toolsOpen = ref(false)
 </script>
 
 <template>
