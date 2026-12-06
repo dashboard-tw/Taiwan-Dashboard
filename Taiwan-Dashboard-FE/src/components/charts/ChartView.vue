@@ -681,7 +681,7 @@ const timeOptions = computed<ApexOptions>(() => {
     stroke: { width: stacked ? 1 : 2, curve: 'monotoneCubic' },
     fill: stacked ? { type: 'solid', opacity: 0.8 } : undefined,
     markers: {
-      size: (timeSeries.value[0]?.data.length ?? 0) <= (stacked ? 1 : 24) ? 3 : 0,
+      size: (timeSeries.value[0]?.data.length ?? 0) <= 24 ? 3 : 2,
       strokeWidth: 0,
       hover: { size: 5 },
     },

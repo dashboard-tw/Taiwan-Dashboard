@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import type { ApexOptions } from 'apexcharts'
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import 'apexcharts/bar'
 import 'apexcharts/line'
 import 'apexcharts/donut'
@@ -42,34 +42,12 @@ const props = defineProps<{
 const reducedMotion =
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-const rises = computed(
+const draws = computed(
   () => !!props.animated && !reducedMotion && (props.type === 'line' || props.type === 'area'),
 )
 const staggers = computed(() => !!props.animated && !reducedMotion && props.type === 'bar')
 
 type Point = number | null | { x?: unknown; y?: unknown; [k: string]: unknown }
-function lowest(series: ApexOptions['series']): number {
-  let lo = Infinity
-  for (const s of (series ?? []) as { data?: Point[] }[])
-    for (const p of s.data ?? []) {
-      const y = typeof p === 'number' ? p : p && typeof p.y === 'number' ? p.y : null
-      if (y !== null && y < lo) lo = y
-    }
-  return Number.isFinite(lo) ? lo : 0
-}
-function flattened(series: ApexOptions['series']): ApexOptions['series'] {
-  const base = props.type === 'bar' ? 0 : lowest(series)
-  return ((series ?? []) as { data?: Point[] }[]).map((s) => ({
-    ...s,
-    data: (s.data ?? []).map((p) =>
-      typeof p === 'number'
-        ? base
-        : p && typeof p === 'object' && typeof p.y === 'number'
-          ? { ...p, y: base }
-          : p,
-    ),
-  })) as ApexOptions['series']
-}
 
 function fixedRange(series: ApexOptions['series']): {
   min: number
@@ -98,25 +76,106 @@ function fixedRange(series: ApexOptions['series']): {
   return { min: lo, max: hi, tickAmount: Math.round((hi - lo) / step) }
 }
 
-const shown = shallowRef<ApexOptions['series']>(
-  rises.value ? flattened(props.series) : props.series,
-)
-let risen = !rises.value
+const DRAW_MS = 1300
+const DRAW_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)'
+const DRAW_FROM = 'inset(-12px 100% -12px -12px) stroke-box'
+const DRAW_TO = 'inset(-12px -12px -12px -12px) stroke-box'
+const box = ref<HTMLElement | null>(null)
+let drawn = false
+let drawStart = 0
+let drawObserver: IntersectionObserver | null = null
+
+function eased(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+}
+function reachAt(f: number) {
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2
+    if (eased(mid) < f) lo = mid
+    else hi = mid
+  }
+  return lo * DRAW_MS
+}
+
+function animateDraw(el: HTMLElement) {
+  const elapsed = performance.now() - drawStart
+  if (elapsed >= DRAW_MS) return
+  for (const g of el.querySelectorAll<SVGGElement>('.apexcharts-plot-series')) {
+    if (g.getAnimations().length) continue
+    g.style.clipPath = ''
+    g.animate([{ clipPath: DRAW_FROM }, { clipPath: DRAW_TO }], {
+      duration: DRAW_MS,
+      delay: -elapsed,
+      easing: DRAW_EASE,
+      fill: 'backwards',
+    })
+    const width = g.getBoundingClientRect().width
+    const left = g.getBoundingClientRect().left
+    if (!width) continue
+    for (const m of g.querySelectorAll<SVGGraphicsElement>('.apexcharts-marker')) {
+      const r = m.getBoundingClientRect()
+      const f = Math.min(1, Math.max(0, (r.left + r.width / 2 - left) / width))
+      m.style.transformBox = 'fill-box'
+      m.style.transformOrigin = 'center'
+      m.animate(
+        [{ transform: 'scale(0)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }],
+        {
+          duration: 260,
+          delay: reachAt(f) - elapsed,
+          easing: 'ease-out',
+          fill: 'backwards',
+        },
+      )
+    }
+  }
+}
+
+function startDraw() {
+  const el = box.value
+  if (!el) return
+  if (typeof IntersectionObserver === 'undefined') {
+    drawStart = performance.now()
+    animateDraw(el)
+    return
+  }
+  drawObserver = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      drawObserver?.disconnect()
+      drawObserver = null
+      drawStart = performance.now()
+      if (box.value) animateDraw(box.value)
+    },
+    { threshold: 0.25 },
+  )
+  drawObserver.observe(el)
+}
+
+function onRendered() {
+  const el = box.value
+  if (!el || !draws.value) return
+  if (!drawn) {
+    drawn = true
+    startDraw()
+  }
+  if (!drawStart)
+    for (const g of el.querySelectorAll<SVGGElement>('.apexcharts-plot-series'))
+      g.style.clipPath = DRAW_FROM
+  else animateDraw(el)
+}
+
 watch(
-  () => props.series,
-  (s) => {
-    if (risen) shown.value = s
+  () => props.type,
+  () => {
+    drawn = false
+    drawStart = 0
+    drawObserver?.disconnect()
+    drawObserver = null
   },
 )
-onMounted(() => {
-  if (risen) return
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      risen = true
-      shown.value = props.series
-    }),
-  )
-})
+onBeforeUnmount(() => drawObserver?.disconnect())
 
 const chart = ref<{
   chart?: { dataURI: () => Promise<{ imgURI: string } | { blob: Blob }> }
@@ -124,7 +183,7 @@ const chart = ref<{
 
 const steadyAxis = computed<ApexOptions['yaxis'] | undefined>(() => {
   const y = props.options.yaxis
-  if (!rises.value || props.type === 'bar' || Array.isArray(y)) return undefined
+  if (!draws.value || props.type === 'bar' || Array.isArray(y)) return undefined
   if (y && (y.min !== undefined || y.max !== undefined)) return undefined
   const range = fixedRange(props.series)
   return range ? { ...(y ?? {}), ...range } : undefined
@@ -141,7 +200,7 @@ const themed = computed<ApexOptions>(() => {
       injectStyleSheet: false,
       foreColor: dark ? '#c3c3c3' : '#4a4d52',
       toolbar: { show: false },
-      animations: rises.value
+      animations: draws.value
         ? {
             enabled: true,
             speed: 1,
@@ -167,6 +226,9 @@ const themed = computed<ApexOptions>(() => {
             : { enabled: false },
       zoom: { enabled: false },
       ...props.options.chart,
+      events: draws.value
+        ? { ...props.options.chart?.events, mounted: onRendered, updated: onRendered }
+        : props.options.chart?.events,
     },
     theme: { mode: dark ? 'dark' : 'light' },
     grid: { borderColor: dark ? '#3a3c3f' : '#e1e3e7', ...props.options.grid },
@@ -186,7 +248,6 @@ async function pngDataUrl(): Promise<string | null> {
 
 defineExpose({ pngDataUrl })
 
-const box = ref<HTMLElement | null>(null)
 const LEGEND = /^(.*), (visible|hidden)\. Press Enter or Space to toggle\.$/
 function translate(el: Element) {
   const m = LEGEND.exec(el.getAttribute('aria-label') ?? '')
@@ -222,7 +283,7 @@ onBeforeUnmount(() => legendObserver?.disconnect())
     <VueApexCharts
       ref="chart"
       :type="type"
-      :series="shown"
+      :series="series"
       :options="themed"
       :height="height ?? '100%'"
       width="100%"
