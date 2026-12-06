@@ -111,6 +111,13 @@ function topicActive(slug: string) {
 function toolActive(tl: (typeof TOOLS)[number]) {
   return tl.name === 'changes' ? topicActive('changes') : route.name === tl.name
 }
+const toolsOpen = ref(TOOLS.some(toolActive))
+watch(
+  () => route.fullPath,
+  () => {
+    if (TOOLS.some(toolActive)) toolsOpen.value = true
+  },
+)
 </script>
 
 <template>
@@ -183,19 +190,31 @@ function toolActive(tl: (typeof TOOLS)[number]) {
         ><span>{{ t('sidebar.home') }}</span>
       </RouterLink>
     </nav>
-    <nav :class="['tools-grid', { collapsed }]" aria-label="實用工具">
-      <RouterLink
-        v-for="tl in TOOLS"
-        :key="tl.to"
-        :to="tl.to"
-        :aria-current="toolActive(tl) ? 'page' : undefined"
-        :title="tl.hint"
-        :class="{ wide: tl.name === 'places' }"
+    <div class="tools">
+      <button
+        type="button"
+        class="tools-toggle"
+        aria-controls="sidebar-tools"
+        :aria-expanded="toolsOpen ? 'true' : 'false'"
+        title="工具"
+        @click="toolsOpen = !toolsOpen"
       >
-        <span class="mi" aria-hidden="true">{{ tl.icon }}</span
-        ><span class="tool-label">{{ tl.label }}</span>
-      </RouterLink>
-    </nav>
+        <span class="mi" aria-hidden="true">handyman</span><span class="tools-label">工具</span
+        ><span class="mi chevron" aria-hidden="true">expand_more</span>
+      </button>
+      <nav v-show="toolsOpen" id="sidebar-tools" aria-label="工具">
+        <RouterLink
+          v-for="tl in TOOLS"
+          :key="tl.to"
+          :to="tl.to"
+          :aria-current="toolActive(tl) ? 'page' : undefined"
+          :title="tl.hint"
+        >
+          <span class="mi" aria-hidden="true">{{ tl.icon }}</span
+          ><span>{{ tl.label }}</span>
+        </RouterLink>
+      </nav>
+    </div>
 
     <template v-for="g in groups" :key="g.id">
       <p v-if="!collapsed" class="group">{{ g.label }}</p>
@@ -432,57 +451,51 @@ nav a[aria-current='page'] {
     background: var(--overlay);
   }
 }
-.tools-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin: 10px 0 4px;
+.tools {
+  margin: 2px 0;
 }
-.tools-grid a {
+.tools-toggle {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: auto;
-  min-height: 3.6rem;
-  padding: 6px 4px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 0 0 calc(var(--font-ms) + 4px);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
   color: var(--text-primary);
-  font-size: var(--font-s);
-  text-align: center;
-  text-decoration: none;
+  font-family: inherit;
+  font-size: var(--font-m);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s;
 }
-.tools-grid a .mi {
-  margin: 0;
+.tools-toggle .mi {
+  font-size: 1.25rem;
+}
+.tools-toggle:hover {
   color: var(--accent);
-  font-size: 1.3rem;
 }
-.tools-grid a:hover {
-  border-color: var(--accent);
+.tools-toggle .chevron {
+  margin-left: auto;
+  transition: transform 0.2s;
 }
-.tools-grid a[aria-current='page'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.tools-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
 }
-.tools-grid a.wide {
-  grid-column: span 2;
-  flex-direction: row;
-  gap: 6px;
-  min-height: 2.6rem;
+.tools nav a {
+  padding-left: calc(var(--font-ms) + 1.2rem);
 }
-.tools-grid.collapsed {
-  grid-template-columns: 1fr;
+.collapsed .tools-toggle {
+  justify-content: center;
+  padding-left: 0;
 }
-.tools-grid.collapsed a.wide {
-  grid-column: auto;
-}
-.tools-grid.collapsed a {
-  min-height: 2.6rem;
-}
-.tools-grid.collapsed .tool-label {
+.collapsed .tools-label,
+.collapsed .tools-toggle .chevron {
   display: none;
+}
+.collapsed .tools nav a {
+  padding-left: 0;
 }
 </style>
