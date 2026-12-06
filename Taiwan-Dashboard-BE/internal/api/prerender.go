@@ -21,7 +21,7 @@ var prerendered = map[string]string{"/privacy": "privacy", "/terms": "terms"}
 func homeBody(cat *component.Catalog) string {
 	var b strings.Builder
 	esc := html.EscapeString
-	b.WriteString(`<div class="page"><h1>` + siteName + `</h1><p>` + esc(defaultDesc) + `</p>`)
+	b.WriteString(`<div class="page prerender-home"><h1>` + siteName + `</h1><p>` + esc(defaultDesc) + `</p>`)
 	b.WriteString(`<p>資料來自各機關公開的政府開放資料，網站整理後以圖表和地圖呈現。瀏覽網站不需要登入，申請開放資料 API 時才需要以 GitHub 或 Google 帳號登入。</p>`)
 	if cat != nil {
 		b.WriteString(`<h2>主題</h2><ul>`)

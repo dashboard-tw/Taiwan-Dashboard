@@ -221,6 +221,16 @@ button {
   white-space: nowrap;
 }
 
+/* 首頁的純文字版給搜尋引擎看，JS 載太久才顯示 */
+#app > .prerender-home {
+  visibility: hidden;
+  animation: prerender-show 0s 3s forwards;
+}
+@keyframes prerender-show {
+  to {
+    visibility: visible;
+  }
+}
 .page {
   padding: 0 var(--font-m) var(--font-m);
 }
