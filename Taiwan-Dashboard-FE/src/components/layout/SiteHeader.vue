@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../../stores/auth'
 import { useDialogs } from '../../stores/dialog'
+import AboutMenu from './AboutMenu.vue'
 import BrandMark from './BrandMark.vue'
 import DisplaySettings from './DisplaySettings.vue'
 
@@ -121,21 +122,14 @@ const section = computed(() =>
       <DisplaySettings />
       <button
         type="button"
-        class="icon-btn"
+        class="icon-btn help-btn"
         title="使用說明"
         aria-label="使用說明"
         @click="dialogs.intro = true"
       >
         <span class="mi" aria-hidden="true">help</span>
       </button>
-      <RouterLink
-        to="/about"
-        class="icon-btn about-link"
-        :title="t('nav.about')"
-        :aria-label="t('nav.about')"
-      >
-        <span class="mi" aria-hidden="true">info</span>
-      </RouterLink>
+      <AboutMenu />
       <div v-if="auth.me" ref="menuEl" class="user" @keydown.esc="menuOpen = false">
         <button
           type="button"
@@ -432,7 +426,7 @@ const section = computed(() =>
   .tools {
     gap: 0;
   }
-  .about-link {
+  .help-btn {
     display: none;
   }
   .login-link {
