@@ -351,8 +351,9 @@ function openInfo() {
     height: 25rem;
   }
 }
-/* 開票看板內容多，卡片跟著內容長高 */
+/* 開票看板內容多，橫跨整列，卡片跟著內容長高 */
 .component-card.tall {
+  grid-column: 1 / -1;
   height: auto;
   content-visibility: visible;
 }
