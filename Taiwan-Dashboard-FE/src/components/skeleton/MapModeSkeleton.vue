@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SlotHint } from '../../lib/layoutHints'
 import TaiwanLogo from '../layout/TaiwanLogo.vue'
 import ChartSkeleton from './ChartSkeleton.vue'
@@ -14,6 +15,52 @@ const openIndex = Math.max(
   0,
   props.slots.findIndex((s) => s.layers),
 )
+
+// 跟 MapCanvas 一樣用 fitBounds 的算法，讓骨架的臺灣和正式地圖疊在同一個位置
+const TAIWAN = [119.3, 21.85, 122.05, 25.35]
+const ISLAND = [120.027, 21.896, 122.007, 25.301]
+const mapEl = ref<HTMLElement | null>(null)
+const islandStyle = ref<Record<string, string>>({ display: 'none' })
+const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
+const rad = (lon: number) => (lon * Math.PI) / 180
+
+function place() {
+  const el = mapEl.value
+  if (!el) return
+  const W = el.clientWidth
+  const H = el.clientHeight
+  if (!W || !H) return
+  const phone = window.matchMedia('(max-width: 47.4375em)').matches
+  const pad = { t: 40, r: 40, b: 40 + (phone ? window.innerHeight * 0.45 : 0), l: 40 }
+  const [w, s, e, n] = TAIWAN as [number, number, number, number]
+  const k = Math.min(
+    (W - pad.l - pad.r) / (rad(e) - rad(w)),
+    (H - pad.t - pad.b) / (mercY(n) - mercY(s)),
+  )
+  const cx = pad.l + (W - pad.l - pad.r) / 2
+  const cy = pad.t + (H - pad.t - pad.b) / 2
+  const x = (lon: number) => cx + (rad(lon) - (rad(w) + rad(e)) / 2) * k
+  const y = (lat: number) => cy - (mercY(lat) - (mercY(n) + mercY(s)) / 2) * k
+  const [iw, is, ie, ine] = ISLAND as [number, number, number, number]
+  const left = x(iw)
+  const top = y(ine)
+  const width = x(ie) - left
+  const height = y(is) - top
+  islandStyle.value = {
+    left: `${left - (2 * width) / 137}px`,
+    top: `${top - (2 * height) / 256}px`,
+    width: `${(width * 141) / 137}px`,
+    height: `${(height * 260) / 256}px`,
+  }
+}
+
+let observer: ResizeObserver | null = null
+onMounted(() => {
+  place()
+  observer = new ResizeObserver(place)
+  if (mapEl.value) observer.observe(mapEl.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
@@ -30,9 +77,9 @@ const openIndex = Math.max(
         </template>
       </div>
     </div>
-    <div class="map">
+    <div ref="mapEl" class="map">
       <span class="skeleton basemap"></span>
-      <TaiwanLogo class="island" />
+      <TaiwanLogo class="island" preserveAspectRatio="none" :style="islandStyle" />
     </div>
   </div>
 </template>
@@ -82,8 +129,7 @@ const openIndex = Math.max(
 }
 .map {
   position: relative;
-  display: grid;
-  place-items: center;
+  overflow: hidden;
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -95,7 +141,7 @@ const openIndex = Math.max(
   height: 1.4rem;
 }
 .island {
-  height: 80%;
+  position: absolute;
   color: var(--surface-muted);
   animation: pulse 1.4s ease-in-out infinite;
 }
