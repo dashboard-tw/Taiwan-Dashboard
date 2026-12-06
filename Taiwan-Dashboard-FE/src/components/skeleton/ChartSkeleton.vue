@@ -47,32 +47,46 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
       <span class="b axis"></span>
     </div>
 
-    <svg v-else-if="kind === 'line'" class="svg" viewBox="0 0 300 150" preserveAspectRatio="none">
-      <line
-        v-for="y in [17, 60, 103, 146]"
-        :key="y"
-        x1="27"
-        x2="300"
-        :y1="y"
-        :y2="y"
-        class="grid"
-      />
-      <path class="stroke" d="M27 103 C66 97 86 60 125 72 S183 109 222 85 S271 42 300 54" />
-      <path
-        class="stroke faint"
-        d="M27 131 C66 128 95 115 134 121 S193 134 232 119 S281 112 300 112"
-      />
-    </svg>
-    <svg v-else-if="kind === 'area'" class="svg" viewBox="0 0 300 150" preserveAspectRatio="none">
-      <line v-for="y in [22, 54, 85, 117]" :key="y" x1="14" x2="300" :y1="y" :y2="y" class="grid" />
-      <path
-        class="fill"
-        d="M14 117 L14 85 C56 81 76 54 118 63 S180 90 222 72 S272 40 300 49 L300 117 Z"
-      />
-      <path class="stroke" d="M14 85 C56 81 76 54 118 63 S180 90 222 72 S272 40 300 49" />
-      <rect x="105" y="137" width="36" height="6" rx="2" class="solid" />
-      <rect x="159" y="137" width="36" height="6" rx="2" class="solid" />
-    </svg>
+    <div v-else-if="kind === 'line'" class="plot line-plot">
+      <svg class="svg" viewBox="0 0 300 150" preserveAspectRatio="none">
+        <line
+          v-for="y in [0, 50, 100, 150]"
+          :key="y"
+          x1="27"
+          x2="300"
+          :y1="y"
+          :y2="y"
+          class="grid"
+        />
+        <path class="stroke" d="M27 100 C66 93 86 50 125 64 S183 107 222 79.1 S271 29.1 300 43" />
+        <path
+          class="stroke faint"
+          d="M27 132.6 C66 129.1 95 114 134 120.9 S193 136 232 118.6 S281 110.5 300 110.5"
+        />
+      </svg>
+    </div>
+    <div v-else-if="kind === 'area'" class="plot area-plot">
+      <svg class="svg" viewBox="0 0 300 150" preserveAspectRatio="none">
+        <line
+          v-for="y in [0, 50, 100, 150]"
+          :key="y"
+          x1="14"
+          x2="300"
+          :y1="y"
+          :y2="y"
+          class="grid"
+        />
+        <path
+          class="fill"
+          d="M14 150 L14 99.5 C56 93.2 76 50.5 118 64.7 S180 107.4 222 78.9 S272 28.4 300 42.6 L300 150 Z"
+        />
+        <path
+          class="stroke"
+          d="M14 99.5 C56 93.2 76 50.5 118 64.7 S180 107.4 222 78.9 S272 28.4 300 42.6"
+        />
+      </svg>
+      <span class="area-legend"><span></span><span></span></span>
+    </div>
     <div v-else-if="kind === 'donut' || kind === 'gauge'" :class="['ring-wrap', kind]">
       <div class="ring-box">
         <span :class="['ring', { gauge: kind === 'gauge' }]"><span class="hole"></span></span>
@@ -120,7 +134,7 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
       <span class="b cal-legend"></span>
     </div>
     <div v-else-if="kind === 'tanks'" class="tanks">
-      <div v-for="i in 5" :key="i" class="tank">
+      <div v-for="i in 6" :key="i" class="tank">
         <span class="b tank-body"></span>
         <span class="b tank-label"></span>
       </div>
@@ -286,6 +300,37 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
   width: 100%;
   height: 100%;
 }
+.plot {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.plot .svg {
+  flex: 1;
+  min-height: 0;
+  overflow: visible;
+}
+.line-plot {
+  padding: 30px 0 21px;
+}
+.area-plot {
+  padding-top: 30px;
+}
+.area-legend {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  height: 24px;
+  margin-top: 21px;
+}
+.area-legend > span {
+  width: 12%;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--surface-muted);
+}
 .grid {
   fill: none;
   stroke: var(--surface-muted);
@@ -447,21 +492,25 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 }
 .tanks {
   display: flex;
+  flex-wrap: wrap;
+  align-content: safe center;
   justify-content: center;
-  gap: 12px;
+  gap: 0.35rem 0.75rem;
   height: 100%;
-  padding-top: 12px;
+  overflow: hidden;
+  padding: 0.25rem 0;
 }
 .tank {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  width: 60px;
+  width: 3.75rem;
+  height: 88px;
 }
 .tank-body {
+  flex: 1;
   width: 100%;
-  height: 88px;
   border-radius: 6px;
 }
 .tank-label {
@@ -470,16 +519,19 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
 }
 .waffle {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 1rem;
   height: 100%;
+  padding: 0.25rem 0;
 }
 .dots {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
   gap: 3px;
-  height: min(calc(100% - 45px), 160px);
+  height: min(10rem, 82%);
+  max-width: 48%;
   aspect-ratio: 1;
 }
 .dot {
@@ -490,7 +542,8 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
   display: flex;
   flex-direction: column;
   gap: 5px;
-  width: 128px;
+  width: 8rem;
+  max-width: 48%;
 }
 .key {
   width: 100%;
