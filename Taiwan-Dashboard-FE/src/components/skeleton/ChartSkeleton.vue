@@ -212,9 +212,12 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
           preserveAspectRatio="none"
         />
       </svg>
-      <div class="map-total">
-        <span class="b small"></span>
-        <span class="b value"></span>
+      <div class="map-overlay">
+        <div class="map-total">
+          <span class="b small"></span>
+          <span class="b value"></span>
+        </div>
+        <span v-for="i in 4" :key="i" class="map-key"><span class="b"></span></span>
       </div>
     </div>
   </div>
@@ -665,13 +668,32 @@ const WAFFLE = Array.from({ length: 100 }, (_, i) =>
   stroke: var(--border-strong);
   stroke-dasharray: 3 3;
 }
-.map-total {
+.map-overlay {
   position: absolute;
   bottom: 0;
   left: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
+}
+.map-total {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+  height: 42px;
+}
+.map-key {
+  display: flex;
+  align-items: center;
+  height: 1.05rem;
+  margin-top: -4px;
+}
+.map-overlay > .map-total + .map-key {
+  margin-top: 0;
+}
+.map-key .b {
+  width: 3rem;
+  height: 0.55rem;
 }
 .island {
   color: var(--surface-muted);
