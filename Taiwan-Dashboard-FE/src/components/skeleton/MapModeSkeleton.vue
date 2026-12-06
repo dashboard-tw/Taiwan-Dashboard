@@ -66,15 +66,24 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <div class="map-skeleton" role="status" aria-label="載入中">
     <div class="side">
+      <div class="grip"><span></span></div>
       <div v-for="(s, i) in slots" :key="i" class="item">
         <div class="head">
           <span class="skeleton title"></span>
           <span class="skeleton switch"></span>
         </div>
-        <template v-if="i === openIndex">
-          <span class="skeleton sub"></span>
+        <div v-if="i === openIndex" class="card">
+          <div class="meta">
+            <span class="line"><span class="skeleton sub"></span></span>
+            <span class="skeleton city"></span>
+          </div>
+          <div v-if="s.pills" class="pills">
+            <span class="skeleton pill"></span>
+            <span class="skeleton pill"></span>
+          </div>
           <div class="chart"><ChartSkeleton :kind="s.kind" /></div>
-        </template>
+          <div class="foot"><span class="skeleton info"></span></div>
+        </div>
       </div>
     </div>
     <div ref="mapEl" class="map">
@@ -96,19 +105,25 @@ onBeforeUnmount(() => observer?.disconnect())
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-right: 4px;
 }
 .item {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   gap: 6px;
   padding: 12px var(--font-m);
   border-radius: var(--radius);
   background: var(--surface);
 }
+.grip {
+  display: none;
+}
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  height: 24px;
 }
 .title {
   width: 55%;
@@ -119,13 +134,54 @@ onBeforeUnmount(() => observer?.disconnect())
   height: 1.3rem;
   border-radius: 1rem;
 }
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 18.75rem;
+}
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 36px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  height: 18px;
+}
 .sub {
   width: 35%;
   height: 0.65rem;
 }
+.city {
+  width: 2.2rem;
+  height: 16px;
+}
+.pills {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 0;
+}
+.pill {
+  width: 3.5rem;
+  height: 22px;
+}
 .chart {
-  height: 260px;
-  padding-top: 6px;
+  flex: 1;
+  min-height: 0;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 1.625rem;
+  margin-top: 4px;
+}
+.info {
+  width: 5.5rem;
+  height: 1rem;
 }
 .map {
   position: relative;
@@ -156,6 +212,18 @@ onBeforeUnmount(() => observer?.disconnect())
   }
 }
 @media (max-width: 47.4375em) {
+  .grip {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    height: 28px;
+  }
+  .grip span {
+    width: 2.5rem;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-strong);
+  }
   .map-skeleton {
     display: block;
     position: fixed;
@@ -175,7 +243,7 @@ onBeforeUnmount(() => observer?.disconnect())
     z-index: 1;
     height: 50%;
     overflow: hidden;
-    padding: 28px 12px 12px;
+    padding: 0 12px 12px;
     border-radius: 12px 12px 0 0;
     background: var(--bg);
   }
