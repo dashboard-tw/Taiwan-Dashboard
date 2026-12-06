@@ -111,6 +111,13 @@ function topicActive(slug: string) {
 function toolActive(tl: (typeof TOOLS)[number]) {
   return tl.name === 'changes' ? topicActive('changes') : route.name === tl.name
 }
+const toolsOpen = ref(TOOLS.some(toolActive))
+watch(
+  () => route.fullPath,
+  () => {
+    if (TOOLS.some(toolActive)) toolsOpen.value = true
+  },
+)
 </script>
 
 <template>
@@ -183,9 +190,18 @@ function toolActive(tl: (typeof TOOLS)[number]) {
         ><span>{{ t('sidebar.home') }}</span>
       </RouterLink>
     </nav>
-    <p v-if="!collapsed" class="group">工具</p>
+    <button
+      v-if="!collapsed"
+      type="button"
+      class="group group-toggle"
+      aria-controls="sidebar-tools"
+      :aria-expanded="toolsOpen ? 'true' : 'false'"
+      @click="toolsOpen = !toolsOpen"
+    >
+      工具<span class="mi" aria-hidden="true">{{ toolsOpen ? 'expand_less' : 'expand_more' }}</span>
+    </button>
     <hr v-else class="divider" />
-    <nav aria-label="工具">
+    <nav v-show="collapsed || toolsOpen" id="sidebar-tools" aria-label="工具">
       <RouterLink
         v-for="tl in TOOLS"
         :key="tl.to"
@@ -316,6 +332,23 @@ h2 {
   padding-left: var(--font-ms);
   font-size: var(--font-l);
   color: var(--text-muted);
+}
+.group-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.group-toggle .mi {
+  margin-left: auto;
+  font-size: 1.25rem;
+}
+.group-toggle:hover {
+  color: var(--accent);
 }
 .alert {
   margin-bottom: 4px;
