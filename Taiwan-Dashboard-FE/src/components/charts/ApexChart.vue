@@ -47,6 +47,7 @@ const draws = computed(
   () => !!props.animated && !reducedMotion && (props.type === 'line' || props.type === 'area'),
 )
 const staggers = computed(() => !!props.animated && !reducedMotion && props.type === 'bar')
+const sweeps = computed(() => !!props.animated && !reducedMotion && props.type === 'donut')
 
 type Point = number | null | { x?: unknown; y?: unknown; [k: string]: unknown }
 
@@ -167,6 +168,130 @@ function onRendered() {
   else animateDraw(el)
 }
 
+const SWEEP_MS = 900
+const SWEEP_HIDDEN_MS = 40
+let sweepReadyAt = 0
+let sweepFrame = 0
+
+function arcPath(cx: number, cy: number, R: number, r: number, a0: number, a1: number) {
+  const pt = (a: number, k: number) => `${cx + k * Math.sin(a)} ${cy - k * Math.cos(a)}`
+  const large = a1 - a0 > Math.PI ? 1 : 0
+  return `M ${pt(a0, R)} A ${R} ${R} 0 ${large} 1 ${pt(a1, R)} L ${pt(a1, r)} A ${r} ${r} 0 ${large} 0 ${pt(a0, r)} Z`
+}
+
+function countText(el: Element | null) {
+  const final = el?.textContent ?? ''
+  const m = /^(-?[\d,]+(?:\.(\d+))?)(.*)$/.exec(final)
+  if (!el || !m) return null
+  const target = Number(m[1]!.replace(/,/g, ''))
+  const digits = m[2]?.length ?? 0
+  return (f: number) => {
+    el.textContent =
+      f >= 1
+        ? final
+        : (target * f).toLocaleString('en-US', {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+          }) + m[3]
+  }
+}
+
+function runSweep(el: HTMLElement, tries = 0) {
+  const paths = [...el.querySelectorAll<SVGPathElement>('.apexcharts-pie-area')]
+  const values = ((props.series ?? []) as unknown[]).map((v) => (typeof v === 'number' ? v : 0))
+  const total = values.reduce((a, b) => a + Math.max(0, b), 0)
+  const finalD = (p: SVGPathElement) => p.getAttribute('data:pathOrig') ?? ''
+  const orig = paths.map((p) => (/A/.test(finalD(p)) ? finalD(p) : ''))
+  const waiting = performance.now() < sweepReadyAt || !orig.some((d) => d)
+  if (total && tries < 60 && waiting) {
+    sweepFrame = requestAnimationFrame(() => runSweep(el, tries + 1))
+    return
+  }
+  const pie = el.querySelector<SVGGElement>('.apexcharts-pie')
+  if (pie) pie.style.visibility = ''
+  sweepFrame = 0
+  if (!total || paths.length !== values.length) return
+  const ref = orig.find((d) => d)
+  const radii = [...(ref ?? '').matchAll(/A\s*([\d.]+)/g)].map((m) => Number(m[1]))
+  const start = /M\s*([\d.-]+)[\s,]+([\d.-]+)/.exec(ref ?? '')
+  if (radii.length < 2 || !start) return
+  const R = radii[0]!
+  const r = radii[1]!
+  const ends: number[] = []
+  let acc = 0
+  for (const v of values) ends.push((acc += Math.max(0, v)) / total)
+  const first = orig.indexOf(ref!)
+  const a0 = (first ? ends[first - 1]! : 0) * 2 * Math.PI
+  const cx = Number(start[1]) - R * Math.sin(a0)
+  const cy = Number(start[2]) + R * Math.cos(a0)
+  const labels = el.querySelectorAll<SVGGElement>('.apexcharts-pie .apexcharts-datalabels')
+  for (const l of labels) l.style.opacity = '0'
+  const count = countText(el.querySelector('.apexcharts-datalabel-value'))
+  const t0 = performance.now()
+  const step = (now: number) => {
+    const f = eased(Math.min(1, (now - t0) / SWEEP_MS))
+    if (f >= 1) {
+      paths.forEach((p, i) => {
+        if (orig[i] || !(values[i]! > 0)) return p.setAttribute('d', finalD(p))
+        const d = arcPath(
+          cx,
+          cy,
+          R,
+          r,
+          (i ? ends[i - 1]! : 0) * 2 * Math.PI,
+          ends[i]! * 2 * Math.PI,
+        )
+        p.setAttribute('data:pathOrig', d)
+        p.setAttribute('d', d)
+      })
+      for (const l of labels) {
+        l.style.transition = 'opacity 0.3s'
+        l.style.opacity = ''
+      }
+      count?.(1)
+      sweepFrame = 0
+      return
+    }
+    paths.forEach((p, i) => {
+      const s = (i ? ends[i - 1]! : 0) * f * 2 * Math.PI
+      const e = ends[i]! * f * 2 * Math.PI
+      p.setAttribute('d', e - s > 0.0005 ? arcPath(cx, cy, R, r, s, e) : '')
+    })
+    count?.(f)
+    sweepFrame = requestAnimationFrame(step)
+  }
+  sweepFrame = requestAnimationFrame(step)
+}
+
+function onSweepRendered() {
+  const el = box.value
+  if (!el || !sweeps.value) return
+  if (sweepFrame) {
+    cancelAnimationFrame(sweepFrame)
+    sweepFrame = 0
+    const pie = el.querySelector<SVGGElement>('.apexcharts-pie')
+    if (pie) pie.style.visibility = ''
+    for (const l of el.querySelectorAll<SVGGElement>('.apexcharts-datalabels')) l.style.opacity = ''
+  }
+  if (drawn) return
+  drawn = true
+  sweepReadyAt = performance.now() + SWEEP_HIDDEN_MS * 2 + 30
+  const pie = el.querySelector<SVGGElement>('.apexcharts-pie')
+  if (pie) pie.style.visibility = 'hidden'
+  const go = () => setTimeout(() => box.value && runSweep(box.value), 20)
+  if (typeof IntersectionObserver === 'undefined') return go()
+  drawObserver = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      drawObserver?.disconnect()
+      drawObserver = null
+      go()
+    },
+    { threshold: 0.25 },
+  )
+  drawObserver.observe(el)
+}
+
 watch(
   () => props.type,
   () => {
@@ -174,9 +299,14 @@ watch(
     drawStart = 0
     drawObserver?.disconnect()
     drawObserver = null
+    cancelAnimationFrame(sweepFrame)
+    sweepFrame = 0
   },
 )
-onBeforeUnmount(() => drawObserver?.disconnect())
+onBeforeUnmount(() => {
+  drawObserver?.disconnect()
+  cancelAnimationFrame(sweepFrame)
+})
 
 const chart = ref<{
   chart?: { dataURI: () => Promise<{ imgURI: string } | { blob: Blob }> }
@@ -201,35 +331,38 @@ const themed = computed<ApexOptions>(() => {
       injectStyleSheet: false,
       foreColor: dark ? '#c3c3c3' : '#4a4d52',
       toolbar: { show: false },
-      animations: draws.value
-        ? {
-            enabled: true,
-            speed: 1,
-            animateGradually: { enabled: false },
-            easing: 'easeOutBack',
-            dynamicAnimation: { enabled: true, speed: 800 },
-          }
-        : staggers.value
+      animations:
+        draws.value || sweeps.value
           ? {
               enabled: true,
-              speed: 800,
+              speed: sweeps.value ? SWEEP_HIDDEN_MS : 1,
+              animateGradually: { enabled: false },
               easing: 'easeOutBack',
-              animateGradually: { enabled: true, delay: 150 },
-              dynamicAnimation: { enabled: true, speed: 500 },
+              dynamicAnimation: { enabled: true, speed: sweeps.value ? 350 : 800 },
             }
-          : props.animated && !reducedMotion
+          : staggers.value
             ? {
                 enabled: true,
                 speed: 800,
+                easing: 'easeOutBack',
                 animateGradually: { enabled: true, delay: 150 },
-                dynamicAnimation: { enabled: true, speed: 350 },
+                dynamicAnimation: { enabled: true, speed: 500 },
               }
-            : { enabled: false },
+            : props.animated && !reducedMotion
+              ? {
+                  enabled: true,
+                  speed: 800,
+                  animateGradually: { enabled: true, delay: 150 },
+                  dynamicAnimation: { enabled: true, speed: 350 },
+                }
+              : { enabled: false },
       zoom: { enabled: false },
       ...props.options.chart,
       events: draws.value
         ? { ...props.options.chart?.events, mounted: onRendered, updated: onRendered }
-        : props.options.chart?.events,
+        : sweeps.value
+          ? { ...props.options.chart?.events, mounted: onSweepRendered, updated: onSweepRendered }
+          : props.options.chart?.events,
     },
     theme: { mode: dark ? 'dark' : 'light' },
     grid: { borderColor: dark ? '#3a3c3f' : '#e1e3e7', ...props.options.grid },
