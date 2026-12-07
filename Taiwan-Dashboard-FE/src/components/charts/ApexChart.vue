@@ -48,6 +48,7 @@ const draws = computed(
 )
 const staggers = computed(() => !!props.animated && !reducedMotion && props.type === 'bar')
 const sweeps = computed(() => !!props.animated && !reducedMotion && props.type === 'donut')
+const gauges = computed(() => !!props.animated && !reducedMotion && props.type === 'radialBar')
 const waits = computed(() => !!props.animated && !reducedMotion && !draws.value && !sweeps.value)
 const ready = ref(typeof IntersectionObserver === 'undefined')
 let readyObserver: IntersectionObserver | null = null
@@ -300,9 +301,33 @@ function onSweepRendered() {
   drawObserver.observe(el)
 }
 
+const GAUGE_MS = 800
+let gaugeFrame = 0
+
+function onGaugeMounted() {
+  const el = box.value
+  if (!el || !gauges.value || drawn) return
+  drawn = true
+  const counts = [...el.querySelectorAll('.apexcharts-datalabel-value')]
+    .map(countText)
+    .filter((c) => c !== null)
+  if (!counts.length) return
+  for (const c of counts) c(0)
+  const t0 = performance.now()
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / GAUGE_MS)
+    const f = t >= 1 ? 1 : eased(t)
+    for (const c of counts) c(f)
+    gaugeFrame = t < 1 ? requestAnimationFrame(step) : 0
+  }
+  gaugeFrame = requestAnimationFrame(step)
+}
+
 watch(
   () => props.type,
   () => {
+    cancelAnimationFrame(gaugeFrame)
+    gaugeFrame = 0
     drawn = false
     drawStart = 0
     drawObserver?.disconnect()
@@ -328,6 +353,7 @@ onBeforeUnmount(() => {
   readyObserver?.disconnect()
   drawObserver?.disconnect()
   cancelAnimationFrame(sweepFrame)
+  cancelAnimationFrame(gaugeFrame)
 })
 
 const chart = ref<{
@@ -384,7 +410,9 @@ const themed = computed<ApexOptions>(() => {
         ? { ...props.options.chart?.events, mounted: onRendered, updated: onRendered }
         : sweeps.value
           ? { ...props.options.chart?.events, mounted: onSweepRendered, updated: onSweepRendered }
-          : props.options.chart?.events,
+          : gauges.value
+            ? { ...props.options.chart?.events, mounted: onGaugeMounted }
+            : props.options.chart?.events,
     },
     theme: { mode: dark ? 'dark' : 'light' },
     grid: { borderColor: dark ? '#3a3c3f' : '#e1e3e7', ...props.options.grid },
