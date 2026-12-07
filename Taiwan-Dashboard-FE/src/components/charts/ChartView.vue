@@ -349,8 +349,12 @@ const gaugeOptions = computed<ApexOptions>(() => {
         hollow: { size: items.length > 3 ? '28%' : '45%' },
         track: { background: dark ? '#3a3c3f' : '#e6e8eb', margin: 4 },
         dataLabels: {
-          name: { fontSize: '0.8125rem' },
-          value: { fontSize: '1.25rem', formatter: (v: number) => fmt(v) },
+          name: { show: items.length > 1, fontSize: '0.8125rem' },
+          value: {
+            fontSize: '1.25rem',
+            offsetY: items.length > 1 ? 16 : 7,
+            formatter: (v: number) => fmt(v),
+          },
           total:
             items.length > 1
               ? {
@@ -1073,6 +1077,11 @@ defineExpose({ pngDataUrl })
       <ul v-if="gaugeLegend.length > 1" class="donut-legend">
         <li v-for="l in gaugeLegend" :key="l.label">
           <i :style="{ background: l.color }"></i>{{ l.label }} {{ fmt(l.value) }}
+        </li>
+      </ul>
+      <ul v-else-if="levels" class="donut-legend" aria-hidden="true">
+        <li v-for="l in levels" :key="l.label">
+          <i :style="{ background: l.color }"></i>{{ l.label }}
         </li>
       </ul>
     </div>

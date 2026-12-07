@@ -242,4 +242,11 @@ describe('drought, business signal and reserve trend levels', () => {
     expect(levelIn(SIGNAL_LEVELS, 38).label).toBe('紅燈')
     expect(levelsFor('power-forecast', 'power', '%')?.[1]?.min).toBe(6)
   })
+
+  it('splits power usage into three bands', () => {
+    const ls = levelsFor('power-util-gauge', 'power', '%')!
+    expect(levelIn(ls, 89).label).toBe('未滿 91%')
+    expect(levelIn(ls, 91).label).toBe('91–94%')
+    expect(levelIn(ls, 96).label).toBe('94% 以上')
+  })
 })

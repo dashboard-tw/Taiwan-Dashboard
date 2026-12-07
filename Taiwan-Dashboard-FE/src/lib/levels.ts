@@ -423,6 +423,7 @@ export function levelsFor(slug: string, topic: string, unit: string): Level[] | 
   if (FACILITY_LEVELS[slug]) return FACILITY_LEVELS[slug]!
   if (slug === 'power-reserve' || slug === 'power-reserve-forecast' || slug === 'power-forecast')
     return RESERVE_LEVELS
+  if (slug === 'power-util-gauge') return UTIL_LEVELS
   if (slug === 'shelter-open') return SHELTER_PEOPLE_LEVELS
   if (slug === 'river-quality-by-county' || slug === 'river-quality-worst') return RPI_LEVELS
   if (slug === 'debris-flow-alert') return DEBRIS_LEVELS
@@ -444,6 +445,12 @@ const RESERVE_LEVELS: Level[] = [
   { min: -1e9, label: '未滿 6%', color: '#dc2626', ink: '#ffffff' },
   { min: 6, label: '6–10%', color: '#f59e0b', ink: '#1c1917' },
   { min: 10, label: '10% 以上', color: '#16a34a', ink: '#ffffff' },
+]
+
+const UTIL_LEVELS: Level[] = [
+  { min: -1e9, label: '未滿 91%', color: '#16a34a', ink: '#ffffff' },
+  { min: 91, label: '91–94%', color: '#d97706', ink: '#1c1917' },
+  { min: 94, label: '94% 以上', color: '#ea580c', ink: '#ffffff' },
 ]
 
 export function levelIn(levels: Level[], v: number): Level {
