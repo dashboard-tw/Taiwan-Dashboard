@@ -411,15 +411,10 @@ const donutOptions = computed<ApexOptions>(() => {
     colors,
     legend: { show: false },
     stroke: { width: 3, colors: [resolveVar('var(--surface)')] },
-    dataLabels: {
-      formatter: (v: number) => `${v.toFixed(1)}%`,
-      style: { colors: colors.map(textOn) },
-      dropShadow: { enabled: false },
-    },
+    dataLabels: { enabled: false },
     tooltip: { y: { formatter: (v: number) => fmt(v) } },
     plotOptions: {
       pie: {
-        dataLabels: { minAngleToShowLabel: 18, offset: 0 },
         donut: {
           size: '74%',
           labels: {
@@ -442,7 +437,12 @@ const donutSeries = computed(() => flat.value.values.map((v) => v ?? 0))
 const donutLegend = computed(() => {
   const { labels } = flat.value
   const colors = (donutOptions.value.colors ?? []) as string[]
-  return labels.map((label, i) => ({ label, color: colors[i] ?? '#a8a29e' }))
+  const total = donutSeries.value.reduce((a, b) => a + Math.max(0, b), 0)
+  return labels.map((label, i) => ({
+    label,
+    color: colors[i] ?? '#a8a29e',
+    share: total ? `${((Math.max(0, donutSeries.value[i] ?? 0) / total) * 100).toFixed(1)}%` : '',
+  }))
 })
 
 const timeSeries = computed(() =>
@@ -1031,6 +1031,7 @@ defineExpose({ pngDataUrl })
       <ul class="donut-legend">
         <li v-for="l in donutLegend" :key="l.label">
           <i :style="{ background: l.color }"></i>{{ l.label }}
+          <span v-if="l.share" class="share">{{ l.share }}</span>
         </li>
       </ul>
     </div>
@@ -1447,6 +1448,10 @@ defineExpose({ pngDataUrl })
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.donut-legend .share {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 .donut-legend i {
   width: 0.6rem;
