@@ -36,7 +36,6 @@ type survey struct {
 	AppName      string    `json:"app_name"`
 	AppURL       string    `json:"app_url"`
 	Topics       []string  `json:"topics"`
-	Suggestion   string    `json:"suggestion"`
 	WantsPush    *string   `json:"wants_push"`
 	TermsVersion string    `json:"terms_version"`
 	UpdatedAt    time.Time `json:"updated_at"`
@@ -46,9 +45,9 @@ func loadSurvey(tx *sql.Tx, c *gin.Context) (*survey, error) {
 	var s survey
 	m := pgtype.NewMap()
 	err := tx.QueryRowContext(c.Request.Context(), `
-		SELECT identity, purpose, app_name, app_url, topics, suggestion, wants_push, terms_version, updated_at
+		SELECT identity, purpose, app_name, app_url, topics, wants_push, terms_version, updated_at
 		  FROM app.api_survey`).Scan(&s.Identity, &s.Purpose, &s.AppName, &s.AppURL, m.SQLScanner(&s.Topics),
-		&s.Suggestion, &s.WantsPush, &s.TermsVersion, &s.UpdatedAt)
+		&s.WantsPush, &s.TermsVersion, &s.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -61,7 +60,6 @@ type surveyInput struct {
 	AppName    string   `json:"app_name"`
 	AppURL     string   `json:"app_url"`
 	Topics     []string `json:"topics"`
-	Suggestion string   `json:"suggestion"`
 	WantsPush  string   `json:"wants_push"`
 	AgreeTerms bool     `json:"agree_terms"`
 }
@@ -71,7 +69,6 @@ var surveyPush = []string{"yes", "maybe", "no"}
 func (in *surveyInput) validate(c *gin.Context) bool {
 	in.AppName = strings.TrimSpace(in.AppName)
 	in.AppURL = strings.TrimSpace(in.AppURL)
-	in.Suggestion = strings.TrimSpace(in.Suggestion)
 	fail := func(code, msg string) bool {
 		writeError(c, http.StatusBadRequest, code, msg)
 		return false
@@ -89,8 +86,6 @@ func (in *surveyInput) validate(c *gin.Context) bool {
 		return fail("invalid_wants_push", "請選擇是否希望新增 MQTT 即時推送")
 	case len([]rune(in.AppName)) > 50:
 		return fail("invalid_app_name", "應用名稱最多 50 個字")
-	case len([]rune(in.Suggestion)) > 500:
-		return fail("invalid_suggestion", "建議最多 500 個字")
 	case len(in.AppURL) > 200:
 		return fail("invalid_app_url", "網址太長")
 	}
@@ -117,16 +112,16 @@ func (h meHandlers) saveSurvey(c *gin.Context) {
 	}
 	err := h.asUser(c, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(c.Request.Context(), `
-			INSERT INTO app.api_survey (user_id, identity, purpose, app_name, app_url, topics, suggestion, wants_push, terms_version)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			INSERT INTO app.api_survey (user_id, identity, purpose, app_name, app_url, topics, wants_push, terms_version)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (user_id) DO UPDATE SET
 			    identity = EXCLUDED.identity, purpose = EXCLUDED.purpose, app_name = EXCLUDED.app_name,
-			    app_url = EXCLUDED.app_url, topics = EXCLUDED.topics, suggestion = EXCLUDED.suggestion,
+			    app_url = EXCLUDED.app_url, topics = EXCLUDED.topics,
 			    wants_push = EXCLUDED.wants_push, terms_version = EXCLUDED.terms_version,
 			    agreed_at = CASE WHEN app.api_survey.terms_version = EXCLUDED.terms_version
 			                     THEN app.api_survey.agreed_at ELSE now() END,
 			    updated_at = now()`,
-			h.user(c).ID, in.Identity, in.Purpose, in.AppName, in.AppURL, in.Topics, in.Suggestion, in.WantsPush, APITermsVersion)
+			h.user(c).ID, in.Identity, in.Purpose, in.AppName, in.AppURL, in.Topics, in.WantsPush, APITermsVersion)
 		return err
 	})
 	if err != nil {

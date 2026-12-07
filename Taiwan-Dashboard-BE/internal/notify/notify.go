@@ -181,6 +181,10 @@ func (n *Notifier) AppReviewed(userID int64, app, action, note string) {
 	n.toUser(key, userID, map[string]string{"App": app, "Note": note})
 }
 
+func (n *Notifier) FeedbackReplied(userID int64, title, reply, link string) {
+	n.toUser("feedback_replied", userID, map[string]string{"Title": title, "Reply": reply, "Link": link})
+}
+
 func (n *Notifier) AppSubmitted(userID int64, app, author string, updated bool) {
 	if !n.enabled() {
 		return

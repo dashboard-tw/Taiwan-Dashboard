@@ -67,6 +67,8 @@ func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps, version string
 	g.GET("/users/:id", h.userDetail)
 	g.GET("/apps", h.showcaseApps)
 	g.POST("/apps/:id/review", h.reviewApp)
+	g.GET("/feedback", h.feedbackList)
+	g.PUT("/feedback/:id", h.updateFeedback)
 	g.PATCH("/users/:id", recent, h.updateUser)
 	g.GET("/components", h.components)
 	g.POST("/components", recent, h.createComponent)

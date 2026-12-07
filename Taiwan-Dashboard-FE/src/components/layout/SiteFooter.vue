@@ -23,6 +23,7 @@ const agplBadge = '/badges/agplv3.png'
       <RouterLink to="/about#sources">{{ t('footer.sources') }}</RouterLink>
       <RouterLink to="/developers">{{ t('footer.apiDocs') }}</RouterLink>
       <RouterLink to="/showcase/app">{{ t('footer.apps') }}</RouterLink>
+      <RouterLink to="/feedback/want">意見交流</RouterLink>
       <a href="https://transparency.dashboard.tw">透明度報告</a>
       <RouterLink to="/privacy">{{ t('footer.privacy') }}</RouterLink>
       <RouterLink to="/terms">{{ t('footer.terms') }}</RouterLink>

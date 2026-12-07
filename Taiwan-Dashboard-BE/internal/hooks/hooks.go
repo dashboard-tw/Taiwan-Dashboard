@@ -20,6 +20,7 @@ const (
 	EventAppSubmitted   = "app_submitted"
 	EventPipelineFailed = "pipeline_failed"
 	EventMailFailed     = "mail_failed"
+	EventFeedback       = "feedback_submitted"
 )
 
 var Events = []struct {
@@ -30,6 +31,7 @@ var Events = []struct {
 	{EventAppSubmitted, "新投稿或修改"},
 	{EventPipelineFailed, "資料管線失敗與恢復"},
 	{EventMailFailed, "寄信失敗"},
+	{EventFeedback, "互動專區新意見"},
 }
 
 func ValidEvent(e string) bool {

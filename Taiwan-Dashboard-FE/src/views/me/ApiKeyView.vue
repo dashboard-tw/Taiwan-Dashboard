@@ -578,8 +578,6 @@ const downloadMonth: CommandPart[] = [
             <dd>{{ survey.app_url || '—' }}</dd>
             <dt>MQTT 即時推送</dt>
             <dd>{{ survey.wants_push ? PUSH[survey.wants_push] : '—' }}</dd>
-            <dt>建議</dt>
-            <dd class="pre">{{ survey.suggestion || '—' }}</dd>
           </dl>
           <p v-if="saved" class="ok small" role="status">已儲存</p>
         </section>
@@ -679,9 +677,6 @@ dt {
 }
 dd {
   margin: 0;
-}
-.pre {
-  white-space: pre-wrap;
 }
 code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;

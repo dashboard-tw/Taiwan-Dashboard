@@ -83,6 +83,8 @@ func NewRouter(deps Deps) *gin.Engine {
 		registerMe(v1, deps.Auth)
 		registerAdmin(v1, deps.Auth, deps.Admin, deps.Version)
 		v1.GET("/apps", publicApps(deps.Auth.Store.DB))
+		v1.GET("/feedback", publicFeedback(deps.Auth.Store.DB))
+		v1.GET("/feedback/:id", publicFeedbackDetail(deps.Auth.Store.DB))
 		if deps.Auth.MailWebhookToken != "" && deps.Auth.Notify.Enabled() {
 			v1.POST("/hooks/brevo", newLimiter(600, 300).middleware(), brevoWebhook(deps.Auth.Notify, deps.Auth.MailWebhookToken))
 		}

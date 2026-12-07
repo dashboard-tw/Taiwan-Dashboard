@@ -218,11 +218,7 @@ const TOC = [
         <li>
           Email：<a :href="`mailto:${CONTACT}`">{{ CONTACT }}</a>
         </li>
-        <li>
-          <a href="https://github.com/dashboard-tw/Taiwan-Dashboard/issues" rel="noopener"
-            >GitHub Issues</a
-          >（回報資料錯誤與建議）
-        </li>
+        <li><RouterLink to="/feedback/want">意見交流</RouterLink>。回報資料錯誤或提出建議。</li>
       </ul>
 
       <h2 id="api">附件　開放資料 API 使用規範</h2>

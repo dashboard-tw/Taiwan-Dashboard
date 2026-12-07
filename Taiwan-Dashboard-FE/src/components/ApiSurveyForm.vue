@@ -23,7 +23,6 @@ const blank = (): ApiSurvey => ({
   app_name: '',
   app_url: '',
   topics: [],
-  suggestion: '',
   wants_push: '',
 })
 const form = ref<ApiSurvey>(blank())
@@ -105,16 +104,6 @@ function toggle(t: string, on: boolean) {
         <input v-model="form.wants_push" type="radio" name="wants_push" :value="k" />{{ PUSH[k] }}
       </label>
     </fieldset>
-    <label class="field">
-      <span>希望新增的資料或建議</span>
-      <textarea
-        v-model="form.suggestion"
-        class="input"
-        rows="3"
-        maxlength="500"
-        placeholder="例如：希望有雨量站資料、需要更長的歷史資料"
-      ></textarea>
-    </label>
     <label class="check agree">
       <input v-model="agreed" type="checkbox" />我同意 API 使用規範
     </label>

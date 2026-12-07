@@ -23,6 +23,7 @@ const items = [
   { to: '/about#sources', label: t('footer.sources') },
   { to: '/developers', label: t('footer.apiDocs') },
   { to: '/showcase/app', label: t('footer.apps') },
+  { to: '/feedback/want', label: '意見交流' },
   { to: '/sitemap', label: '網站導覽' },
 ]
 

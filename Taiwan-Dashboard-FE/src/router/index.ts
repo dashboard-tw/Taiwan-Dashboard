@@ -179,6 +179,24 @@ export const router = createRouter({
       props: true,
     },
     { path: '/showcase', redirect: '/showcase/app' },
+    { path: '/feedback', redirect: '/feedback/want' },
+    {
+      path: '/feedback/:kind(want|issue)',
+      name: 'feedback',
+      component: () => import('../views/FeedbackListView.vue'),
+      props: true,
+    },
+    {
+      path: '/feedback/new',
+      name: 'feedback-new',
+      component: () => import('../views/FeedbackNewView.vue'),
+    },
+    {
+      path: '/feedback/:id(\\d{1,12})',
+      name: 'feedback-detail',
+      component: () => import('../views/FeedbackDetailView.vue'),
+      props: true,
+    },
     { path: '/apps', redirect: '/showcase/app' },
     { path: '/me/apps', redirect: '/me/showcase' },
     {

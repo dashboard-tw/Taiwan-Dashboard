@@ -42,6 +42,11 @@ export const adminRoute: RouteRecordRaw = {
       component: () => import('../views/admin/AdminAppsView.vue'),
     },
     {
+      path: 'feedback',
+      name: 'admin-feedback',
+      component: () => import('../views/admin/AdminFeedbackView.vue'),
+    },
+    {
       path: 'api-usage',
       name: 'admin-api-usage',
       component: () => import('../views/admin/AdminApiUsageView.vue'),

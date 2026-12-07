@@ -6,6 +6,7 @@ import { getJson, sendJson as send } from './client'
 import { askReauth } from '../lib/reauth'
 import type { DataShape, Scope, Topic } from './types'
 import type { MyApp } from './apps'
+import type { FeedbackDetail, FeedbackStatus } from './feedback'
 
 async function sendJson<T>(method: string, path: string, body?: unknown): Promise<T | null> {
   try {
@@ -614,4 +615,30 @@ export async function deleteChannel(id: number): Promise<void> {
 
 export async function testChannel(id: number): Promise<void> {
   await sendJson('POST', `/admin/channels/${id}/test`)
+}
+
+export interface AdminFeedback extends FeedbackDetail {
+  user_id: number
+  user_name: string
+  anonymous: boolean
+  hidden_at: string | null
+  hidden_note: string
+  agencies: string[]
+}
+
+export async function getAdminFeedback(): Promise<AdminFeedback[]> {
+  return (await getJson<AdminFeedback[]>('/admin/feedback')).data
+}
+
+export async function updateFeedback(
+  id: number,
+  body: {
+    status: FeedbackStatus
+    reply: string
+    forwarded_to: string[]
+    hidden: boolean
+    hidden_note: string
+  },
+): Promise<void> {
+  await sendJson('PUT', `/admin/feedback/${id}`, body)
 }

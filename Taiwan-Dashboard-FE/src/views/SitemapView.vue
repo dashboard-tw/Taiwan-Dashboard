@@ -34,6 +34,8 @@ const services = [
   { to: '/showcase/app', label: '應用活化・App' },
   { to: '/showcase/web', label: '應用活化・網頁應用' },
   { to: '/showcase/innovation', label: '應用活化・創意應用' },
+  { to: '/feedback/want', label: '意見交流・想要的資料' },
+  { to: '/feedback/issue', label: '意見交流・資料有問題' },
 ]
 
 const about = [

@@ -818,11 +818,7 @@ const shown = computed(() => {
       <p>
         一般聯絡請寄
         <a href="mailto:support@dashboard.tw">support@dashboard.tw</a
-        >。資料有誤或有任何建議，也可以到
-        <a href="https://github.com/dashboard-tw/Taiwan-Dashboard/issues" rel="noopener"
-          >GitHub Issues</a
-        >
-        回報。
+        >。資料有誤或有任何建議，也可以到<RouterLink to="/feedback/want">意見交流</RouterLink>提出。
       </p>
       <p>
         想交流或即時討論，歡迎加入我們的

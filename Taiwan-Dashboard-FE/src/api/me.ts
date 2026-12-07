@@ -83,7 +83,6 @@ export interface ApiSurvey {
   app_name: string
   app_url: string
   topics: string[]
-  suggestion: string
   wants_push?: string | null
   terms_version?: string
   updated_at?: string
@@ -112,7 +111,6 @@ export async function saveApiSurvey(s: ApiSurvey): Promise<void> {
     app_name: s.app_name,
     app_url: s.app_url,
     topics: s.topics,
-    suggestion: s.suggestion,
     wants_push: s.wants_push,
     agree_terms: true,
   })

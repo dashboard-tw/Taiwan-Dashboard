@@ -62,7 +62,7 @@ func withQuota(t *testing.T, perDay, perMinute int) {
 
 var validSurvey = map[string]any{
 	"identity": "student", "purpose": "research", "topics": []string{"aqi", "power"},
-	"app_name": "論文分析", "app_url": "https://example.org", "suggestion": "希望有雨量資料", "wants_push": "maybe", "agree_terms": true,
+	"app_name": "論文分析", "app_url": "https://example.org", "wants_push": "maybe", "agree_terms": true,
 }
 
 func (e authEnv) newClient(t *testing.T, session, name string) (clientID, secret string, id int64) {
@@ -518,7 +518,7 @@ func TestAPISurvey(t *testing.T) {
 		"unknown topic":   with("topics", []string{"rain"}),
 		"repeated topic":  with("topics", []string{"aqi", "aqi"}),
 		"script url":      with("app_url", "javascript:alert(1)"),
-		"long suggestion": with("suggestion", strings.Repeat("字", 501)),
+		"removed field":   with("suggestion", "希望有雨量資料"),
 		"unknown field":   with("user_id", 2),
 		"no push answer":  with("wants_push", ""),
 		"bad push answer": with("wants_push", "always"),
@@ -560,7 +560,7 @@ func TestAPISurvey(t *testing.T) {
 	w := e.send("GET", "/api/v1/admin/api-survey", admin, nil)
 	body := w.Body.String()
 	if w.Code != http.StatusOK || !strings.Contains(body, `"respondents":2`) ||
-		!strings.Contains(body, `{"value":"aqi","count":2,"active":1}`) || !strings.Contains(body, "希望有雨量資料") {
+		!strings.Contains(body, `{"value":"aqi","count":2,"active":1}`) || !strings.Contains(body, "論文分析") {
 		t.Errorf("summary: %d %s", w.Code, body)
 	}
 	if strings.Contains(body, "user_id") || strings.Contains(body, "測試") {

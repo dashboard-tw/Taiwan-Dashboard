@@ -32,7 +32,7 @@ const TOC = [
     <h1 class="page-title"><span class="mi" aria-hidden="true">privacy_tip</span>隱私權政策</h1>
 
     <div class="doc">
-      <p class="updated">制定日期：2026 年 11 月 21 日，修訂日期：2026 年 11 月 30 日</p>
+      <p class="updated">制定日期：2026 年 11 月 21 日，修訂日期：2026 年 12 月 8 日</p>
       <p>
         dashboard.tw（以下稱「本站」）由雲際科技工作室經營，重視您的隱私。本政策依《個人資料保護法》（以下稱「個資法」）說明本站如何蒐集、處理、利用及保護您的個人資料。使用本站即表示您已閱讀並同意本政策。
       </p>
@@ -91,12 +91,17 @@ const TOC = [
           </tr>
           <tr>
             <td>使用調查</td>
-            <td>身分類別、資料用途、關注的資料、應用名稱與連結、建議</td>
+            <td>身分類別、資料用途、關注的資料、應用名稱與連結</td>
             <td>其他：問卷回覆</td>
           </tr>
           <tr>
             <td>應用活化投稿</td>
             <td>應用名稱、說明、連結、Logo、網站截圖、是否公開名稱</td>
+            <td>其他：使用者上傳內容</td>
+          </tr>
+          <tr>
+            <td>意見交流</td>
+            <td>意見的標題、說明、相關圖表、是否公開名稱，按過「我也要」的意見</td>
             <td>其他：使用者上傳內容</td>
           </tr>
           <tr>
@@ -339,9 +344,7 @@ const TOC = [
           Email：<a :href="`mailto:${CONTACT}`">{{ CONTACT }}</a>
         </li>
         <li>
-          <a href="https://github.com/dashboard-tw/Taiwan-Dashboard/issues" rel="noopener"
-            >GitHub Issues</a
-          >（公開，請勿在此留下個人資料）
+          <RouterLink to="/feedback/want">意見交流</RouterLink>。內容會公開，不要留下個人資料。
         </li>
       </ul>
     </div>
