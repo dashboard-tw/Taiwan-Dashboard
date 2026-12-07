@@ -69,9 +69,9 @@ const hasClient = computed(() => (state.value ? state.value.clients.length > 0 :
           <table>
             <thead>
               <tr>
-                <th></th>
-                <th>一般</th>
-                <th>合作</th>
+                <th scope="col"><span class="visually-hidden">項目</span></th>
+                <th scope="col">一般</th>
+                <th scope="col">合作</th>
               </tr>
             </thead>
             <tbody>

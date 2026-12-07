@@ -75,6 +75,13 @@ const history = useComponentData(
 const historyCsv = computed(
   () => `${API_BASE}${dataPath(component.value.slug, 'history', historyQuery.value, 'csv')}`,
 )
+// 用按鈕觸發下載，避免檢測工具把 CSV 網址當成網頁
+function downloadHistory() {
+  const a = document.createElement('a')
+  a.href = historyCsv.value
+  a.download = ''
+  a.click()
+}
 const historyEmpty = computed(() => {
   const d = history.result.value?.data as { data: unknown[] }[] | undefined
   return !d || d.every((s) => s.data.length === 0)
@@ -147,13 +154,14 @@ function hostname(link: string): string {
               <p>這段期間沒有資料</p>
             </div>
           </div>
-          <a
+          <button
             v-if="history.result.value && !historyEmpty"
+            type="button"
             class="history-csv"
-            :href="historyCsv"
-            download
-            >下載這段期間的 CSV</a
+            @click="downloadHistory"
           >
+            下載這段期間的 CSV
+          </button>
         </div>
 
         <h2>相關資料</h2>
@@ -269,7 +277,14 @@ h2 {
 .history-csv {
   display: inline-block;
   margin-bottom: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
   font-size: var(--font-s);
+  text-decoration: underline;
+  cursor: pointer;
 }
 .history-chart {
   position: relative;

@@ -146,7 +146,7 @@ svg {
   width: 100%;
   max-height: 100%;
   overflow: visible;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 text {
   fill: var(--text-secondary);

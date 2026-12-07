@@ -85,7 +85,7 @@ svg {
   max-width: 22rem;
   margin: 0 auto;
   overflow: visible;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .ring {
   fill: none;

@@ -140,14 +140,14 @@ svg {
   width: 100%;
   max-width: 28rem;
   margin: 0 auto;
-  font-size: 10.5px;
+  font-size: 0.65625rem;
 }
 text {
   fill: var(--text-secondary);
 }
 .head {
   fill: var(--text-muted);
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .no {
   fill: var(--text-muted);
