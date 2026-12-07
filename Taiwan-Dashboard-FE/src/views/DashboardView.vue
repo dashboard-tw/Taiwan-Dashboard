@@ -19,6 +19,9 @@ import MapModeSkeleton from '../components/skeleton/MapModeSkeleton.vue'
 import { slotsOf } from '../lib/layoutHints'
 
 import CountySelect from '../components/CountySelect.vue'
+import LineHint from '../components/LineHint.vue'
+
+const LINE_TOPICS = new Set(['weather', 'forecast', 'aqi', 'earthquake', 'outage'])
 import { usePageTitle } from '../composables/usePageTitle'
 import { DASHBOARD_ICONS } from '../lib/topics'
 import { useTyphoonAlert } from '../composables/useTyphoonAlert'
@@ -178,6 +181,7 @@ async function share() {
         </button>
       </span>
     </div>
+    <LineHint v-if="LINE_TOPICS.has(slug)" />
     <p
       v-if="slug === 'typhoon' && typhoon.loaded.value && !typhoon.active.value"
       class="typhoon-note"

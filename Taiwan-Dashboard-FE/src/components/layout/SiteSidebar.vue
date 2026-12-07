@@ -271,6 +271,16 @@ const toolsOpen = ref(false)
         </RouterLink>
       </nav>
     </template>
+
+    <hr class="divider" />
+    <nav class="community" aria-label="社群">
+      <a href="https://line.dashboard.tw/" title="LINE 官方帳號">
+        <span class="mi line" aria-hidden="true">chat_bubble</span><span>LINE 官方帳號</span>
+      </a>
+      <a href="https://discord.gg/gU5gndueZH" rel="noopener" title="Discord">
+        <span class="mi" aria-hidden="true">forum</span><span>Discord</span>
+      </a>
+    </nav>
   </aside>
 </template>
 
@@ -414,6 +424,15 @@ nav a[aria-current='page'] {
 }
 .collapsed nav a span:not(.mi) {
   display: none;
+}
+.community {
+  margin-bottom: var(--font-m);
+}
+.community a {
+  white-space: nowrap;
+}
+.community .line {
+  color: #06c755;
 }
 .county-skeleton {
   display: flex;
