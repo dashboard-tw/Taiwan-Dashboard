@@ -377,6 +377,9 @@ const gaugeLegend = computed(() => {
 
 const heatRows = computed(() => (shape.value === 'three_d' ? (props.data as NamedValues[]) : []))
 const heatCategories = computed(() => props.meta.categories ?? [])
+const heatLevels = computed(() =>
+  levelsFor(props.component.slug, props.component.topic, props.component.unit),
+)
 const heatColor = computed(() => props.component.colors[0] ?? SERIES_COLORS[1]!)
 const calendarPoints = computed(() =>
   shape.value === 'time'
@@ -1171,6 +1174,7 @@ defineExpose({ pngDataUrl })
       :decimals="decimals"
       :unit="unit"
       :label="component.name"
+      :levels="heatLevels ?? undefined"
       :total="summable ? totalText(heatRows.flatMap((r) => r.data)) : ''"
     />
     <div v-else-if="resolved === 'treemap'" class="treemap">

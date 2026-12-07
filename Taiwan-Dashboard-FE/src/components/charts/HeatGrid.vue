@@ -8,6 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { vTip } from '../../lib/chartTip'
 import { computed, onMounted, ref } from 'vue'
 import { formatNumber } from '../../lib/format'
+import { levelIn, type Level } from '../../lib/levels'
 
 const props = defineProps<{
   rows: { name: string; data: (number | null)[] }[]
@@ -17,6 +18,7 @@ const props = defineProps<{
   unit: string
   label: string
   total?: string
+  levels?: Level[]
 }>()
 
 const values = computed(() =>
@@ -43,7 +45,22 @@ function share(v: number | null): number {
   if (max.value === min.value) return 70
   return Math.round(12 + ((v - min.value) / (max.value - min.value)) * 83)
 }
+const shownLevels = computed(() => {
+  const ls = props.levels
+  if (!ls?.length || !values.value.length) return []
+  const lo = ls.indexOf(levelIn(ls, min.value))
+  const hi = ls.indexOf(levelIn(ls, max.value))
+  return ls.slice(lo, hi + 1)
+})
 function cellStyle(v: number | null, col: number, row: number) {
+  if (props.levels?.length && v !== null) {
+    const l = levelIn(props.levels, v)
+    return {
+      background: l.color,
+      color: l.ink ?? '#ffffff',
+      animationDelay: `${col * 30 + row * 10}ms`,
+    }
+  }
   return {
     background:
       v === null
@@ -101,7 +118,12 @@ onMounted(() => requestAnimationFrame(() => (ready.value = true)))
         </tr>
       </tbody>
     </table>
-    <div class="scale" aria-hidden="true">
+    <div v-if="shownLevels.length" class="scale" aria-hidden="true">
+      <span v-for="l in shownLevels" :key="l.label" class="key">
+        <b :style="{ background: l.color }"></b>{{ l.label }}
+      </span>
+    </div>
+    <div v-else class="scale" aria-hidden="true">
       <span>{{ formatNumber(min, decimals) }}</span>
       <i
         :style="{
@@ -200,6 +222,16 @@ tbody td.none {
   margin-top: 6px;
   color: var(--text-muted);
   font-size: 0.6875rem;
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.key b {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 2px;
 }
 .scale i {
   width: 6rem;
