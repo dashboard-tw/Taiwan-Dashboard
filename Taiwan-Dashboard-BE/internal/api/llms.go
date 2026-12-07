@@ -110,7 +110,6 @@ func llmsTxt(svc *screen.Service, base string) gin.HandlerFunc {
 
 		line("## 其他")
 		line("")
-		link("元件庫", "/components", "所有圖表元件，可以單獨查看或嵌入網站")
 		link("歷次颱風", "/typhoons", "每個颱風的路徑、警報與災情紀錄")
 		link("關於", "/about", "")
 		link("使用條款", "/terms", "")

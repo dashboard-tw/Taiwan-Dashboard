@@ -113,6 +113,13 @@ function toolActive(tl: (typeof TOOLS)[number]) {
   return tl.name === 'changes' ? topicActive('changes') : route.name === tl.name
 }
 const toolsOpen = ref(false)
+const countiesOpen = ref(route.name === 'county')
+watch(
+  () => route.name,
+  (n) => {
+    if (n === 'county') countiesOpen.value = true
+  },
+)
 </script>
 
 <template>
@@ -246,18 +253,27 @@ const toolsOpen = ref(false)
         <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.typhoons }}</span
         ><span>{{ t('sidebar.typhoons') }}</span>
       </RouterLink>
-      <RouterLink
-        to="/components"
-        :aria-current="route.path === '/components' ? 'page' : undefined"
-        :title="t('sidebar.library')"
-      >
-        <span class="mi" aria-hidden="true">apps</span><span>{{ t('sidebar.library') }}</span>
-      </RouterLink>
     </nav>
 
     <template v-if="!collapsed">
-      <p class="group">{{ t('sidebar.counties') }}</p>
-      <nav class="counties">
+      <button
+        type="button"
+        class="group group-toggle"
+        aria-controls="sidebar-counties"
+        :aria-expanded="countiesOpen ? 'true' : 'false'"
+        @click="countiesOpen = !countiesOpen"
+      >
+        {{ t('sidebar.counties')
+        }}<span class="mi" aria-hidden="true">{{
+          countiesOpen ? 'expand_less' : 'expand_more'
+        }}</span>
+      </button>
+      <nav
+        v-show="countiesOpen"
+        id="sidebar-counties"
+        class="counties"
+        :aria-label="t('sidebar.counties')"
+      >
         <span v-for="i in catalog.counties.length ? 0 : 10" :key="`s${i}`" class="county-skeleton">
           <span class="skeleton"></span>
         </span>

@@ -140,11 +140,7 @@ export const router = createRouter({
       props: true,
       meta: { bare: true },
     },
-    {
-      path: '/components',
-      name: 'components',
-      component: () => import('../views/ComponentLibraryView.vue'),
-    },
+    { path: '/components', redirect: '/' },
     { path: '/login', name: 'login', component: { render: () => null } },
     {
       path: '/me',

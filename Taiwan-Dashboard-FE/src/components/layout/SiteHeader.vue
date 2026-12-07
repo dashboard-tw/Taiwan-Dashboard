@@ -110,15 +110,6 @@ const section = computed(() =>
         ><span class="mi" aria-hidden="true">apps</span
         ><span class="label">{{ t('header.showcase') }}</span></RouterLink
       >
-      <RouterLink
-        :to="{ path: '/components', query: { focus: '1' } }"
-        class="icon-btn"
-        title="搜尋圖表（快捷鍵 /）"
-        aria-label="搜尋圖表"
-        aria-keyshortcuts="/"
-      >
-        <span class="mi" aria-hidden="true">search</span>
-      </RouterLink>
       <DisplaySettings />
       <button
         type="button"

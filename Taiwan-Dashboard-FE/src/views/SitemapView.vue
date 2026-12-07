@@ -26,7 +26,6 @@ const others = [
   { to: '/nearby', label: '我家附近' },
   { to: '/compare', label: '縣市比較' },
   { to: '/analysis', label: '交叉分析' },
-  { to: '/components', label: '元件庫' },
 ]
 
 const services = [

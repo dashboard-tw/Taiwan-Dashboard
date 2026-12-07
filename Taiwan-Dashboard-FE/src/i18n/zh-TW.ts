@@ -28,7 +28,6 @@ export default {
     public: '公共儀表板',
     home: '首頁總覽',
     counties: '縣市總覽',
-    library: '元件庫',
     mapdata: '圖資',
     typhoons: '歷次颱風',
     compare: '縣市比較',
