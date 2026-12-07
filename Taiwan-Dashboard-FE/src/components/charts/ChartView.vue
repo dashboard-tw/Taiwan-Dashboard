@@ -834,6 +834,22 @@ onMounted(() => {
 })
 onBeforeUnmount(() => resize?.disconnect())
 
+const listEl = ref<HTMLElement | null>(null)
+const listSeen = ref(typeof IntersectionObserver === 'undefined')
+watch(listEl, (el, _old, onCleanup) => {
+  if (!el || listSeen.value) return
+  const io = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      listSeen.value = true
+      io.disconnect()
+    },
+    { threshold: 0.25 },
+  )
+  io.observe(el)
+  onCleanup(() => io.disconnect())
+})
+
 const inView = ref(typeof IntersectionObserver === 'undefined')
 let viewObserver: IntersectionObserver | null = null
 onMounted(() => {
@@ -1271,8 +1287,8 @@ defineExpose({ pngDataUrl })
       :unit="unit"
       :label="component.name"
     />
-    <ul v-else-if="resolved === 'list'" class="list">
-      <li v-for="(it, i) in listItems" :key="i">
+    <ul v-else-if="resolved === 'list'" ref="listEl" class="list" :class="{ seen: listSeen }">
+      <li v-for="(it, i) in listItems" :key="i" :style="{ '--i': Math.min(i, 12) }">
         <div>
           <strong>{{ it.title }}</strong>
           <p v-if="it.detail">{{ it.detail }}</p>
@@ -1359,6 +1375,24 @@ defineExpose({ pngDataUrl })
   gap: 8px;
   padding: 6px 2px;
   border-bottom: 1px solid var(--border);
+}
+.list li {
+  animation: row-in 0.32s ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.list:not(.seen) li {
+  animation-play-state: paused;
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .list li {
+    animation: none;
+  }
 }
 .list li:last-child {
   border-bottom: none;
