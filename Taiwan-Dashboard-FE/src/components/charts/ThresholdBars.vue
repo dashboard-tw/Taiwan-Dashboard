@@ -5,7 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useSeen } from '../../composables/useSeen'
 import { formatNumber } from '../../lib/format'
 import { levelIn, type Level } from '../../lib/levels'
 
@@ -54,12 +55,12 @@ function fmt(v: number | null): string {
   return v === null ? '—' : `${formatNumber(v, props.decimals)}${props.unit}`
 }
 
-const ready = ref(false)
-onMounted(() => requestAnimationFrame(() => (ready.value = true)))
+const root = ref<HTMLElement | null>(null)
+const ready = useSeen(root)
 </script>
 
 <template>
-  <div class="threshold" :class="{ ready }">
+  <div ref="root" class="threshold" :class="{ ready }">
     <div class="axis" aria-hidden="true">
       <span v-for="c in cuts" :key="c" :style="{ left: pct(c) }"
         >{{ formatNumber(c, 0) }}{{ unit }}</span

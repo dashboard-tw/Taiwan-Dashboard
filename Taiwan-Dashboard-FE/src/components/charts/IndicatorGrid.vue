@@ -5,7 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useSeen } from '../../composables/useSeen'
 import { formatNumber } from '../../lib/format'
 import type { Level } from '../../lib/levels'
 
@@ -32,12 +33,12 @@ const used = computed(() => {
   return props.levels.map((l, i) => ({ ...l, i })).filter((l) => seen.has(l.i))
 })
 
-const ready = ref(false)
-onMounted(() => requestAnimationFrame(() => (ready.value = true)))
+const root = ref<HTMLElement | null>(null)
+const ready = useSeen(root)
 </script>
 
 <template>
-  <div class="indicator">
+  <div ref="root" class="indicator">
     <ul class="legend">
       <li v-for="l in used" :key="l.label">
         <i :style="{ background: l.color }"></i>{{ l.label }}

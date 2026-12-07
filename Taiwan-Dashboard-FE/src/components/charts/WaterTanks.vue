@@ -5,7 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useSeen } from '../../composables/useSeen'
 import { formatNumber } from '../../lib/format'
 import AnimatedNumber from './AnimatedNumber.vue'
 
@@ -58,22 +59,29 @@ const intro = ref(!reduced)
 let frame = 0
 let introTimer: number | undefined
 
-onMounted(() => {
-  if (reduced) return
-  const raf = typeof requestAnimationFrame === 'undefined' ? null : requestAnimationFrame
-  if (!raf) {
-    risen.value = true
-    intro.value = false
-    return
-  }
-  frame = raf(() => {
-    frame = raf(() => (risen.value = true))
-  })
-  introTimer = window.setTimeout(
-    () => (intro.value = false),
-    RISE_MS + MAX_ITEMS * STAGGER_MS + 100,
-  )
-})
+const root = ref<HTMLElement | null>(null)
+const seen = useSeen(root)
+
+watch(
+  seen,
+  () => {
+    if (reduced || !seen.value) return
+    const raf = typeof requestAnimationFrame === 'undefined' ? null : requestAnimationFrame
+    if (!raf) {
+      risen.value = true
+      intro.value = false
+      return
+    }
+    frame = raf(() => {
+      frame = raf(() => (risen.value = true))
+    })
+    introTimer = window.setTimeout(
+      () => (intro.value = false),
+      RISE_MS + MAX_ITEMS * STAGGER_MS + 100,
+    )
+  },
+  { flush: 'sync' },
+)
 onBeforeUnmount(() => {
   if (typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(frame)
   window.clearTimeout(introTimer)
@@ -81,14 +89,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ul class="tanks" :class="{ intro }" :aria-label="label">
+  <ul ref="root" class="tanks" :class="{ intro }" :aria-label="label">
     <li v-for="(t, i) in tanks" :key="t.label" :style="{ '--i': i }">
       <span class="visually-hidden">{{ describe(t) }}</span>
       <span class="value" aria-hidden="true"
-        ><AnimatedNumber :value="t.value" :decimals="decimals" /><small
-          v-if="unit && t.value !== null"
-          >{{ unit === '%' ? unit : ` ${unit}` }}</small
-        ></span
+        ><AnimatedNumber
+          :value="risen || t.value === null ? t.value : 0"
+          :decimals="decimals"
+        /><small v-if="unit && t.value !== null">{{
+          unit === '%' ? unit : ` ${unit}`
+        }}</small></span
       >
       <span class="tank" :class="{ empty: t.value === null }" aria-hidden="true">
         <span

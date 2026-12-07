@@ -59,6 +59,8 @@ describe('WaterTanks', () => {
     vi.advanceTimersByTime(2000)
     await w.vm.$nextTick()
     expect(water(w, 0)).toContain('translateY(0%)')
+    vi.advanceTimersByTime(2000)
+    await w.vm.$nextTick()
     expect(w.find('.value').text()).toBe('120.4%')
   })
 

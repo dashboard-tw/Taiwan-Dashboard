@@ -6,7 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { vTip } from '../../lib/chartTip'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useSeen } from '../../composables/useSeen'
 import { formatNumber } from '../../lib/format'
 
 const props = defineProps<{
@@ -74,12 +75,12 @@ const summary = computed(() => {
 })
 
 const active = ref<string | null>(null)
-const ready = ref(false)
-onMounted(() => requestAnimationFrame(() => (ready.value = true)))
+const root = ref<HTMLElement | null>(null)
+const ready = useSeen(root)
 </script>
 
 <template>
-  <div class="rank">
+  <div ref="root" class="rank">
     <svg
       :viewBox="`0 0 340 ${height}`"
       :class="{ ready, focus: active !== null }"

@@ -5,7 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useSeen } from '../../composables/useSeen'
 import { formatNumber } from '../../lib/format'
 
 const props = defineProps<{
@@ -53,12 +54,12 @@ function changeText(c: number | null): string {
   return `${c > 0 ? '+' : ''}${formatNumber(c, 0)}%`
 }
 
-const ready = ref(false)
-onMounted(() => requestAnimationFrame(() => (ready.value = true)))
+const root = ref<HTMLElement | null>(null)
+const ready = useSeen(root)
 </script>
 
 <template>
-  <div class="multiples">
+  <div ref="root" class="multiples">
     <ul :class="{ ready }" :aria-label="label">
       <li v-for="(c, i) in cells" :key="c.name" :style="{ '--d': `${i * 30}ms` }">
         <span class="name">{{ c.name }}</span>

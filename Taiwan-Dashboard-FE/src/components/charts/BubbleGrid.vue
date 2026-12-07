@@ -6,7 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { vTip } from '../../lib/chartTip'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useSeen } from '../../composables/useSeen'
 import { formatNumber } from '../../lib/format'
 
 const props = defineProps<{
@@ -26,12 +27,12 @@ function size(v: number | null): string {
   return `${(0.35 + Math.sqrt(Math.abs(v) / max.value) * 1.25).toFixed(2)}rem`
 }
 
-const ready = ref(false)
-onMounted(() => requestAnimationFrame(() => (ready.value = true)))
+const root = ref<HTMLElement | null>(null)
+const ready = useSeen(root)
 </script>
 
 <template>
-  <div class="bubbles">
+  <div ref="root" class="bubbles">
     <table :class="{ ready }">
       <caption class="visually-hidden">
         {{
