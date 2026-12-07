@@ -532,6 +532,40 @@ onMounted(() => {
   box.value.querySelectorAll('[aria-label]').forEach(translate)
 })
 onBeforeUnmount(() => legendObserver?.disconnect())
+
+let pointerX = 0
+let tipObserver: MutationObserver | null = null
+function trackPointer(e: MouseEvent) {
+  pointerX = e.clientX
+}
+function keepTipInside(tt: HTMLElement) {
+  const parent = tt.offsetParent as HTMLElement | null
+  if (!parent || !box.value) return
+  const p = parent.getBoundingClientRect()
+  const b = box.value.getBoundingClientRect()
+  const width = tt.offsetWidth
+  const left = parseFloat(tt.style.left)
+  if (Number.isNaN(left)) return
+  const min = b.left - p.left + 4
+  const max = b.right - p.left - width - 4
+  if (min > max || (left <= max && left >= min)) return
+  const flipped = pointerX - p.left - width - 12
+  tt.style.left = `${Math.max(min, Math.min(max, flipped))}px`
+}
+onMounted(() => {
+  if (!box.value || typeof MutationObserver === 'undefined') return
+  box.value.addEventListener('mousemove', trackPointer, { passive: true })
+  tipObserver = new MutationObserver((records) => {
+    for (const r of records)
+      if (r.target instanceof HTMLElement && r.target.classList.contains('apexcharts-tooltip'))
+        keepTipInside(r.target)
+  })
+  tipObserver.observe(box.value, { subtree: true, attributes: true, attributeFilter: ['style'] })
+})
+onBeforeUnmount(() => {
+  tipObserver?.disconnect()
+  box.value?.removeEventListener('mousemove', trackPointer)
+})
 </script>
 
 <template>

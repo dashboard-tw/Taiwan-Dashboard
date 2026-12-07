@@ -772,7 +772,14 @@ const timeOptions = computed<ApexOptions>(() => {
         formatter: (ts: number) =>
           step === 'month' || step === 'year'
             ? formatAxisTime(new Date(ts).toISOString(), step)
-            : new Date(ts).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false }),
+            : new Date(ts).toLocaleString('zh-TW', {
+                timeZone: 'Asia/Taipei',
+                month: 'numeric',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              }),
       },
       y: { formatter: (v: number) => fmt(v) },
     },
