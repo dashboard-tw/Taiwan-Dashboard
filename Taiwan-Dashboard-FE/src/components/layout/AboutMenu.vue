@@ -9,6 +9,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useDialogs } from '../../stores/dialog'
+import BrandIcon from '../BrandIcon.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -70,6 +71,15 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       <li>
         <button type="button" @click="showIntro">使用說明</button>
       </li>
+      <li class="sep" role="separator"></li>
+      <li>
+        <a class="ext" href="https://line.dashboard.tw/"><BrandIcon name="line" />LINE 官方帳號</a>
+      </li>
+      <li>
+        <a class="ext" href="https://discord.gg/gU5gndueZH" rel="noopener"
+          ><BrandIcon name="discord" />Discord</a
+        >
+      </li>
     </ul>
   </div>
 </template>
@@ -128,6 +138,15 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .menu a:hover,
 .menu button:hover {
   background: var(--surface-muted);
+}
+.menu .ext {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.sep {
+  margin: 0.3rem 0.4rem;
+  border-top: 1px solid var(--border);
 }
 @media (max-width: 44.9375em) {
   .menu {

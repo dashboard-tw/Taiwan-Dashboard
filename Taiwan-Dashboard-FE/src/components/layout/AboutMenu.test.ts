@@ -26,7 +26,14 @@ describe('AboutMenu', () => {
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
     const text = w.get('#about-menu').text()
-    for (const label of ['關於本站', '開放資料 API', '應用活化', '使用說明']) {
+    for (const label of [
+      '關於本站',
+      '開放資料 API',
+      '應用活化',
+      '使用說明',
+      'LINE 官方帳號',
+      'Discord',
+    ]) {
       expect(text).toContain(label)
     }
     await w.get('#about-menu a').trigger('keydown', { key: 'Escape' })

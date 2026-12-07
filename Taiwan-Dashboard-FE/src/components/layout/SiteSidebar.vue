@@ -13,6 +13,7 @@ import { useCatalog } from '../../stores/catalog'
 import { useTyphoonAlert } from '../../composables/useTyphoonAlert'
 import { useElectionAlert } from '../../composables/useElectionAlert'
 import { useDisasterAlert } from '../../composables/useDisasterAlert'
+import BrandIcon from '../BrandIcon.vue'
 
 const props = defineProps<{ collapsed: boolean; open: boolean }>()
 
@@ -275,10 +276,10 @@ const toolsOpen = ref(false)
     <hr class="divider" />
     <nav class="community" aria-label="社群">
       <a href="https://line.dashboard.tw/" title="LINE 官方帳號">
-        <span class="mi line" aria-hidden="true">chat_bubble</span><span>LINE 官方帳號</span>
+        <BrandIcon name="line" /><span>LINE 官方帳號</span>
       </a>
       <a href="https://discord.gg/gU5gndueZH" rel="noopener" title="Discord">
-        <span class="mi" aria-hidden="true">forum</span><span>Discord</span>
+        <BrandIcon name="discord" /><span>Discord</span>
       </a>
     </nav>
   </aside>
@@ -430,9 +431,6 @@ nav a[aria-current='page'] {
 }
 .community a {
   white-space: nowrap;
-}
-.community .line {
-  color: #06c755;
 }
 .county-skeleton {
   display: flex;
