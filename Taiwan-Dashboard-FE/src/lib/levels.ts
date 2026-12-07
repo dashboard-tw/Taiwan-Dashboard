@@ -376,7 +376,31 @@ export const STATUS_LEVELS: Record<string, Level[]> = {
   'quake-intensity-dist': QUAKE_INTENSITY_LEVELS,
 }
 
+export const DROUGHT_LEVELS: Level[] = [
+  { min: 0, label: '沒有', color: 'var(--surface-muted)', ink: 'var(--text-secondary)' },
+  { min: 1, label: '水情稍緊', color: '#00a651', ink: '#ffffff' },
+  { min: 2, label: '一階限水', color: '#fff200', ink: '#1c1917' },
+  { min: 3, label: '二階限水', color: '#f7941d', ink: '#1c1917' },
+  { min: 4, label: '三階限水', color: '#ed1c24', ink: '#ffffff' },
+]
+
+export const SIGNAL_LEVELS: Level[] = [
+  { min: -1e9, label: '藍燈', color: '#0068b7', ink: '#ffffff' },
+  { min: 17, label: '黃藍燈', color: '#4fa3d9', ink: '#1c1917' },
+  { min: 23, label: '綠燈', color: '#009944', ink: '#ffffff' },
+  { min: 32, label: '黃紅燈', color: '#f39800', ink: '#1c1917' },
+  { min: 38, label: '紅燈', color: '#e60012', ink: '#ffffff' },
+]
+
+export const TREND_LEVEL_STYLE: Record<string, 'points' | 'lines'> = {
+  'business-signal-trend': 'points',
+  'power-forecast': 'lines',
+  'power-reserve': 'lines',
+}
+
 export function levelsFor(slug: string, topic: string, unit: string): Level[] | null {
+  if (slug === 'drought-alert-history') return DROUGHT_LEVELS
+  if (slug === 'business-signal-trend') return SIGNAL_LEVELS
   if (slug === 'river-alert-margin') return RIVER_MARGIN_LEVELS
   if (slug === 'quake-max-intensity-by-county' || slug === 'quake-latest-intensity')
     return QUAKE_MAX_INTENSITY_LEVELS
@@ -397,7 +421,8 @@ export function levelsFor(slug: string, topic: string, unit: string): Level[] | 
   )
     return CLOSURE_LEVELS
   if (FACILITY_LEVELS[slug]) return FACILITY_LEVELS[slug]!
-  if (slug === 'power-reserve' || slug === 'power-reserve-forecast') return RESERVE_LEVELS
+  if (slug === 'power-reserve' || slug === 'power-reserve-forecast' || slug === 'power-forecast')
+    return RESERVE_LEVELS
   if (slug === 'shelter-open') return SHELTER_PEOPLE_LEVELS
   if (slug === 'river-quality-by-county' || slug === 'river-quality-worst') return RPI_LEVELS
   if (slug === 'debris-flow-alert') return DEBRIS_LEVELS

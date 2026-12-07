@@ -22,6 +22,7 @@ import {
   SERIES_COLORS,
   SERIES_COLORS_DARK,
   STATUS_LEVELS,
+  TREND_LEVEL_STYLE,
   autoLevels,
   levelIn,
   levelsFor,
@@ -678,17 +679,62 @@ const timeOptions = computed<ApexOptions>(() => {
       : names.map((_, i) => seriesPalette.value[i % seriesPalette.value.length]!)
   const step = timeStep.value
   const stacked = props.type === 'TimelineStackedChart'
+  const ls = levels.value
+  const mark =
+    ls && !stacked && names.length === 1 ? TREND_LEVEL_STYLE[props.component.slug] : undefined
+  const ys = timeSeries.value.flatMap((s) => s.data.map((p) => p.y)).filter((v) => v !== null)
+  const lines = mark === 'lines' ? ls!.slice(1) : []
   return {
     chart: { type: stacked ? 'area' : 'line', stacked },
-    colors,
+    colors: mark === 'points' ? ['#a8a29e'] : colors,
     stroke: { width: stacked ? 1 : 2, curve: 'monotoneCubic' },
     fill: stacked ? { type: 'solid', opacity: 0.8 } : undefined,
     markers: {
       size: 3,
       strokeWidth: 0,
       hover: { size: 5 },
+      discrete:
+        mark === 'points'
+          ? (timeSeries.value[0]?.data ?? []).flatMap((p, i) =>
+              p.y === null
+                ? []
+                : [
+                    {
+                      seriesIndex: 0,
+                      dataPointIndex: i,
+                      fillColor: levelIn(ls!, p.y).color,
+                      strokeColor: levelIn(ls!, p.y).color,
+                      size: 3,
+                    },
+                  ],
+            )
+          : [],
     },
-    legend: { show: names.length > 1, position: 'bottom' },
+    legend:
+      mark === 'points'
+        ? {
+            show: true,
+            showForSingleSeries: true,
+            position: 'bottom',
+            customLegendItems: ls!.map((l) => l.label),
+            markers: { fillColors: ls!.map((l) => l.color) },
+            onItemClick: { toggleDataSeries: false },
+          }
+        : { show: names.length > 1, position: 'bottom' },
+    annotations: lines.length
+      ? {
+          yaxis: lines.map((l) => ({
+            y: l.min,
+            borderColor: l.color,
+            strokeDashArray: 5,
+            label: {
+              text: `${l.min}${unit.value}`,
+              borderWidth: 0,
+              style: { background: 'transparent', color: l.color, fontSize: '11px' },
+            },
+          })),
+        }
+      : undefined,
     dataLabels: { enabled: false },
     xaxis: {
       type: 'datetime',
@@ -702,6 +748,12 @@ const timeOptions = computed<ApexOptions>(() => {
       },
     },
     yaxis: {
+      ...(lines.length && ys.length
+        ? {
+            min: Math.max(0, Math.floor(Math.min(...ys, lines[0]!.min) - 1)),
+            max: Math.ceil(Math.max(...ys, lines[lines.length - 1]!.min) + 1),
+          }
+        : {}),
       labels: {
         formatter: (v: number) =>
           axisNumber(

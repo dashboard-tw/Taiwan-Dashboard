@@ -13,6 +13,8 @@ import {
   RAIN_24H_LEVELS,
   RAIN_CHANCE_LEVELS,
   CLOSURE_LEVELS,
+  DROUGHT_LEVELS,
+  SIGNAL_LEVELS,
   DEBRIS_LEVELS,
   SPEED_LEVELS,
   TEMP_LEVELS,
@@ -227,5 +229,17 @@ describe('auto levels', () => {
     ])
     expect(levelsFor('quake-latest-intensity', 'earthquake', '級')).toBe(QUAKE_MAX_INTENSITY_LEVELS)
     expect(autoLevels([null], '人')).toBeNull()
+  })
+})
+
+describe('drought, business signal and reserve trend levels', () => {
+  it('uses the official signal colors', () => {
+    expect(levelsFor('drought-alert-history', 'reservoir', '級')).toBe(DROUGHT_LEVELS)
+    expect(levelIn(DROUGHT_LEVELS, 4).label).toBe('三階限水')
+    expect(levelsFor('business-signal-trend', 'economy', '分')).toBe(SIGNAL_LEVELS)
+    expect(levelIn(SIGNAL_LEVELS, 16).label).toBe('藍燈')
+    expect(levelIn(SIGNAL_LEVELS, 32).label).toBe('黃紅燈')
+    expect(levelIn(SIGNAL_LEVELS, 38).label).toBe('紅燈')
+    expect(levelsFor('power-forecast', 'power', '%')?.[1]?.min).toBe(6)
   })
 })
