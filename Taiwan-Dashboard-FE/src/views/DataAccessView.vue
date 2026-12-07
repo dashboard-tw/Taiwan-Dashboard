@@ -81,7 +81,11 @@ const keyLink = computed(() => (auth.me ? '/me/api-key' : '/login?redirect=/me/a
         </li>
       </ul>
       <div class="actions">
-        <RouterLink :to="keyLink" class="btn primary">
+        <RouterLink
+          :to="keyLink"
+          class="btn primary"
+          :style="auth.loaded ? undefined : { visibility: 'hidden' }"
+        >
           {{ auth.me ? '我的 API 憑證' : '申請 API 憑證' }}
         </RouterLink>
         <RouterLink to="/developers" class="btn">API 文件</RouterLink>
