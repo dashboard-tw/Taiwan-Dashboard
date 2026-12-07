@@ -29,6 +29,7 @@ const agplBadge = '/badges/agplv3.png'
       <a href="https://www.youtube.com/watch?v=RBH7fTgMCIU" rel="noopener">介紹影片</a>
       <a href="https://github.com/dashboard-tw" rel="noopener">GitHub</a>
       <a href="https://discord.gg/gU5gndueZH" rel="noopener">Discord</a>
+      <a href="https://line.dashboard.tw/">LINE 官方帳號</a>
     </nav>
     <p class="badge">
       <a

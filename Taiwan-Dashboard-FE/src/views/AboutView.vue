@@ -828,6 +828,10 @@ const shown = computed(() => {
         想交流或即時討論，歡迎加入我們的
         <a href="https://discord.gg/gU5gndueZH" rel="noopener">Discord</a>。
       </p>
+      <p>
+        想在 LINE 查天氣和空氣品質，可以加入我們的
+        <a href="https://line.dashboard.tw/">LINE 官方帳號</a>。
+      </p>
     </div>
   </div>
 </template>
