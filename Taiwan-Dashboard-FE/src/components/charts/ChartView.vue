@@ -1365,7 +1365,7 @@ defineExpose({ pngDataUrl })
 .list {
   height: 100%;
   margin: 0;
-  padding: 0;
+  padding: 0 0.75rem 0 0;
   overflow-y: auto;
   list-style: none;
 }
