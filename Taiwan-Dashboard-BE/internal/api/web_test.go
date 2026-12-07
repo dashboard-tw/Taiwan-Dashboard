@@ -134,6 +134,9 @@ func TestNotIndexableUntilLaunch(t *testing.T) {
 	if got := webGet(open, "/").Header().Get("X-Robots-Tag"); got != "" {
 		t.Errorf("indexable site still sends X-Robots-Tag %q", got)
 	}
+	if got := webGet(open, "/data-access").Header().Get("X-Robots-Tag"); got != "noindex, nofollow" {
+		t.Errorf("/data-access: X-Robots-Tag %q", got)
+	}
 	body := webGet(open, "/robots.txt").Body.String()
 	if strings.Contains(body, "Disallow: /\n") || !strings.Contains(body, "Disallow: /admin") {
 		t.Errorf("indexable robots.txt %q", body)

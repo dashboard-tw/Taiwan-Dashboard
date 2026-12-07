@@ -120,7 +120,7 @@ func webHeaders(c *gin.Context, p string) {
 		h.Set("X-Frame-Options", "SAMEORIGIN")
 	}
 	// 警報測試頁不給搜尋引擎收錄；robots.txt 不擋，讓搜尋引擎看得到這個標頭
-	if p == "/test" || strings.HasPrefix(p, "/test/") {
+	if p == "/test" || strings.HasPrefix(p, "/test/") || p == "/data-access" {
 		h.Set("X-Robots-Tag", "noindex, nofollow")
 	}
 }
