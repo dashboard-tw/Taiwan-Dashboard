@@ -48,6 +48,9 @@ const draws = computed(
 )
 const staggers = computed(() => !!props.animated && !reducedMotion && props.type === 'bar')
 const sweeps = computed(() => !!props.animated && !reducedMotion && props.type === 'donut')
+const waits = computed(() => !!props.animated && !reducedMotion && !draws.value && !sweeps.value)
+const ready = ref(typeof IntersectionObserver === 'undefined')
+let readyObserver: IntersectionObserver | null = null
 
 type Point = number | null | { x?: unknown; y?: unknown; [k: string]: unknown }
 
@@ -308,7 +311,21 @@ watch(
     sweepFrame = 0
   },
 )
+onMounted(() => {
+  if (ready.value || !waits.value || !box.value) {
+    ready.value = true
+    return
+  }
+  readyObserver = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return
+    ready.value = true
+    readyObserver?.disconnect()
+    readyObserver = null
+  })
+  readyObserver.observe(box.value)
+})
 onBeforeUnmount(() => {
+  readyObserver?.disconnect()
   drawObserver?.disconnect()
   cancelAnimationFrame(sweepFrame)
 })
@@ -418,8 +435,13 @@ onBeforeUnmount(() => legendObserver?.disconnect())
 </script>
 
 <template>
-  <div ref="box" class="apex-box">
+  <div
+    ref="box"
+    class="apex-box"
+    :style="{ minHeight: typeof height === 'number' ? `${height}px` : undefined }"
+  >
     <VueApexCharts
+      v-if="ready"
       ref="chart"
       :type="type"
       :series="series"
