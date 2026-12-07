@@ -1,0 +1,6 @@
+Contact: mailto:support@dashboard.tw
+Contact: https://github.com/dashboard-tw/Taiwan-Dashboard/security/advisories/new
+Expires: 2027-11-30T23:59:59+08:00
+Preferred-Languages: zh-TW, en
+Canonical: https://dashboard.tw/.well-known/security.txt
+Policy: https://github.com/dashboard-tw/Taiwan-Dashboard/security/policy
