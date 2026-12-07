@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import type { ApexOptions } from 'apexcharts'
+import type { ApexOptions, ApexTooltipCustomOpts } from 'apexcharts'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import 'apexcharts/bar'
 import 'apexcharts/line'
@@ -419,11 +419,83 @@ const themed = computed<ApexOptions>(() => {
     legend: { fontSize: '0.75rem', ...props.options.legend },
     tooltip: {
       theme: dark ? 'dark' : 'light',
+      followCursor: true,
       ...props.options.tooltip,
+      custom: props.options.tooltip?.custom ?? tipHtml,
       style: { fontSize: '0.75rem', ...props.options.tooltip?.style },
     },
   }
 })
+
+type TipArgs = {
+  series: (number | null)[] | (number | null)[][]
+  seriesIndex: number
+  dataPointIndex: number
+  w: {
+    config: { series: unknown[]; xaxis?: { type?: string }; tooltip?: { shared?: boolean } }
+    globals: {
+      labels: (string | number)[]
+      categoryLabels?: (string | number)[]
+      seriesNames: string[]
+      seriesX: number[][]
+      colors: string[]
+      collapsedSeriesIndices?: number[]
+    }
+  }
+}
+
+const esc = (s: unknown) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  )
+
+function tipHtml(opts: ApexTooltipCustomOpts): string {
+  const { series, seriesIndex, dataPointIndex, w } = opts as unknown as TipArgs
+  const tip = props.options.tooltip
+  const yf = (tip?.y as { formatter?: (v: number) => string } | undefined)?.formatter
+  const xf = (tip?.x as { formatter?: (v: number) => string } | undefined)?.formatter
+  const val = (v: number | null | undefined) =>
+    v === null || v === undefined || Number.isNaN(v) ? '—' : yf ? yf(v) : String(v)
+  const g = w.globals
+  const si = Math.max(0, seriesIndex)
+  const box = (name: string, body: string) =>
+    `<div class="dtw-tip">${name ? `<span class="dtw-tip-name">${esc(name)}</span>` : ''}${body}</div>`
+  const one = (name: string, v: number | null | undefined) =>
+    box(name, `<strong class="dtw-tip-value">${esc(val(v))}</strong>`)
+  const flat = series as (number | null)[]
+  const grid = series as (number | null)[][]
+  if (props.type === 'donut' || props.type === 'polarArea' || props.type === 'radialBar')
+    return one(String(g.labels[si] ?? ''), flat[si])
+  if (props.type === 'treemap') {
+    const p = (w.config.series[si] as { data?: { x?: unknown; y?: number }[] })?.data?.[
+      dataPointIndex
+    ]
+    return one(String(p?.x ?? ''), p?.y)
+  }
+  const x =
+    w.config.xaxis?.type === 'datetime'
+      ? xf
+        ? xf(g.seriesX[si]?.[dataPointIndex] ?? 0)
+        : ''
+      : String((g.categoryLabels?.length ? g.categoryLabels : g.labels)[dataPointIndex] ?? '')
+  const shown = g.seriesNames
+    .map((n, i) => ({ n, i }))
+    .filter(({ i }) => !g.collapsedSeriesIndices?.includes(i))
+  const shared = (props.type === 'line' || props.type === 'area') && shown.length > 1
+  if (shared)
+    return box(
+      x,
+      shown
+        .map(
+          ({ n, i }) =>
+            `<span class="dtw-tip-row"><i style="background:${esc(g.colors[i])}"></i>${esc(n)}<strong>${esc(val(grid[i]?.[dataPointIndex]))}</strong></span>`,
+        )
+        .join(''),
+    )
+  const name = shown.length > 1 ? `${x}・${g.seriesNames[si] ?? ''}` : x
+  return one(name, grid[si]?.[dataPointIndex])
+}
 
 async function pngDataUrl(): Promise<string | null> {
   const res = await chart.value?.chart?.dataURI()

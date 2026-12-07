@@ -18,7 +18,6 @@ function ensureBox(): HTMLDivElement {
   box = document.createElement('div')
   box.className = 'chart-tip'
   box.setAttribute('aria-hidden', 'true')
-  box.hidden = true
   document.body.appendChild(box)
   return box
 }
@@ -51,8 +50,22 @@ function place(x: number, y: number) {
   b.style.top = `${Math.max(8, top)}px`
 }
 
+function show(x: number, y: number) {
+  const b = ensureBox()
+  if (!b.classList.contains('on')) {
+    b.removeAttribute('data-positioned')
+    place(x, y)
+    b.classList.add('on')
+    requestAnimationFrame(() => {
+      if (b.classList.contains('on')) b.setAttribute('data-positioned', 'true')
+    })
+    return
+  }
+  place(x, y)
+}
+
 function hide() {
-  if (box) box.hidden = true
+  box?.classList.remove('on')
   owner = null
 }
 
@@ -67,8 +80,7 @@ export const vTip: Directive<TipEl, string | undefined> = {
         owner = el
         render(el._tip)
       }
-      ensureBox().hidden = false
-      place(m.clientX, m.clientY)
+      show(m.clientX, m.clientY)
     }
     el._tipOff = () => {
       if (owner === el) hide()

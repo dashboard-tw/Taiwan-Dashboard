@@ -485,56 +485,85 @@ main:focus:not(:focus-visible) {
 }
 
 .apexcharts-tooltip.apexcharts-theme-dark,
-.apexcharts-tooltip.apexcharts-theme-light {
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--surface);
-  color: var(--text-primary);
-  box-shadow: 0 0 0.3rem rgb(0 0 0 / 0.45);
-}
-.apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-title,
-.apexcharts-tooltip.apexcharts-theme-light .apexcharts-tooltip-title {
-  margin-bottom: 0;
-  padding: 0.35rem 0.6rem 0;
-  border-bottom: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.75rem !important;
-}
-.apexcharts-tooltip-series-group {
-  padding: 0.1rem 0.6rem 0.35rem;
-}
-.apexcharts-tooltip-text-y-value {
-  color: var(--text-primary);
-  font-size: 1rem;
-  font-weight: 500;
-}
-.apexcharts-tooltip-text-y-label {
-  color: var(--text-secondary);
-}
-
+.apexcharts-tooltip.apexcharts-theme-light,
 .chart-tip {
-  position: fixed;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
   background: var(--surface);
-  box-shadow: 0 0 0.3rem rgb(0 0 0 / 0.45);
+  box-shadow: 0 0 0.5rem rgb(0 0 0 / 0.4);
   color: var(--text-primary);
-  white-space: nowrap;
-  pointer-events: none;
+  padding: 0;
+  transform: translateY(0.25rem);
+  transition:
+    opacity 0.15s ease-out,
+    transform 0.15s ease-out;
 }
-.chart-tip[hidden] {
+.apexcharts-tooltip.apexcharts-active,
+.chart-tip.on {
+  opacity: 1;
+  transform: none;
+}
+.apexcharts-tooltip.apexcharts-active[data-positioned='true'],
+.chart-tip.on[data-positioned='true'] {
+  transition:
+    opacity 0.15s ease-out,
+    transform 0.15s ease-out,
+    left 0.12s ease-out,
+    top 0.12s ease-out;
+}
+.apexcharts-tooltip-arrow {
   display: none;
 }
+.dtw-tip,
+.chart-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.4rem 0.65rem;
+  white-space: nowrap;
+}
+.dtw-tip-name,
 .chart-tip-name {
   color: var(--text-secondary);
   font-size: 0.75rem;
 }
+.dtw-tip-value,
 .chart-tip-value {
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dtw-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+}
+.dtw-tip-row i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+.dtw-tip-row strong {
+  margin-left: auto;
+  padding-left: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tip {
+  position: fixed;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apexcharts-tooltip,
+  .apexcharts-tooltip.apexcharts-active,
+  .apexcharts-tooltip.apexcharts-active[data-positioned='true'],
+  .chart-tip,
+  .chart-tip.on,
+  .chart-tip.on[data-positioned='true'] {
+    transform: none;
+    transition: none;
+  }
 }
