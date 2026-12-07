@@ -208,13 +208,15 @@ function runSweep(el: HTMLElement, tries = 0) {
     return
   }
   const pie = el.querySelector<SVGGElement>('.apexcharts-pie')
-  if (pie) pie.style.visibility = ''
+  const show = () => {
+    if (pie) pie.style.visibility = ''
+  }
   sweepFrame = 0
-  if (!total || paths.length !== values.length) return
+  if (!total || paths.length !== values.length) return show()
   const ref = orig.find((d) => d)
   const radii = [...(ref ?? '').matchAll(/A\s*([\d.]+)/g)].map((m) => Number(m[1]))
   const start = /M\s*([\d.-]+)[\s,]+([\d.-]+)/.exec(ref ?? '')
-  if (radii.length < 2 || !start) return
+  if (radii.length < 2 || !start) return show()
   const R = radii[0]!
   const r = radii[1]!
   const ends: number[] = []
@@ -227,6 +229,9 @@ function runSweep(el: HTMLElement, tries = 0) {
   const labels = el.querySelectorAll<SVGGElement>('.apexcharts-pie .apexcharts-datalabels')
   for (const l of labels) l.style.opacity = '0'
   const count = countText(el.querySelector('.apexcharts-datalabel-value'))
+  for (const p of paths) p.setAttribute('d', '')
+  count?.(0)
+  show()
   const t0 = performance.now()
   const step = (now: number) => {
     const f = eased(Math.min(1, (now - t0) / SWEEP_MS))
