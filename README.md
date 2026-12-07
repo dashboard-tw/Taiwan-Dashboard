@@ -297,6 +297,8 @@ docs/                   設定說明與品牌素材
 
 程式碼採用 [AGPL-3.0](LICENSE) 授權。修改後對外提供服務，也要公開修改後的原始碼。
 
+圖表使用 ApexCharts 與 vue3-apexcharts。這兩個套件不是開源授權，也沒有包含在本倉庫中。自行架設前，請先確認你的組織符合 [ApexCharts 授權](https://apexcharts.com/license)的條件。詳見 [NOTICE](NOTICE)。
+
 網站上的資料依各機關的授權條款使用，多數為[政府資料開放授權條款－第 1 版](https://data.gov.tw/license)。
 
 ## English
@@ -311,6 +313,7 @@ The site turns Taiwan government open data into charts and maps, including weath
 - Contributing: issues and pull requests are welcome in English or Chinese. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - Security: please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 - License: [AGPL-3.0](LICENSE).
+- Charts use ApexCharts and vue3-apexcharts, which are not open source and are not included in this repository. If you host your own copy, get your own [ApexCharts license](https://apexcharts.com/license) first. See [NOTICE](NOTICE).
 
 ---
 
