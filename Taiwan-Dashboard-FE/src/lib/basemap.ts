@@ -108,4 +108,17 @@ export function applyMapSettings(m: MapLibreMap, s: MapSettings) {
   show('photo', s.basemap === 'photo')
   for (const id of ['hillshade', 'landuse', 'village'] as const) show(id, s.overlays.includes(id))
   show('buildings-3d', s.buildings)
+  if (s.terrain && !m.getSource('terrain'))
+    m.addSource('terrain', {
+      type: 'raster-dem',
+      tiles: [`${location.origin}/assets/terrain/{z}/{x}/{y}.png`],
+      encoding: 'terrarium',
+      tileSize: 256,
+      maxzoom: 11,
+      bounds: [119.95, 21.85, 122.05, 25.35],
+      attribution: `地形：${NLSC}`,
+    })
+  const on = !!m.getTerrain()
+  if (s.terrain && !on) m.setTerrain({ source: 'terrain', exaggeration: 1.5 })
+  if (!s.terrain && on) m.setTerrain(null)
 }

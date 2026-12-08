@@ -45,6 +45,7 @@ func robots(indexable bool, base string) gin.HandlerFunc {
 func webHandler(dir, base string, catalog catalogFunc) gin.HandlerFunc {
 	root, _ := filepath.Abs(dir)
 	index := filepath.Join(root, "index.html")
+	terrainDir := filepath.Join(filepath.Dir(root), "terrain")
 	return func(c *gin.Context) {
 		p := c.Request.URL.Path
 		if strings.HasPrefix(p, "/api/") || p == "/api" || strings.HasPrefix(p, "/downloads/") ||
@@ -53,6 +54,10 @@ func webHandler(dir, base string, catalog catalogFunc) gin.HandlerFunc {
 			return
 		}
 		webHeaders(c, p)
+		if strings.HasPrefix(p, "/assets/terrain/") {
+			serveTerrain(c, terrainDir, strings.TrimPrefix(p, "/assets/terrain/"))
+			return
+		}
 		name := filepath.Join(root, filepath.FromSlash(path.Clean("/"+p)))
 		if name != root && strings.HasPrefix(name, root+string(filepath.Separator)) {
 			if st, err := os.Stat(name); err == nil && !st.IsDir() {

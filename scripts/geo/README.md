@@ -41,3 +41,49 @@ psql -tA -f scripts\geo\county-seed.sql -d $env:DATABASE_URL
 ```powershell
 psql -c "DROP SCHEMA import_tmp CASCADE;" -d $env:DATABASE_URL
 ```
+
+## 村里界線
+
+`Taiwan-Dashboard-BE/migrations/00142_village.sql` 用同樣的方法產生。
+
+| 項目 | 內容 |
+|---|---|
+| 資料集 | [村里界圖(TWD97經緯度)](https://data.gov.tw/dataset/7438) |
+| 提供機關 | 內政部國土測繪中心 |
+| 版本 | `VILLAGE_NLSC_1151126`（民國 115 年 11 月 26 日） |
+| 授權 | 政府資料開放授權條款－第 1 版 |
+
+壓縮檔裡還有 `Village_Sanhe.shp`，是屏東縣瑪家鄉三和村，要一起匯入：
+
+```powershell
+shp2pgsql -s 4326 -W UTF-8 -g geom VILLAGE_NLSC_1151126.shp import_tmp.village | psql -q -v ON_ERROR_STOP=1 -d $env:DATABASE_URL
+```
+
+```powershell
+shp2pgsql -a -s 4326 -W UTF-8 -g geom Village_Sanhe.shp import_tmp.village | psql -q -v ON_ERROR_STOP=1 -d $env:DATABASE_URL
+```
+
+```powershell
+psql -tA -f scripts\geo\village-seed.sql -d $env:DATABASE_URL
+```
+
+沒有村里代碼的未編定區域不匯入。
+
+## 地形圖磚
+
+地圖的 3D 地形用內政部 20 公尺網格數值地形模型產生。
+
+| 項目 | 內容 |
+|---|---|
+| 資料集 | [內政部20公尺網格數值地形模型資料](https://data.gov.tw/dataset/35430) |
+| 提供機關 | 內政部 |
+| 檔案 | 不分幅_全台及澎湖DEM 的 `dem_20m.tif` |
+| 授權 | 政府資料開放授權條款－第 1 版 |
+
+在 backend 資料夾執行：
+
+```powershell
+go run ./cmd/terraintiles -in dem_20m.tif -tfw dem_20m.tfw -out terrain -maxzoom 11
+```
+
+輸出的 `terrain` 資料夾放在網站資料夾旁邊。網站從 `/assets/terrain/` 提供圖磚，海面沒有檔案時回傳高度 0 的圖磚。

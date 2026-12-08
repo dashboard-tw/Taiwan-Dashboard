@@ -27,6 +27,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: backendUrl, changeOrigin: true },
       '/downloads': { target: backendUrl, changeOrigin: true },
+      '/assets/terrain': { target: backendUrl, changeOrigin: true },
     },
   },
 })
