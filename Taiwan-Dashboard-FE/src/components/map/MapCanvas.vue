@@ -112,7 +112,7 @@ onMounted(async () => {
           15.5,
           ['coalesce', ['get', 'render_min_height'], 0],
         ],
-        'fill-extrusion-opacity': 0.75,
+        'fill-extrusion-opacity': 0.9,
       },
     })
     ready.value = true
@@ -504,7 +504,7 @@ function countyOpacity(): maplibregl.ExpressionSpecification {
 }
 
 function buildingColor() {
-  return resolvedTheme.value === 'dark' ? '#2b3038' : '#cfd4db'
+  return resolvedTheme.value === 'dark' ? '#5a616c' : '#bcc2ca'
 }
 
 async function sync() {
