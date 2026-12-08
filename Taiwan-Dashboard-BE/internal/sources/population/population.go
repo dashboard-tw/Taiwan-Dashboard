@@ -20,7 +20,7 @@ import (
 const DefaultURL = "https://www.ris.gov.tw/rs-opendata/api/v1/datastore/ODRP019/%d?page=%d"
 
 type County struct {
-	Code, Town                           string
+	Code, Town, Village                  string
 	Households, Population, Male, Female int
 }
 
@@ -95,6 +95,9 @@ func ParsePage(body []byte) (Page, error) {
 		if len(code) >= 8 {
 			c.Town = code[:8]
 		}
+		if len(code) == 11 {
+			c.Village = code
+		}
 		var err error
 		if c.Households, err = sum(r, hhKeys); err != nil {
 			return Page{}, err
@@ -128,27 +131,33 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 
 const maxPages = 20
 
-func (p *Pipeline) fetchYear(ctx context.Context, env pipeline.Env, roc int) (map[string]*County, map[string]*County, int, error) {
+type yearData struct {
+	counties, towns, villages map[string]*County
+	rows                      int
+}
+
+func (p *Pipeline) fetchYear(ctx context.Context, env pipeline.Env, roc int) (*yearData, error) {
 	url := p.URL
 	if url == "" {
 		url = DefaultURL
 	}
 	out := map[string]*County{}
 	towns := map[string]*County{}
+	vills := map[string]*County{}
 	villages := 0
 	for page, total := 1, 1; page <= total && page <= maxPages; page++ {
 		u := fmt.Sprintf(url, roc, page)
 		body, err := env.Fetch.Get(ctx, u, u)
 		var he *pipeline.HTTPError
 		if errors.As(err, &he) && he.Status == 404 && page == 1 {
-			return nil, nil, 0, nil
+			return nil, nil
 		}
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, err
 		}
 		pg, err := ParsePage(body)
 		if err != nil {
-			return nil, nil, 0, fmt.Errorf("%d 年第 %d 頁：%w", roc, page, err)
+			return nil, fmt.Errorf("%d 年第 %d 頁：%w", roc, page, err)
 		}
 		total = pg.TotalPages
 		for _, r := range pg.Rows {
@@ -170,13 +179,22 @@ func (p *Pipeline) fetchYear(ctx context.Context, env pipeline.Env, roc int) (ma
 				t.Households += r.Households
 				t.Population += r.Population
 			}
+			if r.Village != "" {
+				v := vills[r.Village]
+				if v == nil {
+					v = &County{Code: r.Code, Town: r.Town, Village: r.Village}
+					vills[r.Village] = v
+				}
+				v.Households += r.Households
+				v.Population += r.Population
+			}
 			villages++
 		}
 	}
 	if villages == 0 {
-		return nil, nil, 0, nil
+		return nil, nil
 	}
-	return out, towns, villages, nil
+	return &yearData{counties: out, towns: towns, villages: vills, rows: villages}, nil
 }
 
 func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
@@ -189,6 +207,10 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	if err != nil {
 		return res, err
 	}
+	knownVillage, err := codes(ctx, env, `SELECT code FROM ref.village`)
+	if err != nil {
+		return res, err
+	}
 	latest := env.Now().In(pipeline.Taipei).Year() - 1
 	stored := 0
 	tx, err := env.DB.BeginTx(ctx, nil)
@@ -197,15 +219,15 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	}
 	defer tx.Rollback()
 	for year := latest; year >= latest-3 && stored < 2; year-- {
-		counties, towns, villages, err := p.fetchYear(ctx, env, year-1911)
+		yd, err := p.fetchYear(ctx, env, year-1911)
 		if err != nil {
 			return res, err
 		}
-		if counties == nil {
+		if yd == nil {
 			continue
 		}
-		res.RowsFetched += villages
-		for code, c := range counties {
+		res.RowsFetched += yd.rows
+		for code, c := range yd.counties {
 			if !known[code] {
 				res.Warnf("%d 年有對不到的縣市代碼 %s", year, code)
 				continue
@@ -224,7 +246,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 			res.RowsInserted += int(n)
 		}
 		var unknown []string
-		for code, t := range towns {
+		for code, t := range yd.towns {
 			if !knownTown[code] {
 				unknown = append(unknown, code)
 				continue
@@ -242,6 +264,25 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		if len(unknown) > 0 {
 			sort.Strings(unknown)
 			res.Warnf("%d 年有對不到的鄉鎮代碼 %s", year, strings.Join(unknown, "、"))
+		}
+		missing := 0
+		for code, v := range yd.villages {
+			if !knownVillage[code] {
+				missing++
+				continue
+			}
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO data.population_village (year, village_code, households, population)
+				VALUES ($1, $2, $3, $4)
+				ON CONFLICT (year, village_code) DO UPDATE SET
+					households = EXCLUDED.households, population = EXCLUDED.population, ingested_at = now()`,
+				year, code, v.Households, v.Population); err != nil {
+				return res, fmt.Errorf("upsert village population %d %s: %w", year, code, err)
+			}
+			res.RowsInserted++
+		}
+		if missing > 0 {
+			res.Warnf("%d 年有 %d 個村里對不到村里界", year, missing)
 		}
 		if stored == 0 {
 			res.ObserveTime(time.Date(year, 12, 31, 0, 0, 0, 0, pipeline.Taipei))

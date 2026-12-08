@@ -4053,6 +4053,125 @@
       ]
     },
     {
+      "slug": "village-population-density",
+      "name": "各村里人口密度",
+      "topic": "population",
+      "short_desc": "人口密度最高的村里",
+      "long_desc": "年底戶籍人口除以村里面積。村里界線來自內政部國土測繪中心。地圖模式要先選縣市，才會畫出各村里。",
+      "use_case": "看縣市裡人口集中在哪些村里。",
+      "dataset_ids": [
+        "population_year"
+      ],
+      "time_range": "current",
+      "chart_types": [
+        "BarChart"
+      ],
+      "colors": [
+        "#3182bd"
+      ],
+      "unit": "人/km²",
+      "decimals": 0,
+      "links": [
+        "https://data.gov.tw/dataset/7438",
+        "https://www.ris.gov.tw/app/portal/346"
+      ],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH y AS (SELECT max(year) AS year FROM data.population_village)\nSELECT co.short_name || t.name || v.name AS x_axis, round(p.population / v.area_km2) AS data\nFROM data.population_village p\nJOIN y ON y.year = p.year\nJOIN ref.village v ON v.code = p.village_code\nJOIN ref.town t ON t.code = v.town_code\nJOIN ref.county co ON co.code = t.county_code\nWHERE v.area_km2 > 0\nORDER BY data DESC, x_axis\nLIMIT 15"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH y AS (SELECT max(year) AS year FROM data.population_village)\nSELECT t.name || v.name AS x_axis, round(p.population / v.area_km2) AS data\nFROM data.population_village p\nJOIN y ON y.year = p.year\nJOIN ref.village v ON v.code = p.village_code\nJOIN ref.town t ON t.code = v.town_code\nJOIN ref.county co ON co.code = t.county_code\nWHERE v.area_km2 > 0 AND t.county_code = :county\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ],
+      "map_layers": [
+        {
+          "title": "村里人口密度",
+          "layer_type": "fill",
+          "source_type": "query",
+          "geojson_sql": "WITH y AS (SELECT max(year) AS year FROM data.population_village)\nSELECT ST_AsGeoJSON(v.boundary, 4) AS geometry, t.name || v.name AS village, p.population,\n       round(p.population / nullif(v.area_km2, 0)) AS density\nFROM ref.village v\nJOIN ref.town t ON t.code = v.town_code\nLEFT JOIN data.population_village p ON p.village_code = v.code AND p.year = (SELECT year FROM y)\nWHERE t.county_code = :county",
+          "style": {
+            "legend": [
+              {
+                "label": "1,000 人以下",
+                "color": "#eff3ff"
+              },
+              {
+                "label": "1,000–5,000 人",
+                "color": "#bdd7e7"
+              },
+              {
+                "label": "5,000–1 萬人",
+                "color": "#6baed6"
+              },
+              {
+                "label": "1–3 萬人",
+                "color": "#3182bd"
+              },
+              {
+                "label": "3 萬人以上",
+                "color": "#08519c"
+              },
+              {
+                "label": "沒有資料",
+                "color": "rgba(150,150,150,0.18)"
+              }
+            ],
+            "paint": {
+              "fill-color": [
+                "case",
+                [
+                  "==",
+                  [
+                    "get",
+                    "density"
+                  ],
+                  null
+                ],
+                "rgba(150,150,150,0.18)",
+                [
+                  "step",
+                  [
+                    "get",
+                    "density"
+                  ],
+                  "#eff3ff",
+                  1000,
+                  "#bdd7e7",
+                  5000,
+                  "#6baed6",
+                  10000,
+                  "#3182bd",
+                  30000,
+                  "#08519c"
+                ]
+              ],
+              "fill-opacity": 0.75,
+              "fill-outline-color": "rgba(255,255,255,0.5)"
+            }
+          },
+          "popup_fields": [
+            {
+              "key": "village",
+              "name": "村里"
+            },
+            {
+              "key": "population",
+              "name": "人口"
+            },
+            {
+              "key": "density",
+              "name": "每平方公里人口"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "slug": "population-change",
       "name": "人口增減率",
       "topic": "population",
@@ -12209,7 +12328,7 @@
         {"component": "population-total", "size": "normal"},
         {"component": "population-by-county", "size": "normal"},
         {"component": "population-change", "size": "normal"},
-        {"component": "population-density", "size": "normal"},
+        {"component": "population-density", "size": "normal"}, {"component": "village-population-density", "size": "normal"},
         {"component": "net-migration-by-county", "size": "normal"},
         {"component": "migration-trend", "size": "normal"},
         {"component": "household-size", "size": "normal"},

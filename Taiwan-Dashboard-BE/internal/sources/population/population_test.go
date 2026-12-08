@@ -52,7 +52,7 @@ func TestRun(t *testing.T) {
 	env := srv.Env(db, time.Date(2027, 3, 1, 9, 0, 0, 0, pipeline.Taipei))
 	p := &Pipeline{URL: srv.URL + "/ris/%d?page=%d"}
 	res, err := p.Run(ctx, env)
-	if err != nil || res.RowsInserted != 4+4 || res.RowsFetched != 10 {
+	if err != nil || res.RowsInserted != 4+4+10 || res.RowsFetched != 10 {
 		t.Fatalf("run %+v, %v", res, err)
 	}
 	if !res.LastObservedAt.Equal(time.Date(2025, 12, 31, 0, 0, 0, 0, pipeline.Taipei)) {
@@ -63,6 +63,9 @@ func TestRun(t *testing.T) {
 	}
 	if n := pipelinetest.Count(t, db, `SELECT population FROM data.population_town WHERE year = 2025 AND town_code = '65000010'`); n != pipelinetest.Count(t, db, `SELECT population FROM data.population_year WHERE year = 2025 AND county_code = '65000'`) {
 		t.Errorf("板橋區人口 %d", n)
+	}
+	if n := pipelinetest.Count(t, db, `SELECT sum(population) FROM data.population_village WHERE year = 2025 AND village_code LIKE '65000%'`); n != pipelinetest.Count(t, db, `SELECT population FROM data.population_year WHERE year = 2025 AND county_code = '65000'`) {
+		t.Errorf("新北市村里人口合計 %d", n)
 	}
 	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM data.population_year WHERE population <> male + female`); n != 0 {
 		t.Errorf("rows where population != male + female: %d", n)
