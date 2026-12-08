@@ -57,7 +57,7 @@ async function showIp() {
   <div class="err">
     <a class="skip" href="#main">跳到主要內容</a>
     <RouterLink class="skip" to="/sitemap">網站導覽</RouterLink>
-    <SiteHeader class="site-header" />
+    <SiteHeader class="site-header" no-sidebar />
     <div class="wrap top">
       <h1>{{ title }}</h1>
       <p class="sub">{{ subtitle }}</p>

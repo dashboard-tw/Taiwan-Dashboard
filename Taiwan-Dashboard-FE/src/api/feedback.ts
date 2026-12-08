@@ -40,37 +40,90 @@ export interface FeedbackItem {
   author: string | null
   status: FeedbackStatus
   votes: number
+  views: number
   forwarded_to: string[]
   forwarded_at: string | null
   created_at: string
   replied_at: string | null
 }
 
+export interface FeedbackReply {
+  id: number
+  signature: string
+  body: string
+  created_at: string
+  edited_at: string | null
+  hidden?: boolean
+}
+
 export interface FeedbackDetail extends FeedbackItem {
   body: string
-  reply: string
+  replies: FeedbackReply[]
+  dataset_name: string
+  data_fields: string
+  suggested_agency: string
+  identity: string
+  industry: string
+}
+
+export interface FeedbackOptions {
+  identities: string[]
+  agencies: string[]
+  industries: string[]
+}
+
+export async function getFeedbackOptions(): Promise<FeedbackOptions> {
+  return (await getJson<FeedbackOptions>('/feedback/options')).data
+}
+
+export type FeedbackSort = 'id_desc' | 'id_asc' | 'views_desc' | 'views_asc'
+
+export interface FeedbackQuery {
+  kind: FeedbackKind
+  q: string
+  status: FeedbackStatus | ''
+  agency: string
+  sort: FeedbackSort
+  page: number
 }
 
 export interface FeedbackPage {
   items: FeedbackItem[]
   total: number
   counts: Record<FeedbackKind, number>
+  agencies: string[]
   perPage: number
 }
 
-export async function getFeedback(kind: FeedbackKind | '', q: string, page: number) {
-  const params = new URLSearchParams()
-  if (kind) params.set('kind', kind)
-  if (q) params.set('q', q)
-  if (page > 1) params.set('page', String(page))
-  const qs = params.toString()
-  const r = await getJson<FeedbackItem[]>(`/feedback${qs ? `?${qs}` : ''}`)
-  const meta = r.meta as { total: number; counts: Record<FeedbackKind, number>; per_page: number }
-  return { items: r.data, total: meta.total, counts: meta.counts, perPage: meta.per_page }
+export async function getFeedback(f: FeedbackQuery): Promise<FeedbackPage> {
+  const params = new URLSearchParams({ kind: f.kind })
+  if (f.q) params.set('q', f.q)
+  if (f.status) params.set('status', f.status)
+  if (f.agency) params.set('agency', f.agency)
+  if (f.sort !== 'id_desc') params.set('sort', f.sort)
+  if (f.page > 1) params.set('page', String(f.page))
+  const r = await getJson<FeedbackItem[]>(`/feedback?${params}`)
+  const meta = r.meta as {
+    total: number
+    counts: Record<FeedbackKind, number>
+    agencies?: string[]
+    per_page: number
+  }
+  return {
+    items: r.data,
+    total: meta.total,
+    counts: meta.counts,
+    agencies: meta.agencies ?? [],
+    perPage: meta.per_page,
+  }
 }
 
 export async function getFeedbackDetail(id: number): Promise<FeedbackDetail> {
   return (await getJson<FeedbackDetail>(`/feedback/${id}`)).data
+}
+
+export async function recordFeedbackView(id: number) {
+  await sendJson('POST', `/feedback/${id}/view`)
 }
 
 export interface FeedbackInput {
@@ -79,6 +132,11 @@ export interface FeedbackInput {
   body: string
   component: string
   anonymous: boolean
+  dataset_name: string
+  data_fields: string
+  suggested_agency: string
+  identity: string
+  industry: string
 }
 
 export async function createFeedback(input: FeedbackInput): Promise<number> {

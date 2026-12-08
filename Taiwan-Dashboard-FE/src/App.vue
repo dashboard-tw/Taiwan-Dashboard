@@ -25,6 +25,7 @@ import { prefetchDashboards } from './api/client'
 
 const route = useRoute()
 const bare = computed(() => route.meta.bare === true)
+const standalone = computed(() => route.meta.standalone === true)
 
 const narrow = useMediaQuery('(max-width: 62.4375em)')
 const COLLAPSED_KEY = 'dashboardtw:sidebar-collapsed'
@@ -79,10 +80,15 @@ watch(
   <template v-else>
     <a class="skip" href="#main">跳到主要內容</a>
     <RouterLink class="skip" to="/sitemap">網站導覽</RouterLink>
-    <SiteHeader :sidebar-open="drawerOpen && narrow" @toggle-sidebar="drawerOpen = !drawerOpen" />
+    <SiteHeader
+      :sidebar-open="drawerOpen && narrow"
+      :no-sidebar="standalone"
+      @toggle-sidebar="drawerOpen = !drawerOpen"
+    />
     <AlertMarquee />
-    <div class="shell">
+    <div class="shell" :class="{ standalone, wide: route.meta.admin === true }">
       <SiteSidebar
+        v-if="!standalone"
         :collapsed="collapsed && !narrow"
         :open="drawerOpen && narrow"
         @toggle-collapsed="toggleCollapsed"
@@ -92,7 +98,7 @@ watch(
         <main id="main" tabindex="-1">
           <RouterView />
         </main>
-        <SiteFooter v-if="!route.path.endsWith('/map')" />
+        <SiteFooter v-if="!route.path.endsWith('/map') && !route.meta.docs" />
       </div>
     </div>
     <RefreshClock :raised="route.path.endsWith('/map')" />

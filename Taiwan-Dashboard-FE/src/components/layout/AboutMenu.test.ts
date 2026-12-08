@@ -15,7 +15,7 @@ const router = createRouter({
 })
 
 describe('AboutMenu', () => {
-  it('展開後列出關於本站、開放資料 API、應用活化與使用說明', async () => {
+  it('展開後列出關於本站、開放資料 API、意見交流與使用說明', async () => {
     const w = mount(AboutMenu, {
       global: { plugins: [i18n, router, createPinia()] },
       attachTo: document.body,
@@ -29,7 +29,7 @@ describe('AboutMenu', () => {
     for (const label of [
       '關於本站',
       '開放資料 API',
-      '應用活化',
+      '意見交流',
       '使用說明',
       'LINE 官方帳號',
       'Discord',

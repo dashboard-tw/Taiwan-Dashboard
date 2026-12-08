@@ -20,10 +20,9 @@ const button = ref<HTMLButtonElement | null>(null)
 
 const items = [
   { to: '/about', label: '關於本站' },
-  { to: '/about#sources', label: t('footer.sources') },
-  { to: '/developers', label: t('footer.apiDocs') },
-  { to: '/showcase/app', label: t('footer.apps') },
-  { to: '/feedback/want', label: '意見交流' },
+  { to: '/about/sources', label: t('footer.sources') },
+  { to: '/developers', label: t('footer.apiDocs'), narrow: true },
+  { to: '/feedback/want', label: '意見交流', narrow: true },
   { to: '/sitemap', label: '網站導覽' },
 ]
 
@@ -66,7 +65,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
       <span class="mi" aria-hidden="true">info</span>
     </button>
     <ul v-if="open" id="about-menu" class="menu">
-      <li v-for="it in items" :key="it.to">
+      <li v-for="it in items" :key="it.to" :class="{ narrow: it.narrow }">
         <RouterLink :to="it.to">{{ it.label }}</RouterLink>
       </li>
       <li>
@@ -86,6 +85,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 </template>
 
 <style scoped>
+@media (min-width: 75em) {
+  .narrow {
+    display: none;
+  }
+}
 .about {
   position: relative;
   flex-shrink: 0;

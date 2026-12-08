@@ -634,11 +634,41 @@ export async function updateFeedback(
   id: number,
   body: {
     status: FeedbackStatus
-    reply: string
     forwarded_to: string[]
     hidden: boolean
     hidden_note: string
+    dataset_name: string
+    data_fields: string
   },
 ): Promise<void> {
   await sendJson('PUT', `/admin/feedback/${id}`, body)
+}
+
+export async function getAdminFeedbackDetail(id: number): Promise<AdminFeedback> {
+  return (await getJson<AdminFeedback>(`/admin/feedback/${id}`)).data
+}
+
+export async function createFeedbackReply(id: number, body: string): Promise<void> {
+  await sendJson('POST', `/admin/feedback/${id}/replies`, { body })
+}
+
+export async function updateFeedbackReply(
+  id: number,
+  reply: number,
+  change: { body?: string; hidden?: boolean },
+): Promise<void> {
+  await sendJson('PATCH', `/admin/feedback/${id}/replies/${reply}`, change)
+}
+
+export interface ReplySignature {
+  signature: string
+  default: string
+}
+
+export async function getReplySignature(): Promise<ReplySignature> {
+  return (await getJson<ReplySignature>('/admin/reply-signature')).data
+}
+
+export async function setReplySignature(signature: string): Promise<ReplySignature> {
+  return (await sendJson<ReplySignature>('PUT', '/admin/reply-signature', { signature }))!
 }

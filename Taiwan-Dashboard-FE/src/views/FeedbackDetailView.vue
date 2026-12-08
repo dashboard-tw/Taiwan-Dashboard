@@ -5,11 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import type { AdminFeedback } from '../api/admin'
 import { ApiError } from '../api/client'
 import {
   getFeedbackDetail,
+  recordFeedbackView,
   getMyVotes,
   kindLabel,
   setVote,
@@ -17,32 +19,85 @@ import {
   type FeedbackDetail,
 } from '../api/feedback'
 import { usePageTitle } from '../composables/usePageTitle'
+import BrandMark from '../components/layout/BrandMark.vue'
 import { useAuth } from '../stores/auth'
 
 const props = defineProps<{ id: string }>()
 const route = useRoute()
 const auth = useAuth()
 
-const item = ref<FeedbackDetail | null>(null)
+const ReplyBox = defineAsyncComponent(() => import('../components/feedback/FeedbackReplyBox.vue'))
+const ReplyTools = defineAsyncComponent(
+  () => import('../components/feedback/FeedbackReplyTools.vue'),
+)
+const Manage = defineAsyncComponent(() => import('../components/feedback/FeedbackManage.vue'))
+
+const item = ref<FeedbackDetail | AdminFeedback | null>(null)
+const voteLabel = computed(() => (item.value?.kind === 'issue' ? '我也遇到' : '我也要'))
+const managing = ref(false)
 const error = ref('')
 const voted = ref(false)
 const busy = ref(false)
+const voteError = ref('')
 usePageTitle(() => item.value?.title ?? '意見交流')
+
+async function adminDetail(id: number): Promise<AdminFeedback | null> {
+  try {
+    const { getAdminFeedbackDetail } = await import('../api/admin')
+    return await getAdminFeedbackDetail(id)
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) return null
+    throw e
+  }
+}
+
+function countView(id: number) {
+  const key = `dashboardtw:feedback-viewed:${id}`
+  try {
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+  } catch {
+    return
+  }
+  recordFeedbackView(id).catch(() => {})
+}
+
+let seq = 0
+async function refresh() {
+  const n = ++seq
+  const id = Number(props.id)
+  try {
+    const admin = auth.isAdmin ? await adminDetail(id) : null
+    const data = admin ?? (await getFeedbackDetail(id))
+    if (n !== seq) return
+    item.value = data
+    managing.value = !!admin
+    error.value = ''
+  } catch (e) {
+    if (n !== seq) return
+    error.value = e instanceof ApiError && e.status === 404 ? 'missing' : 'failed'
+  }
+}
 
 watch(
   () => props.id,
-  async (id) => {
+  () => {
     item.value = null
+    managing.value = false
     error.value = ''
-    try {
-      item.value = await getFeedbackDetail(Number(id))
-    } catch (e) {
-      error.value =
-        e instanceof ApiError && e.status === 404 ? '找不到這則意見。' : '載入失敗，請稍後再試。'
-    }
+    refresh()
+    countView(Number(props.id))
   },
   { immediate: true },
 )
+watch(
+  () => auth.isAdmin,
+  (v) => {
+    if (v || managing.value) refresh()
+  },
+)
+
+const adminItem = computed(() => (managing.value ? (item.value as AdminFeedback) : null))
 
 watch(
   [() => auth.me, () => props.id],
@@ -61,42 +116,25 @@ watch(
 async function toggle() {
   if (!item.value || busy.value) return
   busy.value = true
+  voteError.value = ''
   try {
     item.value.votes = await setVote(item.value.id, !voted.value)
     voted.value = !voted.value
   } catch {
-    error.value = '操作失敗，請稍後再試。'
+    voteError.value = '沒有按成功，請再試一次。'
   } finally {
     busy.value = false
   }
 }
 
-interface Entry {
-  key: string
-  when: string | null
-  title: string
-  text: string
-}
-
-const entries = computed<Entry[]>(() => {
+const byline = computed(() => {
   const f = item.value
-  if (!f) return []
-  const list: Entry[] = []
-  if (f.forwarded_to.length) {
-    list.push({
-      key: 'forward',
-      when: f.forwarded_at,
-      title: '轉交機關',
-      text: `已轉交給${f.forwarded_to.join('、')}。`,
-    })
-  }
-  if (f.reply) {
-    list.push({ key: 'reply', when: f.replied_at, title: '回覆', text: f.reply })
-  }
-  return list
+  if (!f) return ''
+  return [f.author ?? '匿名', f.identity, f.industry, date(f.created_at)]
+    .filter(Boolean)
+    .join(' · ')
 })
 
-const back = computed(() => `/feedback/${item.value?.kind ?? 'want'}`)
 const loginLink = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath)}`)
 const date = (s: string) => new Date(s).toLocaleDateString('zh-TW')
 const time = (s: string) =>
@@ -112,188 +150,308 @@ const time = (s: string) =>
 
 <template>
   <div class="page detail">
-    <p class="crumb">
-      <RouterLink :to="back"
-        ><span class="mi" aria-hidden="true">arrow_back</span>意見交流</RouterLink
-      >
-    </p>
-    <p v-if="error" class="warn" role="alert">{{ error }}</p>
+    <nav class="crumbs" aria-label="位置">
+      <RouterLink to="/feedback/want">意見交流</RouterLink>
+      <template v-if="item">
+        <span class="mi" aria-hidden="true">chevron_right</span>
+        <RouterLink :to="`/feedback/${item.kind}`">{{ kindLabel(item.kind) }}</RouterLink>
+        <span class="mi" aria-hidden="true">chevron_right</span>
+        <span>#{{ item.id }}</span>
+      </template>
+    </nav>
+
+    <template v-if="error">
+      <div class="page-title">
+        <h1>{{ error === 'missing' ? '找不到這則意見' : '載入失敗' }}</h1>
+      </div>
+      <p class="card box" role="alert">
+        {{ error === 'missing' ? '這則意見不存在或已隱藏。' : '請稍後再試。' }}
+      </p>
+    </template>
+
     <template v-else-if="item">
       <div class="page-title">
         <h1>{{ item.title }}</h1>
       </div>
+      <p v-if="adminItem?.hidden_at" class="warn">這則意見已隱藏，只有管理員看得到。</p>
 
-      <table class="info">
-        <tbody>
-          <tr>
-            <th scope="row">編號</th>
-            <td>#{{ item.id }}</td>
-          </tr>
-          <tr>
-            <th scope="row">類型</th>
-            <td>{{ kindLabel(item.kind) }}</td>
-          </tr>
-          <tr v-if="item.component">
-            <th scope="row">相關圖表</th>
-            <td>
-              <RouterLink :to="`/components/${item.component}`">{{
-                item.component_name || item.component
-              }}</RouterLink>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">說明</th>
-            <td class="text">{{ item.body }}</td>
-          </tr>
-          <tr>
-            <th scope="row">提出者</th>
-            <td>{{ item.author ?? '匿名' }}</td>
-          </tr>
-          <tr>
-            <th scope="row">提出日期</th>
-            <td>{{ date(item.created_at) }}</td>
-          </tr>
-          <tr>
-            <th scope="row">轉交機關</th>
-            <td>{{ item.forwarded_to.length ? item.forwarded_to.join('、') : '無' }}</td>
-          </tr>
-          <tr>
-            <th scope="row">處理狀態</th>
-            <td>
+      <div class="layout">
+        <div class="card main">
+          <p class="by">{{ byline }}</p>
+          <dl class="facts">
+            <template v-if="item.dataset_name">
+              <dt>建議資料集名稱</dt>
+              <dd>{{ item.dataset_name }}</dd>
+            </template>
+            <template v-if="item.data_fields">
+              <dt>建議開放的欄位</dt>
+              <dd class="pre">{{ item.data_fields }}</dd>
+            </template>
+            <dt>{{ item.kind === 'want' ? '建議原因' : '說明' }}</dt>
+            <dd class="pre">{{ item.body }}</dd>
+          </dl>
+
+          <section class="log" aria-labelledby="fb-log">
+            <h2 id="fb-log">處理紀錄</h2>
+            <ul>
+              <li>{{ time(item.created_at) }} 提出意見</li>
+              <li v-if="item.forwarded_to.length && item.forwarded_at">
+                {{ time(item.forwarded_at) }} 已轉交給{{ item.forwarded_to.join('、') }}
+              </li>
+            </ul>
+            <ol v-if="item.replies.length" class="replies">
+              <li
+                v-for="(r, i) in item.replies"
+                :key="r.id"
+                class="reply"
+                :class="{ off: r.hidden }"
+              >
+                <span class="avatar" aria-hidden="true"><BrandMark class="mark" /></span>
+                <div>
+                  <p class="who">
+                    <span
+                      >{{ r.signature }} · {{ time(r.created_at)
+                      }}<template v-if="r.edited_at"> · 已編輯</template
+                      ><template v-if="r.hidden"> · 已隱藏</template></span
+                    >
+                    <span class="floor">{{ i + 1 }} 樓</span>
+                  </p>
+                  <p class="pre">{{ r.body }}</p>
+                  <ReplyTools
+                    v-if="adminItem"
+                    :id="item.id"
+                    :reply="r"
+                    :floor="i + 1"
+                    @changed="refresh"
+                  />
+                </div>
+              </li>
+            </ol>
+            <ReplyBox v-if="adminItem" :id="item.id" @changed="refresh" />
+          </section>
+        </div>
+
+        <aside class="card side" aria-label="意見資訊">
+          <p class="count">
+            <span class="n">{{ item.votes }}</span>
+            {{ item.kind === 'want' ? '人也想要' : '人也遇到' }}
+          </p>
+          <button
+            v-if="auth.me"
+            type="button"
+            class="vote"
+            :aria-pressed="voted ? 'true' : 'false'"
+            :disabled="busy"
+            @click="toggle"
+          >
+            <span class="mi" aria-hidden="true">thumb_up</span>{{ voteLabel }}
+          </button>
+          <RouterLink v-else-if="auth.loaded" :to="loginLink" class="vote">
+            <span class="mi" aria-hidden="true">login</span>登入後按{{ voteLabel }}
+          </RouterLink>
+          <p class="vote-error" role="alert">{{ voteError }}</p>
+          <dl class="meta">
+            <dt>狀態</dt>
+            <dd>
               <span class="status" :class="item.status">{{
                 statusLabel(item.status, item.kind)
               }}</span>
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">我也要</th>
-            <td class="vote-cell">
-              <span>{{ item.votes }} 人</span>
-              <button
-                v-if="auth.me"
-                type="button"
-                class="vote"
-                :aria-pressed="voted ? 'true' : 'false'"
-                :disabled="busy"
-                @click="toggle"
-              >
-                <span class="mi" aria-hidden="true">thumb_up</span>{{ voted ? '已按' : '我也要' }}
-              </button>
-              <RouterLink v-else-if="auth.loaded" :to="loginLink" class="vote">
-                <span class="mi" aria-hidden="true">login</span>登入後按我也要
-              </RouterLink>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <section class="replies" aria-labelledby="fb-replies">
-        <h2 id="fb-replies">處理紀錄</h2>
-        <p v-if="!entries.length" class="none">還沒有回覆。</p>
-        <ol v-else>
-          <li v-for="e in entries" :key="e.key" class="entry" :class="e.key">
-            <span class="avatar" aria-hidden="true">
-              <span class="mi">{{ e.key === 'forward' ? 'send' : 'chat' }}</span>
-            </span>
-            <div class="content">
-              <p class="who">
-                <span>臺灣儀表板</span>
-                <span v-if="e.when" class="when">{{ time(e.when) }}</span>
-              </p>
-              <h3>{{ e.title }}</h3>
-              <p class="text">{{ e.text }}</p>
-            </div>
-          </li>
-        </ol>
-      </section>
+            </dd>
+            <template v-if="item.forwarded_to.length">
+              <dt>轉交機關</dt>
+              <dd>{{ item.forwarded_to.join('、') }}</dd>
+            </template>
+            <template v-if="item.suggested_agency">
+              <dt>建議轉交機關</dt>
+              <dd>{{ item.suggested_agency }}</dd>
+            </template>
+            <template v-if="item.component">
+              <dt>相關圖表</dt>
+              <dd>
+                <RouterLink :to="`/components/${item.component}`">{{
+                  item.component_name || item.component
+                }}</RouterLink>
+              </dd>
+            </template>
+          </dl>
+          <Manage v-if="adminItem" :item="adminItem" @changed="refresh" />
+        </aside>
+      </div>
     </template>
-    <div v-else class="info skeleton-box" aria-hidden="true">
-      <span class="skeleton line"></span>
-      <span class="skeleton line short"></span>
-    </div>
+
+    <template v-else>
+      <div class="page-title">
+        <h1>意見交流</h1>
+      </div>
+      <div class="card box" aria-hidden="true">
+        <span class="skeleton line"></span>
+        <span class="skeleton line short"></span>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .detail {
-  max-width: 46em;
+  max-width: 58em;
   margin-inline: auto;
 }
-.crumb {
-  margin: 0 0 0.5rem;
-  font-size: var(--font-s);
-}
-.crumb a {
-  display: inline-flex;
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  color: var(--text-secondary);
-  text-decoration: none;
+  margin: 0 0 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
-.crumb a:hover {
+.crumbs a {
+  padding: 2px 0;
+  color: var(--text-secondary);
+}
+.crumbs a:hover {
   color: var(--accent);
 }
-.crumb .mi {
+.crumbs .mi {
   font-size: 1rem;
 }
 h1 {
   overflow-wrap: anywhere;
 }
-.info {
-  width: 100%;
-  margin-bottom: 2rem;
-  border: 1px solid var(--border);
-  border-collapse: collapse;
-  background: var(--surface);
+.box {
+  margin-top: 1.25rem;
+  padding: 1.5rem;
 }
-.info th,
-.info td {
-  padding: 0.6rem 0.9rem;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: top;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16em;
+  align-items: start;
+  gap: var(--font-m);
+  margin-top: 1.25rem;
 }
-.info th {
-  width: 7em;
-  background: var(--surface-muted);
-  font-weight: 600;
-  white-space: nowrap;
+.main {
+  padding: 1.5rem;
 }
-.info td a {
-  color: var(--accent);
+.side {
+  padding: 1.25rem;
 }
-.text {
-  line-height: 1.7;
+.by {
+  margin: 0 0 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+.facts {
+  max-width: 40em;
+  margin: 0;
+}
+.facts dt {
+  margin: 0 0 0.3rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+.facts dd {
+  margin: 0 0 1.25rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.facts dd:last-child {
+  margin-bottom: 0;
+}
+.pre {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.status {
-  padding: 2px 8px;
+.log {
+  max-width: 40em;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.log h2 {
+  margin: 0 0 0.6rem;
+  font-size: var(--font-m);
+}
+.log ul {
+  margin: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.9;
+  list-style: none;
+}
+.replies {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.reply + .reply {
+  margin-top: 0.75rem;
+}
+.reply.off {
+  border-style: dashed;
+  background: transparent;
+}
+.reply {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-muted);
 }
-.status.done,
-.status.replied {
-  background: var(--accent-soft);
-  color: var(--accent);
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
 }
-.vote-cell {
+.mark {
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--text-primary);
+}
+.reply .who {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin: 0 0 0.3rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+.reply .pre {
+  margin: 0;
+  line-height: 1.8;
+}
+.count {
+  margin: 0 0 0.6rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+.count .n {
+  margin-right: 2px;
+  color: var(--text-primary);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
 }
 .vote {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 2px 12px;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: var(--font-s);
   text-decoration: none;
   cursor: pointer;
 }
@@ -306,69 +464,50 @@ h1 {
   color: var(--accent);
 }
 .vote .mi {
-  font-size: 1rem;
+  font-size: 1.1rem;
 }
-.replies h2 {
-  margin: 0 0 0.75rem;
+.vote-error {
+  margin: 0.4rem 0 0;
+  color: var(--danger-text);
+  font-size: 0.875rem;
 }
-.replies ol {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+.vote-error:empty {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
-.none {
-  margin: 0;
-  padding: 1.25rem;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  color: var(--text-secondary);
+.meta {
+  margin: 1.25rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
 }
-.entry {
-  display: flex;
-  gap: 0.9rem;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-}
-.avatar {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-}
-.avatar .mi {
-  font-size: 1.15rem;
-}
-.content {
-  min-width: 0;
-}
-.who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.meta dt {
   margin: 0 0 0.25rem;
   color: var(--text-secondary);
-  font-size: var(--font-s);
+  font-size: 0.875rem;
 }
-.entry h3 {
-  margin: 0 0 0.35rem;
-  font-size: var(--font-ms);
+.meta dd {
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
 }
-.entry .text {
-  margin: 0;
+.meta dd:last-child {
+  margin-bottom: 0;
 }
-.skeleton-box {
-  display: block;
-  padding: 1rem;
+.meta a {
+  color: var(--accent);
+}
+.status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  font-size: 0.875rem;
+}
+.status.forwarded,
+.status.replied,
+.status.done {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status.declined {
+  color: var(--text-secondary);
 }
 .line {
   display: block;
@@ -378,16 +517,16 @@ h1 {
 .line.short {
   width: 60%;
 }
-@media (max-width: 40em) {
-  .info th,
-  .info td {
-    padding: 0.5rem 0.6rem;
+@media (max-width: 48em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .info th {
-    width: 5em;
+  .side {
+    order: -1;
   }
-  .entry {
-    padding: 0.8rem;
+  .main,
+  .box {
+    padding: 1rem;
   }
 }
 </style>

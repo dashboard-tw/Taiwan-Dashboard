@@ -6,377 +6,572 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import {
   FEEDBACK_KINDS,
   getFeedback,
-  getMyVotes,
-  setVote,
   statusLabel,
   type FeedbackItem,
   type FeedbackKind,
+  type FeedbackSort,
+  type FeedbackStatus,
 } from '../api/feedback'
 import { usePageTitle } from '../composables/usePageTitle'
-import { useAuth } from '../stores/auth'
 
 const props = defineProps<{ kind: FeedbackKind }>()
 const route = useRoute()
 const router = useRouter()
-const auth = useAuth()
 
 const current = computed(() => FEEDBACK_KINDS.find((k) => k.value === props.kind)!)
 usePageTitle(() => `意見交流・${current.value.label}`)
 
-const q = computed(() => String(route.query.q ?? '').slice(0, 40))
+const STATUSES: FeedbackStatus[] = ['open', 'forwarded', 'replied', 'done', 'declined']
+const SORTS: FeedbackSort[] = ['id_desc', 'id_asc', 'views_desc', 'views_asc']
+
+const str = (v: unknown) => (typeof v === 'string' ? v : '')
+const q = computed(() => str(route.query.q).slice(0, 40))
+const status = computed(() => {
+  const v = str(route.query.status) as FeedbackStatus
+  return STATUSES.includes(v) ? v : ''
+})
+const agency = computed(() => str(route.query.agency).slice(0, 40))
+const sort = computed(() => {
+  const v = str(route.query.sort) as FeedbackSort
+  return SORTS.includes(v) ? v : 'id_desc'
+})
 const page = computed(() => Math.max(1, Number(route.query.page) || 1))
+
 const search = ref(q.value)
+watch(q, (v) => (search.value = v))
 
 const items = ref<FeedbackItem[] | null>(null)
 const counts = ref<Record<FeedbackKind, number>>({ want: 0, issue: 0 })
+const agencies = ref<string[]>([])
+const total = ref(0)
 const pages = ref(1)
 const error = ref('')
-const voted = ref(new Set<number>())
-const busy = ref(0)
 
 async function load() {
   error.value = ''
   items.value = null
   try {
-    const r = await getFeedback(props.kind, q.value, page.value)
+    const r = await getFeedback({
+      kind: props.kind,
+      q: q.value,
+      status: status.value,
+      agency: agency.value,
+      sort: sort.value,
+      page: page.value,
+    })
     items.value = r.items
     counts.value = r.counts
+    agencies.value = r.agencies
+    total.value = r.total
     pages.value = Math.max(1, Math.ceil(r.total / r.perPage))
   } catch {
     error.value = '載入失敗，請稍後再試。'
   }
 }
-watch([() => props.kind, q, page], load, { immediate: true })
-watch(q, (v) => (search.value = v))
+watch([() => props.kind, q, status, agency, sort, page], load, { immediate: true })
 
-watch(
-  () => auth.me,
-  async (me) => {
-    voted.value = new Set()
-    if (!me) return
-    try {
-      voted.value = new Set(await getMyVotes())
-    } catch {
-      voted.value = new Set()
-    }
-  },
-  { immediate: true },
-)
+function go(change: LocationQueryRaw) {
+  const next: LocationQueryRaw = {
+    q: q.value || undefined,
+    status: status.value || undefined,
+    agency: agency.value || undefined,
+    sort: sort.value === 'id_desc' ? undefined : sort.value,
+    ...change,
+  }
+  if (!('page' in change)) next.page = undefined
+  router.push({ query: next })
+}
 
 function submitSearch() {
-  const v = search.value.trim()
-  router.push({ query: v ? { q: v } : {} })
+  go({ q: search.value.trim() || undefined })
 }
+
+function reset() {
+  search.value = ''
+  router.push({ query: {} })
+}
+
+function pick(key: 'status' | 'agency', e: Event) {
+  go({ [key]: (e.target as HTMLSelectElement).value || undefined })
+}
+
+function sortBy(key: 'id' | 'views') {
+  const next = sort.value === `${key}_desc` ? `${key}_asc` : `${key}_desc`
+  go({ sort: next === 'id_desc' ? undefined : next })
+}
+
+function ariaSort(key: 'id' | 'views') {
+  if (sort.value === `${key}_desc`) return 'descending'
+  if (sort.value === `${key}_asc`) return 'ascending'
+  return 'none'
+}
+
+const voteLabel = computed(() => (props.kind === 'want' ? '我也要' : '我也遇到'))
+
+const pageList = computed(() => {
+  const start = Math.max(1, Math.min(page.value - 2, pages.value - 4))
+  return Array.from({ length: Math.min(5, pages.value) }, (_, i) => start + i)
+})
 
 function pageLink(n: number) {
   return { query: { ...route.query, page: n > 1 ? String(n) : undefined } }
 }
 
-async function toggle(f: FeedbackItem) {
-  if (busy.value) return
-  busy.value = f.id
-  const on = !voted.value.has(f.id)
-  try {
-    f.votes = await setVote(f.id, on)
-    const next = new Set(voted.value)
-    if (on) next.add(f.id)
-    else next.delete(f.id)
-    voted.value = next
-  } catch {
-    error.value = '操作失敗，請稍後再試。'
-  } finally {
-    busy.value = 0
-  }
+const jump = ref('')
+watch(page, (p) => (jump.value = String(p)), { immediate: true })
+
+function jumpTo() {
+  const n = Math.min(pages.value, Math.max(1, Math.trunc(Number(jump.value)) || 1))
+  jump.value = String(n)
+  router.push(pageLink(n))
 }
 
-const loginLink = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath)}`)
-const date = (s: string) => new Date(s).toLocaleDateString('zh-TW')
+const date = (s: string) =>
+  new Date(s).toLocaleDateString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit' })
 </script>
 
 <template>
-  <div class="page">
+  <div class="page board">
     <div class="page-title">
-      <h1><span class="mi" aria-hidden="true">forum</span>意見交流</h1>
+      <h1>意見交流</h1>
       <div class="tools">
-        <RouterLink :to="`/feedback/new?kind=${kind}`" class="btn-highlight">
+        <RouterLink :to="`/feedback/new?kind=${kind}`" class="btn-highlight new">
           <span class="mi" aria-hidden="true">add</span>提出意見
         </RouterLink>
       </div>
     </div>
-    <p class="intro">
-      想要本站加入的資料，或發現圖表的數字有問題，都可以在這裡提出。所有意見和回覆都會公開。
-    </p>
-
-    <div class="bar">
-      <nav class="tabs" aria-label="意見類型">
-        <RouterLink
-          v-for="k in FEEDBACK_KINDS"
-          :key="k.value"
-          :to="`/feedback/${k.value}`"
-          :aria-current="k.value === kind ? 'page' : undefined"
-          :class="{ on: k.value === kind }"
-          >{{ k.label }}<span class="count">{{ counts[k.value] }}</span></RouterLink
-        >
-      </nav>
-      <form class="search" role="search" @submit.prevent="submitSearch">
-        <label for="feedback-q" class="visually-hidden">搜尋意見</label>
-        <input
-          id="feedback-q"
-          v-model="search"
-          class="input"
-          type="search"
-          maxlength="40"
-          placeholder="搜尋標題或說明"
-        />
-        <button type="submit" class="btn-plain">搜尋</button>
-      </form>
+    <div class="intro">
+      <p>想要新的資料，或發現圖表的數字有問題，都可以在這裡提出。</p>
+      <p>你也可以看看別人提出的意見，按{{ voteLabel }}表示支持。所有意見和回覆都會公開。</p>
     </div>
+    <hr />
+
+    <nav class="tabs" aria-label="意見類型">
+      <RouterLink
+        v-for="k in FEEDBACK_KINDS"
+        :key="k.value"
+        :to="`/feedback/${k.value}`"
+        :aria-current="k.value === kind ? 'page' : undefined"
+        :class="{ on: k.value === kind }"
+        >{{ k.label }}（{{ counts[k.value] }}）</RouterLink
+      >
+    </nav>
+
+    <form class="filters" role="search" @submit.prevent="submitSearch">
+      <div class="search">
+        <label for="fb-q" class="visually-hidden">關鍵字</label>
+        <input id="fb-q" v-model="search" type="search" maxlength="40" placeholder="請輸入關鍵字" />
+        <button type="submit" aria-label="搜尋">
+          <span class="mi" aria-hidden="true">search</span>
+        </button>
+      </div>
+      <label class="sel">
+        <span>狀態</span>
+        <select :value="status" @change="pick('status', $event)">
+          <option value="">全部</option>
+          <option v-for="s in STATUSES" :key="s" :value="s">{{ statusLabel(s, kind) }}</option>
+        </select>
+      </label>
+      <label class="sel">
+        <span>轉交機關</span>
+        <select :value="agency" @change="pick('agency', $event)">
+          <option value="">全部</option>
+          <option v-for="a in agencies" :key="a" :value="a">{{ a }}</option>
+        </select>
+      </label>
+      <button type="button" class="btn-solid" @click="reset">重設</button>
+    </form>
 
     <p v-if="error" class="warn" role="alert">{{ error }}</p>
+    <table v-else class="list">
+      <caption class="visually-hidden">
+        {{
+          current.label
+        }}列表
+      </caption>
+      <colgroup>
+        <col class="c-id" />
+        <col />
+        <col class="c-votes" />
+        <col class="c-author" />
+        <col class="c-date" />
+        <col class="c-agency" />
+        <col class="c-status" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col" :aria-sort="ariaSort('id')">
+            <button type="button" class="sort" @click="sortBy('id')">
+              編號<span class="caret" :class="ariaSort('id')" aria-hidden="true"></span>
+            </button>
+          </th>
+          <th scope="col">標題</th>
+          <th scope="col" :aria-sort="ariaSort('views')">
+            <button type="button" class="sort" @click="sortBy('views')">
+              瀏覽次數<span class="caret" :class="ariaSort('views')" aria-hidden="true"></span>
+            </button>
+          </th>
+          <th scope="col">提出者</th>
+          <th scope="col">提出日期</th>
+          <th scope="col">轉交機關</th>
+          <th scope="col">處理狀態</th>
+        </tr>
+      </thead>
+      <tbody v-if="!items" aria-hidden="true">
+        <tr v-for="i in 5" :key="i" class="loading">
+          <td colspan="7"><span class="skeleton line"></span></td>
+        </tr>
+      </tbody>
+      <tbody v-else-if="!items.length">
+        <tr>
+          <td colspan="7" class="empty">暫無資料</td>
+        </tr>
+      </tbody>
+      <tbody v-else>
+        <tr v-for="f in items" :key="f.id">
+          <td data-label="編號">{{ f.id }}</td>
+          <td data-label="標題" class="title-cell">
+            <RouterLink :to="`/feedback/${f.id}`">{{ f.title }}</RouterLink>
+          </td>
+          <td data-label="瀏覽次數">{{ f.views }}</td>
+          <td data-label="提出者">{{ f.author ?? '匿名' }}</td>
+          <td data-label="提出日期">{{ date(f.created_at) }}</td>
+          <td data-label="轉交機關">{{ f.forwarded_to.join('、') }}</td>
+          <td data-label="處理狀態">{{ statusLabel(f.status, f.kind) }}</td>
+        </tr>
+      </tbody>
+    </table>
 
-    <ul v-if="!items && !error" class="list" aria-hidden="true">
-      <li v-for="i in 5" :key="i" class="row"><span class="skeleton line"></span></li>
-    </ul>
-    <p v-else-if="items && !items.length" class="card empty">
-      {{ q ? '找不到符合的意見' : '目前還沒有意見' }}
-    </p>
-    <ul v-else-if="items" class="list">
-      <li v-for="f in items" :key="f.id" class="row">
-        <span class="no">#{{ f.id }}</span>
-        <div class="main">
-          <RouterLink :to="`/feedback/${f.id}`" class="title">{{ f.title }}</RouterLink>
-          <span class="meta">
-            <template v-if="f.component_name">{{ f.component_name }}・</template
-            >{{ f.author ?? '匿名' }}・{{ date(f.created_at) }}
-          </span>
-          <span v-if="f.forwarded_to.length" class="meta">
-            轉交：{{ f.forwarded_to.join('、') }}
-          </span>
-        </div>
-        <span class="status" :class="f.status">{{ statusLabel(f.status, f.kind) }}</span>
-        <button
-          v-if="auth.me"
-          type="button"
-          class="vote"
-          :aria-pressed="voted.has(f.id) ? 'true' : 'false'"
-          :aria-label="`我也要，目前 ${f.votes} 人`"
-          :disabled="busy === f.id"
-          @click="toggle(f)"
-        >
-          <span class="mi" aria-hidden="true">thumb_up</span>{{ f.votes }}
-        </button>
-        <RouterLink
-          v-else-if="auth.loaded"
-          :to="loginLink"
-          class="vote"
-          :aria-label="`登入後按我也要，目前 ${f.votes} 人`"
-        >
-          <span class="mi" aria-hidden="true">thumb_up</span>{{ f.votes }}
-        </RouterLink>
-        <span v-else class="vote" aria-hidden="true"></span>
-      </li>
-    </ul>
-
-    <nav v-if="pages > 1" class="pager" aria-label="分頁">
-      <RouterLink v-if="page > 1" :to="pageLink(page - 1)" class="btn-plain">上一頁</RouterLink>
-      <span>第 {{ page }} 頁，共 {{ pages }} 頁</span>
-      <RouterLink v-if="page < pages" :to="pageLink(page + 1)" class="btn-plain">下一頁</RouterLink>
+    <nav class="pager" aria-label="分頁">
+      <span>共 {{ total }} 項</span>
+      <RouterLink v-if="page > 1" :to="pageLink(page - 1)" class="arrow" aria-label="上一頁">
+        <span class="mi" aria-hidden="true">chevron_left</span>
+      </RouterLink>
+      <RouterLink
+        v-for="n in pageList"
+        :key="n"
+        :to="pageLink(n)"
+        class="num"
+        :class="{ on: n === page }"
+        :aria-current="n === page ? 'page' : undefined"
+        >{{ n }}</RouterLink
+      >
+      <RouterLink v-if="page < pages" :to="pageLink(page + 1)" class="arrow" aria-label="下一頁">
+        <span class="mi" aria-hidden="true">chevron_right</span>
+      </RouterLink>
+      <form v-if="pages > 1" class="jump" @submit.prevent="jumpTo">
+        <label for="fb-page">前往</label>
+        <input id="fb-page" v-model="jump" inputmode="numeric" maxlength="6" />
+        <span>頁</span>
+      </form>
     </nav>
   </div>
 </template>
 
 <style scoped>
+.board {
+  padding-top: 1.5rem;
+}
+.page-title {
+  margin-bottom: 1rem;
+  border-bottom: 0;
+}
+.page-title h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+.new {
+  padding: 0.65rem 1.2rem;
+  font-weight: 500;
+}
 .intro {
   max-width: 40em;
-  margin: 0 0 var(--font-m);
-  color: var(--text-secondary);
-  line-height: 1.7;
+  color: var(--text-primary);
+  line-height: 1.8;
 }
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: var(--font-m);
+.intro p {
+  margin: 0 0 0.75rem;
+}
+hr {
+  margin: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
 }
 .tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
 }
 .tabs a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   text-decoration: none;
 }
 .tabs a:hover {
-  border-color: var(--accent);
-}
-.tabs a.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
   color: var(--accent);
 }
-.count {
-  min-width: 1.25rem;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--surface-muted);
-  font-size: var(--font-s);
-  text-align: center;
+.tabs a.on {
+  color: var(--accent);
+  font-weight: 700;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
 }
 .search {
   display: flex;
-  gap: 0.4rem;
+  height: 2.5rem;
 }
-.input {
-  width: 14em;
-  max-width: 100%;
-  padding: 5px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+.search input {
+  width: 15em;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-right: 0;
+  border-radius: 4px 0 0 4px;
   background: var(--surface);
   color: var(--text-primary);
   font: inherit;
 }
-.btn-plain {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  text-decoration: none;
+.search button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
 }
-.btn-plain:hover {
-  background: var(--surface-muted);
+.search input:focus,
+.sel select:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+}
+.sel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+.sel select {
+  height: 2.5rem;
+  max-width: 14em;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+}
+.btn-solid {
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
 }
 .list {
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  list-style: none;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.875rem;
 }
-.row {
-  display: grid;
-  grid-template-columns: 3.5em minmax(0, 1fr) auto 4em;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3.5rem;
-  padding: 0.6rem var(--font-m);
+.c-id {
+  width: 6em;
 }
-.row + .row {
-  border-top: 1px solid var(--border);
+.c-votes {
+  width: 7em;
 }
-.no,
-.meta {
-  color: var(--text-secondary);
-  font-size: var(--font-s);
+.c-author {
+  width: 8em;
 }
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+.c-date {
+  width: 8em;
 }
-.title {
+.c-agency {
+  width: 12em;
+}
+.c-status {
+  width: 8em;
+}
+th {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
   color: var(--text-primary);
-  overflow-wrap: anywhere;
-  text-decoration: none;
-}
-.title:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-.status {
-  padding: 2px 8px;
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-  font-size: var(--font-s);
+  font-weight: 700;
+  text-align: left;
   white-space: nowrap;
 }
-.status.done {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.status.declined {
+td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border);
   color: var(--text-secondary);
+  line-height: 1.6;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
 }
-.vote {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-.vote:hover {
+tbody tr:not(.loading):hover td {
   background: var(--surface-muted);
 }
-.vote[aria-pressed='true'] {
+.title-cell a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.title-cell a:hover {
+  text-decoration: underline;
+}
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sort:hover {
   color: var(--accent);
 }
-.vote .mi {
-  font-size: 1.1rem;
+.caret {
+  width: 0;
+  height: 0;
+  border-right: 0.3em solid transparent;
+  border-bottom: 0.4em solid var(--text-muted);
+  border-left: 0.3em solid transparent;
+}
+.caret.descending {
+  border-top: 0.4em solid var(--accent);
+  border-bottom: 0;
+}
+.caret.ascending {
+  border-bottom-color: var(--accent);
+}
+.empty {
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+.loading td {
+  height: 3.2rem;
 }
 .line {
   display: block;
   width: 100%;
   height: 1rem;
 }
-.empty {
-  padding: 2rem var(--font-m);
-  color: var(--text-secondary);
-  text-align: center;
-}
 .pager {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: var(--font-m);
-  font-size: var(--font-s);
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
 }
-@media (max-width: 40em) {
-  .row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.25rem 0.75rem;
+.pager > span:first-child {
+  margin-right: 0.75rem;
+}
+.num,
+.arrow {
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 2px;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.num:hover,
+.arrow:hover {
+  color: var(--accent);
+}
+.num.on {
+  color: var(--accent);
+  font-weight: 700;
+}
+.arrow .mi {
+  font-size: 1.1rem;
+}
+.jump {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.75rem;
+}
+.jump input {
+  width: 3.5em;
+  height: 1.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: center;
+}
+@media (max-width: 48em) {
+  .search,
+  .search input {
+    flex: 1;
+    width: auto;
   }
-  .no {
+  .search {
+    flex-basis: 100%;
+  }
+  .sel {
+    flex: 1 1 100%;
+  }
+  .sel select {
+    flex: 1;
+    max-width: none;
+  }
+  .btn-solid {
+    flex: 1;
+  }
+  .list,
+  .list tbody,
+  .list tr,
+  .list td {
+    display: block;
+  }
+  .list thead,
+  .list colgroup {
     display: none;
   }
-  .status {
-    grid-column: 1;
-    justify-self: start;
+  .list tbody tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
   }
-  .vote {
-    grid-row: 1 / span 2;
-    grid-column: 2;
+  .list td {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.15rem 0;
+    border: 0;
   }
-  .search,
-  .input {
-    width: 100%;
+  .list td::before {
+    content: attr(data-label);
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+  .list td[colspan] {
+    display: block;
+  }
+  .list td[colspan]::before {
+    content: none;
+  }
+  tbody tr:not(.loading):hover td {
+    background: none;
   }
 }
 </style>

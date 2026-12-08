@@ -5,11 +5,53 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePageTitle } from '../composables/usePageTitle'
 import IntroVideo from '../components/IntroVideo.vue'
+import DocLayout from '../components/layout/DocLayout.vue'
+import BrandIcon from '../components/BrandIcon.vue'
 
-usePageTitle('關於')
+type Section = 'site' | 'archive' | 'sources' | 'contact'
+const props = defineProps<{ section?: Section }>()
+
+const TITLES: Record<Section, string> = {
+  site: '關於本站',
+  archive: '本站保存的歷史紀錄',
+  sources: '資料來源與授權',
+  contact: '聯絡我們',
+}
+const CARDS = [
+  { to: '/about/site', title: '關於本站', desc: '這個網站在做什麼' },
+  { to: '/about/archive', title: '歷史紀錄', desc: '官方只公布最新值的資料' },
+  { to: '/about/sources', title: '資料來源與授權', desc: '每筆資料來自哪個機關' },
+  { to: '/about/contact', title: '聯絡我們', desc: 'Email、Discord 和 LINE' },
+]
+
+usePageTitle(() => (props.section ? TITLES[props.section] : '關於'))
+
+const TAGLINE = '把政府開放資料整理成看得懂的圖表和地圖。'
+const typed = ref(TAGLINE.length)
+const typing = ref(false)
+let typer: ReturnType<typeof setTimeout> | undefined
+function typeTagline() {
+  clearTimeout(typer)
+  if (props.section || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    typed.value = TAGLINE.length
+    typing.value = false
+    return
+  }
+  typed.value = 0
+  typing.value = true
+  const step = () => {
+    typed.value++
+    if (typed.value < TAGLINE.length) typer = setTimeout(step, 110)
+    else typer = setTimeout(() => (typing.value = false), 1200)
+  }
+  typer = setTimeout(step, 500)
+}
+onMounted(typeTagline)
+watch(() => props.section, typeTagline)
+onBeforeUnmount(() => clearTimeout(typer))
 
 const archive = [
   { name: '全國用電量與供電能力', official: '只有當天', since: '2026/10/22' },
@@ -694,147 +736,369 @@ const shown = computed(() => {
 </script>
 
 <template>
-  <div class="page">
-    <h1 class="page-title"><span class="mi" aria-hidden="true">info</span>關於</h1>
-
-    <div class="doc">
-      <p class="doc-alert">
-        本站是雲際科技工作室發起與維護的公益專案，不隸屬於任何政府機關。資料可能延遲或有誤，重要決定請以各機關公告為準。
-      </p>
-
-      <h2>關於本站</h2>
-      <p>
-        dashboard.tw
-        把散落各處的政府開放資料，整理成一目了然的儀表板，並長期保存歷史資料。官方只提供即時數值的資料，本站也會保留下來。
-      </p>
-      <p>
-        圖表可以下載與嵌入，資料也能透過
-        <RouterLink to="/developers">開放資料 API</RouterLink> 免費取得。
-      </p>
-      <p>
-        本站列於政府資料開放平臺「<a href="https://data.gov.tw/high_value_datasets" rel="noopener"
-          >高應用價值主題專區</a
-        >」的<a href="https://data.gov.tw/applications/136217" rel="noopener">主題應用案例</a>。
-      </p>
-      <IntroVideo class="video" place="about" />
-
-      <h2 id="archive">本站保存的歷史紀錄</h2>
-      <p>
-        下面這些資料，官方只公布最新的數值。本站從開站起每天自動保存，可以看過去的變化，也能用開放資料
-        API 下載。
-      </p>
-      <table class="doc-table archive">
-        <thead>
-          <tr>
-            <th scope="col">資料</th>
-            <th scope="col">官方公布</th>
-            <th scope="col">本站開始保存</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="r in archive" :key="r.name">
-            <td>{{ r.name }}</td>
-            <td>{{ r.official }}</td>
-            <td>{{ r.since }}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <h2 id="sources">資料來源與授權</h2>
-      <p>
-        政府開放資料依<a href="https://data.gov.tw/license" rel="noopener"
-          >政府資料開放授權條款第 1 版</a
-        >使用。地圖上的動態雲圖來自 NASA GIBS
-        提供的向日葵衛星影像，縣市界線來自內政部國土測繪中心。每張圖表下方都有標示來源機關。
-      </p>
-      <p class="credit">
-        <span>臺鐵、高鐵、YouBike、電動車充電站與航班資料介接「交通部TDX平臺」</span>
-        <a href="https://tdx.transportdata.tw/" rel="noopener" class="credit-logo">
-          <img
-            src="/partners/tdx-logo.png"
-            alt="交通部TDX運輸資料流通服務"
-            width="184"
-            height="34"
-          />
-        </a>
-      </p>
-    </div>
-
-    <section class="card sources" aria-label="資料來源清單">
-      <div class="tools">
-        <input
-          v-model="query"
-          class="input"
-          type="search"
-          placeholder="搜尋資料或機關"
-          aria-label="搜尋資料來源"
-        />
-        <select v-model="agency" class="select" aria-label="依機關篩選">
-          <option value="">全部機關（{{ sources.length }}）</option>
-          <option v-for="a in agencies" :key="a.name" :value="a.name">
-            {{ a.name }}（{{ a.n }}）
-          </option>
-        </select>
+  <div v-if="!section" class="page about">
+    <section class="hero">
+      <div class="hero-text">
+        <div class="page-title">
+          <h1>臺灣儀表板</h1>
+          <div class="tools hero-actions">
+            <RouterLink to="/" class="hero-btn primary"
+              ><span class="mi" aria-hidden="true">space_dashboard</span>前往儀表板</RouterLink
+            >
+            <RouterLink to="/developers" class="hero-btn"
+              ><span class="mi" aria-hidden="true">code</span>開放資料 API</RouterLink
+            >
+            <a href="https://github.com/dashboard-tw" rel="noopener" class="hero-btn"
+              ><BrandIcon name="github" class="gh" />GitHub</a
+            >
+          </div>
+        </div>
+        <p class="tagline">
+          <span class="visually-hidden">{{ TAGLINE }}</span>
+          <span aria-hidden="true"
+            >{{ TAGLINE.slice(0, typed) }}<span v-if="typing" class="caret"></span
+          ></span>
+        </p>
       </div>
-      <div class="table-wrap">
-        <table class="doc-table">
+      <IntroVideo class="hero-video" place="about" />
+    </section>
+
+    <ul class="cards">
+      <li v-for="c in CARDS" :key="c.to">
+        <RouterLink :to="c.to">
+          <strong>{{ c.title }}</strong>
+          <span>{{ c.desc }}</span>
+          <span class="go">前往<span class="mi" aria-hidden="true">east</span></span>
+        </RouterLink>
+      </li>
+    </ul>
+  </div>
+
+  <div v-else class="page">
+    <DocLayout>
+      <div class="page-title">
+        <h1>{{ TITLES[section] }}</h1>
+      </div>
+
+      <div v-if="section === 'site'" class="doc">
+        <p class="doc-alert">
+          本站是雲際科技工作室發起與維護的公益專案，不隸屬於任何政府機關。資料可能延遲或有誤，重要決定請以各機關公告為準。
+        </p>
+        <p>
+          dashboard.tw
+          把散落各處的政府開放資料，整理成一目了然的儀表板，並長期保存歷史資料。官方只提供即時數值的資料，本站也會保留下來。
+        </p>
+        <p>
+          圖表可以下載與嵌入，資料也能透過
+          <RouterLink to="/developers">開放資料 API</RouterLink> 免費取得。
+        </p>
+        <p>
+          本站列於政府資料開放平臺「<a href="https://data.gov.tw/high_value_datasets" rel="noopener"
+            >高應用價值主題專區</a
+          >」的<a href="https://data.gov.tw/applications/136217" rel="noopener">主題應用案例</a>。
+        </p>
+        <h2>原始碼</h2>
+        <p>
+          原始碼以
+          <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener">AGPL-3.0</a>
+          授權公開於 <a href="https://github.com/dashboard-tw" rel="noopener">GitHub</a>，架構參考<a
+            href="https://github.com/tpe-doit/Taipei-City-Dashboard"
+            rel="noopener"
+            >臺北城市儀表板</a
+          >。
+        </p>
+      </div>
+
+      <div v-else-if="section === 'archive'" class="doc">
+        <p>
+          下面這些資料，官方只公布最新的數值。本站從開站起每天自動保存，可以看過去的變化，也能用開放資料
+          API 下載。
+        </p>
+        <table class="doc-table archive">
           <thead>
             <tr>
-              <th>資料</th>
-              <th>提供機關</th>
-              <th>更新頻率</th>
+              <th scope="col">資料</th>
+              <th scope="col">官方公布</th>
+              <th scope="col">本站開始保存</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="s in shown" :key="s.url + s.name">
-              <td>
-                <a :href="s.url" rel="noopener" target="_blank">{{ s.name }}</a>
-                <span class="meta">{{ s.agency }}・{{ s.freq }}</span>
-              </td>
-              <td>{{ s.agency }}</td>
-              <td class="freq">{{ s.freq }}</td>
-            </tr>
-            <tr v-if="!shown.length">
-              <td colspan="3" class="empty">找不到符合的資料來源</td>
+            <tr v-for="r in archive" :key="r.name">
+              <td>{{ r.name }}</td>
+              <td>{{ r.official }}</td>
+              <td>{{ r.since }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </section>
 
-    <div class="doc">
-      <h2>原始碼</h2>
-      <p>
-        原始碼以
-        <a href="https://www.gnu.org/licenses/agpl-3.0.html" rel="noopener">AGPL-3.0</a> 授權公開於
-        <a href="https://github.com/dashboard-tw" rel="noopener">GitHub</a>，架構參考<a
-          href="https://github.com/tpe-doit/Taipei-City-Dashboard"
-          rel="noopener"
-          >臺北城市儀表板</a
-        >。
-      </p>
+      <template v-else-if="section === 'sources'">
+        <div class="doc">
+          <p>
+            政府開放資料依<a href="https://data.gov.tw/license" rel="noopener"
+              >政府資料開放授權條款第 1 版</a
+            >使用。地圖上的動態雲圖來自 NASA GIBS
+            提供的向日葵衛星影像，縣市界線來自內政部國土測繪中心。每張圖表下方都有標示來源機關。
+          </p>
+          <p class="credit">
+            <span>臺鐵、高鐵、YouBike、電動車充電站與航班資料介接「交通部TDX平臺」</span>
+            <a href="https://tdx.transportdata.tw/" rel="noopener" class="credit-logo">
+              <img
+                src="/partners/tdx-logo.png"
+                alt="交通部TDX運輸資料流通服務"
+                width="184"
+                height="34"
+              />
+            </a>
+          </p>
+        </div>
+        <section class="card sources" aria-label="資料來源清單">
+          <div class="tools">
+            <input
+              v-model="query"
+              class="input"
+              type="search"
+              placeholder="搜尋資料或機關"
+              aria-label="搜尋資料來源"
+            />
+            <select v-model="agency" class="select" aria-label="依機關篩選">
+              <option value="">全部機關（{{ sources.length }}）</option>
+              <option v-for="a in agencies" :key="a.name" :value="a.name">
+                {{ a.name }}（{{ a.n }}）
+              </option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th>資料</th>
+                  <th>提供機關</th>
+                  <th>更新頻率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="s in shown" :key="s.url + s.name">
+                  <td>
+                    <a :href="s.url" rel="noopener" target="_blank">{{ s.name }}</a>
+                    <span class="meta">{{ s.agency }}・{{ s.freq }}</span>
+                  </td>
+                  <td>{{ s.agency }}</td>
+                  <td class="freq">{{ s.freq }}</td>
+                </tr>
+                <tr v-if="!shown.length">
+                  <td colspan="3" class="empty">找不到符合的資料來源</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </template>
 
-      <h2>聯絡我們</h2>
-      <p>
-        一般聯絡請寄
-        <a href="mailto:support@dashboard.tw">support@dashboard.tw</a
-        >。資料有誤或有任何建議，也可以到<RouterLink to="/feedback/want">意見交流</RouterLink>提出。
-      </p>
-      <p>
-        想交流或即時討論，歡迎加入我們的
-        <a href="https://discord.gg/gU5gndueZH" rel="noopener">Discord</a>。
-      </p>
-      <p>
-        想在 LINE 查天氣和空氣品質，可以加入我們的
-        <a href="https://line.dashboard.tw/">LINE 官方帳號</a>。
-      </p>
-    </div>
+      <div v-else-if="section === 'contact'" class="doc">
+        <p>
+          一般聯絡請寄
+          <a href="mailto:support@dashboard.tw">support@dashboard.tw</a
+          >。資料有誤或有任何建議，也可以到<RouterLink to="/feedback/want">意見交流</RouterLink
+          >提出。
+        </p>
+        <p>
+          想交流或即時討論，歡迎加入我們的
+          <a href="https://discord.gg/gU5gndueZH" rel="noopener">Discord</a>。
+        </p>
+        <p>
+          想在 LINE 查天氣和空氣品質，可以加入我們的
+          <a href="https://line.dashboard.tw/">LINE 官方帳號</a>。
+        </p>
+      </div>
+    </DocLayout>
   </div>
 </template>
 
 <style scoped>
-.video {
-  margin: 1rem 0;
+.about {
+  padding-top: 1rem;
+  background: var(--surface);
+  box-shadow: 0 0 0 100vmax var(--surface);
+  clip-path: inset(0 -100vmax -100vmax);
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2.5rem 4rem;
+  padding: 3.5rem 0 3rem;
+  border-bottom: 1px dashed var(--border-strong);
+}
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hero .page-title {
+  display: contents;
+}
+.hero h1 {
+  --g1: #6b6b6b;
+  --g2: #2468cc;
+  order: 1;
+  margin: 0;
+  padding-bottom: 0.1em;
+  background: linear-gradient(75deg, var(--g1), var(--g2) 70%, var(--g1)) 0 50% / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-flow 4.5s ease-in-out both;
+  font-size: clamp(2.6rem, 5vw, 4rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+:root[data-theme='dark'] .hero h1 {
+  --g1: #a8a8a8;
+  --g2: #5a9cf8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .hero h1 {
+    --g1: #a8a8a8;
+    --g2: #5a9cf8;
+  }
+}
+@keyframes hero-flow {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0 50%;
+  }
+}
+.tagline {
+  order: 2;
+  min-height: 1.6em;
+  margin: 0.75rem 0 1.75rem;
+  color: var(--text-secondary);
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  letter-spacing: 0.04em;
+}
+.caret {
+  display: inline-block;
+  width: 3px;
+  height: 1.15em;
+  margin-left: 3px;
+  vertical-align: -0.2em;
+  background: var(--accent);
+  animation: caret-blink 1s step-end infinite;
+}
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero h1,
+  .caret {
+    animation: none;
+  }
+}
+.hero-actions {
+  order: 3;
+  justify-content: center;
+  margin: 0;
+  font-size: 1rem;
+}
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.hero-btn:not(.primary) {
+  border-color: transparent;
+}
+.hero-btn:hover {
+  border-color: var(--accent);
+}
+.hero-btn.primary {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #ffffff;
+}
+.hero-btn .mi {
+  font-size: 1.15rem;
+}
+.hero-btn .gh {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.hero-video {
+  margin: 0;
+}
+.hero-video :deep(.frame) {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 3.5rem 0 4rem;
+  padding: 0;
+  list-style: none;
+}
+.cards a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.cards a:hover {
+  border-color: var(--accent);
+}
+.cards strong {
+  color: var(--text-primary);
+  font-size: 1.3rem;
+}
+.go {
+  display: inline-flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: auto;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius);
+  background: var(--accent-strong);
+  color: #ffffff;
+  font-size: 0.95rem;
+}
+.go .mi {
+  font-size: 1rem;
+}
+@media (max-width: 62em) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 2rem 0 2.5rem;
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 2.5rem;
+  }
+}
+@media (max-width: 30em) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .credit {
   display: flex;

@@ -14,7 +14,7 @@ import AboutMenu from './AboutMenu.vue'
 import BrandMark from './BrandMark.vue'
 import DisplaySettings from './DisplaySettings.vue'
 
-defineProps<{ sidebarOpen?: boolean }>()
+defineProps<{ sidebarOpen?: boolean; noSidebar?: boolean }>()
 defineEmits<{ toggleSidebar: [] }>()
 
 const { t } = useI18n()
@@ -53,8 +53,8 @@ const onDashboard = computed(
 const section = computed(() =>
   route.path.startsWith('/developers')
     ? 'developers'
-    : route.path.startsWith('/showcase')
-      ? 'showcase'
+    : route.path.startsWith('/feedback')
+      ? 'feedback'
       : null,
 )
 </script>
@@ -62,6 +62,7 @@ const section = computed(() =>
 <template>
   <header class="site-header">
     <button
+      v-if="!noSidebar"
       type="button"
       class="icon-btn menu-toggle"
       :aria-label="t('nav.menu')"
@@ -102,24 +103,15 @@ const section = computed(() =>
         ><span class="label">{{ t('header.api') }}</span></RouterLink
       >
       <RouterLink
-        to="/showcase/app"
+        to="/feedback/want"
         class="text-link"
-        :class="{ on: section === 'showcase' }"
-        :aria-current="section === 'showcase' ? 'page' : undefined"
-        :title="t('header.showcase')"
-        ><span class="mi" aria-hidden="true">apps</span
-        ><span class="label">{{ t('header.showcase') }}</span></RouterLink
+        :class="{ on: section === 'feedback' }"
+        :aria-current="section === 'feedback' ? 'page' : undefined"
+        :title="t('header.feedback')"
+        ><span class="mi" aria-hidden="true">forum</span
+        ><span class="label">{{ t('header.feedback') }}</span></RouterLink
       >
       <DisplaySettings />
-      <button
-        type="button"
-        class="icon-btn help-btn"
-        title="使用說明"
-        aria-label="使用說明"
-        @click="dialogs.intro = true"
-      >
-        <span class="mi" aria-hidden="true">help</span>
-      </button>
       <AboutMenu />
       <div v-if="auth.me" ref="menuEl" class="user" @keydown.esc="menuOpen = false">
         <button
@@ -139,8 +131,13 @@ const section = computed(() =>
             </RouterLink>
           </li>
           <li>
+            <RouterLink to="/showcase/app" @click="menuOpen = false">
+              <span class="mi" aria-hidden="true">apps</span>應用活化
+            </RouterLink>
+          </li>
+          <li>
             <RouterLink to="/me/showcase" @click="menuOpen = false">
-              <span class="mi" aria-hidden="true">apps</span>申請應用活化
+              <span class="mi" aria-hidden="true">add</span>申請應用活化
             </RouterLink>
           </li>
           <li>
@@ -416,9 +413,6 @@ const section = computed(() =>
   }
   .tools {
     gap: 0;
-  }
-  .help-btn {
-    display: none;
   }
   .login-link {
     padding: 0 0.4rem;

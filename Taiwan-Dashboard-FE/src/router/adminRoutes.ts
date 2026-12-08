@@ -7,7 +7,7 @@ import type { RouteRecordRaw } from 'vue-router'
 export const adminRoute: RouteRecordRaw = {
   path: '/admin',
   component: () => import('../views/admin/AdminLayout.vue'),
-  meta: { admin: true },
+  meta: { admin: true, standalone: true },
   children: [
     { path: '', name: 'admin', component: () => import('../views/admin/AdminHomeView.vue') },
     {

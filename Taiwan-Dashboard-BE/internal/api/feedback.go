@@ -33,10 +33,19 @@ const (
 var (
 	feedbackKinds    = []string{"want", "issue"}
 	feedbackStatuses = []string{"open", "forwarded", "replied", "done", "declined"}
+	feedbackSorts    = map[string]string{
+		"id_desc":    "f.id DESC",
+		"id_asc":     "f.id",
+		"votes_desc": "(SELECT count(*) FROM app.feedback_vote v WHERE v.feedback_id = f.id) DESC, f.id DESC",
+		"votes_asc":  "(SELECT count(*) FROM app.feedback_vote v WHERE v.feedback_id = f.id), f.id DESC",
+		"views_desc": "f.views DESC, f.id DESC",
+		"views_asc":  "f.views, f.id DESC",
+	}
 	feedbackKindName = map[string]string{"want": "想要的資料", "issue": "資料有問題"}
 	contactPattern   = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|09\d{2}[\s-]?\d{3}[\s-]?\d{3}|\(?0\d{1,2}\)?[\s-]?\d{3,4}[\s-]?\d{4}`)
 	errFeedbackLimit = errors.New("feedback limit")
 	errNoComponent   = errors.New("no component")
+	errReplyRequired = errors.New("reply required")
 )
 
 type feedbackItem struct {
@@ -48,6 +57,7 @@ type feedbackItem struct {
 	Author        *string    `json:"author"`
 	Status        string     `json:"status"`
 	Votes         int        `json:"votes"`
+	Views         int        `json:"views"`
 	ForwardedTo   []string   `json:"forwarded_to"`
 	ForwardedAt   *time.Time `json:"forwarded_at"`
 	CreatedAt     time.Time  `json:"created_at"`
@@ -56,13 +66,24 @@ type feedbackItem struct {
 
 type feedbackDetail struct {
 	feedbackItem
-	Body  string `json:"body"`
-	Reply string `json:"reply"`
+	Body            string          `json:"body"`
+	Replies         []feedbackReply `json:"replies"`
+	DatasetName     string          `json:"dataset_name"`
+	DataFields      string          `json:"data_fields"`
+	SuggestedAgency string          `json:"suggested_agency"`
+	Identity        string          `json:"identity"`
+	Industry        string          `json:"industry"`
+}
+
+const feedbackDetailCols = `, f.body, f.dataset_name, f.data_fields, f.suggested_agency, f.identity, f.industry`
+
+func (d *feedbackDetail) dest() []any {
+	return []any{&d.Body, &d.DatasetName, &d.DataFields, &d.SuggestedAgency, &d.Identity, &d.Industry}
 }
 
 const feedbackSelect = `
 	SELECT f.id, f.kind, f.title, f.component, coalesce(c.name, ''), u.display_name, f.anonymous, f.status,
-	       (SELECT count(*) FROM app.feedback_vote v WHERE v.feedback_id = f.id), f.forwarded_to, f.forwarded_at, f.created_at, f.replied_at`
+	       (SELECT count(*) FROM app.feedback_vote v WHERE v.feedback_id = f.id), f.views, f.forwarded_to, f.forwarded_at, f.created_at, f.replied_at`
 
 const feedbackFrom = `
 	  FROM app.feedback f
@@ -75,7 +96,7 @@ func scanFeedback(row interface{ Scan(...any) error }, extra ...any) (feedbackIt
 	var anonymous bool
 	m := pgtype.NewMap()
 	dest := append([]any{&f.ID, &f.Kind, &f.Title, &f.Component, &f.ComponentName, &author, &anonymous, &f.Status,
-		&f.Votes, m.SQLScanner(&f.ForwardedTo), &f.ForwardedAt, &f.CreatedAt, &f.RepliedAt}, extra...)
+		&f.Votes, &f.Views, m.SQLScanner(&f.ForwardedTo), &f.ForwardedAt, &f.CreatedAt, &f.RepliedAt}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return f, err
 	}
@@ -116,9 +137,25 @@ func publicFeedback(dbh *sql.DB) gin.HandlerFunc {
 			writeError(c, http.StatusBadRequest, "invalid_page", "頁數錯誤")
 			return
 		}
+		status := c.Query("status")
+		if status != "" && !slices.Contains(feedbackStatuses, status) {
+			writeError(c, http.StatusBadRequest, "invalid_status", "狀態錯誤")
+			return
+		}
+		agency := strings.TrimSpace(c.Query("agency"))
+		if utf8.RuneCountInString(agency) > 40 {
+			writeError(c, http.StatusBadRequest, "invalid_agency", "機關名稱最多 40 個字")
+			return
+		}
+		order, ok := feedbackSorts[c.DefaultQuery("sort", "id_desc")]
+		if !ok {
+			writeError(c, http.StatusBadRequest, "invalid_sort", "排序錯誤")
+			return
+		}
 		ctx := c.Request.Context()
 		list := []feedbackItem{}
 		counts := map[string]int{"want": 0, "issue": 0}
+		agencies := []string{}
 		var total int
 		err = db.AsSystem(ctx, dbh, func(tx *sql.Tx) error {
 			where := ` WHERE f.hidden_at IS NULL AND u.status = 'active' AND ($1 = '' OR f.title ILIKE $1 OR f.body ILIKE $1)`
@@ -143,12 +180,17 @@ func publicFeedback(dbh *sql.DB) gin.HandlerFunc {
 			if err := rows.Err(); err != nil {
 				return err
 			}
-			total = counts["want"] + counts["issue"]
-			if kind != "" {
-				total = counts[kind]
+			m := pgtype.NewMap()
+			if err := tx.QueryRowContext(ctx, `SELECT coalesce(array_agg(DISTINCT a ORDER BY a), '{}')`+feedbackFrom+`, unnest(f.forwarded_to) a
+				 WHERE f.hidden_at IS NULL AND u.status = 'active' AND ($1 = '' OR f.kind = $1)`, kind).Scan(m.SQLScanner(&agencies)); err != nil {
+				return err
 			}
-			rows, err = tx.QueryContext(ctx, feedbackSelect+feedbackFrom+where+` AND ($2 = '' OR f.kind = $2)
-				 ORDER BY f.id DESC LIMIT $3 OFFSET $4`, pattern, kind, feedbackPerPage, (page-1)*feedbackPerPage)
+			filter := where + ` AND ($2 = '' OR f.kind = $2) AND ($3 = '' OR f.status = $3) AND ($4 = '' OR $4 = ANY (f.forwarded_to))`
+			if err := tx.QueryRowContext(ctx, `SELECT count(*)`+feedbackFrom+filter, pattern, kind, status, agency).Scan(&total); err != nil {
+				return err
+			}
+			rows, err = tx.QueryContext(ctx, feedbackSelect+feedbackFrom+filter+`
+				 ORDER BY `+order+` LIMIT $5 OFFSET $6`, pattern, kind, status, agency, feedbackPerPage, (page-1)*feedbackPerPage)
 			if err != nil {
 				return err
 			}
@@ -167,7 +209,7 @@ func publicFeedback(dbh *sql.DB) gin.HandlerFunc {
 			return
 		}
 		c.Header("Cache-Control", "public, max-age=30")
-		writeData(c, http.StatusOK, list, gin.H{"total": total, "counts": counts, "page": page, "per_page": feedbackPerPage})
+		writeData(c, http.StatusOK, list, gin.H{"total": total, "counts": counts, "agencies": agencies, "page": page, "per_page": feedbackPerPage})
 	}
 }
 
@@ -181,8 +223,12 @@ func publicFeedbackDetail(dbh *sql.DB) gin.HandlerFunc {
 		var d feedbackDetail
 		err := db.AsSystem(ctx, dbh, func(tx *sql.Tx) error {
 			var err error
-			d.feedbackItem, err = scanFeedback(tx.QueryRowContext(ctx, feedbackSelect+`, f.body, f.reply`+feedbackFrom+`
-				 WHERE f.id = $1 AND f.hidden_at IS NULL AND u.status = 'active'`, id), &d.Body, &d.Reply)
+			d.feedbackItem, err = scanFeedback(tx.QueryRowContext(ctx, feedbackSelect+feedbackDetailCols+feedbackFrom+`
+				 WHERE f.id = $1 AND f.hidden_at IS NULL AND u.status = 'active'`, id), d.dest()...)
+			if err != nil {
+				return err
+			}
+			d.Replies, err = loadReplies(ctx, tx, id, false)
 			return err
 		})
 		if errors.Is(err, sql.ErrNoRows) {
@@ -198,12 +244,36 @@ func publicFeedbackDetail(dbh *sql.DB) gin.HandlerFunc {
 	}
 }
 
+func recordFeedbackView(dbh *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, ok := feedbackParam(c)
+		if !ok {
+			return
+		}
+		ctx := c.Request.Context()
+		err := db.AsSystem(ctx, dbh, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `UPDATE app.feedback SET views = views + 1 WHERE id = $1 AND hidden_at IS NULL`, id)
+			return err
+		})
+		if err != nil {
+			adminFail(c, err)
+			return
+		}
+		c.Status(http.StatusNoContent)
+	}
+}
+
 type feedbackInput struct {
-	Kind      string `json:"kind"`
-	Title     string `json:"title"`
-	Body      string `json:"body"`
-	Component string `json:"component"`
-	Anonymous bool   `json:"anonymous"`
+	Kind            string `json:"kind"`
+	Title           string `json:"title"`
+	Body            string `json:"body"`
+	Component       string `json:"component"`
+	Anonymous       bool   `json:"anonymous"`
+	DatasetName     string `json:"dataset_name"`
+	DataFields      string `json:"data_fields"`
+	SuggestedAgency string `json:"suggested_agency"`
+	Identity        string `json:"identity"`
+	Industry        string `json:"industry"`
 }
 
 func (in *feedbackInput) validate(c *gin.Context) bool {
@@ -219,6 +289,9 @@ func (in *feedbackInput) validate(c *gin.Context) bool {
 		return fail("invalid_title", "標題要 1 到 60 個字")
 	}
 	if in.Body, ok = visibleText(in.Body, 1000, true); !ok {
+		if in.Kind == "want" {
+			return fail("invalid_body", "建議原因要 1 到 1000 個字")
+		}
 		return fail("invalid_body", "說明要 1 到 1000 個字")
 	}
 	in.Component = strings.TrimSpace(in.Component)
@@ -228,7 +301,27 @@ func (in *feedbackInput) validate(c *gin.Context) bool {
 	if in.Component != "" && !slugPattern.MatchString(in.Component) {
 		return fail("invalid_component", "找不到這張圖表")
 	}
-	if contactPattern.MatchString(in.Title + "\n" + in.Body) {
+	if in.Kind == "want" {
+		in.DatasetName = ""
+		in.DataFields = strings.TrimSpace(in.DataFields)
+		if in.DataFields != "" {
+			if in.DataFields, ok = visibleText(in.DataFields, 500, true); !ok {
+				return fail("invalid_data_fields", "建議開放的欄位最多 500 個字")
+			}
+		}
+		if in.SuggestedAgency != "" && !slices.Contains(feedbackAgencies, in.SuggestedAgency) {
+			return fail("invalid_agency", "請從清單選擇機關")
+		}
+		if !slices.Contains(feedbackIdentities, in.Identity) {
+			return fail("invalid_identity", "請選擇身分別")
+		}
+		if !slices.Contains(feedbackIndustries, in.Industry) {
+			return fail("invalid_industry", "請選擇產業領域")
+		}
+	} else {
+		in.DatasetName, in.DataFields, in.SuggestedAgency, in.Identity, in.Industry = "", "", "", "", ""
+	}
+	if contactPattern.MatchString(strings.Join([]string{in.Title, in.Body, in.DatasetName, in.DataFields}, "\n")) {
 		return fail("contact_info", "內容不能有 Email 或電話號碼")
 	}
 	return true
@@ -266,9 +359,11 @@ func (h meHandlers) createFeedback(c *gin.Context) {
 				return errFeedbackLimit
 			}
 			if err := tx.QueryRowContext(ctx, `
-				INSERT INTO app.feedback (kind, user_id, title, body, component, anonymous)
-				VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-				in.Kind, u.ID, in.Title, in.Body, in.Component, in.Anonymous).Scan(&id); err != nil {
+				INSERT INTO app.feedback (kind, user_id, title, body, component, anonymous,
+				                          dataset_name, data_fields, suggested_agency, identity, industry)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+				in.Kind, u.ID, in.Title, in.Body, in.Component, in.Anonymous,
+				in.DatasetName, in.DataFields, in.SuggestedAgency, in.Identity, in.Industry).Scan(&id); err != nil {
 				return err
 			}
 			return auth.AuditTx(ctx, tx, &u.ID, "feedback.submit", fmt.Sprintf("feedback:%d", id), nil, c.ClientIP())
@@ -381,17 +476,14 @@ func (h adminHandlers) feedbackList(c *gin.Context) {
 	list := []adminFeedback{}
 	m := pgtype.NewMap()
 	err := db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
-		rows, err := tx.QueryContext(ctx, feedbackSelect+`, f.body, f.reply, f.user_id, u.display_name, f.anonymous, f.hidden_at, f.hidden_note,
-			       coalesce((SELECT array_agg(DISTINCT d.source_agency ORDER BY d.source_agency) FROM app.dataset d WHERE d.id = ANY (c.dataset_ids)), '{}')`+feedbackFrom+`
+		rows, err := tx.QueryContext(ctx, adminFeedbackSelect+`
 			 ORDER BY (f.status = 'open' AND f.hidden_at IS NULL) DESC, f.id DESC LIMIT 200`)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var a adminFeedback
-			var err error
-			a.feedbackItem, err = scanFeedback(rows, &a.Body, &a.Reply, &a.UserID, &a.UserName, &a.Anonymous, &a.HiddenAt, &a.HiddenNote, m.SQLScanner(&a.Agencies))
+			a, err := scanAdminFeedback(rows, m)
 			if err != nil {
 				return err
 			}
@@ -417,16 +509,18 @@ func (h adminHandlers) updateFeedback(c *gin.Context) {
 	}
 	var in struct {
 		Status      string   `json:"status"`
-		Reply       string   `json:"reply"`
 		ForwardedTo []string `json:"forwarded_to"`
 		Hidden      bool     `json:"hidden"`
 		HiddenNote  string   `json:"hidden_note"`
+		DatasetName string   `json:"dataset_name"`
+		DataFields  string   `json:"data_fields"`
 	}
 	if !bindJSON(c, &in) {
 		return
 	}
-	in.Reply = strings.TrimSpace(in.Reply)
 	in.HiddenNote = strings.TrimSpace(in.HiddenNote)
+	in.DatasetName = strings.TrimSpace(in.DatasetName)
+	in.DataFields = strings.TrimSpace(in.DataFields)
 	agencies := []string{}
 	for _, a := range in.ForwardedTo {
 		a, ok := visibleText(a, 40, false)
@@ -448,47 +542,47 @@ func (h adminHandlers) updateFeedback(c *gin.Context) {
 	case !slices.Contains(feedbackStatuses, in.Status):
 		writeError(c, http.StatusBadRequest, "invalid_status", "請選擇狀態")
 		return
-	case utf8.RuneCountInString(in.Reply) > 1000:
-		writeError(c, http.StatusBadRequest, "invalid_reply", "回覆最多 1000 個字")
+	case utf8.RuneCountInString(in.DatasetName) > 100:
+		writeError(c, http.StatusBadRequest, "invalid_dataset_name", "資料集名稱最多 100 個字")
+		return
+	case utf8.RuneCountInString(in.DataFields) > 500:
+		writeError(c, http.StatusBadRequest, "invalid_data_fields", "開放欄位最多 500 個字")
 		return
 	case utf8.RuneCountInString(in.HiddenNote) > 200:
 		writeError(c, http.StatusBadRequest, "invalid_note", "隱藏原因最多 200 個字")
 		return
-	case in.Status != "open" && in.Status != "forwarded" && in.Reply == "":
-		writeError(c, http.StatusBadRequest, "reply_required", "請填寫回覆")
-		return
 	}
 	ctx := c.Request.Context()
-	var owner int64
-	var title, oldReply string
 	err := db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
-		if err := tx.QueryRowContext(ctx, `SELECT user_id, title, reply FROM app.feedback WHERE id = $1 FOR UPDATE`, id).
-			Scan(&owner, &title, &oldReply); err != nil {
+		var replies int
+		if err := tx.QueryRowContext(ctx, `
+			SELECT (SELECT count(*) FROM app.feedback_reply r WHERE r.feedback_id = f.id AND r.hidden_at IS NULL)
+			  FROM app.feedback f WHERE f.id = $1 FOR UPDATE`, id).Scan(&replies); err != nil {
 			return err
+		}
+		if in.Status != "open" && in.Status != "forwarded" && replies == 0 {
+			return errReplyRequired
 		}
 		if _, err := tx.ExecContext(ctx, `
 			UPDATE app.feedback
-			   SET status = $2, reply = $3,
-			       replied_at = CASE WHEN $3 = '' THEN NULL WHEN $3 = reply THEN replied_at ELSE now() END,
-			       forwarded_to = $6,
-			       forwarded_at = CASE WHEN cardinality($6::text[]) = 0 THEN NULL ELSE coalesce(forwarded_at, now()) END,
-			       hidden_at = CASE WHEN $4 THEN coalesce(hidden_at, now()) END, hidden_note = $5, updated_at = now()
-			 WHERE id = $1`, id, in.Status, in.Reply, in.Hidden, in.HiddenNote, agencies); err != nil {
+			   SET status = $2, forwarded_to = $5,
+			       forwarded_at = CASE WHEN cardinality($5::text[]) = 0 THEN NULL ELSE coalesce(forwarded_at, now()) END,
+			       hidden_at = CASE WHEN $3 THEN coalesce(hidden_at, now()) END, hidden_note = $4,
+			       dataset_name = $6, data_fields = $7, updated_at = now()
+			 WHERE id = $1`, id, in.Status, in.Hidden, in.HiddenNote, agencies, in.DatasetName, in.DataFields); err != nil {
 			return err
 		}
 		return auth.AuditTx(ctx, tx, &me.ID, "admin.feedback.update", fmt.Sprintf("feedback:%d", id),
 			map[string]any{"status": in.Status, "hidden": in.Hidden}, c.ClientIP())
 	})
-	if errors.Is(err, sql.ErrNoRows) {
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
 		writeError(c, http.StatusNotFound, "not_found", "找不到這則意見")
-		return
-	}
-	if err != nil {
+	case errors.Is(err, errReplyRequired):
+		writeError(c, http.StatusBadRequest, "reply_required", "請先回覆")
+	case err != nil:
 		adminFail(c, err)
-		return
+	default:
+		c.Status(http.StatusNoContent)
 	}
-	if in.Reply != "" && in.Reply != oldReply && !in.Hidden {
-		h.notify.FeedbackReplied(owner, title, in.Reply, fmt.Sprintf("%s/feedback/%d", h.site, id))
-	}
-	c.Status(http.StatusNoContent)
 }

@@ -34,6 +34,7 @@
   /* API 方法標籤，淺色背景上要有 4.5:1 對比 */
   --verb-get: #146c47;
   --verb-post: #a3450c;
+  --st-violet: #6b4fc8;
   --bg: #eef0f2;
   --surface: #ffffff;
   --surface-muted: #e6e8eb;
@@ -91,6 +92,7 @@
   :root:not([data-theme='light']) {
     --verb-get: #4cc38a;
     --verb-post: #f08a4b;
+    --st-violet: #b4a3f5;
     --bg: #090909;
     --surface: #282a2c;
     --surface-muted: #333537;
@@ -123,6 +125,7 @@
 :root[data-theme='dark'] {
   --verb-get: #4cc38a;
   --verb-post: #f08a4b;
+  --st-violet: #b4a3f5;
   --bg: #090909;
   --surface: #282a2c;
   --surface-muted: #333537;
@@ -233,6 +236,53 @@ button {
 }
 .page {
   padding: 0 var(--font-m) var(--font-m);
+}
+
+.standalone main {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+.standalone main > .page {
+  padding: 0 1.5rem 2rem;
+}
+.standalone.wide main {
+  max-width: none;
+}
+.standalone main > .page > .page-title,
+.standalone main > .page > * > .page-title {
+  min-height: 0;
+  margin: 0 0 2rem;
+  padding: 2.75rem 0 2rem;
+  background: var(--surface);
+  box-shadow: 0 0 0 100vmax var(--surface);
+  clip-path: inset(0 -100vmax);
+  font-size: 2rem;
+  font-weight: 600;
+}
+.standalone main > .page > .crumbs {
+  margin: 0;
+  padding-top: 1.5rem;
+  background: var(--surface);
+  box-shadow: 0 0 0 100vmax var(--surface);
+  clip-path: inset(0 -100vmax);
+}
+.standalone main > .page > .crumbs + .page-title,
+.standalone main > .page > .crumbs + * > .page-title {
+  padding-top: 1rem;
+}
+.standalone main > .page > .page-title .mi,
+.standalone main > .page > * > .page-title > h1 .mi {
+  display: none;
+}
+@media (max-width: 45em) {
+  .standalone main > .page {
+    padding: 0 1rem 1.5rem;
+  }
+  .standalone main > .page > .page-title,
+  .standalone main > .page > * > .page-title {
+    padding: 1.75rem 0 1.25rem;
+    font-size: 1.6rem;
+  }
 }
 
 .card {

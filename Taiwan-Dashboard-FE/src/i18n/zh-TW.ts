@@ -21,7 +21,7 @@ export default {
     overview: '儀表板總覽',
     mapMode: '地圖模式',
     api: '開放資料 API',
-    showcase: '應用活化',
+    feedback: '意見交流',
   },
   sidebar: {
     label: '儀表板選單',

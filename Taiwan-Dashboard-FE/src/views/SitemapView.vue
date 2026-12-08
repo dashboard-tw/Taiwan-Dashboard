@@ -6,6 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { usePageTitle } from '../composables/usePageTitle'
+import DocLayout from '../components/layout/DocLayout.vue'
 import { TOPIC_GROUPS, TOPICS } from '../lib/topics'
 import { useCatalog } from '../stores/catalog'
 
@@ -40,7 +41,7 @@ const services = [
 
 const about = [
   { to: '/about', label: '關於' },
-  { to: '/about#sources', label: '資料來源與授權' },
+  { to: '/about/sources', label: '資料來源與授權' },
   { to: '/privacy', label: '隱私權政策' },
   { to: '/terms', label: '使用條款' },
 ]
@@ -48,48 +49,50 @@ const about = [
 
 <template>
   <div class="page">
-    <h1 class="page-title"><span class="mi" aria-hidden="true">account_tree</span>網站導覽</h1>
+    <DocLayout>
+      <h1 class="page-title"><span class="mi" aria-hidden="true">account_tree</span>網站導覽</h1>
 
-    <div class="doc">
-      <p>本站分成主題儀表板、縣市總覽、開放資料與網站資訊。每個主題頁都可以再選擇縣市。</p>
+      <div class="doc">
+        <p>本站分成主題儀表板、縣市總覽、開放資料與網站資訊。每個主題頁都可以再選擇縣市。</p>
 
-      <h2>儀表板</h2>
-      <ul class="links">
-        <li v-for="l in others" :key="l.to">
-          <RouterLink :to="l.to">{{ l.label }}</RouterLink>
-        </li>
-      </ul>
-      <template v-for="g in groups" :key="g.id">
-        <h3>{{ g.label }}</h3>
+        <h2>儀表板</h2>
         <ul class="links">
-          <li v-for="tp in g.topics" :key="tp.slug">
-            <RouterLink :to="`/${tp.slug}`">{{ tp.title }}</RouterLink>
+          <li v-for="l in others" :key="l.to">
+            <RouterLink :to="l.to">{{ l.label }}</RouterLink>
           </li>
         </ul>
-      </template>
+        <template v-for="g in groups" :key="g.id">
+          <h3>{{ g.label }}</h3>
+          <ul class="links">
+            <li v-for="tp in g.topics" :key="tp.slug">
+              <RouterLink :to="`/${tp.slug}`">{{ tp.title }}</RouterLink>
+            </li>
+          </ul>
+        </template>
 
-      <h2>縣市總覽</h2>
-      <ul class="links">
-        <li v-for="c in catalog.counties" :key="c.code">
-          <RouterLink :to="`/county/${c.code}`">{{ c.name }}</RouterLink>
-        </li>
-      </ul>
+        <h2>縣市總覽</h2>
+        <ul class="links">
+          <li v-for="c in catalog.counties" :key="c.code">
+            <RouterLink :to="`/county/${c.code}`">{{ c.name }}</RouterLink>
+          </li>
+        </ul>
 
-      <h2>開放資料</h2>
-      <ul class="links">
-        <li v-for="l in services" :key="l.to">
-          <RouterLink :to="l.to">{{ l.label }}</RouterLink>
-        </li>
-      </ul>
+        <h2>開放資料</h2>
+        <ul class="links">
+          <li v-for="l in services" :key="l.to">
+            <RouterLink :to="l.to">{{ l.label }}</RouterLink>
+          </li>
+        </ul>
 
-      <h2>網站資訊</h2>
-      <ul class="links">
-        <li v-for="l in about" :key="l.to">
-          <RouterLink :to="l.to">{{ l.label }}</RouterLink>
-        </li>
-        <li><a href="https://transparency.dashboard.tw">透明度報告</a></li>
-      </ul>
-    </div>
+        <h2>網站資訊</h2>
+        <ul class="links">
+          <li v-for="l in about" :key="l.to">
+            <RouterLink :to="l.to">{{ l.label }}</RouterLink>
+          </li>
+          <li><a href="https://transparency.dashboard.tw">透明度報告</a></li>
+        </ul>
+      </div>
+    </DocLayout>
   </div>
 </template>
 
