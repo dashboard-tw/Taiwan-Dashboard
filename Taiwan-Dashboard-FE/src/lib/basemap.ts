@@ -35,7 +35,7 @@ export function basemapStyle(): StyleSpecification {
           'https://wmts.nlsc.gov.tw/wmts/EMAP6_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}',
         ],
         tileSize: 256,
-        maxzoom: 15,
+        maxzoom: 17,
         attribution:
           '底圖：<a href="https://maps.nlsc.gov.tw/" target="_blank" rel="noopener">內政部國土測繪中心</a>',
       },

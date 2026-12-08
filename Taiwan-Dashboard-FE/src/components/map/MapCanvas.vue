@@ -63,16 +63,57 @@ onMounted(async () => {
     style: basemapStyle(),
     bounds: TAIWAN,
     fitBoundsOptions: { padding: 20 },
-    maxZoom: 17,
+    maxZoom: 18,
+    maxPitch: 70,
     attributionControl: { compact: true },
-    dragRotate: false,
+    locale: {
+      'NavigationControl.ZoomIn': '放大',
+      'NavigationControl.ZoomOut': '縮小',
+      'NavigationControl.ResetBearing': '轉回正北和俯視',
+      'GeolocateControl.FindMyLocation': '我的位置',
+      'GeolocateControl.LocationNotAvailable': '無法取得位置',
+      'AttributionControl.ToggleAttribution': '資料來源',
+    },
   })
-  m.touchZoomRotate.disableRotation()
-  m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+  m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
   m.addControl(new maplibregl.GeolocateControl({ trackUserLocation: false }), 'top-right')
   map.value = m
   if (import.meta.env.DEV) (window as unknown as { __map: MapLibreMap }).__map = m
   m.on('load', () => {
+    m.addSource('buildings', {
+      type: 'vector',
+      url: 'https://tiles.openfreemap.org/planet',
+      attribution: '© OpenStreetMap 貢獻者 · OpenFreeMap',
+    })
+    m.addLayer({
+      id: 'buildings-3d',
+      type: 'fill-extrusion',
+      source: 'buildings',
+      'source-layer': 'building',
+      minzoom: 13,
+      paint: {
+        'fill-extrusion-color': buildingColor(),
+        'fill-extrusion-height': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          14,
+          0,
+          15.5,
+          ['coalesce', ['get', 'render_height'], 6],
+        ],
+        'fill-extrusion-base': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          14,
+          0,
+          15.5,
+          ['coalesce', ['get', 'render_min_height'], 0],
+        ],
+        'fill-extrusion-opacity': 0.75,
+      },
+    })
     ready.value = true
   })
   m.on('click', onMapClick)
@@ -103,6 +144,8 @@ watch(resolvedTheme, () => {
   const m = map.value
   if (!m || !ready.value) return
   applyBasemapTheme(m)
+  if (m.getLayer('buildings-3d'))
+    m.setPaintProperty('buildings-3d', 'fill-extrusion-color', buildingColor())
   for (const id of [...added]) if (m.getLayer(id)?.type === 'fill') removeLayer(id)
   void sync()
 })
@@ -449,8 +492,18 @@ function nationalBounds(): LngLatBoundsLike {
   return b
 }
 
-function countyOpacity(): maplibregl.ExpressionSpecification | number {
-  return props.county ? ['case', ['==', ['get', 'code'], props.county], 0.8, 0.18] : 0.72
+function countyOpacity(): maplibregl.ExpressionSpecification {
+  const near: maplibregl.ExpressionSpecification | number = props.county
+    ? ['case', ['==', ['get', 'code'], props.county], 0.8, 0.18]
+    : 0.72
+  const far: maplibregl.ExpressionSpecification | number = props.county
+    ? ['case', ['==', ['get', 'code'], props.county], 0.2, 0.04]
+    : 0.15
+  return ['interpolate', ['linear'], ['zoom'], 12, near, 15, far]
+}
+
+function buildingColor() {
+  return resolvedTheme.value === 'dark' ? '#2b3038' : '#cfd4db'
 }
 
 async function sync() {
