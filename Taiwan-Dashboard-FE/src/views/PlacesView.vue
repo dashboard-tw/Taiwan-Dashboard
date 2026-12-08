@@ -20,7 +20,7 @@ import {
   type PlaceDetail,
 } from '../api/places'
 import { usePageTitle } from '../composables/usePageTitle'
-import { applyBasemapTheme, basemapStyle, TAIWAN } from '../lib/basemap'
+import { applyBasemapTheme, basemapStyle, MAP_LIMITS, TAIWAN } from '../lib/basemap'
 import { formatNumber } from '../lib/format'
 import {
   clusterImage,
@@ -489,6 +489,7 @@ onMounted(async () => {
     container: el.value!,
     style: basemapStyle(),
     bounds: TAIWAN,
+    ...MAP_LIMITS,
     fitBoundsOptions: { padding: 20 },
     maxZoom: 18,
     dragRotate: false,

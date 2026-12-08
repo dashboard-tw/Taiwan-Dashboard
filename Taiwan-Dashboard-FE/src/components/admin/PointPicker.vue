@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { applyBasemapTheme, basemapStyle, TAIWAN } from '../../lib/basemap'
+import { applyBasemapTheme, basemapStyle, MAP_LIMITS, TAIWAN } from '../../lib/basemap'
 import { resolvedTheme } from '../../theme'
 
 const props = defineProps<{
@@ -63,6 +63,7 @@ onMounted(() => {
     container: el.value!,
     style: basemapStyle(),
     bounds: TAIWAN,
+    ...MAP_LIMITS,
     fitBoundsOptions: { padding: 20 },
     maxZoom: 17,
     attributionControl: { compact: true },

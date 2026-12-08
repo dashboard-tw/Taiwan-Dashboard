@@ -15,6 +15,14 @@ export const TAIWAN: LngLatBoundsLike = [
   [122.05, 25.35],
 ]
 
+export const MAP_LIMITS: { minZoom: number; maxBounds: LngLatBoundsLike } = {
+  minZoom: 5,
+  maxBounds: [
+    [114, 18],
+    [128, 30],
+  ],
+}
+
 export function basemapPaint() {
   return resolvedTheme.value === 'dark'
     ? { 'raster-brightness-max': 0.38, 'raster-saturation': -0.7, 'raster-contrast': 0.1 }

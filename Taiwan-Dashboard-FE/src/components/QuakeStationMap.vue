@@ -9,7 +9,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { QuakeStation } from '../api/client'
-import { applyBasemapTheme, basemapStyle, TAIWAN } from '../lib/basemap'
+import { applyBasemapTheme, basemapStyle, MAP_LIMITS, TAIWAN } from '../lib/basemap'
 import { formatNumber } from '../lib/format'
 import { intensityLevel } from '../lib/quake'
 import { resolvedTheme } from '../theme'
@@ -86,6 +86,7 @@ onMounted(() => {
     container: el.value!,
     style: basemapStyle(),
     bounds: TAIWAN,
+    ...MAP_LIMITS,
     fitBoundsOptions: { padding: 20 },
     maxZoom: 13,
     attributionControl: { compact: true },
