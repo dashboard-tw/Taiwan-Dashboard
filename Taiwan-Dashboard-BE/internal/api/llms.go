@@ -21,7 +21,7 @@ var siteGroups = []struct {
 	Slugs []string
 }{
 	{"天氣與空品", []string{"weather", "forecast", "aqi", "ocean"}},
-	{"防災", []string{"warning", "earthquake", "flood", "fire"}},
+	{"防災", []string{"warning", "earthquake", "flood", "geology", "fire"}},
 	{"環境與能源", []string{"reservoir", "water", "sustain", "pollution", "power", "renewable", "power-use"}},
 	{"生活", []string{"outage", "fuel", "agri", "food", "housing", "tourism"}},
 	{"交通", []string{"traffic", "safety", "rail", "aviation"}},

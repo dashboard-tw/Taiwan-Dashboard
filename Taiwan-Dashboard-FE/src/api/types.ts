@@ -31,6 +31,7 @@ export type Topic =
   | 'health'
   | 'ocean'
   | 'flood'
+  | 'geology'
   | 'fuel'
   | 'power-use'
   | 'education'

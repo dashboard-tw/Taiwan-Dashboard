@@ -160,7 +160,7 @@ var topics = map[string]bool{"aqi": true, "reservoir": true, "power": true, "out
 	"disease": true, "aviation": true, "economy": true, "animal": true,
 	"forecast": true, "health": true, "ocean": true, "flood": true, "fuel": true, "power-use": true, "education": true, "crime": true,
 	"labor": true, "finance": true, "facility": true, "building": true, "welfare": true, "death": true, "trade": true, "election": true,
-	"closure": true, "er": true, "farming": true}
+	"closure": true, "er": true, "farming": true, "geology": true}
 
 func validateComponent(c ComponentSpec, known map[string]bool) error {
 	var errs []error

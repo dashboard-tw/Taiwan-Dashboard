@@ -95,6 +95,14 @@ export const TOPICS: TopicInfo[] = [
     statusComponent: 'flood-summary',
   },
   {
+    slug: 'geology',
+    label: '地質',
+    title: '地質',
+    group: 'disaster',
+    mapComponent: 'geology-age',
+    statusComponent: 'debris-stream-by-county',
+  },
+  {
     slug: 'fire',
     label: '火災與救護',
     title: '火災與救護',
@@ -526,6 +534,7 @@ export const DASHBOARD_ICONS: Record<string, string> = {
   health: 'health_and_safety',
   ocean: 'waves',
   flood: 'flood',
+  geology: 'landscape',
   fuel: 'local_gas_station',
   warning: 'cyclone',
   typhoon: 'crisis_alert',

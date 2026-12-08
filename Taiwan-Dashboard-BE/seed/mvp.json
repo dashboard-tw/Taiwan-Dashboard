@@ -785,7 +785,7 @@
     {
       "slug": "landslide-large",
       "name": "大規模崩塌潛勢區",
-      "topic": "flood",
+      "topic": "geology",
       "short_desc": "各縣市大規模崩塌潛勢區處數",
       "long_desc": "農業部農村發展及水土保持署 115 年度公布 94 處會發布警戒的大規模崩塌潛勢區。地圖模式可以切換到內政部國土測繪中心的山崩與地滑地質敏感區。圖資每年更新一次。",
       "use_case": "看山區聚落附近有沒有大規模崩塌的風險。",
@@ -1121,7 +1121,7 @@
     {
       "slug": "geology-age",
       "name": "地質年代分布",
-      "topic": "earthquake",
+      "topic": "geology",
       "short_desc": "各地質年代的地層占陸地面積的比例",
       "long_desc": "經濟部地質調查及礦業管理中心 25 萬分之一地質圖，取自地質雲。年代越新的地層通常越鬆軟。地圖模式可以看地層和斷層，也可以切換到內政部國土測繪中心的土壤液化潛勢。土壤液化潛勢不能用在個別工程的規劃設計。",
       "use_case": "認識住家附近的地質和斷層。",
@@ -11681,8 +11681,7 @@
         {"component": "quake-recent", "size": "normal"},
         {"component": "quake-felt-by-county", "size": "normal"},
         {"component": "quake-intensity-dist", "size": "normal"},
-        {"component": "tsunami-recent", "size": "normal"},
-        {"component": "geology-age", "size": "normal"}
+        {"component": "tsunami-recent", "size": "normal"}
       ]
     },
     {
@@ -11694,7 +11693,6 @@
         {"component": "flood-by-county", "size": "normal"},
         {"component": "debris-alert-by-county", "size": "normal"},
         {"component": "debris-stream-by-county", "size": "normal"},
-        {"component": "landslide-large", "size": "normal"},
         {"component": "river-alert-status", "size": "normal"},
         {"component": "flood-summary", "size": "normal"},
         {"component": "debris-alert-summary", "size": "normal"},
@@ -11702,6 +11700,18 @@
         {"component": "debris-alert-list", "size": "normal"},
         {"component": "river-alert-margin", "size": "normal"},
         {"component": "flood-trend", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "geology",
+      "name": "地質",
+      "icon": "landscape",
+      "description": "地質年代、斷層、土壤液化、山崩與土石流潛勢",
+      "components": [
+        {"component": "geology-age", "size": "normal"},
+        {"component": "landslide-large", "size": "normal"},
+        {"component": "debris-stream-by-county", "size": "normal"},
+        {"component": "land-subsidence-by-county", "size": "normal"}
       ]
     },
     {

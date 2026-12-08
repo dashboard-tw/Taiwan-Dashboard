@@ -42,8 +42,9 @@ interface LayerStyle {
   legend?: { label: string; color: string }[]
 }
 const styleOf = (l: MapLayerInfo) => (l.style ?? {}) as LayerStyle
-const pickOptions = (c: ComponentInfo) =>
-  (c.map_layers ?? []).map((l) => styleOf(l).pick).filter((p): p is string => !!p)
+const pickOptions = (c: ComponentInfo) => [
+  ...new Set((c.map_layers ?? []).map((l) => styleOf(l).pick).filter((p): p is string => !!p)),
+]
 const picked = ref<Record<string, string>>({})
 const pickOf = (c: ComponentInfo) => picked.value[c.slug] ?? pickOptions(c)[0]
 const pickLabel = (c: ComponentInfo) =>
