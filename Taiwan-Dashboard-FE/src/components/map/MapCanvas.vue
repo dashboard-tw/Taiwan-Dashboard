@@ -17,7 +17,14 @@ import {
   type CountyCollection,
 } from '../../api/client'
 import type { ByCountyItem, ComponentInfo, MapLayerInfo } from '../../api/types'
-import { applyBasemapTheme, basemapStyle, MAP_LIMITS, TAIWAN } from '../../lib/basemap'
+import {
+  applyBasemapTheme,
+  applyMapSettings,
+  basemapStyle,
+  MAP_LIMITS,
+  TAIWAN,
+} from '../../lib/basemap'
+import { mapSettings } from '../../lib/mapSettings'
 import { formatNumber } from '../../lib/format'
 import { rewind } from '../../lib/geo'
 import { autoLevels, levelIn, levelsFor, type Level } from '../../lib/levels'
@@ -35,7 +42,6 @@ export interface ActiveLayer {
 const props = defineProps<{
   layers: ActiveLayer[]
   county: string | null
-  basemap: 'emap' | 'none'
   insetBottom?: number
 }>()
 
@@ -115,6 +121,7 @@ onMounted(async () => {
         'fill-extrusion-opacity': 0.9,
       },
     })
+    applyMapSettings(m, mapSettings)
     ready.value = true
   })
   m.on('click', onMapClick)
@@ -152,11 +159,11 @@ watch(resolvedTheme, () => {
 })
 
 watch(
-  () => props.basemap,
-  (b) => {
-    if (map.value && ready.value)
-      map.value.setLayoutProperty('emap', 'visibility', b === 'emap' ? 'visible' : 'none')
+  mapSettings,
+  (s) => {
+    if (map.value && ready.value) applyMapSettings(map.value, s)
   },
+  { deep: true },
 )
 
 const added = new Set<string>()

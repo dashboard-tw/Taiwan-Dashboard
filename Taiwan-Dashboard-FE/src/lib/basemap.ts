@@ -7,6 +7,7 @@ import type { LngLatBoundsLike, Map as MapLibreMap, StyleSpecification } from 'm
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { resolvedTheme } from '../theme'
+import type { MapSettings } from './mapSettings'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -23,10 +24,46 @@ export const MAP_LIMITS: { minZoom: number; maxBounds: LngLatBoundsLike } = {
   ],
 }
 
+const NLSC =
+  '<a href="https://maps.nlsc.gov.tw/" target="_blank" rel="noopener">內政部國土測繪中心</a>'
+
+function nlsc(layer: string, maxzoom: number): maplibregl.RasterSourceSpecification {
+  return {
+    type: 'raster',
+    tiles: [`https://wmts.nlsc.gov.tw/wmts/${layer}/default/GoogleMapsCompatible/{z}/{y}/{x}`],
+    tileSize: 256,
+    maxzoom,
+    attribution: `圖資：${NLSC}`,
+  }
+}
+
+const RASTERS = ['emap', 'photo', 'hillshade', 'landuse', 'village'] as const
+type RasterId = (typeof RASTERS)[number]
+
+function rasterPaint(id: RasterId): Record<string, number> {
+  const dark = resolvedTheme.value === 'dark'
+  switch (id) {
+    case 'emap':
+      return dark
+        ? { 'raster-brightness-max': 0.38, 'raster-saturation': -0.7, 'raster-contrast': 0.1 }
+        : { 'raster-brightness-max': 1, 'raster-saturation': -0.2, 'raster-contrast': 0 }
+    case 'photo':
+      return { 'raster-brightness-max': dark ? 0.75 : 1 }
+    case 'hillshade':
+      return dark
+        ? { 'raster-opacity': 0.5, 'raster-brightness-max': 0.45 }
+        : { 'raster-opacity': 0.35, 'raster-brightness-max': 1 }
+    case 'landuse':
+      return { 'raster-opacity': dark ? 0.5 : 0.6 }
+    case 'village':
+      return dark
+        ? { 'raster-opacity': 0.9, 'raster-brightness-min': 0.35 }
+        : { 'raster-opacity': 0.9, 'raster-brightness-min': 0 }
+  }
+}
+
 export function basemapPaint() {
-  return resolvedTheme.value === 'dark'
-    ? { 'raster-brightness-max': 0.38, 'raster-saturation': -0.7, 'raster-contrast': 0.1 }
-    : { 'raster-brightness-max': 1, 'raster-saturation': -0.2, 'raster-contrast': 0 }
+  return rasterPaint('emap')
 }
 
 export function mapBackground() {
@@ -37,24 +74,38 @@ export function basemapStyle(): StyleSpecification {
   return {
     version: 8,
     sources: {
-      emap: {
-        type: 'raster',
-        tiles: ['https://wmts.nlsc.gov.tw/wmts/EMAP5/default/GoogleMapsCompatible/{z}/{y}/{x}'],
-        tileSize: 256,
-        maxzoom: 18,
-        attribution:
-          '底圖：<a href="https://maps.nlsc.gov.tw/" target="_blank" rel="noopener">內政部國土測繪中心</a>',
-      },
+      emap: nlsc('EMAP5', 18),
+      photo: nlsc('PHOTO2', 18),
+      hillshade: nlsc('MOI_HILLSHADE', 16),
+      landuse: nlsc('LUIMAP', 18),
+      village: nlsc('Village', 18),
     },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': mapBackground() } },
-      { id: 'emap', type: 'raster', source: 'emap', paint: basemapPaint() },
+      ...RASTERS.map((id) => ({
+        id,
+        type: 'raster' as const,
+        source: id,
+        paint: rasterPaint(id),
+        layout: { visibility: id === 'emap' ? ('visible' as const) : ('none' as const) },
+      })),
     ],
   }
 }
 
 export function applyBasemapTheme(m: MapLibreMap) {
   m.setPaintProperty('background', 'background-color', mapBackground())
-  for (const [k, v] of Object.entries(basemapPaint()))
-    m.setPaintProperty('emap', k as 'raster-opacity', v)
+  for (const id of RASTERS)
+    for (const [k, v] of Object.entries(rasterPaint(id)))
+      m.setPaintProperty(id, k as 'raster-opacity', v)
+}
+
+export function applyMapSettings(m: MapLibreMap, s: MapSettings) {
+  const show = (id: string, on: boolean) => {
+    if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
+  }
+  show('emap', s.basemap === 'emap')
+  show('photo', s.basemap === 'photo')
+  for (const id of ['hillshade', 'landuse', 'village'] as const) show(id, s.overlays.includes(id))
+  show('buildings-3d', s.buildings)
 }

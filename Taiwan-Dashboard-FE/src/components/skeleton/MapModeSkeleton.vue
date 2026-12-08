@@ -193,8 +193,8 @@ onBeforeUnmount(() => observer?.disconnect())
   position: absolute;
   top: 10px;
   left: 10px;
-  width: 7rem;
-  height: 1.4rem;
+  width: 6.5rem;
+  height: 2rem;
 }
 .island {
   position: absolute;

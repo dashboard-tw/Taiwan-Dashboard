@@ -10,8 +10,10 @@ import { useRoute, useRouter } from 'vue-router'
 import type { ComponentInfo, Dashboard, MapLayerInfo } from '../../api/types'
 import { formatFreq } from '../../lib/format'
 import { levelsFor, type Level } from '../../lib/levels'
+import { LANDUSE_LEGEND, mapSettings } from '../../lib/mapSettings'
 import ComponentCard from '../ComponentCard.vue'
 import MapCanvas, { type ActiveLayer } from './MapCanvas.vue'
+import MapSettingsPanel from './MapSettingsPanel.vue'
 
 const props = defineProps<{ dashboard: Dashboard; county: string | null }>()
 const emit = defineEmits<{ selectCounty: [code: string] }>()
@@ -60,8 +62,8 @@ const active = computed<ActiveLayer[]>(() =>
 
 const autoLegend = ref<Record<string, Level[]>>({})
 
-const legends = computed(() =>
-  props.dashboard.components
+const legends = computed(() => [
+  ...props.dashboard.components
     .filter((c) => open.value.includes(c.slug) && (c.map_layers?.length ?? 0) > 0)
     .map((c) => {
       const own = shown(c).find((l) => styleOf(l).legend)
@@ -78,9 +80,17 @@ const legends = computed(() =>
       }
     })
     .filter((l) => l.levels.length > 0),
-)
+  ...(mapSettings.overlays.includes('landuse')
+    ? [
+        {
+          title: '國土利用現況',
+          unit: '',
+          levels: LANDUSE_LEGEND.map((x) => ({ min: 0, ink: '', ...x })),
+        },
+      ]
+    : []),
+])
 
-const basemap = ref<'emap' | 'none'>('emap')
 const canvas = ref<InstanceType<typeof MapCanvas> | null>(null)
 
 function chartSelect(code: string) {
@@ -197,19 +207,11 @@ function freq(c: ComponentInfo) {
         ref="canvas"
         :layers="active"
         :county="county"
-        :basemap="basemap"
         :inset-bottom="insetBottom"
         @select="selected = $event"
         @levels="(slug, ls) => (autoLegend[slug] = ls)"
       />
-      <div class="basemap" role="group" aria-label="底圖">
-        <button type="button" :class="{ active: basemap === 'emap' }" @click="basemap = 'emap'">
-          電子地圖
-        </button>
-        <button type="button" :class="{ active: basemap === 'none' }" @click="basemap = 'none'">
-          無底圖
-        </button>
-      </div>
+      <MapSettingsPanel />
       <div v-if="legends.length" class="legend">
         <div v-for="l in legends" :key="l.title">
           <h3>
@@ -380,30 +382,6 @@ function freq(c: ComponentInfo) {
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--surface);
-}
-.basemap {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: 0 0 4px rgb(0 0 0 / 40%);
-}
-.basemap button {
-  padding: 2px 8px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--font-s);
-  cursor: pointer;
-}
-.basemap button.active {
-  background: var(--text-muted);
-  color: #ffffff;
 }
 .legend {
   position: absolute;
