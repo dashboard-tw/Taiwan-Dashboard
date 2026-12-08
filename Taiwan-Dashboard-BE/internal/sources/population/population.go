@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -19,7 +20,7 @@ import (
 const DefaultURL = "https://www.ris.gov.tw/rs-opendata/api/v1/datastore/ODRP019/%d?page=%d"
 
 type County struct {
-	Code                                 string
+	Code, Town                           string
 	Households, Population, Male, Female int
 }
 
@@ -91,6 +92,9 @@ func ParsePage(body []byte) (Page, error) {
 			continue
 		}
 		c := County{Code: code[:5]}
+		if len(code) >= 8 {
+			c.Town = code[:8]
+		}
 		var err error
 		if c.Households, err = sum(r, hhKeys); err != nil {
 			return Page{}, err
@@ -124,26 +128,27 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 
 const maxPages = 20
 
-func (p *Pipeline) fetchYear(ctx context.Context, env pipeline.Env, roc int) (map[string]*County, int, error) {
+func (p *Pipeline) fetchYear(ctx context.Context, env pipeline.Env, roc int) (map[string]*County, map[string]*County, int, error) {
 	url := p.URL
 	if url == "" {
 		url = DefaultURL
 	}
 	out := map[string]*County{}
+	towns := map[string]*County{}
 	villages := 0
 	for page, total := 1, 1; page <= total && page <= maxPages; page++ {
 		u := fmt.Sprintf(url, roc, page)
 		body, err := env.Fetch.Get(ctx, u, u)
 		var he *pipeline.HTTPError
 		if errors.As(err, &he) && he.Status == 404 && page == 1 {
-			return nil, 0, nil
+			return nil, nil, 0, nil
 		}
 		if err != nil {
-			return nil, 0, err
+			return nil, nil, 0, err
 		}
 		pg, err := ParsePage(body)
 		if err != nil {
-			return nil, 0, fmt.Errorf("%d 年第 %d 頁：%w", roc, page, err)
+			return nil, nil, 0, fmt.Errorf("%d 年第 %d 頁：%w", roc, page, err)
 		}
 		total = pg.TotalPages
 		for _, r := range pg.Rows {
@@ -156,18 +161,31 @@ func (p *Pipeline) fetchYear(ctx context.Context, env pipeline.Env, roc int) (ma
 			c.Population += r.Population
 			c.Male += r.Male
 			c.Female += r.Female
+			if r.Town != "" {
+				t := towns[r.Town]
+				if t == nil {
+					t = &County{Code: r.Code, Town: r.Town}
+					towns[r.Town] = t
+				}
+				t.Households += r.Households
+				t.Population += r.Population
+			}
 			villages++
 		}
 	}
 	if villages == 0 {
-		return nil, 0, nil
+		return nil, nil, 0, nil
 	}
-	return out, villages, nil
+	return out, towns, villages, nil
 }
 
 func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
 	var res pipeline.Result
-	known, err := countyCodes(ctx, env)
+	known, err := codes(ctx, env, `SELECT code FROM ref.county`)
+	if err != nil {
+		return res, err
+	}
+	knownTown, err := codes(ctx, env, `SELECT code FROM ref.town`)
 	if err != nil {
 		return res, err
 	}
@@ -179,7 +197,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	}
 	defer tx.Rollback()
 	for year := latest; year >= latest-3 && stored < 2; year-- {
-		counties, villages, err := p.fetchYear(ctx, env, year-1911)
+		counties, towns, villages, err := p.fetchYear(ctx, env, year-1911)
 		if err != nil {
 			return res, err
 		}
@@ -205,6 +223,26 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 			n, _ := r.RowsAffected()
 			res.RowsInserted += int(n)
 		}
+		var unknown []string
+		for code, t := range towns {
+			if !knownTown[code] {
+				unknown = append(unknown, code)
+				continue
+			}
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO data.population_town (year, town_code, households, population)
+				VALUES ($1, $2, $3, $4)
+				ON CONFLICT (year, town_code) DO UPDATE SET
+					households = EXCLUDED.households, population = EXCLUDED.population, ingested_at = now()`,
+				year, code, t.Households, t.Population); err != nil {
+				return res, fmt.Errorf("upsert town population %d %s: %w", year, code, err)
+			}
+			res.RowsInserted++
+		}
+		if len(unknown) > 0 {
+			sort.Strings(unknown)
+			res.Warnf("%d 年有對不到的鄉鎮代碼 %s", year, strings.Join(unknown, "、"))
+		}
 		if stored == 0 {
 			res.ObserveTime(time.Date(year, 12, 31, 0, 0, 0, 0, pipeline.Taipei))
 		}
@@ -217,7 +255,11 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 }
 
 func countyCodes(ctx context.Context, env pipeline.Env) (map[string]bool, error) {
-	rows, err := env.DB.QueryContext(ctx, `SELECT code FROM ref.county`)
+	return codes(ctx, env, `SELECT code FROM ref.county`)
+}
+
+func codes(ctx context.Context, env pipeline.Env, q string) (map[string]bool, error) {
+	rows, err := env.DB.QueryContext(ctx, q)
 	if err != nil {
 		return nil, err
 	}

@@ -63,6 +63,7 @@ import (
 	"dashboard.tw/backend/internal/sources/moenvstat"
 	"dashboard.tw/backend/internal/sources/newresident"
 	"dashboard.tw/backend/internal/sources/nhi"
+	"dashboard.tw/backend/internal/sources/ookla"
 	"dashboard.tw/backend/internal/sources/osm"
 	"dashboard.tw/backend/internal/sources/outage"
 	"dashboard.tw/backend/internal/sources/population"
@@ -72,6 +73,7 @@ import (
 	"dashboard.tw/backend/internal/sources/resources"
 	"dashboard.tw/backend/internal/sources/river"
 	"dashboard.tw/backend/internal/sources/school"
+	"dashboard.tw/backend/internal/sources/snapshot"
 	"dashboard.tw/backend/internal/sources/solar"
 	"dashboard.tw/backend/internal/sources/stats"
 	"dashboard.tw/backend/internal/sources/tdx"
@@ -138,6 +140,8 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 2 * h, Offset: 33 * m}},
 		{&population.ForeignPipeline{URL: population.DefaultForeignURL},
 			pipeline.Schedule{Every: 30 * 24 * h, Offset: 8*h + 25*m}},
+		{&population.EducationPipeline{URL: population.DefaultEducationURL},
+			pipeline.Schedule{Every: 30 * 24 * h, Offset: 8*h + 35*m}},
 		{&crime.Pipeline{URL: crime.DefaultURL},
 			pipeline.Schedule{Every: 7 * 24 * h, Offset: 8*h + 45*m}},
 		{&resources.ERPipeline{URL: resources.DefaultERURL},
@@ -245,6 +249,8 @@ func registry(cfg config.Config) []scheduled {
 		{&laborins.Pipeline{Base: laborins.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 17*m}},
 		{&population.IndigenousPipeline{URL: population.DefaultIndigenousURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 29*m}},
 		{&accidenta2.Pipeline{Base: accidenta2.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 53*m}},
+		{&crime.TownPipeline{Base: crime.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 41*m}},
+		{&ookla.Pipeline{Base: ookla.DefaultBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 3*h + 13*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,
@@ -405,6 +411,9 @@ func registry(cfg config.Config) []scheduled {
 	for i, k := range osm.Kinds {
 		reg = append(reg, scheduled{&osm.Pipeline{URL: osm.DefaultURL, Kind: k},
 			pipeline.Schedule{Every: 60 * 24 * h, Offset: time.Duration(i)*36*h + 4*h + 25*m}})
+	}
+	for i, p := range snapshot.All() {
+		reg = append(reg, scheduled{p, pipeline.Schedule{Every: 30 * 24 * h, Offset: time.Duration(i)*h + 5*h + 5*m}})
 	}
 	return reg
 }

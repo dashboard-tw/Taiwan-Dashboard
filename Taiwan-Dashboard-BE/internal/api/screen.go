@@ -272,6 +272,12 @@ func (h screenHandlers) data(history bool) gin.HandlerFunc {
 			return
 		}
 
+		if format == "csv" {
+			if cat, _, err := h.svc.Catalog(c.Request.Context()); err == nil && cat.Components[slug] != nil && cat.Components[slug].SiteOnly {
+				h.fail(c, &screen.Error{Status: http.StatusForbidden, Code: "site_only", Message: "這份資料只能在網站上看"})
+				return
+			}
+		}
 		res, err := h.svc.Data(c.Request.Context(), req)
 		if err != nil {
 			h.fail(c, err)

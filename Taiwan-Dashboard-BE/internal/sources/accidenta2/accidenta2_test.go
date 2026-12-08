@@ -55,6 +55,12 @@ func TestParse(t *testing.T) {
 	if got := m.County["10018"]; got == nil || got.Accidents != 1 {
 		t.Errorf("保二總隊事故要依地點算到新竹市 %+v", got)
 	}
+	if len(m.Cells) != 9 {
+		t.Errorf("cells %d", len(m.Cells))
+	}
+	if got := m.Cells[Cell{"63000", 60782, 12524}]; got == nil || *got != (Totals{Accidents: 1, Injuries: 1}) {
+		t.Errorf("八德路的格子 %+v", got)
+	}
 	if !m.LastDay.Equal(time.Date(2026, 9, 30, 0, 0, 0, 0, pipeline.Taipei)) {
 		t.Errorf("last day %v", m.LastDay)
 	}
@@ -144,7 +150,7 @@ func TestRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("run %+v, %v", res, err)
 	}
-	if res.RowsFetched != 12 || res.RowsInserted != 5+1+2+1 || len(res.Warnings) != 0 {
+	if res.RowsFetched != 12 || res.RowsInserted != 5+9+1+2+3+1 || len(res.Warnings) != 0 {
 		t.Errorf("fetched %d inserted %d warnings %v", res.RowsFetched, res.RowsInserted, res.Warnings)
 	}
 	if got := res.LastObservedAt.Format(time.DateOnly); got != "2026-11-10" {
@@ -155,6 +161,22 @@ func TestRun(t *testing.T) {
 	}
 	if n := pipelinetest.Count(t, db, `SELECT accidents FROM data.accident_a2_national WHERE month = '2026-09-01'`); n != 9 {
 		t.Errorf("全國 9 月件數 %d", n)
+	}
+
+	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM data.accident_a2_cell WHERE month = '2026-09-01' AND county_code = '63000'`); n != 4 {
+		t.Errorf("臺北市 9 月格子 %d", n)
+	}
+	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM data.accident_a2_cell WHERE month = '2026-09-01' AND town_code = '63000010'`); n != 2 {
+		t.Errorf("松山區 9 月格子 %d", n)
+	}
+	if n := pipelinetest.Count(t, db, `SELECT count(*) FROM data.accident_a2_cell WHERE town_code IS NULL`); n != 0 {
+		t.Errorf("沒有鄉鎮的格子 %d", n)
+	}
+	if _, err := db.ExecContext(ctx, `UPDATE data.accident_a2_national SET has_cells = false WHERE month = '2026-09-01'`); err != nil {
+		t.Fatal(err)
+	}
+	if res, err = p.Run(ctx, env); err != nil || res.RowsFetched != 12 {
+		t.Fatalf("months without cells must be fetched again %+v, %v", res, err)
 	}
 
 	srv.Fail(sepPath, 500)

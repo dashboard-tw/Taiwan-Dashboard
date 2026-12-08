@@ -181,6 +181,27 @@ async function addLayer(a: ActiveLayer) {
       paint?: Record<string, unknown>
       layout?: Record<string, unknown>
       fit?: boolean
+      minzoom?: number
+      tiles?: string[]
+      attribution?: string
+    }
+    if (a.layer.layer_type === 'raster' && style.tiles) {
+      if (!m.getSource(id))
+        m.addSource(id, {
+          type: 'raster',
+          tiles: style.tiles,
+          tileSize: 256,
+          attribution: style.attribution,
+        })
+      if (!m.getLayer(id))
+        m.addLayer({
+          id,
+          type: 'raster',
+          source: id,
+          paint: style.paint ?? {},
+        } as maplibregl.LayerSpecification)
+      added.add(id)
+      return
     }
     if (a.layer.layer_type === 'raster') {
       await addFrames(id, url, style.paint ?? {})
@@ -210,6 +231,7 @@ async function addLayer(a: ActiveLayer) {
         source: id,
         paint: style.paint ?? {},
         layout: style.layout ?? {},
+        ...(style.minzoom ? { minzoom: style.minzoom } : {}),
       } as maplibregl.LayerSpecification)
     }
   }
@@ -532,8 +554,8 @@ async function refreshLayers() {
     }
     const url = layerUrl(a.component.slug, a.layer.id, props.county)
     if (a.layer.layer_type === 'raster') {
-      const style = (a.layer.style ?? {}) as { paint?: Record<string, unknown> }
-      await addFrames(id, url, style.paint ?? {})
+      const style = (a.layer.style ?? {}) as { paint?: Record<string, unknown>; tiles?: string[] }
+      if (!style.tiles) await addFrames(id, url, style.paint ?? {})
     } else if (a.layer.layer_type === 'wind') {
       await addWind(id, url)
     } else {

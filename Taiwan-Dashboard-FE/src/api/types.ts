@@ -97,6 +97,7 @@ export interface ComponentInfo {
   scopes: Scope[]
   has_history: boolean
   has_map_layers?: boolean
+  site_only?: boolean
   map_layers?: MapLayerInfo[]
   size?: 'normal' | 'wide'
   sources?: Source[]

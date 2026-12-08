@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -37,10 +38,19 @@ type Totals struct {
 	Accidents, Injuries, Deaths int
 }
 
+// Cell 是約 200 公尺見方的格子。X、Y 是經緯度乘以 CellScale 後四捨五入。
+type Cell struct {
+	County string
+	X, Y   int
+}
+
+const CellScale = 500
+
 type Month struct {
 	Month    time.Time
 	National Totals
 	County   map[string]*Totals
+	Cells    map[Cell]*Totals
 	LastDay  time.Time
 	Unknown  []string
 	Other    int
@@ -68,7 +78,7 @@ func Parse(r io.Reader, month time.Time, counties *pipeline.Counties) (*Month, e
 			return nil, fmt.Errorf("A2 少了欄位 %s", n)
 		}
 	}
-	out := &Month{Month: month, County: map[string]*Totals{}}
+	out := &Month{Month: month, County: map[string]*Totals{}, Cells: map[Cell]*Totals{}}
 	seenUnknown := map[string]bool{}
 	for {
 		rec, err := cr.Read()
@@ -126,11 +136,31 @@ func Parse(r io.Reader, month time.Time, counties *pipeline.Counties) (*Month, e
 		t.Accidents++
 		t.Injuries += injuries
 		t.Deaths += deaths
+		if x, y, ok := cellOf(get("經度"), get("緯度")); ok {
+			k := Cell{code, x, y}
+			c := out.Cells[k]
+			if c == nil {
+				c = &Totals{}
+				out.Cells[k] = c
+			}
+			c.Accidents++
+			c.Injuries += injuries
+			c.Deaths += deaths
+		}
 	}
 	if out.National.Accidents == 0 {
 		return nil, errors.New("A2 沒有這個月份的事故")
 	}
 	return out, nil
+}
+
+func cellOf(lon, lat string) (int, int, bool) {
+	x, err1 := strconv.ParseFloat(lon, 64)
+	y, err2 := strconv.ParseFloat(lat, 64)
+	if err1 != nil || err2 != nil || x < 118 || x > 122.5 || y < 21.5 || y > 26.5 {
+		return 0, 0, false
+	}
+	return int(math.Round(x * CellScale)), int(math.Round(y * CellScale)), true
 }
 
 // OpenZip 回傳壓縮檔裡的事故 CSV。
@@ -228,7 +258,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		return res, err
 	}
 	have := map[string]bool{}
-	rows, err := env.DB.QueryContext(ctx, `SELECT month FROM data.accident_a2_national`)
+	rows, err := env.DB.QueryContext(ctx, `SELECT month FROM data.accident_a2_national WHERE has_cells`)
 	if err != nil {
 		return res, err
 	}
@@ -297,15 +327,52 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 			return res, fmt.Errorf("insert data.accident_a2_month: %w", err)
 		}
 		res.RowsInserted += n
+		if _, err := tx.ExecContext(ctx, `DELETE FROM data.accident_a2_cell WHERE month = $1`, month); err != nil {
+			return res, err
+		}
+		data = data[:0]
+		for k, t := range m.Cells {
+			data = append(data, []any{month, k.County, k.X, k.Y, t.Accidents, t.Injuries, t.Deaths})
+		}
+		n, err = pipeline.InsertRows(ctx, tx,
+			`INSERT INTO data.accident_a2_cell (month, county_code, x, y, accidents, injuries, deaths) VALUES`, data, ``)
+		if err != nil {
+			return res, fmt.Errorf("insert data.accident_a2_cell: %w", err)
+		}
+		res.RowsInserted += n
+		r, err := tx.ExecContext(ctx, `
+			DELETE FROM data.accident_a2_cell a USING ref.county c
+			WHERE a.month = $1 AND c.code = a.county_code
+			  AND NOT ST_DWithin(c.boundary, ST_SetSRID(ST_MakePoint(a.x::float8 / $2, a.y::float8 / $2), 4326), 0.01)`,
+			month, CellScale)
+		if err != nil {
+			return res, fmt.Errorf("drop misplaced cells: %w", err)
+		}
+		if k, _ := r.RowsAffected(); k > 0 {
+			res.Warnf("%s 有 %d 格座標不在事故縣市內，已略過", m.Month.Format("2006-01"), k)
+		}
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO data.accident_a2_national (month, accidents, injuries, deaths, last_day)
-			VALUES ($1, $2, $3, $4, $5)
+			UPDATE data.accident_a2_cell a SET town_code = (
+			    SELECT t.code FROM ref.town t WHERE t.county_code = a.county_code
+			    ORDER BY t.boundary <-> ST_SetSRID(ST_MakePoint(a.x::float8 / $2, a.y::float8 / $2), 4326) LIMIT 1)
+			WHERE a.month = $1`, month, CellScale); err != nil {
+			return res, fmt.Errorf("set cell towns: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO data.accident_a2_national (month, accidents, injuries, deaths, last_day, has_cells)
+			VALUES ($1, $2, $3, $4, $5, true)
 			ON CONFLICT (month) DO UPDATE SET accidents = EXCLUDED.accidents, injuries = EXCLUDED.injuries,
-			    deaths = EXCLUDED.deaths, last_day = EXCLUDED.last_day`,
+			    deaths = EXCLUDED.deaths, last_day = EXCLUDED.last_day, has_cells = true`,
 			month, m.National.Accidents, m.National.Injuries, m.National.Deaths, m.LastDay.Format(time.DateOnly)); err != nil {
 			return res, fmt.Errorf("upsert data.accident_a2_national: %w", err)
 		}
 		res.RowsInserted++
+	}
+	if len(files) > 0 {
+		oldest := files[len(files)-1].month.Format(time.DateOnly)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM data.accident_a2_cell WHERE month < $1`, oldest); err != nil {
+			return res, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return res, err

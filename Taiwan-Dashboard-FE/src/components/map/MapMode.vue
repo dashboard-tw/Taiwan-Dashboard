@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { ComponentInfo, Dashboard } from '../../api/types'
+import type { ComponentInfo, Dashboard, MapLayerInfo } from '../../api/types'
 import { formatFreq } from '../../lib/format'
 import { levelsFor, type Level } from '../../lib/levels'
 import ComponentCard from '../ComponentCard.vue'
@@ -36,10 +36,25 @@ function toggle(c: ComponentInfo) {
   void router.replace({ query: { ...route.query, layers: next.join(',') } })
 }
 
+interface LayerStyle {
+  pick?: string
+  pick_label?: string
+  legend?: { label: string; color: string }[]
+}
+const styleOf = (l: MapLayerInfo) => (l.style ?? {}) as LayerStyle
+const pickOptions = (c: ComponentInfo) =>
+  (c.map_layers ?? []).map((l) => styleOf(l).pick).filter((p): p is string => !!p)
+const picked = ref<Record<string, string>>({})
+const pickOf = (c: ComponentInfo) => picked.value[c.slug] ?? pickOptions(c)[0]
+const pickLabel = (c: ComponentInfo) =>
+  (c.map_layers ?? []).map((l) => styleOf(l).pick_label).find(Boolean) ?? '圖層'
+const shown = (c: ComponentInfo) =>
+  (c.map_layers ?? []).filter((l) => !styleOf(l).pick || styleOf(l).pick === pickOf(c))
+
 const active = computed<ActiveLayer[]>(() =>
   props.dashboard.components
     .filter((c) => open.value.includes(c.slug))
-    .flatMap((c) => (c.map_layers ?? []).map((layer) => ({ component: c, layer }))),
+    .flatMap((c) => shown(c).map((layer) => ({ component: c, layer }))),
 )
 
 const autoLegend = ref<Record<string, Level[]>>({})
@@ -47,11 +62,20 @@ const autoLegend = ref<Record<string, Level[]>>({})
 const legends = computed(() =>
   props.dashboard.components
     .filter((c) => open.value.includes(c.slug) && (c.map_layers?.length ?? 0) > 0)
-    .map((c) => ({
-      title: c.name,
-      unit: c.unit,
-      levels: levelsFor(c.slug, c.topic, c.unit) ?? autoLegend.value[c.slug] ?? [],
-    }))
+    .map((c) => {
+      const own = shown(c).find((l) => styleOf(l).legend)
+      if (own)
+        return {
+          title: `${c.name}：${own.title}`,
+          unit: '',
+          levels: styleOf(own).legend!.map((x) => ({ min: 0, ink: '', ...x })),
+        }
+      return {
+        title: c.name,
+        unit: c.unit,
+        levels: levelsFor(c.slug, c.topic, c.unit) ?? autoLegend.value[c.slug] ?? [],
+      }
+    })
     .filter((l) => l.levels.length > 0),
 )
 
@@ -146,6 +170,16 @@ function freq(c: ComponentInfo) {
             />
             <span class="slider"></span>
           </label>
+        </div>
+        <div v-if="open.includes(c.slug) && pickOptions(c).length > 1" class="pick">
+          <label :for="`pick-${c.slug}`">{{ pickLabel(c) }}</label>
+          <select
+            :id="`pick-${c.slug}`"
+            :value="pickOf(c)"
+            @change="picked = { ...picked, [c.slug]: ($event.target as HTMLSelectElement).value }"
+          >
+            <option v-for="p in pickOptions(c)" :key="p" :value="p">{{ p }}</option>
+          </select>
         </div>
         <ComponentCard
           v-if="open.includes(c.slug)"
@@ -250,6 +284,22 @@ function freq(c: ComponentInfo) {
 }
 .map-card.on .map-card-head {
   margin-bottom: 6px;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: var(--font-ms);
+}
+.pick select {
+  min-height: 2rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: var(--font-ms);
 }
 
 .switch {

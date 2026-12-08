@@ -15,6 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// SiteOnlyDatasets 的授權不允許放進 API。用到的元件只在網站顯示，不能下載 CSV，也不給 MCP
+var SiteOnlyDatasets = map[string]bool{"network_speed": true}
+
 type Component struct {
 	Slug         string            `json:"slug"`
 	Name         string            `json:"name"`
@@ -31,6 +34,7 @@ type Component struct {
 	ChartMapLink json.RawMessage   `json:"chart_map_link"`
 	Links        []string          `json:"links"`
 	HasMapLayers bool              `json:"has_map_layers"`
+	SiteOnly     bool              `json:"site_only,omitempty"`
 	MapLayers    []*MapLayer       `json:"map_layers"`
 	Queries      map[string]*Query `json:"-"` // by scope
 }
@@ -160,6 +164,11 @@ func LoadCatalog(ctx context.Context, db *sql.DB) (*Catalog, error) {
 		}
 		if link != nil {
 			c.ChartMapLink = link
+		}
+		for _, d := range c.DatasetIDs {
+			if SiteOnlyDatasets[d] {
+				c.SiteOnly = true
+			}
 		}
 		c.Queries = map[string]*Query{}
 		c.MapLayers = []*MapLayer{}

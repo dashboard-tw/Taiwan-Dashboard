@@ -261,6 +261,9 @@ func (s *server) search(ctx context.Context, _ *mcp.CallToolRequest, in searchIn
 		return nil, nil, err
 	}
 	for _, c := range cat.Components {
+		if c.SiteOnly {
+			continue
+		}
 		if n := score(q, c.Name, c.Slug, c.ShortDesc, c.LongDesc); n > 0 {
 			hits = append(hits, hit{searchHit{ID: "component:" + c.Slug, Title: c.Name + " (chart)", URL: s.componentURL(c.Slug), Text: c.ShortDesc}, n})
 		}
@@ -553,7 +556,7 @@ func (s *server) componentData(ctx context.Context, slug, countyIn string) (*scr
 		return nil, nil, err
 	}
 	comp := cat.Components[slug]
-	if comp == nil {
+	if comp == nil || comp.SiteOnly {
 		return nil, nil, UserErrorf("chart %s not found; try search", slug)
 	}
 	county, err := s.county(ctx, countyIn)

@@ -750,6 +750,71 @@
       "map_layers": []
     },
     {
+      "slug": "debris-stream-by-county",
+      "name": "土石流潛勢溪流",
+      "topic": "flood",
+      "short_desc": "各縣市土石流潛勢溪流條數",
+      "long_desc": "農業部農村發展及水土保持署 115 年度公布 1,753 條土石流潛勢溪流。風險依發生機率和保全對象分成高、中、低和持續觀察。地圖模式可以看溪流位置和可能的影響範圍。圖資每年更新一次。",
+      "use_case": "查住家或旅遊地點附近有沒有土石流潛勢溪流。",
+      "dataset_ids": ["debris_stream"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "條",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/176524", "https://246.ardswc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.code AS county_code, count(s.no) AS data\nFROM ref.county c\nLEFT JOIN ref.debris_stream s ON s.county_code = c.code\nGROUP BY c.code\nORDER BY c.code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT coalesce(s.town, '未註明') AS x_axis, count(*) AS data\nFROM ref.debris_stream s\nWHERE s.county_code = :county\nGROUP BY 1\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "可能影響範圍", "layer_type": "fill", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(a.geom, 5) AS geometry, a.no\nFROM ref.debris_area a\nJOIN ref.debris_stream s ON s.no = a.no\nWHERE :county::char(5) IS NULL OR s.county_code = :county", "style": {"paint": {"fill-color": "#f59e0b", "fill-opacity": 0.35, "fill-outline-color": "#b45309"}}, "popup_fields": [{"key": "no", "name": "溪流編號"}]},
+        {"title": "土石流潛勢溪流", "layer_type": "line", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(s.geom, 5) AS geometry, s.no, c.short_name || coalesce(s.town, '') AS town, s.village, s.risk\nFROM ref.debris_stream s\nJOIN ref.county c ON c.code = s.county_code\nWHERE :county::char(5) IS NULL OR s.county_code = :county", "style": {"legend": [{"label": "高風險", "color": "#b91c1c"}, {"label": "中風險", "color": "#ea580c"}, {"label": "低風險", "color": "#ca8a04"}, {"label": "持續觀察", "color": "#78716c"}], "paint": {"line-color": ["match", ["get", "risk"], "高", "#b91c1c", "中", "#ea580c", "低", "#ca8a04", "#78716c"], "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1, 13, 3]}}, "popup_fields": [{"key": "no", "name": "溪流編號"}, {"key": "town", "name": "鄉鎮"}, {"key": "village", "name": "村里"}, {"key": "risk", "name": "風險"}]}
+      ]
+    },
+    {
+      "slug": "landslide-large",
+      "name": "大規模崩塌潛勢區",
+      "topic": "flood",
+      "short_desc": "各縣市大規模崩塌潛勢區處數",
+      "long_desc": "農業部農村發展及水土保持署 115 年度公布 94 處會發布警戒的大規模崩塌潛勢區。地圖模式可以切換到內政部國土測繪中心的山崩與地滑地質敏感區。圖資每年更新一次。",
+      "use_case": "看山區聚落附近有沒有大規模崩塌的風險。",
+      "dataset_ids": ["landslide_large"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": ["#b91c1c"],
+      "unit": "處",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/176527", "https://maps.nlsc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT c.name AS x_axis, count(*) AS data\nFROM ref.landslide_large l\nJOIN ref.county c ON c.code = l.county_code\nGROUP BY c.name\nORDER BY data DESC, x_axis"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT coalesce(l.town, '未註明') AS x_axis, count(*) AS data\nFROM ref.landslide_large l\nWHERE l.county_code = :county\nGROUP BY 1\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "大規模崩塌潛勢區", "layer_type": "fill", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(l.geom, 5) AS geometry, l.no, l.name, c.short_name || coalesce(l.town, '') AS town, l.risk, l.households\nFROM ref.landslide_large l\nJOIN ref.county c ON c.code = l.county_code\nWHERE :county::char(5) IS NULL OR l.county_code = :county", "style": {"pick": "大規模崩塌潛勢區", "pick_label": "圖層", "legend": [{"label": "高風險", "color": "#b91c1c"}, {"label": "中風險", "color": "#ea580c"}, {"label": "低風險", "color": "#ca8a04"}], "paint": {"fill-color": ["match", ["get", "risk"], "高", "#b91c1c", "中", "#ea580c", "低", "#ca8a04", "#78716c"], "fill-opacity": 0.55, "fill-outline-color": "#7f1d1d"}}, "popup_fields": [{"key": "no", "name": "編號"}, {"key": "name", "name": "名稱"}, {"key": "town", "name": "鄉鎮"}, {"key": "risk", "name": "風險"}, {"key": "households", "name": "保全住戶"}]},
+        {"title": "山崩與地滑地質敏感區", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(119.3, 21.8, 122.1, 25.4, 4326), 4) AS geometry WHERE :county::char(5) IS NULL OR :county IS NOT NULL", "style": {"pick": "山崩與地滑地質敏感區", "pick_label": "圖層", "tiles": ["https://wmts.nlsc.gov.tw/wmts/GeoSensitive2/default/GoogleMapsCompatible/{z}/{y}/{x}"], "attribution": "地質敏感區：內政部國土測繪中心", "legend": [{"label": "山崩與地滑地質敏感區", "color": "#9b5f7d"}], "paint": {"raster-opacity": 0.85}}, "popup_fields": []}
+      ]
+    },
+    {
       "slug": "typhoon-event-summary",
       "name": "颱風重點數字",
       "topic": "warning",
@@ -1051,6 +1116,39 @@
       ],
       "map_layers": [
         {"title": "近 30 天震央", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(e.geom, 4) AS geometry, e.report_id, e.content, e.magnitude, e.depth_km,\n       e.max_intensity, to_char(e.origin_time AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD HH24:MI') AS time,\n       CASE e.kind WHEN 'significant' THEN '顯著有感地震' ELSE '小區域有感地震' END AS kind\nFROM data.earthquake e\nWHERE e.geom IS NOT NULL AND e.origin_time >= now() - interval '30 days'\n  AND (:county::char(5) IS NULL OR EXISTS (\n    SELECT 1 FROM data.earthquake_intensity i WHERE i.report_id = e.report_id AND i.county_code = :county))\nORDER BY e.magnitude", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "magnitude"], 3], 3, 4, 5, 9, 7, 18], "circle-color": ["step", ["coalesce", ["get", "magnitude"], 0], "#ee9298", 4, "#e06a74", 5, "#cd4654", 6, "#b0303f", 7, "#922232"], "circle-opacity": 0.85, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1}}, "popup_fields": [{"key": "content", "name": "報告"}, {"key": "time", "name": "發震時間"}, {"key": "magnitude", "name": "規模"}, {"key": "depth_km", "name": "深度（公里）"}, {"key": "max_intensity", "name": "最大震度"}, {"key": "kind", "name": "報告種類"}]}
+      ]
+    },
+    {
+      "slug": "geology-age",
+      "name": "地質年代分布",
+      "topic": "earthquake",
+      "short_desc": "各地質年代的地層占陸地面積的比例",
+      "long_desc": "經濟部地質調查及礦業管理中心 25 萬分之一地質圖，取自地質雲。年代越新的地層通常越鬆軟。地圖模式可以看地層和斷層，也可以切換到內政部國土測繪中心的土壤液化潛勢。土壤液化潛勢不能用在個別工程的規劃設計。",
+      "use_case": "認識住家附近的地質和斷層。",
+      "dataset_ids": ["geology_250k"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": ["#b8673c"],
+      "unit": "%",
+      "decimals": 1,
+      "links": ["https://www.geologycloud.tw/", "https://maps.nlsc.gov.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT u.era AS x_axis, round((sum(ST_Area(u.geom::geography)) * 100 / sum(sum(ST_Area(u.geom::geography))) OVER ())::numeric, 1) AS data\nFROM ref.geology_unit u\nGROUP BY u.era\nORDER BY array_position(ARRAY['現代', '更新世', '上新世', '中新世', '始新世到漸新世', '先第三紀', '時代不詳'], u.era)"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH a AS (\n  SELECT u.era, ST_Area(ST_Intersection(u.geom, c.boundary)::geography) AS area\n  FROM ref.geology_unit u\n  JOIN ref.county c ON c.code = :county AND ST_Intersects(u.geom, c.boundary))\nSELECT a.era AS x_axis, round((sum(a.area) * 100 / sum(sum(a.area)) OVER ())::numeric, 1) AS data\nFROM a\nGROUP BY a.era\nORDER BY array_position(ARRAY['現代', '更新世', '上新世', '中新世', '始新世到漸新世', '先第三紀', '時代不詳'], a.era)"
+        }
+      ],
+      "map_layers": [
+        {"title": "地層", "layer_type": "fill", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(u.geom, 5) AS geometry, u.name, u.abbrev, u.age, u.era\nFROM ref.geology_unit u\nWHERE :county::char(5) IS NULL OR EXISTS (SELECT 1 FROM ref.county c WHERE c.code = :county AND ST_Intersects(u.geom, c.boundary))", "style": {"pick": "地質年代", "pick_label": "圖層", "legend": [{"label": "現代", "color": "#fff3b0"}, {"label": "更新世", "color": "#fdd36a"}, {"label": "上新世", "color": "#f8a94b"}, {"label": "中新世", "color": "#e47a3a"}, {"label": "始新世到漸新世", "color": "#b8673c"}, {"label": "先第三紀", "color": "#8a6bb0"}, {"label": "時代不詳", "color": "#a8a29e"}], "paint": {"fill-color": ["match", ["get", "era"], "現代", "#fff3b0", "更新世", "#fdd36a", "上新世", "#f8a94b", "中新世", "#e47a3a", "始新世到漸新世", "#b8673c", "先第三紀", "#8a6bb0", "#a8a29e"], "fill-opacity": 0.7, "fill-outline-color": "rgba(80,60,40,0.35)"}}, "popup_fields": [{"key": "name", "name": "地層"}, {"key": "abbrev", "name": "代號"}, {"key": "age", "name": "年代"}]},
+        {"title": "斷層", "layer_type": "line", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(f.geom, 5) AS geometry, f.kind\nFROM ref.geology_fault f\nWHERE :county::char(5) IS NULL OR EXISTS (SELECT 1 FROM ref.county c WHERE c.code = :county AND ST_Intersects(f.geom, c.boundary))", "style": {"pick": "地質年代", "paint": {"line-color": "#1c1917", "line-width": ["interpolate", ["linear"], ["zoom"], 7, 1, 12, 2.5]}}, "popup_fields": [{"key": "kind", "name": "斷層"}]},
+        {"title": "土壤液化潛勢", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(119.3, 21.8, 122.1, 25.4, 4326), 4) AS geometry WHERE :county::char(5) IS NULL OR :county IS NOT NULL", "style": {"pick": "土壤液化潛勢", "pick_label": "圖層", "tiles": ["https://wmts.nlsc.gov.tw/wmts/SoilLiquefaction2/default/GoogleMapsCompatible/{z}/{y}/{x}"], "attribution": "土壤液化潛勢：內政部國土測繪中心", "legend": [{"label": "高潛勢", "color": "#ff0034"}, {"label": "中潛勢", "color": "#ffff00"}, {"label": "低潛勢", "color": "#00ff00"}], "paint": {"raster-opacity": 0.7}}, "popup_fields": []}
       ]
     },
     {
@@ -5415,6 +5513,67 @@
       ]
     },
     {
+      "slug": "education-college-share",
+      "name": "大學以上學歷比例",
+      "topic": "education",
+      "short_desc": "15 歲以上人口中大學以上學歷的比例",
+      "long_desc": "內政部戶政司依戶籍資料統計年底 15 歲以上人口的教育程度，每年更新。學歷依最高就讀的學校，肄業也算在內。在學學生也列入統計。地圖模式可以看到各鄉鎮市區。",
+      "use_case": "比較各地的教育程度。",
+      "dataset_ids": ["education_town"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "%",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://data.gov.tw/dataset/8409"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH y AS (SELECT max(year) AS year FROM data.education_town)\nSELECT t.county_code, round(sum(e.people) FILTER (WHERE e.level IN ('研究所', '大學')) * 100.0 / sum(e.people), 1) AS data\nFROM data.education_town e\nJOIN y ON y.year = e.year\nJOIN ref.town t ON t.code = e.town_code\nGROUP BY t.county_code\nORDER BY t.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH y AS (SELECT max(year) AS year FROM data.education_town)\nSELECT t.name AS x_axis, round(sum(e.people) FILTER (WHERE e.level IN ('研究所', '大學')) * 100.0 / sum(e.people), 1) AS data\nFROM data.education_town e\nJOIN y ON y.year = e.year\nJOIN ref.town t ON t.code = e.town_code\nWHERE t.county_code = :county\nGROUP BY t.name\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "各鄉鎮大學以上比例", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH y AS (SELECT max(year) AS year FROM data.education_town),\nr AS (\n  SELECT e.town_code, round(sum(e.people) FILTER (WHERE e.level IN ('研究所', '大學')) * 100.0 / sum(e.people), 1) AS share, sum(e.people) AS people\n  FROM data.education_town e JOIN y ON y.year = e.year\n  GROUP BY e.town_code)\nSELECT ST_AsGeoJSON(t.boundary, 4) AS geometry, co.short_name || t.name AS town, r.share, r.people\nFROM ref.town t\nJOIN ref.county co ON co.code = t.county_code\nJOIN r ON r.town_code = t.code\nWHERE :county::char(5) IS NULL OR t.county_code = :county", "style": {"legend": [{"label": "20% 以下", "color": "#deebf7"}, {"label": "20–30%", "color": "#9ecae1"}, {"label": "30–40%", "color": "#6baed6"}, {"label": "40–50%", "color": "#3182bd"}, {"label": "50% 以上", "color": "#08519c"}], "paint": {"fill-color": ["step", ["get", "share"], "#deebf7", 20, "#9ecae1", 30, "#6baed6", 40, "#3182bd", 50, "#08519c"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "share", "name": "大學以上比例（%）"}, {"key": "people", "name": "15 歲以上人口"}]}
+      ]
+    },
+    {
+      "slug": "education-levels",
+      "name": "15 歲以上人口教育程度",
+      "topic": "education",
+      "short_desc": "15 歲以上人口的最高學歷",
+      "long_desc": "內政部戶政司依戶籍資料統計年底 15 歲以上人口的教育程度，每年更新。學歷依最高就讀的學校，肄業也算在內。在學學生也列入統計。",
+      "use_case": "看大學、高中職和國中以下各占多少。",
+      "dataset_ids": ["education_town"],
+      "time_range": "current",
+      "chart_types": ["DonutChart", "BarChart"],
+      "colors": ["#08519c", "#3182bd", "#6baed6", "#9ecae1", "#c6dbef", "#e2e8f0"],
+      "unit": "人",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/8409"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH y AS (SELECT max(year) AS year FROM data.education_town)\nSELECT e.level AS x_axis, sum(e.people) AS data\nFROM data.education_town e\nJOIN y ON y.year = e.year\nGROUP BY e.level\nORDER BY array_position(ARRAY['研究所', '大學', '專科', '高中職', '國中', '國小以下'], e.level)"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH y AS (SELECT max(year) AS year FROM data.education_town)\nSELECT e.level AS x_axis, sum(e.people) AS data\nFROM data.education_town e\nJOIN y ON y.year = e.year\nJOIN ref.town t ON t.code = e.town_code\nWHERE t.county_code = :county\nGROUP BY e.level\nORDER BY array_position(ARRAY['研究所', '大學', '專科', '高中職', '國中', '國小以下'], e.level)"
+        }
+      ],
+      "map_layers": []
+    },
+    {
       "slug": "marine-wave",
       "name": "各地浪高",
       "topic": "ocean",
@@ -5535,6 +5694,44 @@
       ],
       "map_layers": [
         {"title": "每十萬人刑案件數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
+    },
+    {
+      "slug": "crime-town",
+      "name": "各鄉鎮市區治安",
+      "topic": "crime",
+      "short_desc": "近四季每萬人住宅竊盜最多的鄉鎮市區",
+      "long_desc": "警政署公布每件刑案發生的鄉鎮市區，每季更新。件數除以鄉鎮戶籍人口。人口不到一萬的鄉鎮不列入排名。地圖模式可以切換案類，顏色依各鄉鎮的每萬人件數分成五級。部分機車竊盜只寫到縣市，地圖不列入。毒品和組織犯罪的件數多寡也和查緝多少有關。",
+      "use_case": "比較住家附近和其他地方的治安。",
+      "dataset_ids": ["crime_town", "population_year"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": ["#c51b8a"],
+      "unit": "件/萬人",
+      "decimals": 2,
+      "links": ["https://data.gov.tw/dataset/14200"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '住宅竊盜' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town))\nSELECT co.short_name || t.name AS x_axis, round(coalesce(n.cases, 0) * 1e4 / p.population, 2) AS data\nFROM ref.town t\nJOIN ref.county co ON co.code = t.county_code\nJOIN p ON p.town_code = t.code\nLEFT JOIN n ON n.town_code = t.code\nWHERE p.population >= 10000\nORDER BY data DESC, x_axis\nLIMIT 15"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '住宅竊盜' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town))\nSELECT t.name AS x_axis, round(coalesce(n.cases, 0) * 1e4 / p.population, 2) AS data\nFROM ref.town t\nJOIN ref.county co ON co.code = t.county_code\nJOIN p ON p.town_code = t.code\nLEFT JOIN n ON n.town_code = t.code\nWHERE p.population >= 10000 AND t.county_code = :county\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ],
+      "map_layers": [
+        {"title": "住宅竊盜", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '住宅竊盜' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town)),\nr AS (\n  SELECT t.code, co.short_name || t.name AS town, t.boundary, coalesce(n.cases, 0) AS cases,\n         round(coalesce(n.cases, 0) * 1e4 / nullif(p.population, 0), 2) AS rate\n  FROM ref.town t\n  JOIN ref.county co ON co.code = t.county_code\n  LEFT JOIN n ON n.town_code = t.code\n  LEFT JOIN p ON p.town_code = t.code\n  WHERE :county::char(5) IS NULL OR t.county_code = :county)\nSELECT ST_AsGeoJSON(r.boundary, 4) AS geometry, r.town, r.cases, r.rate,\n       CASE WHEN r.cases = 0 OR r.rate IS NULL THEN 0\n            ELSE ntile(5) OVER (PARTITION BY r.cases > 0 AND r.rate IS NOT NULL ORDER BY r.rate) END AS level\nFROM r", "style": {"pick": "住宅竊盜", "pick_label": "案類", "legend": [{"label": "近四季沒有案件", "color": "rgba(150,150,150,0.18)"}, {"label": "最少的兩成", "color": "#fde0dd"}, {"label": "較少", "color": "#fa9fb5"}, {"label": "中間", "color": "#f768a1"}, {"label": "較多", "color": "#c51b8a"}, {"label": "最多的兩成", "color": "#7a0177"}], "paint": {"fill-color": ["match", ["get", "level"], 1, "#fde0dd", 2, "#fa9fb5", 3, "#f768a1", 4, "#c51b8a", 5, "#7a0177", "rgba(150,150,150,0.18)"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "cases", "name": "近四季件數"}, {"key": "rate", "name": "每萬人件數"}]},
+        {"title": "機車竊盜", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '機車竊盜' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town)),\nr AS (\n  SELECT t.code, co.short_name || t.name AS town, t.boundary, coalesce(n.cases, 0) AS cases,\n         round(coalesce(n.cases, 0) * 1e4 / nullif(p.population, 0), 2) AS rate\n  FROM ref.town t\n  JOIN ref.county co ON co.code = t.county_code\n  LEFT JOIN n ON n.town_code = t.code\n  LEFT JOIN p ON p.town_code = t.code\n  WHERE :county::char(5) IS NULL OR t.county_code = :county)\nSELECT ST_AsGeoJSON(r.boundary, 4) AS geometry, r.town, r.cases, r.rate,\n       CASE WHEN r.cases = 0 OR r.rate IS NULL THEN 0\n            ELSE ntile(5) OVER (PARTITION BY r.cases > 0 AND r.rate IS NOT NULL ORDER BY r.rate) END AS level\nFROM r", "style": {"pick": "機車竊盜", "pick_label": "案類", "legend": [{"label": "近四季沒有案件", "color": "rgba(150,150,150,0.18)"}, {"label": "最少的兩成", "color": "#fde0dd"}, {"label": "較少", "color": "#fa9fb5"}, {"label": "中間", "color": "#f768a1"}, {"label": "較多", "color": "#c51b8a"}, {"label": "最多的兩成", "color": "#7a0177"}], "paint": {"fill-color": ["match", ["get", "level"], 1, "#fde0dd", 2, "#fa9fb5", 3, "#f768a1", 4, "#c51b8a", 5, "#7a0177", "rgba(150,150,150,0.18)"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "cases", "name": "近四季件數"}, {"key": "rate", "name": "每萬人件數"}]},
+        {"title": "汽車竊盜", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '汽車竊盜' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town)),\nr AS (\n  SELECT t.code, co.short_name || t.name AS town, t.boundary, coalesce(n.cases, 0) AS cases,\n         round(coalesce(n.cases, 0) * 1e4 / nullif(p.population, 0), 2) AS rate\n  FROM ref.town t\n  JOIN ref.county co ON co.code = t.county_code\n  LEFT JOIN n ON n.town_code = t.code\n  LEFT JOIN p ON p.town_code = t.code\n  WHERE :county::char(5) IS NULL OR t.county_code = :county)\nSELECT ST_AsGeoJSON(r.boundary, 4) AS geometry, r.town, r.cases, r.rate,\n       CASE WHEN r.cases = 0 OR r.rate IS NULL THEN 0\n            ELSE ntile(5) OVER (PARTITION BY r.cases > 0 AND r.rate IS NOT NULL ORDER BY r.rate) END AS level\nFROM r", "style": {"pick": "汽車竊盜", "pick_label": "案類", "legend": [{"label": "近四季沒有案件", "color": "rgba(150,150,150,0.18)"}, {"label": "最少的兩成", "color": "#fde0dd"}, {"label": "較少", "color": "#fa9fb5"}, {"label": "中間", "color": "#f768a1"}, {"label": "較多", "color": "#c51b8a"}, {"label": "最多的兩成", "color": "#7a0177"}], "paint": {"fill-color": ["match", ["get", "level"], 1, "#fde0dd", 2, "#fa9fb5", 3, "#f768a1", 4, "#c51b8a", 5, "#7a0177", "rgba(150,150,150,0.18)"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "cases", "name": "近四季件數"}, {"key": "rate", "name": "每萬人件數"}]},
+        {"title": "強盜", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '強盜' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town)),\nr AS (\n  SELECT t.code, co.short_name || t.name AS town, t.boundary, coalesce(n.cases, 0) AS cases,\n         round(coalesce(n.cases, 0) * 1e4 / nullif(p.population, 0), 2) AS rate\n  FROM ref.town t\n  JOIN ref.county co ON co.code = t.county_code\n  LEFT JOIN n ON n.town_code = t.code\n  LEFT JOIN p ON p.town_code = t.code\n  WHERE :county::char(5) IS NULL OR t.county_code = :county)\nSELECT ST_AsGeoJSON(r.boundary, 4) AS geometry, r.town, r.cases, r.rate,\n       CASE WHEN r.cases = 0 OR r.rate IS NULL THEN 0\n            ELSE ntile(5) OVER (PARTITION BY r.cases > 0 AND r.rate IS NOT NULL ORDER BY r.rate) END AS level\nFROM r", "style": {"pick": "強盜", "pick_label": "案類", "legend": [{"label": "近四季沒有案件", "color": "rgba(150,150,150,0.18)"}, {"label": "最少的兩成", "color": "#fde0dd"}, {"label": "較少", "color": "#fa9fb5"}, {"label": "中間", "color": "#f768a1"}, {"label": "較多", "color": "#c51b8a"}, {"label": "最多的兩成", "color": "#7a0177"}], "paint": {"fill-color": ["match", ["get", "level"], 1, "#fde0dd", 2, "#fa9fb5", 3, "#f768a1", 4, "#c51b8a", 5, "#7a0177", "rgba(150,150,150,0.18)"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "cases", "name": "近四季件數"}, {"key": "rate", "name": "每萬人件數"}]},
+        {"title": "搶奪", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '搶奪' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town)),\nr AS (\n  SELECT t.code, co.short_name || t.name AS town, t.boundary, coalesce(n.cases, 0) AS cases,\n         round(coalesce(n.cases, 0) * 1e4 / nullif(p.population, 0), 2) AS rate\n  FROM ref.town t\n  JOIN ref.county co ON co.code = t.county_code\n  LEFT JOIN n ON n.town_code = t.code\n  LEFT JOIN p ON p.town_code = t.code\n  WHERE :county::char(5) IS NULL OR t.county_code = :county)\nSELECT ST_AsGeoJSON(r.boundary, 4) AS geometry, r.town, r.cases, r.rate,\n       CASE WHEN r.cases = 0 OR r.rate IS NULL THEN 0\n            ELSE ntile(5) OVER (PARTITION BY r.cases > 0 AND r.rate IS NOT NULL ORDER BY r.rate) END AS level\nFROM r", "style": {"pick": "搶奪", "pick_label": "案類", "legend": [{"label": "近四季沒有案件", "color": "rgba(150,150,150,0.18)"}, {"label": "最少的兩成", "color": "#fde0dd"}, {"label": "較少", "color": "#fa9fb5"}, {"label": "中間", "color": "#f768a1"}, {"label": "較多", "color": "#c51b8a"}, {"label": "最多的兩成", "color": "#7a0177"}], "paint": {"fill-color": ["match", ["get", "level"], 1, "#fde0dd", 2, "#fa9fb5", 3, "#f768a1", 4, "#c51b8a", 5, "#7a0177", "rgba(150,150,150,0.18)"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "cases", "name": "近四季件數"}, {"key": "rate", "name": "每萬人件數"}]},
+        {"title": "強制性交", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '強制性交' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town)),\nr AS (\n  SELECT t.code, co.short_name || t.name AS town, t.boundary, coalesce(n.cases, 0) AS cases,\n         round(coalesce(n.cases, 0) * 1e4 / nullif(p.population, 0), 2) AS rate\n  FROM ref.town t\n  JOIN ref.county co ON co.code = t.county_code\n  LEFT JOIN n ON n.town_code = t.code\n  LEFT JOIN p ON p.town_code = t.code\n  WHERE :county::char(5) IS NULL OR t.county_code = :county)\nSELECT ST_AsGeoJSON(r.boundary, 4) AS geometry, r.town, r.cases, r.rate,\n       CASE WHEN r.cases = 0 OR r.rate IS NULL THEN 0\n            ELSE ntile(5) OVER (PARTITION BY r.cases > 0 AND r.rate IS NOT NULL ORDER BY r.rate) END AS level\nFROM r", "style": {"pick": "強制性交", "pick_label": "案類", "legend": [{"label": "近四季沒有案件", "color": "rgba(150,150,150,0.18)"}, {"label": "最少的兩成", "color": "#fde0dd"}, {"label": "較少", "color": "#fa9fb5"}, {"label": "中間", "color": "#f768a1"}, {"label": "較多", "color": "#c51b8a"}, {"label": "最多的兩成", "color": "#7a0177"}], "paint": {"fill-color": ["match", ["get", "level"], 1, "#fde0dd", 2, "#fa9fb5", 3, "#f768a1", 4, "#c51b8a", 5, "#7a0177", "rgba(150,150,150,0.18)"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "cases", "name": "近四季件數"}, {"key": "rate", "name": "每萬人件數"}]},
+        {"title": "毒品", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '毒品' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town)),\nr AS (\n  SELECT t.code, co.short_name || t.name AS town, t.boundary, coalesce(n.cases, 0) AS cases,\n         round(coalesce(n.cases, 0) * 1e4 / nullif(p.population, 0), 2) AS rate\n  FROM ref.town t\n  JOIN ref.county co ON co.code = t.county_code\n  LEFT JOIN n ON n.town_code = t.code\n  LEFT JOIN p ON p.town_code = t.code\n  WHERE :county::char(5) IS NULL OR t.county_code = :county)\nSELECT ST_AsGeoJSON(r.boundary, 4) AS geometry, r.town, r.cases, r.rate,\n       CASE WHEN r.cases = 0 OR r.rate IS NULL THEN 0\n            ELSE ntile(5) OVER (PARTITION BY r.cases > 0 AND r.rate IS NOT NULL ORDER BY r.rate) END AS level\nFROM r", "style": {"pick": "毒品", "pick_label": "案類", "legend": [{"label": "近四季沒有案件", "color": "rgba(150,150,150,0.18)"}, {"label": "最少的兩成", "color": "#fde0dd"}, {"label": "較少", "color": "#fa9fb5"}, {"label": "中間", "color": "#f768a1"}, {"label": "較多", "color": "#c51b8a"}, {"label": "最多的兩成", "color": "#7a0177"}], "paint": {"fill-color": ["match", ["get", "level"], 1, "#fde0dd", 2, "#fa9fb5", 3, "#f768a1", 4, "#c51b8a", 5, "#7a0177", "rgba(150,150,150,0.18)"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "cases", "name": "近四季件數"}, {"key": "rate", "name": "每萬人件數"}]},
+        {"title": "組織犯罪", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH qs AS (SELECT DISTINCT quarter FROM data.crime_town ORDER BY quarter DESC LIMIT 4),\nn AS (\n  SELECT c.town_code, sum(c.cases) AS cases\n  FROM data.crime_town c JOIN qs ON qs.quarter = c.quarter\n  WHERE c.crime = '組織犯罪' AND c.town_code IS NOT NULL\n  GROUP BY c.town_code),\np AS (SELECT town_code, population FROM data.population_town WHERE year = (SELECT max(year) FROM data.population_town)),\nr AS (\n  SELECT t.code, co.short_name || t.name AS town, t.boundary, coalesce(n.cases, 0) AS cases,\n         round(coalesce(n.cases, 0) * 1e4 / nullif(p.population, 0), 2) AS rate\n  FROM ref.town t\n  JOIN ref.county co ON co.code = t.county_code\n  LEFT JOIN n ON n.town_code = t.code\n  LEFT JOIN p ON p.town_code = t.code\n  WHERE :county::char(5) IS NULL OR t.county_code = :county)\nSELECT ST_AsGeoJSON(r.boundary, 4) AS geometry, r.town, r.cases, r.rate,\n       CASE WHEN r.cases = 0 OR r.rate IS NULL THEN 0\n            ELSE ntile(5) OVER (PARTITION BY r.cases > 0 AND r.rate IS NOT NULL ORDER BY r.rate) END AS level\nFROM r", "style": {"pick": "組織犯罪", "pick_label": "案類", "legend": [{"label": "近四季沒有案件", "color": "rgba(150,150,150,0.18)"}, {"label": "最少的兩成", "color": "#fde0dd"}, {"label": "較少", "color": "#fa9fb5"}, {"label": "中間", "color": "#f768a1"}, {"label": "較多", "color": "#c51b8a"}, {"label": "最多的兩成", "color": "#7a0177"}], "paint": {"fill-color": ["match", ["get", "level"], 1, "#fde0dd", 2, "#fa9fb5", 3, "#f768a1", 4, "#c51b8a", 5, "#7a0177", "rgba(150,150,150,0.18)"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "cases", "name": "近四季件數"}, {"key": "rate", "name": "每萬人件數"}]}
       ]
     },
     {
@@ -9625,6 +9822,39 @@
       "map_layers": []
     },
     {
+      "slug": "network-speed",
+      "name": "網路下載速度",
+      "topic": "facility",
+      "short_desc": "各縣市固定網路的平均下載速度",
+      "long_desc": "Ookla 每季公布 Speedtest 使用者的測速結果。這裡依鄉鎮市區加總，以測速次數加權平均。圖表是固定網路的平均下載速度。地圖模式可以切換固定網路和行動網路。測速少於 30 次的鄉鎮不顯示。資料來源：Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps，依 CC BY-NC-SA 4.0 授權使用。Ookla 和 Speedtest 是 Ookla, LLC 的商標。這份資料只在本站顯示，不提供下載和 API。",
+      "use_case": "比較各地的網路速度。",
+      "dataset_ids": ["network_speed"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "Mbps",
+      "decimals": 1,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://github.com/teamookla/ookla-open-data"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "WITH q AS (SELECT max(quarter) AS quarter FROM data.network_speed_town)\nSELECT t.county_code, round(sum(s.down_mbps * s.tests) / sum(s.tests), 1) AS data\nFROM data.network_speed_town s\nJOIN q ON q.quarter = s.quarter\nJOIN ref.town t ON t.code = s.town_code\nWHERE s.kind = 'fixed'\nGROUP BY t.county_code\nORDER BY t.county_code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH q AS (SELECT max(quarter) AS quarter FROM data.network_speed_town)\nSELECT t.name AS x_axis, s.down_mbps AS data\nFROM data.network_speed_town s\nJOIN q ON q.quarter = s.quarter\nJOIN ref.town t ON t.code = s.town_code\nWHERE s.kind = 'fixed' AND s.tests >= 30 AND t.county_code = :county\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "固定網路", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH q AS (SELECT max(quarter) AS quarter FROM data.network_speed_town)\nSELECT ST_AsGeoJSON(t.boundary, 4) AS geometry, co.short_name || t.name AS town,\n  s.down_mbps AS down, s.up_mbps AS up, s.latency_ms AS latency, s.tests\nFROM data.network_speed_town s\nJOIN q ON q.quarter = s.quarter\nJOIN ref.town t ON t.code = s.town_code\nJOIN ref.county co ON co.code = t.county_code\nWHERE s.kind = 'fixed' AND s.tests >= 30\n  AND (:county::char(5) IS NULL OR t.county_code = :county)", "style": {"pick": "固定網路", "pick_label": "網路", "legend": [{"label": "150 Mbps 以下", "color": "#eff3ff"}, {"label": "150–200 Mbps", "color": "#bdd7e7"}, {"label": "200–250 Mbps", "color": "#6baed6"}, {"label": "250–300 Mbps", "color": "#3182bd"}, {"label": "300 Mbps 以上", "color": "#08519c"}], "paint": {"fill-color": ["step", ["get", "down"], "#eff3ff", 150, "#bdd7e7", 200, "#6baed6", 250, "#3182bd", 300, "#08519c"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "down", "name": "下載（Mbps）"}, {"key": "up", "name": "上傳（Mbps）"}, {"key": "latency", "name": "延遲（毫秒）"}, {"key": "tests", "name": "測速次數"}]},
+        {"title": "行動網路", "layer_type": "fill", "source_type": "query", "geojson_sql": "WITH q AS (SELECT max(quarter) AS quarter FROM data.network_speed_town)\nSELECT ST_AsGeoJSON(t.boundary, 4) AS geometry, co.short_name || t.name AS town,\n  s.down_mbps AS down, s.up_mbps AS up, s.latency_ms AS latency, s.tests\nFROM data.network_speed_town s\nJOIN q ON q.quarter = s.quarter\nJOIN ref.town t ON t.code = s.town_code\nJOIN ref.county co ON co.code = t.county_code\nWHERE s.kind = 'mobile' AND s.tests >= 30\n  AND (:county::char(5) IS NULL OR t.county_code = :county)", "style": {"pick": "行動網路", "pick_label": "網路", "legend": [{"label": "100 Mbps 以下", "color": "#eff3ff"}, {"label": "100–125 Mbps", "color": "#bdd7e7"}, {"label": "125–150 Mbps", "color": "#6baed6"}, {"label": "150–175 Mbps", "color": "#3182bd"}, {"label": "175 Mbps 以上", "color": "#08519c"}], "paint": {"fill-color": ["step", ["get", "down"], "#eff3ff", 100, "#bdd7e7", 125, "#6baed6", 150, "#3182bd", 175, "#08519c"], "fill-opacity": 0.8, "fill-outline-color": "rgba(255,255,255,0.6)"}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "down", "name": "下載（Mbps）"}, {"key": "up", "name": "上傳（Mbps）"}, {"key": "latency", "name": "延遲（毫秒）"}, {"key": "tests", "name": "測速次數"}]}
+      ]
+    },
+    {
       "slug": "factory-by-county",
       "name": "各縣市工廠家數",
       "topic": "economy",
@@ -11102,6 +11332,38 @@
       "map_layers": []
     },
     {
+      "slug": "accident-a2-hotspot",
+      "name": "交通事故熱點",
+      "topic": "safety",
+      "short_desc": "近 12 個月 A2 事故最多的鄉鎮市區",
+      "long_desc": "A2 類指有人受傷、24 小時內沒有人死亡的事故。依警方記錄的事故座標，約每 200 公尺一格加總。座標不在事故縣市內的不列入。資料來自內政部警政署，每半個月更新。還沒結束的月份不列入。本站從 2026 年開始保存這份資料，還不滿 12 個月時，是今年以來的合計。地圖模式放大後可以點格子看件數。",
+      "use_case": "找出事故集中的路口和路段。",
+      "dataset_ids": ["accident_a2"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": ["#dc2626"],
+      "unit": "件",
+      "decimals": 0,
+      "links": ["https://data.gov.tw/dataset/13139"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH ms AS (\n  SELECT n.month FROM data.accident_a2_national n\n  WHERE n.has_cells AND n.last_day = (n.month + interval '1 month - 1 day')::date\n  ORDER BY n.month DESC LIMIT 12)\nSELECT co.short_name || t.name AS x_axis, sum(c.accidents) AS data\nFROM data.accident_a2_cell c\nJOIN ms ON ms.month = c.month\nJOIN ref.town t ON t.code = c.town_code\nJOIN ref.county co ON co.code = t.county_code\nGROUP BY co.short_name, t.name\nORDER BY data DESC, x_axis\nLIMIT 15"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "WITH ms AS (\n  SELECT n.month FROM data.accident_a2_national n\n  WHERE n.has_cells AND n.last_day = (n.month + interval '1 month - 1 day')::date\n  ORDER BY n.month DESC LIMIT 12)\nSELECT t.name AS x_axis, sum(c.accidents) AS data\nFROM data.accident_a2_cell c\nJOIN ms ON ms.month = c.month\nJOIN ref.town t ON t.code = c.town_code\nWHERE c.county_code = :county\nGROUP BY t.name\nORDER BY data DESC, x_axis\nLIMIT 15"
+        }
+      ],
+      "map_layers": [
+        {"title": "事故熱度", "layer_type": "heatmap", "source_type": "query", "geojson_sql": "WITH ms AS (\n  SELECT n.month FROM data.accident_a2_national n\n  WHERE n.has_cells AND n.last_day = (n.month + interval '1 month - 1 day')::date\n  ORDER BY n.month DESC LIMIT 12),\nk AS (SELECT CASE WHEN :county::char(5) IS NULL THEN 5 ELSE 1 END AS k),\na AS (\n  SELECT floor(c.x::numeric / k.k) AS gx, floor(c.y::numeric / k.k) AS gy, max(k.k) AS k, sum(c.accidents) AS accidents\n  FROM data.accident_a2_cell c\n  JOIN ms ON ms.month = c.month\n  CROSS JOIN k\n  WHERE :county::char(5) IS NULL OR c.county_code = :county\n  GROUP BY 1, 2),\np AS (SELECT percentile_cont(0.99) WITHIN GROUP (ORDER BY accidents) AS p99 FROM a)\nSELECT ST_AsGeoJSON(ST_MakePoint((a.gx * a.k + (a.k - 1) / 2.0) / 500, (a.gy * a.k + (a.k - 1) / 2.0) / 500), 4) AS geometry,\n       round(least(1, a.accidents / greatest(p.p99, 1))::numeric, 3) AS w\nFROM a CROSS JOIN p", "style": {"paint": {"heatmap-weight": ["get", "w"], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 7, 0.6, 12, 1.2], "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 7, 5, 10, 12, 14, 30], "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(253,224,71,0)", 0.15, "rgba(253,224,71,0.55)", 0.4, "#f59e0b", 0.7, "#dc2626", 1, "#7f1d1d"], "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.85, 16, 0.3]}}, "popup_fields": []},
+        {"title": "事故格子", "layer_type": "circle", "source_type": "query", "geojson_sql": "WITH ms AS (\n  SELECT n.month FROM data.accident_a2_national n\n  WHERE n.has_cells AND n.last_day = (n.month + interval '1 month - 1 day')::date\n  ORDER BY n.month DESC LIMIT 12)\nSELECT ST_AsGeoJSON(ST_MakePoint(c.x / 500.0, c.y / 500.0), 4) AS geometry,\n       co.short_name || t.name AS town, sum(c.accidents) AS accidents, sum(c.injuries) AS injuries, sum(c.deaths) AS deaths\nFROM data.accident_a2_cell c\nJOIN ms ON ms.month = c.month\nJOIN ref.town t ON t.code = c.town_code\nJOIN ref.county co ON co.code = t.county_code\nWHERE :county::char(5) IS NULL OR c.county_code = :county\nGROUP BY c.x, c.y, co.short_name, t.name\nHAVING sum(c.accidents) >= 3", "style": {"minzoom": 13, "paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 4, 16, 14], "circle-color": ["step", ["get", "accidents"], "#f59e0b", 10, "#dc2626", 30, "#7f1d1d"], "circle-opacity": 0.8, "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "town", "name": "鄉鎮市區"}, {"key": "accidents", "name": "事故件數"}, {"key": "injuries", "name": "受傷人數"}, {"key": "deaths", "name": "30 天內死亡人數"}]}
+      ]
+    },
+    {
       "slug": "income-rank-change",
       "name": "平均所得名次變化",
       "topic": "economy",
@@ -11419,7 +11681,8 @@
         {"component": "quake-recent", "size": "normal"},
         {"component": "quake-felt-by-county", "size": "normal"},
         {"component": "quake-intensity-dist", "size": "normal"},
-        {"component": "tsunami-recent", "size": "normal"}
+        {"component": "tsunami-recent", "size": "normal"},
+        {"component": "geology-age", "size": "normal"}
       ]
     },
     {
@@ -11430,6 +11693,8 @@
       "components": [
         {"component": "flood-by-county", "size": "normal"},
         {"component": "debris-alert-by-county", "size": "normal"},
+        {"component": "debris-stream-by-county", "size": "normal"},
+        {"component": "landslide-large", "size": "normal"},
         {"component": "river-alert-status", "size": "normal"},
         {"component": "flood-summary", "size": "normal"},
         {"component": "debris-alert-summary", "size": "normal"},
@@ -11714,6 +11979,7 @@
         {"component": "accident-a1-vehicle", "size": "normal"},
         {"component": "accident-a2-rate", "size": "normal"},
         {"component": "accident-a2-monthly", "size": "normal"},
+        {"component": "accident-a2-hotspot", "size": "normal"},
         {"component": "dui-rate-by-county", "size": "normal"},
         {"component": "dui-monthly", "size": "normal"},
         {"component": "traffic-violation-items", "size": "normal"}
@@ -11988,7 +12254,9 @@
         {"component": "school-private-share", "size": "normal"},
         {"component": "kindergarten-public-share", "size": "normal"},
         {"component": "cram-per-students", "size": "normal"},
-        {"component": "cram-category", "size": "normal"}
+        {"component": "cram-category", "size": "normal"},
+        {"component": "education-college-share", "size": "normal"},
+        {"component": "education-levels", "size": "normal"}
       ]
     },
     {
@@ -12017,6 +12285,7 @@
       "components": [
         {"component": "crime-by-county", "size": "normal"},
         {"component": "crime-rate", "size": "normal"},
+        {"component": "crime-town", "size": "normal"},
         {"component": "crime-change-by-county", "size": "normal"},
         {"component": "crime-category", "size": "normal"},
         {"component": "crime-category-change", "size": "normal"},
@@ -12063,6 +12332,7 @@
         {"component": "telecom-5g-density", "size": "normal"},
         {"component": "telecom-5g-per-capita", "size": "normal"},
         {"component": "telecom-5g-share-low", "size": "normal"},
+        {"component": "network-speed", "size": "normal"},
         {"component": "telecom-trend", "size": "normal"}
       ]
     },

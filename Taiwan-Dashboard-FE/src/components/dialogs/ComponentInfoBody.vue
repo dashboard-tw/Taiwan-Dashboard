@@ -181,6 +181,7 @@ function hostname(link: string): string {
 
       <div class="info-control">
         <button
+          v-if="!component.site_only"
           type="button"
           class="btn-highlight"
           @click="dialogs.openDownload(component, county)"
