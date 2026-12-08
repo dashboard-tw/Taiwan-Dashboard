@@ -10,6 +10,7 @@ import { usePageTitle } from '../composables/usePageTitle'
 import IntroVideo from '../components/IntroVideo.vue'
 import DocLayout from '../components/layout/DocLayout.vue'
 import BrandIcon from '../components/BrandIcon.vue'
+import { feedbackOpen } from '../lib/features'
 
 type Section = 'site' | 'archive' | 'sources' | 'contact'
 const props = defineProps<{ section?: Section }>()
@@ -898,9 +899,11 @@ const shown = computed(() => {
       <div v-else-if="section === 'contact'" class="doc">
         <p>
           一般聯絡請寄
-          <a href="mailto:support@dashboard.tw">support@dashboard.tw</a
-          >。資料有誤或有任何建議，也可以到<RouterLink to="/feedback/want">意見交流</RouterLink
-          >提出。
+          <a href="mailto:support@dashboard.tw">support@dashboard.tw</a>。<template
+            v-if="feedbackOpen"
+            >資料有誤或有任何建議，也可以到<RouterLink to="/feedback/want">意見交流</RouterLink
+            >提出。</template
+          >
         </p>
         <p>
           想交流或即時討論，歡迎加入我們的

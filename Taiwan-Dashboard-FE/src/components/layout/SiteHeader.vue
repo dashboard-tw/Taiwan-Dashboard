@@ -13,6 +13,7 @@ import { useDialogs } from '../../stores/dialog'
 import AboutMenu from './AboutMenu.vue'
 import BrandMark from './BrandMark.vue'
 import DisplaySettings from './DisplaySettings.vue'
+import { feedbackOpen } from '../../lib/features'
 
 defineProps<{ sidebarOpen?: boolean; noSidebar?: boolean }>()
 defineEmits<{ toggleSidebar: [] }>()
@@ -103,6 +104,7 @@ const section = computed(() =>
         ><span class="label">{{ t('header.api') }}</span></RouterLink
       >
       <RouterLink
+        v-if="feedbackOpen"
         to="/feedback/want"
         class="text-link"
         :class="{ on: section === 'feedback' }"

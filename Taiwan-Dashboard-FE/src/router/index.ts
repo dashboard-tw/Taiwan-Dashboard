@@ -8,6 +8,7 @@ import EmbedView from '../views/EmbedView.vue'
 import { EXTRA_DASHBOARDS, TOPICS } from '../lib/topics'
 import { isChunkError, reloadForNewBuild } from '../lib/staleBuild'
 import { allowAnalytics } from '../lib/track'
+import { feedbackOpen } from '../lib/features'
 
 const topic = `:topic(${[...TOPICS.filter((t) => !t.redirect).map((t) => t.slug), ...EXTRA_DASHBOARDS].join('|')})`
 const county = ':county(\\d{5})'
@@ -192,27 +193,31 @@ export const router = createRouter({
       meta: { standalone: true },
     },
     { path: '/showcase', redirect: '/showcase/app' },
-    { path: '/feedback', redirect: '/feedback/want' },
-    {
-      path: '/feedback/:kind(want|issue)',
-      name: 'feedback',
-      component: () => import('../views/FeedbackListView.vue'),
-      props: true,
-      meta: { standalone: true },
-    },
-    {
-      path: '/feedback/new',
-      name: 'feedback-new',
-      component: () => import('../views/FeedbackNewView.vue'),
-      meta: { standalone: true },
-    },
-    {
-      path: '/feedback/:id(\\d{1,12})',
-      name: 'feedback-detail',
-      component: () => import('../views/FeedbackDetailView.vue'),
-      props: true,
-      meta: { standalone: true },
-    },
+    ...(feedbackOpen
+      ? [
+          { path: '/feedback', redirect: '/feedback/want' },
+          {
+            path: '/feedback/:kind(want|issue)',
+            name: 'feedback',
+            component: () => import('../views/FeedbackListView.vue'),
+            props: true,
+            meta: { standalone: true },
+          },
+          {
+            path: '/feedback/new',
+            name: 'feedback-new',
+            component: () => import('../views/FeedbackNewView.vue'),
+            meta: { standalone: true },
+          },
+          {
+            path: '/feedback/:id(\\d{1,12})',
+            name: 'feedback-detail',
+            component: () => import('../views/FeedbackDetailView.vue'),
+            props: true,
+            meta: { standalone: true },
+          },
+        ]
+      : [{ path: '/feedback/:rest(.*)*', redirect: '/' }]),
     { path: '/apps', redirect: '/showcase/app' },
     { path: '/me/apps', redirect: '/me/showcase' },
     {

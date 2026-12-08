@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { i18n } from '../../i18n'
 import AboutMenu from './AboutMenu.vue'
+import { feedbackOpen } from '../../lib/features'
 
 const router = createRouter({
   history: createMemoryHistory(),
@@ -15,7 +16,7 @@ const router = createRouter({
 })
 
 describe('AboutMenu', () => {
-  it('展開後列出關於本站、開放資料 API、意見交流與使用說明', async () => {
+  it('展開後列出關於本站、開放資料 API 與使用說明', async () => {
     const w = mount(AboutMenu, {
       global: { plugins: [i18n, router, createPinia()] },
       attachTo: document.body,
@@ -26,16 +27,10 @@ describe('AboutMenu', () => {
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
     const text = w.get('#about-menu').text()
-    for (const label of [
-      '關於本站',
-      '開放資料 API',
-      '意見交流',
-      '使用說明',
-      'LINE 官方帳號',
-      'Discord',
-    ]) {
+    for (const label of ['關於本站', '開放資料 API', '使用說明', 'LINE 官方帳號', 'Discord']) {
       expect(text).toContain(label)
     }
+    expect(text.includes('意見交流')).toBe(feedbackOpen)
     await w.get('#about-menu a').trigger('keydown', { key: 'Escape' })
     expect(w.find('#about-menu').exists()).toBe(false)
     expect(document.activeElement).toBe(toggle.element)

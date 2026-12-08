@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useDialogs } from '../../stores/dialog'
 import BrandIcon from '../BrandIcon.vue'
+import { feedbackOpen } from '../../lib/features'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -22,7 +23,7 @@ const items = [
   { to: '/about', label: '關於本站' },
   { to: '/about/sources', label: t('footer.sources') },
   { to: '/developers', label: t('footer.apiDocs'), narrow: true },
-  { to: '/feedback/want', label: '意見交流', narrow: true },
+  ...(feedbackOpen ? [{ to: '/feedback/want', label: '意見交流', narrow: true }] : []),
   { to: '/sitemap', label: '網站導覽' },
 ]
 

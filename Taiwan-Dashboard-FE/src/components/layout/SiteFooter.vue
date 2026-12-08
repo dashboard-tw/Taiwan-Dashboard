@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { siteStats } from '../../lib/presence'
 import { formatNumber } from '../../lib/format'
 import BrandMark from './BrandMark.vue'
+import { feedbackOpen } from '../../lib/features'
 
 const { t } = useI18n()
 const badge = '/badges/accessibility-aa.png'
@@ -61,7 +62,7 @@ const agplBadge = '/badges/agplv3.png'
             <li>
               <RouterLink to="/showcase/app">{{ t('footer.apps') }}</RouterLink>
             </li>
-            <li><RouterLink to="/feedback/want">意見交流</RouterLink></li>
+            <li v-if="feedbackOpen"><RouterLink to="/feedback/want">意見交流</RouterLink></li>
             <li><a href="https://github.com/dashboard-tw" rel="noopener">GitHub</a></li>
           </ul>
         </div>
