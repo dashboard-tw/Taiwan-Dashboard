@@ -31,11 +31,9 @@ export function basemapStyle(): StyleSpecification {
     sources: {
       emap: {
         type: 'raster',
-        tiles: [
-          'https://wmts.nlsc.gov.tw/wmts/EMAP6_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}',
-        ],
+        tiles: ['https://wmts.nlsc.gov.tw/wmts/EMAP5/default/GoogleMapsCompatible/{z}/{y}/{x}'],
         tileSize: 256,
-        maxzoom: 17,
+        maxzoom: 18,
         attribution:
           '底圖：<a href="https://maps.nlsc.gov.tw/" target="_blank" rel="noopener">內政部國土測繪中心</a>',
       },
