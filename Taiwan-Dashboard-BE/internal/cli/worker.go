@@ -386,6 +386,10 @@ func registry(cfg config.Config) []scheduled {
 			&enso.SSTPipeline{URL: enso.DefaultSSTURL, Dir: cfg.ImageDir},
 			pipeline.Schedule{Every: 24 * h, Offset: 4*h + 41*m},
 		})
+		reg = append(reg, scheduled{
+			&enso.CurrentPipeline{URL: enso.DefaultCurrentURL, Dir: cfg.ImageDir, Pause: 31 * time.Second},
+			pipeline.Schedule{Every: 24 * h, Offset: 5*h + 13*m},
+		})
 	}
 	accounts := tdxAccounts(cfg)
 	rail1, bike2, flight3, ev3 := accounts[0], accounts[0], accounts[0], accounts[0]

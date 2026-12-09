@@ -40,12 +40,12 @@ func writeTile(t *testing.T, path string, filled bool) {
 }
 
 func TestSSTTiles(t *testing.T) {
-	r := sstTiles(4)
-	if r != (tileRange{4, 13, 20, 6, 9}) {
+	r := sstTiles(2)
+	if r != (tileRange{2, 2, 5, 1, 2}) {
 		t.Errorf("tiles %+v", r)
 	}
 	b := r.bounds()
-	if b[0] != 112.5 || b[2] != 292.5 || b[1] > -40 || b[3] < 40 {
+	if b[0] != 0 || b[2] != 360 || b[1] > -60 || b[3] < 60 {
 		t.Errorf("bounds %v", b)
 	}
 }
@@ -111,8 +111,14 @@ func TestSSTRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pm, ok := m.(*image.Paletted); !ok || m.Bounds().Dx() != 512 || m.Bounds().Dy() != 512 || len(pm.Palette) != 3 {
-		t.Errorf("mosaic %T %v", m, m.Bounds())
+	if m.Bounds().Dx() != 512 || m.Bounds().Dy() != 512 {
+		t.Errorf("mosaic %v", m.Bounds())
+	}
+	if _, _, _, a := m.At(0, 0).RGBA(); a != 0 {
+		t.Error("edges must fade out")
+	}
+	if _, _, _, a := m.At(256, 256).RGBA(); a != 0xffff {
+		t.Error("center must stay opaque")
 	}
 	if res, err = p.Run(ctx, env); err != nil || res.RowsFetched != 0 {
 		t.Errorf("existing months must not be fetched again %+v, %v", res, err)

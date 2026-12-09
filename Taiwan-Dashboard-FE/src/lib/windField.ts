@@ -4,9 +4,29 @@
 
 import type { LngLat, Map as MapLibreMap } from 'maplibre-gl'
 
-export const WIND_MAX = 50
+export interface FlowStyle {
+  max: number
+  view: { west: number; south: number; east: number; north: number } | null
+  bands: number[]
+  step: number
+  light: boolean
+}
 
-export const WIND_VIEW = { west: 112, south: 16, east: 132, north: 31 }
+export const WIND_STYLE: FlowStyle = {
+  max: 50,
+  view: { west: 112, south: 16, east: 132, north: 31 },
+  bands: [3, 8, 14, 20],
+  step: 0.09,
+  light: false,
+}
+
+export const CURRENT_STYLE: FlowStyle = {
+  max: 2,
+  view: null,
+  bands: [0.1, 0.3, 0.6, 1],
+  step: 3,
+  light: true,
+}
 
 export interface WindGrid {
   w: number
@@ -23,6 +43,7 @@ export interface WindGrid {
 export async function loadWindGrid(
   url: string,
   bounds: { west: number; south: number; east: number; north: number },
+  max: number,
 ): Promise<WindGrid> {
   const img = new Image()
   img.src = url
@@ -44,14 +65,15 @@ export async function loadWindGrid(
   }
   for (let i = 0; i < n; i++) {
     if (px[i * 4 + 3]! < 128) continue
-    g.u[i] = (px[i * 4]! / 254) * 2 * WIND_MAX - WIND_MAX
-    g.v[i] = (px[i * 4 + 1]! / 254) * 2 * WIND_MAX - WIND_MAX
+    g.u[i] = (px[i * 4]! / 254) * 2 * max - max
+    g.v[i] = (px[i * 4 + 1]! / 254) * 2 * max - max
     g.valid[i] = 1
   }
   return g
 }
 
 export function sampleWind(g: WindGrid, lon: number, lat: number): [number, number] | null {
+  lon = g.west + ((((lon - g.west) % 360) + 360) % 360)
   const fx = ((lon - g.west) / (g.east - g.west)) * (g.w - 1)
   const fy = ((g.north - lat) / (g.north - g.south)) * (g.h - 1)
   if (!(fx >= 0 && fy >= 0 && fx <= g.w - 1 && fy <= g.h - 1)) return null
@@ -69,15 +91,57 @@ export function sampleWind(g: WindGrid, lon: number, lat: number): [number, numb
   return [lerp(g.u), lerp(g.v)]
 }
 
+export interface Tint {
+  w: number
+  h: number
+  west: number
+  east: number
+  top: number
+  bottom: number
+  px: Uint8ClampedArray
+}
+
+const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
+
+export async function loadTint(
+  url: string,
+  bounds: { west: number; south: number; east: number; north: number },
+): Promise<Tint> {
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.src = url
+  await img.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = img.naturalWidth
+  canvas.height = img.naturalHeight
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(img, 0, 0)
+  return {
+    w: canvas.width,
+    h: canvas.height,
+    west: bounds.west,
+    east: bounds.east,
+    top: mercY(bounds.north),
+    bottom: mercY(bounds.south),
+    px: ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+  }
+}
+
+function sampleTint(t: Tint, lon: number, lat: number): number {
+  lon = t.west + ((((lon - t.west) % 360) + 360) % 360)
+  const x = Math.floor(((lon - t.west) / (t.east - t.west)) * t.w)
+  const y = Math.floor(((t.top - mercY(lat)) / (t.top - t.bottom)) * t.h)
+  if (x < 0 || y < 0 || x >= t.w || y >= t.h) return -1
+  return (y * t.w + x) * 4
+}
+
 interface Particle {
   lng: number
   lat: number
   age: number
 }
 
-const BANDS = [3, 8, 14, 20]
 const MAX_AGE = 90
-const STEP = 0.09
 
 export class WindAnimation {
   private map: MapLibreMap
@@ -86,6 +150,10 @@ export class WindAnimation {
   private buf = document.createElement('canvas')
   private anchor: [LngLat, LngLat] | null = null
   private grid: WindGrid | null = null
+  private style: FlowStyle = WIND_STYLE
+  private tint: Tint | null = null
+  private prevTint: Tint | null = null
+  private tintStart = 0
   private particles: Particle[] = []
   private raf = 0
   private moving = false
@@ -116,9 +184,19 @@ export class WindAnimation {
     this.dark = dark
   }
 
-  setGrid(g: WindGrid | null) {
+  setGrid(g: WindGrid | null, style: FlowStyle = WIND_STYLE) {
     this.grid = g
+    this.style = style
     this.reset()
+  }
+
+  setTint(t: Tint | null) {
+    if (t === this.tint) return
+    this.prevTint = t && this.tint ? this.tint : null
+    this.tintStart = performance.now()
+    this.tint = t
+    if (this.grid) this.fill()
+    this.canvas.style.background = t ? 'rgba(6, 14, 28, 0.72)' : ''
   }
 
   destroy() {
@@ -165,6 +243,7 @@ export class WindAnimation {
 
   private target() {
     const { clientWidth: w, clientHeight: h } = this.map.getContainer()
+    if (this.tint) return Math.min(10000, Math.round((w * h) / 110))
     return Math.min(5000, Math.round((w * h) / 220))
   }
 
@@ -186,7 +265,7 @@ export class WindAnimation {
     }
     const loop = () => {
       this.follow()
-      this.step(0.93)
+      this.step(this.tint ? 0.96 : 0.93)
       this.raf = requestAnimationFrame(loop)
     }
     this.raf = requestAnimationFrame(loop)
@@ -248,13 +327,20 @@ export class WindAnimation {
       ctx.globalCompositeOperation = 'source-over'
     }
     const { clientWidth: w, clientHeight: h } = this.map.getContainer()
-    const box = WIND_VIEW
-    const paths = BANDS.map(() => new Path2D())
+    const { view: box, bands } = this.style
+    const paths = bands.map(() => new Path2D())
+    const tint = this.tint
+    const step = tint
+      ? this.style.step * Math.min(3, Math.max(0.6, 2 ** ((this.map.getZoom() - 3) / 2)))
+      : this.style.step
+    const fadeIn = Math.min(1, (performance.now() - this.tintStart) / 900)
+    const prev = fadeIn < 1 ? this.prevTint : null
+    const tinted = new Map<string, Path2D>()
     for (let i = 0; i < this.particles.length; i++) {
       let p = this.particles[i]!
       if (p.age++ > MAX_AGE) p = this.particles[i] = this.spawn()
       const inside =
-        p.lng >= box.west && p.lng <= box.east && p.lat >= box.south && p.lat <= box.north
+        !box || (p.lng >= box.west && p.lng <= box.east && p.lat >= box.south && p.lat <= box.north)
       const wind = inside ? sampleWind(g, p.lng, p.lat) : null
       const pt = this.map.project([p.lng, p.lat])
       if (!wind || pt.x < 0 || pt.y < 0 || pt.x > w || pt.y > h) {
@@ -263,18 +349,45 @@ export class WindAnimation {
       }
       const [u, v] = wind
       const speed = Math.hypot(u, v)
-      const nx = pt.x + u * STEP
-      const ny = pt.y - v * STEP
+      const nx = pt.x + u * step
+      const ny = pt.y - v * step
       let band = 0
-      while (band < BANDS.length - 1 && speed >= BANDS[band + 1]!) band++
-      paths[band]!.moveTo(pt.x, pt.y)
-      paths[band]!.lineTo(nx, ny)
+      while (band < bands.length - 1 && speed >= bands[band + 1]!) band++
+      let path = paths[band]!
+      if (tint) {
+        const k = sampleTint(tint, p.lng, p.lat)
+        const a = k < 0 ? 0 : tint.px[k + 3]!
+        if (a < 40) {
+          this.particles[i] = this.spawn(Math.random() * MAX_AGE)
+          continue
+        }
+        let r = tint.px[k]!
+        let gr = tint.px[k + 1]!
+        let bl = tint.px[k + 2]!
+        const j = prev ? sampleTint(prev, p.lng, p.lat) : -1
+        if (prev && j >= 0 && prev.px[j + 3]! >= 40) {
+          r = prev.px[j]! + (r - prev.px[j]!) * fadeIn
+          gr = prev.px[j + 1]! + (gr - prev.px[j + 1]!) * fadeIn
+          bl = prev.px[j + 2]! + (bl - prev.px[j + 2]!) * fadeIn
+        }
+        const q = (x: number) => Math.min(255, Math.round(x / 12) * 12)
+        const key = `${q(r)},${q(gr)},${q(bl)},${Math.round((a / 255) * (0.5 + band * 0.15) * 10) / 10}`
+        path = tinted.get(key) ?? new Path2D()
+        tinted.set(key, path)
+      }
+      path.moveTo(pt.x, pt.y)
+      path.lineTo(nx, ny)
       const next = this.map.unproject([nx, ny])
       p.lng = next.lng
       p.lat = next.lat
     }
-    ctx.lineWidth = 1.2
+    ctx.lineWidth = tint ? 1.1 : 1.2
     ctx.lineCap = 'round'
+    for (const [key, path] of tinted) {
+      ctx.strokeStyle = `rgba(${key})`
+      ctx.stroke(path)
+    }
+    if (tint) return
     paths.forEach((path, i) => {
       ctx.strokeStyle = this.color(i)
       ctx.stroke(path)
@@ -283,6 +396,8 @@ export class WindAnimation {
 
   private color(band: number): string {
     const alpha = [0.45, 0.65, 0.8, 0.95][band]!
-    return this.dark ? `rgba(240, 246, 252, ${alpha})` : `rgba(23, 52, 89, ${alpha})`
+    return this.dark || this.style.light
+      ? `rgba(240, 246, 252, ${alpha})`
+      : `rgba(23, 52, 89, ${alpha})`
   }
 }

@@ -5779,15 +5779,15 @@
       "name": "聖嬰監測海溫距平",
       "topic": "ocean",
       "short_desc": "Niño 3.4 海域最近 24 個月的海溫比平年高或低幾度",
-      "long_desc": "美國 NOAA 氣候預測中心每月公布。正數代表比平年熱。高 0.5°C 以上並持續數個月是聖嬰現象，低 0.5°C 以上是反聖嬰現象。平年值是 1991 到 2020 年的平均。地圖模式可以逐月播放太平洋的海溫距平，每格是當月 15 日的資料，來自 NASA JPL 的 MUR 海溫分析。",
+      "long_desc": "美國 NOAA 氣候預測中心每月公布。正數代表比平年熱。高 0.5°C 以上並持續數個月是聖嬰現象，低 0.5°C 以上是反聖嬰現象。平年值是 1991 到 2020 年的平均。地圖模式的線條是最新的表層海流，來自 Open-Meteo。線條顏色是當月 15 日的海溫距平，來自 NASA JPL 的 MUR 海溫分析，可以逐月播放。",
       "use_case": "看聖嬰或反聖嬰現象的強弱。",
-      "dataset_ids": ["enso_month", "sst_anom_layer"],
+      "dataset_ids": ["enso_month", "sst_anom_layer", "current_layer"],
       "time_range": "twoyear",
       "chart_types": ["NegativeColumnChart"],
       "colors": ["#dc2626", "#9ca3af", "#2563eb"],
       "unit": "°C",
       "decimals": 2,
-      "links": ["https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/", "https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1"],
+      "links": ["https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/", "https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1", "https://open-meteo.com/en/docs/marine-weather-api"],
       "status": "published",
       "queries": [
         {
@@ -5797,7 +5797,8 @@
         }
       ],
       "map_layers": [
-        {"title": "太平洋海溫距平", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'sst_anom_layer' AND west IS NOT NULL\nORDER BY observed_at", "style": {"fit": true, "paint": {"raster-opacity": 0.9, "raster-resampling": "linear"}, "legend": [{"label": "高 3°C 以上", "color": "#800000"}, {"label": "高 2°C", "color": "#f90113"}, {"label": "高 1°C", "color": "#ffb601"}, {"label": "接近平年", "color": "#c8cab8"}, {"label": "低 1°C", "color": "#88ff84"}, {"label": "低 2°C", "color": "#0094ff"}, {"label": "低 3°C 以上", "color": "#6b00db"}]}, "popup_fields": []}
+        {"title": "太平洋海溫距平", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'sst_anom_layer' AND west IS NOT NULL\nORDER BY observed_at", "style": {"fit": true, "paint": {"raster-opacity": 0}, "legend": [{"label": "高 3°C 以上", "color": "#800000"}, {"label": "高 2°C", "color": "#f90113"}, {"label": "高 1°C", "color": "#ffb601"}, {"label": "接近平年", "color": "#c8cab8"}, {"label": "低 1°C", "color": "#88ff84"}, {"label": "低 2°C", "color": "#0094ff"}, {"label": "低 3°C 以上", "color": "#6b00db"}]}, "popup_fields": []},
+        {"title": "表層海流", "layer_type": "wind", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'current_layer' AND west IS NOT NULL\nORDER BY observed_at DESC\nLIMIT 1", "style": {"flow": "current"}, "popup_fields": []}
       ]
     },
     {

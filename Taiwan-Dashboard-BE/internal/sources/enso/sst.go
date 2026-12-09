@@ -28,12 +28,12 @@ const DefaultSSTURL = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST
 const (
 	SSTProduct = "sst_anom_layer"
 	sstMonths  = 24
-	sstZoom    = 4
+	sstZoom    = 2
 	sstTile    = 256
 )
 
 var (
-	sstExtent = [4]float64{120, -40, 280, 40}
+	sstExtent = [4]float64{0, -60, 360, 60}
 	sstDays   = []int{15, 14, 16, 13, 17}
 )
 
@@ -120,7 +120,7 @@ func (p *SSTPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 				continue
 			}
 			var buf bytes.Buffer
-			if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&buf, img); err != nil {
+			if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&buf, feather(img)); err != nil {
 				return res, err
 			}
 			data, w, h = buf.Bytes(), img.Bounds().Dx(), img.Bounds().Dy()
@@ -138,7 +138,8 @@ func (p *SSTPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 		res.RowsInserted++
 		res.ObserveTime(day)
 	}
-	if err := p.prune(ctx, env, oldest); err != nil {
+	if err := pruneProduct(ctx, env, p.Dir, SSTProduct,
+		`(observed_at < $2 OR EXTRACT(DAY FROM observed_at AT TIME ZONE 'UTC') NOT BETWEEN 10 AND 20)`, oldest); err != nil {
 		res.Warnf("清除舊影像失敗：%v", err)
 	}
 	return res, nil
@@ -227,10 +228,35 @@ func coverage(img *image.Paletted) float64 {
 	return float64(n) / float64(len(img.Pix))
 }
 
-func (p *SSTPipeline) prune(ctx context.Context, env pipeline.Env, oldest time.Time) error {
-	rows, err := env.DB.QueryContext(ctx, `DELETE FROM data.weather_image WHERE product = $1
-		AND (observed_at < $2 OR EXTRACT(DAY FROM observed_at AT TIME ZONE 'UTC') NOT BETWEEN 10 AND 20)
-		RETURNING file`, SSTProduct, oldest)
+// feather 讓影像四邊漸漸透明，跟底圖自然接在一起
+func feather(src *image.Paletted) *image.NRGBA {
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	out := image.NewNRGBA(b)
+	edge := func(i, n int, frac float64) float64 {
+		d := math.Min(float64(i), float64(n-1-i)) / (float64(n) * frac)
+		if d >= 1 {
+			return 1
+		}
+		return d * d * (3 - 2*d)
+	}
+	for y := 0; y < h; y++ {
+		fy := edge(y, h, 0.14)
+		for x := 0; x < w; x++ {
+			c := src.Palette[src.Pix[y*src.Stride+x]].(color.NRGBA)
+			if c.A == 0 {
+				continue
+			}
+			c.A = uint8(math.Round(float64(c.A) * fy * edge(x, w, 0.08)))
+			out.SetNRGBA(x, y, c)
+		}
+	}
+	return out
+}
+
+func pruneProduct(ctx context.Context, env pipeline.Env, dir, product, cond string, arg any) error {
+	rows, err := env.DB.QueryContext(ctx, `DELETE FROM data.weather_image WHERE product = $1 AND `+cond+`
+		RETURNING file`, product, arg)
 	if err != nil {
 		return err
 	}
@@ -240,7 +266,7 @@ func (p *SSTPipeline) prune(ctx context.Context, env pipeline.Env, oldest time.T
 		if err := rows.Scan(&f); err != nil {
 			return err
 		}
-		if err := os.Remove(filepath.Join(p.Dir, filepath.FromSlash(f))); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := os.Remove(filepath.Join(dir, filepath.FromSlash(f))); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 	}

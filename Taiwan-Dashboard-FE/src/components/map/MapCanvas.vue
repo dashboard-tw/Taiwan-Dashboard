@@ -29,7 +29,16 @@ import { formatNumber } from '../../lib/format'
 import { rewind } from '../../lib/geo'
 import { autoLevels, levelIn, levelsFor, type Level } from '../../lib/levels'
 import { resolvedTheme } from '../../theme'
-import { loadWindGrid, WIND_VIEW, WindAnimation, type WindGrid } from '../../lib/windField'
+import {
+  CURRENT_STYLE,
+  loadTint,
+  loadWindGrid,
+  WIND_STYLE,
+  WindAnimation,
+  type FlowStyle,
+  type Tint,
+  type WindGrid,
+} from '../../lib/windField'
 
 const frameSliderId = useId()
 import { onScheduledRefresh } from '../../composables/useRefreshClock'
@@ -260,7 +269,7 @@ async function addLayer(a: ActiveLayer) {
       return
     }
     if (a.layer.layer_type === 'wind') {
-      await addWind(id, url)
+      await addWind(id, url, flowStyle(a.layer.style))
       return
     }
     let data: string | GeoJSON.FeatureCollection = url
@@ -360,26 +369,35 @@ async function addFrames(id: string, url: string, paint: Record<string, unknown>
   if (!framePlaying.value) frameIndex.value = frameTimes.value.length - 1
 }
 
-const winds = shallowRef(new Map<string, MapFrame[]>())
+const winds = shallowRef(new Map<string, { style: FlowStyle; list: MapFrame[] }>())
 const windShown = ref<MapFrame | null>(null)
 const windGrids = new Map<string, Promise<WindGrid>>()
 let wind: WindAnimation | null = null
 
-async function addWind(id: string, url: string) {
+function flowStyle(style: unknown): FlowStyle {
+  return (style as { flow?: string } | null)?.flow === 'current' ? CURRENT_STYLE : WIND_STYLE
+}
+
+async function addWind(id: string, url: string, style: FlowStyle) {
   const fc = await fetchLayer(url)
   if (!props.layers.some((x) => layerId(x) === id)) return
   added.add(id)
   const list = framesOf(fc)
   const range = framesRange(list)
   if (range && !ranges.has(id)) {
-    const v = WIND_VIEW
-    ranges.set(id, [
-      [Math.max(range[0][0], v.west), Math.max(range[0][1], v.south)],
-      [Math.min(range[1][0], v.east), Math.min(range[1][1], v.north)],
-    ])
+    const v = style.view
+    ranges.set(
+      id,
+      v
+        ? [
+            [Math.max(range[0][0], v.west), Math.max(range[0][1], v.south)],
+            [Math.min(range[1][0], v.east), Math.min(range[1][1], v.north)],
+          ]
+        : range,
+    )
     updateLimits()
   }
-  winds.value = new Map(winds.value).set(id, list)
+  winds.value = new Map(winds.value).set(id, { style, list })
 }
 
 function framesRange(list: MapFrame[]): Extent | null {
@@ -423,7 +441,8 @@ function framesOf(fc: GeoJSON.FeatureCollection | null): MapFrame[] {
 
 async function showWind() {
   const m = map.value
-  const list = [...winds.value.values()][0] ?? []
+  const entry = [...winds.value.values()][0]
+  const list = entry?.list ?? []
   const at = frameTimes.value[frameIndex.value] ?? new Date().toISOString()
   const t = Date.parse(at)
   let best: MapFrame | null = null
@@ -440,7 +459,7 @@ async function showWind() {
   let grid = windGrids.get(f.url)
   if (!grid) {
     const [[w, n], [e], , [, s]] = f.coordinates
-    grid = loadWindGrid(f.url, { west: w, south: s, east: e, north: n })
+    grid = loadWindGrid(f.url, { west: w, south: s, east: e, north: n }, entry!.style.max)
     windGrids.set(f.url, grid)
   }
   try {
@@ -450,7 +469,9 @@ async function showWind() {
       wind = new WindAnimation(m)
       wind.setTheme(resolvedTheme.value === 'dark')
     }
-    wind.setGrid(g)
+    wind.setGrid(g, entry!.style)
+    tintUrl = ''
+    void showTint()
   } catch {
     windGrids.delete(f.url)
     windShown.value = null
@@ -469,7 +490,8 @@ const windLabel = computed(() => {
     minute: '2-digit',
     hour12: false,
   })
-  return `風場：${t}${Date.parse(f.time) > Date.now() ? '（預報）' : ''}`
+  const name = [...winds.value.values()][0]?.style === CURRENT_STYLE ? '海流' : '風場'
+  return `${name}：${t}${Date.parse(f.time) > Date.now() ? '（預報）' : ''}`
 })
 
 function showFrame() {
@@ -482,6 +504,36 @@ function showFrame() {
     if (!src || !m.getLayer(id)) continue
     m.setLayoutProperty(id, 'visibility', f ? 'visible' : 'none')
     if (f) src.updateImage({ url: f.url, coordinates: f.coordinates })
+  }
+  void showTint()
+}
+
+const tints = new Map<string, Promise<Tint>>()
+let tintUrl = ''
+async function showTint() {
+  const entry = [...winds.value.values()][0]
+  const t = frameTimes.value[frameIndex.value]
+  const list = [...frames.value.values()][0] ?? []
+  const f = t ? [...list].reverse().find((x) => x.time <= t) : undefined
+  if (!wind || entry?.style !== CURRENT_STYLE || !f) {
+    tintUrl = ''
+    wind?.setTint(null)
+    return
+  }
+  if (tintUrl === f.url) return
+  tintUrl = f.url
+  let p = tints.get(f.url)
+  if (!p) {
+    const [[w, n], [e], , [, s]] = f.coordinates
+    p = loadTint(f.url, { west: w, south: s, east: e, north: n })
+    tints.set(f.url, p)
+  }
+  try {
+    const tint = await p
+    if (tintUrl === f.url) wind?.setTint(tint)
+  } catch {
+    tints.delete(f.url)
+    tintUrl = ''
   }
 }
 watch([frameIndex, frames], showFrame)
@@ -700,7 +752,7 @@ async function refreshLayers() {
       }
       if (!style.tiles) await addFrames(id, url, style.paint ?? {}, style.fit === true)
     } else if (a.layer.layer_type === 'wind') {
-      await addWind(id, url)
+      await addWind(id, url, flowStyle(a.layer.style))
     } else {
       const fc = await fetchLayer(url)
       if (fc) (m.getSource(id) as GeoJSONSource | undefined)?.setData(fc)
