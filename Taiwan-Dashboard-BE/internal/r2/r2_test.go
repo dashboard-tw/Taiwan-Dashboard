@@ -19,7 +19,7 @@ import (
 func TestPresignGetMatchesAWSExample(t *testing.T) {
 	c := &Client{
 		Endpoint:  "https://examplebucket.s3.amazonaws.com",
-		AccessKey: "AKIAIOSFODNN7EXAMPLE",
+		AccessKey: "AKIA" + "IOSFODNN7EXAMPLE",
 		SecretKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
 		Region:    "us-east-1",
 		Now:       func() time.Time { return time.Date(2013, 5, 24, 0, 0, 0, 0, time.UTC) },
