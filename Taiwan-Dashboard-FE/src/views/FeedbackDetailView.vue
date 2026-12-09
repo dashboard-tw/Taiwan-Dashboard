@@ -10,6 +10,7 @@ import { useRoute } from 'vue-router'
 import type { AdminFeedback } from '../api/admin'
 import { ApiError } from '../api/client'
 import {
+  getFeedback,
   getFeedbackDetail,
   recordFeedbackView,
   getMyVotes,
@@ -17,6 +18,7 @@ import {
   setVote,
   statusLabel,
   type FeedbackDetail,
+  type FeedbackItem,
 } from '../api/feedback'
 import { usePageTitle } from '../composables/usePageTitle'
 import BrandMark from '../components/layout/BrandMark.vue'
@@ -94,6 +96,30 @@ watch(
   () => auth.isAdmin,
   (v) => {
     if (v || managing.value) refresh()
+  },
+)
+
+const others = ref<FeedbackItem[]>([])
+watch(
+  () => (item.value ? `${item.value.kind}:${item.value.id}` : ''),
+  async (key) => {
+    others.value = []
+    const f = item.value
+    if (!key || !f) return
+    try {
+      const r = await getFeedback({
+        kind: f.kind,
+        q: '',
+        status: '',
+        agency: '',
+        sort: 'votes_desc',
+        page: 1,
+      })
+      if (item.value?.id !== f.id) return
+      others.value = r.items.filter((o) => o.id !== f.id).slice(0, 5)
+    } catch {
+      others.value = []
+    }
   },
 )
 
@@ -231,51 +257,67 @@ const time = (s: string) =>
           </section>
         </div>
 
-        <aside class="card side" aria-label="意見資訊">
-          <p class="count">
-            <span class="n">{{ item.votes }}</span>
-            {{ item.kind === 'want' ? '人也想要' : '人也遇到' }}
-          </p>
-          <button
-            v-if="auth.me"
-            type="button"
-            class="vote"
-            :aria-pressed="voted ? 'true' : 'false'"
-            :disabled="busy"
-            @click="toggle"
-          >
-            <span class="mi" aria-hidden="true">thumb_up</span>{{ voteLabel }}
-          </button>
-          <RouterLink v-else-if="auth.loaded" :to="loginLink" class="vote">
-            <span class="mi" aria-hidden="true">login</span>登入後按{{ voteLabel }}
-          </RouterLink>
-          <p class="vote-error" role="alert">{{ voteError }}</p>
-          <dl class="meta">
-            <dt>狀態</dt>
-            <dd>
-              <span class="status" :class="item.status">{{
-                statusLabel(item.status, item.kind)
-              }}</span>
-            </dd>
-            <template v-if="item.forwarded_to.length">
-              <dt>轉交機關</dt>
-              <dd>{{ item.forwarded_to.join('、') }}</dd>
-            </template>
-            <template v-if="item.suggested_agency">
-              <dt>建議轉交機關</dt>
-              <dd>{{ item.suggested_agency }}</dd>
-            </template>
-            <template v-if="item.component">
-              <dt>相關圖表</dt>
+        <div class="side-col">
+          <aside class="card side" aria-label="意見資訊">
+            <p class="count">
+              <span class="n">{{ item.votes }}</span>
+              {{ item.kind === 'want' ? '人也想要' : '人也遇到' }}
+            </p>
+            <button
+              v-if="auth.me"
+              type="button"
+              class="vote"
+              :aria-pressed="voted ? 'true' : 'false'"
+              :disabled="busy"
+              @click="toggle"
+            >
+              <span class="mi" aria-hidden="true">thumb_up</span>{{ voteLabel }}
+            </button>
+            <RouterLink v-else-if="auth.loaded" :to="loginLink" class="vote">
+              <span class="mi" aria-hidden="true">login</span>登入後按{{ voteLabel }}
+            </RouterLink>
+            <p class="vote-error" role="alert">{{ voteError }}</p>
+            <dl class="meta">
+              <dt>狀態</dt>
               <dd>
-                <RouterLink :to="`/components/${item.component}`">{{
-                  item.component_name || item.component
-                }}</RouterLink>
+                <span class="status" :class="item.status">{{
+                  statusLabel(item.status, item.kind)
+                }}</span>
               </dd>
-            </template>
-          </dl>
-          <Manage v-if="adminItem" :item="adminItem" @changed="refresh" />
-        </aside>
+              <template v-if="item.forwarded_to.length">
+                <dt>轉交機關</dt>
+                <dd>{{ item.forwarded_to.join('、') }}</dd>
+              </template>
+              <template v-if="item.suggested_agency">
+                <dt>建議轉交機關</dt>
+                <dd>{{ item.suggested_agency }}</dd>
+              </template>
+              <template v-if="item.component">
+                <dt>相關圖表</dt>
+                <dd>
+                  <RouterLink :to="`/components/${item.component}`">{{
+                    item.component_name || item.component
+                  }}</RouterLink>
+                </dd>
+              </template>
+            </dl>
+            <Manage v-if="adminItem" :item="adminItem" @changed="refresh" />
+          </aside>
+          <section v-if="others.length" class="card others" aria-labelledby="fb-others">
+            <h2 id="fb-others">其他意見</h2>
+            <ul>
+              <li v-for="o in others" :key="o.id">
+                <RouterLink :to="`/feedback/${o.id}`">{{ o.title }}</RouterLink>
+                <span
+                  >{{ o.votes }} {{ o.kind === 'want' ? '人也想要' : '人也遇到' }}・{{
+                    statusLabel(o.status, o.kind)
+                  }}</span
+                >
+              </li>
+            </ul>
+            <RouterLink :to="`/feedback/${item.kind}`" class="all">看全部意見</RouterLink>
+          </section>
+        </div>
       </div>
     </template>
 
@@ -332,8 +374,50 @@ h1 {
 .main {
   padding: 1.5rem;
 }
+.side-col {
+  display: grid;
+  gap: var(--font-m);
+}
 .side {
   padding: 1.25rem;
+}
+.others {
+  padding: 1.25rem;
+}
+.others h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.others ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.others li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+}
+.others li a {
+  color: var(--accent);
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.others li a:hover {
+  text-decoration: underline;
+}
+.others li span {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+.others .all {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: var(--accent);
+  font-size: 0.875rem;
 }
 .by {
   margin: 0 0 1.25rem;
@@ -521,8 +605,14 @@ h1 {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  .side-col {
+    display: contents;
+  }
   .side {
     order: -1;
+  }
+  .others {
+    order: 1;
   }
   .main,
   .box {
