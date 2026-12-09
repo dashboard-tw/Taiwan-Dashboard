@@ -5,11 +5,11 @@
 package enso
 
 import (
-	"bytes"
 	"context"
-	"encoding/binary"
+	"fmt"
+	"image"
+	"image/color"
 	"image/png"
-	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -20,166 +20,99 @@ import (
 	"dashboard.tw/backend/internal/testdb"
 )
 
-// fakeNC 產生 days 天、2×3 格的 NetCDF。西北角是陸地，其餘距平是 1 到 5
-func fakeNC(days int) []byte {
-	var b bytes.Buffer
-	u32 := func(v uint32) { binary.Write(&b, binary.BigEndian, v) }
-	name := func(s string) {
-		u32(uint32(len(s)))
-		b.WriteString(s)
-		for b.Len()%4 != 0 {
-			b.WriteByte(0)
+func writeTile(t *testing.T, path string, filled bool) {
+	t.Helper()
+	img := image.NewPaletted(image.Rect(0, 0, 256, 256),
+		color.Palette{color.NRGBA{}, color.NRGBA{200, 30, 40, 255}, color.NRGBA{40, 90, 200, 255}})
+	if filled {
+		for i := range img.Pix {
+			img.Pix[i] = uint8(1 + i%2)
 		}
 	}
-	lat := []float32{-0.5, 0.5}
-	lon := []float32{179.5, 180.5, 181.5}
-	type v struct {
-		name string
-		dims []uint32
-		typ  uint32
-		data []byte
-	}
-	enc := func(xs any) []byte {
-		var o bytes.Buffer
-		binary.Write(&o, binary.BigEndian, xs)
-		return o.Bytes()
-	}
-	times := make([]float64, days)
-	var anom []float32
-	for d := range times {
-		times[d] = float64(d * 86400)
-		for i := 0; i < 6; i++ {
-			a := float32(i)
-			if i == 3 {
-				a = -9.99
-			}
-			anom = append(anom, a)
-		}
-	}
-	vars := []v{
-		{"time", []uint32{0}, 6, enc(times)},
-		{"latitude", []uint32{2}, 5, enc(lat)},
-		{"longitude", []uint32{3}, 5, enc(lon)},
-		{"anom", []uint32{0, 1, 2, 3}, 5, enc(anom)},
-	}
-	b.WriteString("CDF\x01")
-	u32(0)
-	u32(10)
-	u32(4)
-	for _, d := range []struct {
-		n string
-		l int
-	}{{"time", days}, {"zlev", 1}, {"latitude", 2}, {"longitude", 3}} {
-		name(d.n)
-		u32(uint32(d.l))
-	}
-	u32(0)
-	u32(0)
-	u32(11)
-	u32(uint32(len(vars)))
-	headLen := b.Len()
-	for _, x := range vars {
-		headLen += 4 + (len(x.name)+3)&^3 + 4 + 4*len(x.dims) + 8 + 4 + 4 + 4
-	}
-	off := headLen
-	for _, x := range vars {
-		name(x.name)
-		u32(uint32(len(x.dims)))
-		for _, d := range x.dims {
-			u32(d)
-		}
-		u32(0)
-		u32(0)
-		u32(x.typ)
-		u32(uint32(len(x.data)))
-		u32(uint32(off))
-		off += len(x.data)
-	}
-	for _, x := range vars {
-		b.Write(x.data)
-	}
-	return b.Bytes()
-}
-
-func TestSSTQuery(t *testing.T) {
-	got := sstQuery(time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC))
-	want := "?anom%5B(2026-10-01T12:00:00Z):1:(2026-10-31T12:00:00Z)%5D%5B(0.0)%5D%5B(-30.0):4:(30.0)%5D%5B(120.0):4:(280.0)%5D"
-	if got != want {
-		t.Errorf("query %s", got)
-	}
-}
-
-func TestMonthMean(t *testing.T) {
-	g, err := monthMean(fakeNC(26))
+	f, err := os.Create(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g.w != 3 || g.h != 2 || g.v[1] != 1 || g.v[5] != 5 || !math.IsNaN(g.v[3]) {
-		t.Errorf("grid %+v", g)
+	defer f.Close()
+	if err := png.Encode(f, img); err != nil {
+		t.Fatal(err)
 	}
-	if b := g.bounds(); b != [4]float64{179, -1, 182, 1} {
+}
+
+func TestSSTTiles(t *testing.T) {
+	r := sstTiles(4)
+	if r != (tileRange{4, 13, 20, 6, 9}) {
+		t.Errorf("tiles %+v", r)
+	}
+	b := r.bounds()
+	if b[0] != 112.5 || b[2] != 292.5 || b[1] > -40 || b[3] < 40 {
 		t.Errorf("bounds %v", b)
-	}
-	data, err := g.render()
-	if err != nil {
-		t.Fatal(err)
-	}
-	img, err := png.Decode(bytes.NewReader(data))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, _, _, a := img.At(0, 0).RGBA(); a == 0xffff {
-		t.Error("land must be translucent")
-	}
-	if r, _, bl, _ := img.At(2, 0).RGBA(); r <= bl {
-		t.Error("warm water must be red")
-	}
-	if _, err := monthMean(fakeNC(19)); err == nil {
-		t.Error("incomplete month must fail")
-	}
-	if _, err := readNetCDF([]byte("not a netcdf")); err == nil {
-		t.Error("bad file must fail")
 	}
 }
 
 func TestSSTRun(t *testing.T) {
 	db := testdb.New(t)
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "month.nc"), fakeNC(31), 0o644); err != nil {
-		t.Fatal(err)
+	full, empty := filepath.Join(dir, "full.png"), filepath.Join(dir, "empty.png")
+	writeTile(t, full, true)
+	writeTile(t, empty, false)
+	routes := map[string]string{}
+	for m := time.Date(2024, 12, 1, 0, 0, 0, 0, time.UTC); m.Before(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)); m = m.AddDate(0, 1, 0) {
+		for _, d := range []int{14, 15} {
+			file := full
+			if m.Format("2006-01") == "2025-06" && d == 15 {
+				file = empty
+			}
+			for y := 0; y < 2; y++ {
+				for x := 0; x < 2; x++ {
+					routes[fmt.Sprintf("/gibs/%s/GoogleMapsCompatible_Level7/1/%d/%d.png", m.AddDate(0, 0, d-1).Format(time.DateOnly), y, x)] = file
+				}
+			}
+		}
 	}
-	srv := pipelinetest.NewServer(t, map[string]string{"/sst.nc": filepath.Join(dir, "month.nc")})
+	srv := pipelinetest.NewServer(t, routes)
 	env := srv.Env(db, time.Date(2026, 12, 9, 3, 0, 0, 0, pipeline.Taipei))
 	img := t.TempDir()
-	p := &SSTPipeline{URL: srv.URL + "/sst.nc", Dir: img}
+	p := &SSTPipeline{URL: srv.URL + "/gibs", Dir: img, Zoom: 1}
 	ctx := context.Background()
 
 	if _, err := db.Exec(`INSERT INTO data.weather_image (product, observed_at, file, width, height, bytes, sha256)
-		VALUES ('sst_anom_layer', '2020-01-01', 'sst_anom_layer/2020-01.png', 1, 1, 1, 'x')`); err != nil {
+		VALUES ('sst_anom_layer', '2020-01-01', 'sst_anom_layer/2020-01.png', 1, 1, 1, 'x'),
+		       ('sst_anom_layer', '2026-11-01', 'sst_anom_layer/20261101T0000Z.png', 1, 1, 1, 'y')`); err != nil {
 		t.Fatal(err)
 	}
 	res, err := p.Run(ctx, env)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.RowsFetched != 24 || res.RowsInserted != 24 {
+	if res.RowsFetched != 25 || res.RowsInserted != 24 {
 		t.Errorf("fetched %d inserted %d", res.RowsFetched, res.RowsInserted)
 	}
-	if got := res.LastObservedAt.Format("2006-01"); got != "2026-11" {
+	if got := res.LastObservedAt.UTC().Format(time.DateOnly); got != "2026-11-15" {
 		t.Errorf("observed %s", got)
 	}
-	var n int
+	var n, fallback int
 	var first time.Time
-	var east float64
-	if err := db.QueryRow(`SELECT count(*), min(observed_at), max(east) FROM data.weather_image WHERE product = 'sst_anom_layer'`).
-		Scan(&n, &first, &east); err != nil {
+	var west, east float64
+	if err := db.QueryRow(`SELECT count(*), min(observed_at), min(west), max(east),
+		count(*) FILTER (WHERE observed_at = '2025-06-14 09:00Z') FROM data.weather_image WHERE product = 'sst_anom_layer'`).
+		Scan(&n, &first, &west, &east, &fallback); err != nil {
 		t.Fatal(err)
 	}
-	if n != 24 || first.UTC().Format("2006-01") != "2024-12" || east != 182 {
-		t.Errorf("frames %d from %s east %v", n, first, east)
+	if n != 24 || first.UTC().Format(time.DateOnly) != "2024-12-15" || west != 0 || east != 360 || fallback != 1 {
+		t.Errorf("frames %d from %s %v..%v fallback %d", n, first, west, east, fallback)
 	}
-	if _, err := os.Stat(filepath.Join(img, "sst_anom_layer", "20261101T0000Z.png")); err != nil {
-		t.Error(err)
+	f, err := os.Open(filepath.Join(img, "sst_anom_layer", "20261115T0900Z.png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	m, err := png.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pm, ok := m.(*image.Paletted); !ok || m.Bounds().Dx() != 512 || m.Bounds().Dy() != 512 || len(pm.Palette) != 3 {
+		t.Errorf("mosaic %T %v", m, m.Bounds())
 	}
 	if res, err = p.Run(ctx, env); err != nil || res.RowsFetched != 0 {
 		t.Errorf("existing months must not be fetched again %+v, %v", res, err)

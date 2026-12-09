@@ -76,7 +76,7 @@
 | `wind_layer` | `weather/` | 中央氣象署 WRF 數值預報 `M-A0061`（GRIB2，只讀 10 公尺風，保留 7 天） | 每小時 |
 | `radar_image` | `weather/` | 中央氣象署 雷達合成回波圖 `O-A0058-003`（存成檔案，保留 7 天） | 每 10 分鐘 |
 | `enso_month` | `enso/` | 美國 NOAA 氣候預測中心 Niño 3.4 每月海溫與距平 `sstoi.indices` | 每週（來源每月） |
-| `sst_anom_layer` | `enso/` | 美國 NOAA OISST v2.1 每日海溫距平，由 CoastWatch ERDDAP 取熱帶太平洋 1 度網格，平均成月資料畫成影像，保留 24 個月 | 每天檢查（來源每月） |
+| `sst_anom_layer` | `enso/` | NASA JPL MUR 海溫距平，由 NASA GIBS 取每月 15 日的圖磚拼成太平洋影像，保留 24 個月 | 每天檢查（來源每月） |
 | `satellite_image` | `weather/` | 中央氣象署 衛星雲圖 `O-B0032-002`（存成檔案，保留 7 天） | 每 10 分鐘 |
 | `radar_layer` | `weather/` | 中央氣象署 雷達合成回波格點 `O-A0059-001`（自己上色成地圖圖層，保留 7 天） | 每 10 分鐘 |
 | `cloud_layer` | `weather/` | NASA GIBS 向日葵衛星紅外線 Band 13 圖磚（拼接後畫成雲，保留 7 天） | 每 10 分鐘 |

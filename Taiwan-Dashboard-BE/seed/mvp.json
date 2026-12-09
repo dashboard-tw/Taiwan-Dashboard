@@ -5779,7 +5779,7 @@
       "name": "聖嬰監測海溫距平",
       "topic": "ocean",
       "short_desc": "Niño 3.4 海域最近 24 個月的海溫比平年高或低幾度",
-      "long_desc": "美國 NOAA 氣候預測中心每月公布。正數代表比平年熱。高 0.5°C 以上並持續數個月是聖嬰現象，低 0.5°C 以上是反聖嬰現象。平年值是 1991 到 2020 年的平均。地圖模式可以逐月播放熱帶太平洋的海溫距平，資料來自 NOAA OISST。",
+      "long_desc": "美國 NOAA 氣候預測中心每月公布。正數代表比平年熱。高 0.5°C 以上並持續數個月是聖嬰現象，低 0.5°C 以上是反聖嬰現象。平年值是 1991 到 2020 年的平均。地圖模式可以逐月播放太平洋的海溫距平，每格是當月 15 日的資料，來自 NASA JPL 的 MUR 海溫分析。",
       "use_case": "看聖嬰或反聖嬰現象的強弱。",
       "dataset_ids": ["enso_month", "sst_anom_layer"],
       "time_range": "twoyear",
@@ -5787,7 +5787,7 @@
       "colors": ["#dc2626", "#9ca3af", "#2563eb"],
       "unit": "°C",
       "decimals": 2,
-      "links": ["https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/", "https://www.ncei.noaa.gov/products/optimum-interpolation-sst"],
+      "links": ["https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/", "https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1"],
       "status": "published",
       "queries": [
         {
@@ -5797,7 +5797,7 @@
         }
       ],
       "map_layers": [
-        {"title": "熱帶太平洋海溫距平", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'sst_anom_layer' AND west IS NOT NULL\nORDER BY observed_at", "style": {"fit": true, "paint": {"raster-opacity": 0.85}, "legend": [{"label": "高 4°C 以上", "color": "#b2182b"}, {"label": "高 2°C", "color": "#ef8a62"}, {"label": "接近平年", "color": "#f7f7f7"}, {"label": "低 2°C", "color": "#67a9cf"}, {"label": "低 4°C 以上", "color": "#2166ac"}, {"label": "陸地", "color": "#9ca3af"}]}, "popup_fields": []}
+        {"title": "太平洋海溫距平", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'sst_anom_layer' AND west IS NOT NULL\nORDER BY observed_at", "style": {"fit": true, "paint": {"raster-opacity": 0.9, "raster-resampling": "linear"}, "legend": [{"label": "高 3°C 以上", "color": "#800000"}, {"label": "高 2°C", "color": "#f90113"}, {"label": "高 1°C", "color": "#ffb601"}, {"label": "接近平年", "color": "#c8cab8"}, {"label": "低 1°C", "color": "#88ff84"}, {"label": "低 2°C", "color": "#0094ff"}, {"label": "低 3°C 以上", "color": "#6b00db"}]}, "popup_fields": []}
       ]
     },
     {

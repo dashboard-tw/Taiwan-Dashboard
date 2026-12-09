@@ -17,41 +17,65 @@ import (
 	"path/filepath"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"dashboard.tw/backend/internal/pipeline"
 	"dashboard.tw/backend/internal/sources/weather"
 )
 
-const DefaultSSTURL = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21NrtAgg.nc"
+const DefaultSSTURL = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default"
 
 const (
 	SSTProduct = "sst_anom_layer"
 	sstMonths  = 24
-	sstMax     = 4.0
-	sstMinDays = 20
+	sstZoom    = 4
+	sstTile    = 256
 )
 
-// SSTPipeline 把 NOAA OISST 每日海溫距平平均成月資料，畫成熱帶太平洋的距平圖
+var (
+	sstExtent = [4]float64{120, -40, 280, 40}
+	sstDays   = []int{15, 14, 16, 13, 17}
+)
+
+// SSTPipeline 每月取 NASA GIBS 的 MUR 海溫距平圖磚，拼成太平洋的距平圖
 type SSTPipeline struct {
-	URL string
-	Dir string // IMAGE_DIR
+	URL  string
+	Dir  string // IMAGE_DIR
+	Zoom int
 }
 
 func (p *SSTPipeline) Dataset() pipeline.Dataset {
 	return pipeline.Dataset{
 		ID:           SSTProduct,
 		Name:         "太平洋海溫距平圖",
-		SourceAgency: "美國國家海洋暨大氣總署 國家環境資訊中心（NOAA NCEI）",
-		SourceURL:    "https://www.ncei.noaa.gov/products/optimum-interpolation-sst",
+		SourceAgency: "美國國家航空暨太空總署 噴射推進實驗室（NASA JPL）",
+		SourceURL:    "https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1",
 		License:      "可免費使用與再散布",
 		UpdateFreq:   30 * 24 * time.Hour,
 		StaleAfter:   70 * 24 * time.Hour,
 	}
 }
 
-func sstQuery(month time.Time) string {
-	last := month.AddDate(0, 1, -1)
-	return fmt.Sprintf("?anom%%5B(%s):1:(%s)%%5D%%5B(0.0)%%5D%%5B(-30.0):4:(30.0)%%5D%%5B(120.0):4:(280.0)%%5D",
-		month.Format(time.DateOnly)+"T12:00:00Z", last.Format(time.DateOnly)+"T12:00:00Z")
+type tileRange struct {
+	z, x0, x1, y0, y1 int
+}
+
+func sstTiles(z int) tileRange {
+	n := float64(int(1) << z)
+	tx := func(lon float64) float64 { return (lon + 180) / 360 * n }
+	ty := func(lat float64) float64 {
+		r := lat * math.Pi / 180
+		return (1 - math.Log(math.Tan(r)+1/math.Cos(r))/math.Pi) / 2 * n
+	}
+	return tileRange{z,
+		int(math.Floor(tx(sstExtent[0]))), int(math.Ceil(tx(sstExtent[2]))) - 1,
+		int(math.Floor(ty(sstExtent[3]))), int(math.Ceil(ty(sstExtent[1]))) - 1}
+}
+
+func (r tileRange) bounds() [4]float64 {
+	n := float64(int(1) << r.z)
+	lat := func(y int) float64 { return math.Atan(math.Sinh(math.Pi*(1-2*float64(y)/n))) * 180 / math.Pi }
+	return [4]float64{float64(r.x0)/n*360 - 180, lat(r.y1 + 1), float64(r.x1+1)/n*360 - 180, lat(r.y0)}
 }
 
 func (p *SSTPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
@@ -59,43 +83,60 @@ func (p *SSTPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 	if p.Dir == "" {
 		return res, errors.New("IMAGE_DIR 沒有設定")
 	}
+	z := p.Zoom
+	if z == 0 {
+		z = sstZoom
+	}
+	tiles := sstTiles(z)
 	now := env.Now().UTC()
-	this := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
-	newest := this.AddDate(0, -1, 0)
-	if now.Sub(this) < 4*24*time.Hour {
-		newest = this.AddDate(0, -2, 0)
+	newest := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	if now.Before(newest.AddDate(0, 0, sstDays[0]+2)) {
+		newest = newest.AddDate(0, -1, 0)
 	}
 	oldest := newest.AddDate(0, -(sstMonths - 1), 0)
 	for m := oldest; !m.After(newest); m = m.AddDate(0, 1, 0) {
-		exists, err := weather.FrameExists(ctx, env, SSTProduct, m)
+		have, err := p.haveMonth(ctx, env, m)
 		if err != nil {
 			return res, err
 		}
-		if exists {
-			res.ObserveTime(m)
+		if !have.IsZero() {
+			res.ObserveTime(have)
 			continue
 		}
-		url := p.URL + sstQuery(m)
-		body, err := env.Fetch.Get(ctx, url, url)
-		if err != nil {
-			return res, fmt.Errorf("%s：%w", m.Format("2006-01"), err)
+		var data []byte
+		var w, h int
+		var day time.Time
+		for _, d := range sstDays {
+			day = m.AddDate(0, 0, d-1).Add(9 * time.Hour)
+			if day.After(now) {
+				continue
+			}
+			img, err := p.mosaic(ctx, env, tiles, day)
+			if err != nil {
+				return res, fmt.Errorf("%s：%w", day.Format(time.DateOnly), err)
+			}
+			res.RowsFetched++
+			if coverage(img) < 0.3 {
+				continue
+			}
+			var buf bytes.Buffer
+			if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&buf, img); err != nil {
+				return res, err
+			}
+			data, w, h = buf.Bytes(), img.Bounds().Dx(), img.Bounds().Dy()
+			break
 		}
-		res.RowsFetched++
-		g, err := monthMean(body)
-		if err != nil {
-			return res, fmt.Errorf("%s：%w", m.Format("2006-01"), err)
+		if data == nil {
+			res.Warnf("%s 沒有可用的影像", m.Format("2006-01"))
+			continue
 		}
-		data, err := g.render()
-		if err != nil {
-			return res, err
-		}
-		bounds := g.bounds()
-		if err := weather.SaveFrame(ctx, env, p.Dir, weather.Frame{Product: SSTProduct, ObservedAt: m,
-			Ext: ".png", Data: data, Width: g.w, Height: g.h, Bounds: &bounds}); err != nil {
+		b := tiles.bounds()
+		if err := weather.SaveFrame(ctx, env, p.Dir, weather.Frame{Product: SSTProduct, ObservedAt: day,
+			Ext: ".png", Data: data, Width: w, Height: h, Bounds: &b}); err != nil {
 			return res, err
 		}
 		res.RowsInserted++
-		res.ObserveTime(m)
+		res.ObserveTime(day)
 	}
 	if err := p.prune(ctx, env, oldest); err != nil {
 		res.Warnf("清除舊影像失敗：%v", err)
@@ -103,9 +144,93 @@ func (p *SSTPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 	return res, nil
 }
 
-func (p *SSTPipeline) prune(ctx context.Context, env pipeline.Env, before time.Time) error {
-	rows, err := env.DB.QueryContext(ctx,
-		`DELETE FROM data.weather_image WHERE product = $1 AND observed_at < $2 RETURNING file`, SSTProduct, before)
+const monthFrame = `product = $1 AND observed_at >= $2 AND observed_at < $3
+	AND EXTRACT(DAY FROM observed_at AT TIME ZONE 'UTC') BETWEEN 10 AND 20`
+
+func (p *SSTPipeline) haveMonth(ctx context.Context, env pipeline.Env, m time.Time) (time.Time, error) {
+	var t *time.Time
+	err := env.DB.QueryRowContext(ctx, `SELECT max(observed_at) FROM data.weather_image WHERE `+monthFrame,
+		SSTProduct, m, m.AddDate(0, 1, 0)).Scan(&t)
+	if err != nil || t == nil {
+		return time.Time{}, err
+	}
+	return *t, nil
+}
+
+func (p *SSTPipeline) mosaic(ctx context.Context, env pipeline.Env, r tileRange, day time.Time) (*image.Paletted, error) {
+	cols, rows := r.x1-r.x0+1, r.y1-r.y0+1
+	parts := make([]image.Image, cols*rows)
+	n := 1 << r.z
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(6)
+	for j := 0; j < rows; j++ {
+		for i := 0; i < cols; i++ {
+			url := fmt.Sprintf("%s/%s/GoogleMapsCompatible_Level7/%d/%d/%d.png",
+				p.URL, day.Format(time.DateOnly), r.z, r.y0+j, ((r.x0+i)%n+n)%n)
+			k := j*cols + i
+			g.Go(func() error {
+				body, err := env.Fetch.Get(gctx, url, url)
+				if err != nil {
+					return err
+				}
+				img, err := png.Decode(bytes.NewReader(body))
+				if err != nil {
+					return fmt.Errorf("圖磚 %s：%w", url, err)
+				}
+				parts[k] = img
+				return nil
+			})
+		}
+	}
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
+	pal := color.Palette{color.NRGBA{}}
+	index := map[color.NRGBA]uint8{{}: 0}
+	out := image.NewPaletted(image.Rect(0, 0, cols*sstTile, rows*sstTile), nil)
+	for k, img := range parts {
+		ox, oy := k%cols*sstTile, k/cols*sstTile
+		b := img.Bounds()
+		if b.Dx() != sstTile || b.Dy() != sstTile {
+			return nil, fmt.Errorf("圖磚大小是 %dx%d", b.Dx(), b.Dy())
+		}
+		for y := 0; y < sstTile; y++ {
+			for x := 0; x < sstTile; x++ {
+				c := color.NRGBAModel.Convert(img.At(b.Min.X+x, b.Min.Y+y)).(color.NRGBA)
+				if c.A == 0 {
+					continue
+				}
+				i, ok := index[c]
+				if !ok {
+					if len(pal) == 256 {
+						return nil, errors.New("圖磚顏色超過 256 種")
+					}
+					i = uint8(len(pal))
+					index[c] = i
+					pal = append(pal, c)
+				}
+				out.SetColorIndex(ox+x, oy+y, i)
+			}
+		}
+	}
+	out.Palette = pal
+	return out, nil
+}
+
+func coverage(img *image.Paletted) float64 {
+	n := 0
+	for _, v := range img.Pix {
+		if v != 0 {
+			n++
+		}
+	}
+	return float64(n) / float64(len(img.Pix))
+}
+
+func (p *SSTPipeline) prune(ctx context.Context, env pipeline.Env, oldest time.Time) error {
+	rows, err := env.DB.QueryContext(ctx, `DELETE FROM data.weather_image WHERE product = $1
+		AND (observed_at < $2 OR EXTRACT(DAY FROM observed_at AT TIME ZONE 'UTC') NOT BETWEEN 10 AND 20)
+		RETURNING file`, SSTProduct, oldest)
 	if err != nil {
 		return err
 	}
@@ -120,123 +245,4 @@ func (p *SSTPipeline) prune(ctx context.Context, env pipeline.Env, before time.T
 		}
 	}
 	return rows.Err()
-}
-
-type sstGrid struct {
-	w, h     int
-	lat, lon []float64
-	v        []float64 // 由南往北、由西往東，沒有資料是 NaN
-}
-
-func validAnom(v float64) bool {
-	return !math.IsNaN(v) && v >= -12 && v <= 12 && math.Abs(v+9.99) > 0.001
-}
-
-func monthMean(body []byte) (*sstGrid, error) {
-	f, err := readNetCDF(body)
-	if err != nil {
-		return nil, err
-	}
-	lat, err := f.floats("latitude")
-	if err != nil {
-		return nil, err
-	}
-	lon, err := f.floats("longitude")
-	if err != nil {
-		return nil, err
-	}
-	times, err := f.floats("time")
-	if err != nil {
-		return nil, err
-	}
-	anom, err := f.floats("anom")
-	if err != nil {
-		return nil, err
-	}
-	if len(times) < sstMinDays {
-		return nil, fmt.Errorf("只有 %d 天的資料，這個月還不完整", len(times))
-	}
-	n := len(lat) * len(lon)
-	if n < 4 || len(anom) != n*len(times) {
-		return nil, errors.New("格點數量不對")
-	}
-	g := &sstGrid{w: len(lon), h: len(lat), lat: lat, lon: lon, v: make([]float64, n)}
-	land := 0
-	for i := 0; i < n; i++ {
-		sum, cnt := 0.0, 0
-		for d := range times {
-			if v := anom[d*n+i]; validAnom(v) {
-				sum += v
-				cnt++
-			}
-		}
-		if cnt*2 < len(times) {
-			g.v[i] = math.NaN()
-			land++
-			continue
-		}
-		g.v[i] = sum / float64(cnt)
-	}
-	if land*2 > n {
-		return nil, fmt.Errorf("只有 %d/%d 個格點有資料", n-land, n)
-	}
-	return g, nil
-}
-
-func (g *sstGrid) bounds() [4]float64 {
-	dx := (g.lon[g.w-1] - g.lon[0]) / float64(g.w-1)
-	dy := (g.lat[g.h-1] - g.lat[0]) / float64(g.h-1)
-	south, north := math.Min(g.lat[0], g.lat[g.h-1]), math.Max(g.lat[0], g.lat[g.h-1])
-	return [4]float64{g.lon[0] - dx/2, south - math.Abs(dy)/2, g.lon[g.w-1] + dx/2, north + math.Abs(dy)/2}
-}
-
-var sstStops = []struct {
-	v float64
-	c [3]uint8
-}{
-	{-4, [3]uint8{0x21, 0x66, 0xac}},
-	{-2, [3]uint8{0x67, 0xa9, 0xcf}},
-	{-0.5, [3]uint8{0xd1, 0xe5, 0xf0}},
-	{0, [3]uint8{0xf7, 0xf7, 0xf7}},
-	{0.5, [3]uint8{0xfd, 0xdb, 0xc7}},
-	{2, [3]uint8{0xef, 0x8a, 0x62}},
-	{4, [3]uint8{0xb2, 0x18, 0x2b}},
-}
-
-func sstColor(v float64) color.NRGBA {
-	v = math.Max(-sstMax, math.Min(sstMax, v))
-	for i := 1; i < len(sstStops); i++ {
-		a, b := sstStops[i-1], sstStops[i]
-		if v <= b.v {
-			t := (v - a.v) / (b.v - a.v)
-			mix := func(k int) uint8 { return uint8(math.Round(float64(a.c[k]) + t*(float64(b.c[k])-float64(a.c[k])))) }
-			return color.NRGBA{mix(0), mix(1), mix(2), 255}
-		}
-	}
-	c := sstStops[len(sstStops)-1].c
-	return color.NRGBA{c[0], c[1], c[2], 255}
-}
-
-func (g *sstGrid) render() ([]byte, error) {
-	img := image.NewNRGBA(image.Rect(0, 0, g.w, g.h))
-	northUp := g.lat[0] < g.lat[g.h-1]
-	for y := 0; y < g.h; y++ {
-		row := y
-		if northUp {
-			row = g.h - 1 - y
-		}
-		for x := 0; x < g.w; x++ {
-			v := g.v[row*g.w+x]
-			if math.IsNaN(v) {
-				img.SetNRGBA(x, y, color.NRGBA{128, 128, 128, 140})
-				continue
-			}
-			img.SetNRGBA(x, y, sstColor(v))
-		}
-	}
-	var buf bytes.Buffer
-	if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&buf, img); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
 }
