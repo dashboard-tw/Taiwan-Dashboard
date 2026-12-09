@@ -105,3 +105,11 @@ func pruneFrames(ctx context.Context, env pipeline.Env, root, product string) er
 		`DELETE FROM data.weather_image WHERE product = $1 AND observed_at < $2`, product, cutoff)
 	return err
 }
+
+func SaveFrame(ctx context.Context, env pipeline.Env, root string, f Frame) error {
+	return saveFrame(ctx, env, root, f)
+}
+
+func FrameExists(ctx context.Context, env pipeline.Env, product string, t time.Time) (bool, error) {
+	return frameExists(ctx, env, product, t)
+}

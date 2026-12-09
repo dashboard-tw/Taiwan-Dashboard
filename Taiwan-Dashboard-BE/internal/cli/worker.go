@@ -382,6 +382,10 @@ func registry(cfg config.Config) []scheduled {
 			&weather.WindPipeline{URL: weather.DefaultWindURL, Dir: cfg.ImageDir},
 			pipeline.Schedule{Every: h, Offset: 9 * m},
 		})
+		reg = append(reg, scheduled{
+			&enso.SSTPipeline{URL: enso.DefaultSSTURL, Dir: cfg.ImageDir},
+			pipeline.Schedule{Every: 24 * h, Offset: 4*h + 41*m},
+		})
 	}
 	accounts := tdxAccounts(cfg)
 	rail1, bike2, flight3, ev3 := accounts[0], accounts[0], accounts[0], accounts[0]
