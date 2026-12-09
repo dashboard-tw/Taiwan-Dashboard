@@ -583,8 +583,9 @@ const radarOptions = computed<ApexOptions>(() => {
 const negColumnOptions = computed<ApexOptions>(() => {
   const base = columnOptions.value
   const { values } = flat.value
-  const up = seriesPalette.value[0]!
-  const down = seriesPalette.value[2]!
+  const own = props.component.colors.length >= 3 ? props.component.colors : null
+  const up = own ? own[0]! : seriesPalette.value[0]!
+  const down = own ? own[2]! : seriesPalette.value[2]!
   return {
     ...base,
     colors: values.map((v) => ((v ?? 0) >= 0 ? up : down)),
@@ -680,7 +681,9 @@ const timeOptions = computed<ApexOptions>(() => {
   const colors =
     props.component.topic === 'power'
       ? names.map((n, i) => POWER_COLORS[n] ?? SERIES_COLORS[i % SERIES_COLORS.length]!)
-      : names.map((_, i) => seriesPalette.value[i % seriesPalette.value.length]!)
+      : props.component.colors.length
+        ? names.map((_, i) => props.component.colors[i % props.component.colors.length]!)
+        : names.map((_, i) => seriesPalette.value[i % seriesPalette.value.length]!)
   const step = timeStep.value
   const stacked = props.type === 'TimelineStackedChart'
   const ls = levels.value
