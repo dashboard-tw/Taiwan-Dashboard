@@ -29,7 +29,7 @@ import { formatNumber } from '../../lib/format'
 import { rewind } from '../../lib/geo'
 import { autoLevels, levelIn, levelsFor, type Level } from '../../lib/levels'
 import { resolvedTheme } from '../../theme'
-import { loadWindGrid, WindAnimation, type WindGrid } from '../../lib/windField'
+import { loadWindGrid, WIND_VIEW, WindAnimation, type WindGrid } from '../../lib/windField'
 
 const frameSliderId = useId()
 import { onScheduledRefresh } from '../../composables/useRefreshClock'
@@ -372,7 +372,11 @@ async function addWind(id: string, url: string) {
   const list = framesOf(fc)
   const range = framesRange(list)
   if (range && !ranges.has(id)) {
-    ranges.set(id, range)
+    const v = WIND_VIEW
+    ranges.set(id, [
+      [Math.max(range[0][0], v.west), Math.max(range[0][1], v.south)],
+      [Math.min(range[1][0], v.east), Math.min(range[1][1], v.north)],
+    ])
     updateLimits()
   }
   winds.value = new Map(winds.value).set(id, list)
@@ -531,15 +535,16 @@ function updateLimits() {
   const m = map.value
   if (!m) return
   let [[w, s], [e, n]] = alongside(MAP_LIMITS.maxBounds as Extent, ranges.values())
-  for (const [[w2, s2], [e2, n2]] of ranges.values()) {
-    const dx = Math.max(10, (e2 - w2) * 0.3)
-    const dy = Math.max(10, (n2 - s2) * 0.3)
+  for (const [id, [[w2, s2], [e2, n2]]] of ranges) {
+    const pad = extents.has(id) ? 1 : 0
+    const dx = pad * Math.max(10, (e2 - w2) * 0.3)
+    const dy = pad * Math.max(10, (n2 - s2) * 0.3)
     w = Math.min(w, w2 - dx)
     s = Math.max(-80, Math.min(s, s2 - dy))
     e = Math.max(e, e2 + dx)
     n = Math.min(80, Math.max(n, n2 + dy))
   }
-  m.setMinZoom(ranges.size ? 1 : MAP_LIMITS.minZoom)
+  m.setMinZoom(extents.size ? 1 : MAP_LIMITS.minZoom)
   m.setMaxBounds([
     [w, s],
     [e, n],

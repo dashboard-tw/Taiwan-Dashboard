@@ -6,6 +6,8 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 
 export const WIND_MAX = 50
 
+export const WIND_VIEW = { west: 112, south: 16, east: 132, north: 31 }
+
 export interface WindGrid {
   w: number
   h: number
@@ -68,8 +70,8 @@ export function sampleWind(g: WindGrid, lon: number, lat: number): [number, numb
 }
 
 interface Particle {
-  x: number
-  y: number
+  lng: number
+  lat: number
   age: number
 }
 
@@ -102,8 +104,9 @@ export class WindAnimation {
     container.insertBefore(this.canvas, container.querySelector('.maplibregl-control-container'))
     this.ctx = this.canvas.getContext('2d')!
     map.on('movestart', this.onMoveStart)
+    map.on('move', this.onMove)
     map.on('moveend', this.onMoveEnd)
-    map.on('resize', this.onMoveEnd)
+    map.on('resize', this.onResize)
     this.resize()
   }
 
@@ -119,20 +122,29 @@ export class WindAnimation {
   destroy() {
     cancelAnimationFrame(this.raf)
     this.map.off('movestart', this.onMoveStart)
+    this.map.off('move', this.onMove)
     this.map.off('moveend', this.onMoveEnd)
-    this.map.off('resize', this.onMoveEnd)
+    this.map.off('resize', this.onResize)
     this.canvas.remove()
   }
 
   private onMoveStart = () => {
     this.moving = true
-    this.clear()
+  }
+
+  private onMove = () => {
+    if (this.reduced.matches) this.drawStill()
   }
 
   private onMoveEnd = () => {
     this.moving = false
+    this.fill()
+    if (this.reduced.matches) this.drawStill()
+  }
+
+  private onResize = () => {
     this.resize()
-    this.reset()
+    this.fill()
   }
 
   private resize() {
@@ -149,59 +161,82 @@ export class WindAnimation {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
   }
 
+  private target() {
+    const { clientWidth: w, clientHeight: h } = this.map.getContainer()
+    return Math.min(5000, Math.round((w * h) / 220))
+  }
+
+  private fill() {
+    const n = this.target()
+    if (this.particles.length > n) this.particles.length = n
+    while (this.particles.length < n) this.particles.push(this.spawn(Math.random() * MAX_AGE))
+  }
+
   private reset() {
     cancelAnimationFrame(this.raf)
     this.clear()
-    if (!this.grid || this.moving) return
-    const { clientWidth: w, clientHeight: h } = this.map.getContainer()
-    const n = Math.min(5000, Math.round((w * h) / 220))
-    this.particles = Array.from({ length: n }, () => this.spawn(Math.random() * MAX_AGE))
+    this.particles = []
+    if (!this.grid) return
+    this.fill()
     if (this.reduced.matches) {
-      for (let i = 0; i < 40; i++) this.step(false)
+      this.drawStill()
       return
     }
     const loop = () => {
-      this.step(true)
+      this.step(this.moving ? 0.55 : 0.93)
       this.raf = requestAnimationFrame(loop)
     }
     this.raf = requestAnimationFrame(loop)
   }
 
-  private spawn(age = 0): Particle {
-    const { clientWidth: w, clientHeight: h } = this.map.getContainer()
-    return { x: Math.random() * w, y: Math.random() * h, age }
+  private drawStill() {
+    this.clear()
+    this.particles = []
+    this.fill()
+    for (let i = 0; i < 40; i++) this.step(0)
   }
 
-  private step(fade: boolean) {
+  private spawn(age = 0): Particle {
+    const { clientWidth: w, clientHeight: h } = this.map.getContainer()
+    const ll = this.map.unproject([Math.random() * w, Math.random() * h])
+    return { lng: ll.lng, lat: ll.lat, age }
+  }
+
+  private step(keep: number) {
     const g = this.grid
-    if (!g || this.moving) return
+    if (!g) return
     const ctx = this.ctx
-    if (fade) {
+    if (keep > 0) {
       ctx.globalCompositeOperation = 'destination-in'
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.93)'
+      ctx.fillStyle = `rgba(0, 0, 0, ${keep})`
       ctx.fillRect(0, 0, this.canvas.width, this.canvas.height)
       ctx.globalCompositeOperation = 'source-over'
     }
+    const { clientWidth: w, clientHeight: h } = this.map.getContainer()
+    const box = WIND_VIEW
     const paths = BANDS.map(() => new Path2D())
     for (let i = 0; i < this.particles.length; i++) {
       let p = this.particles[i]!
       if (p.age++ > MAX_AGE) p = this.particles[i] = this.spawn()
-      const ll = this.map.unproject([p.x, p.y])
-      const wind = sampleWind(g, ll.lng, ll.lat)
-      if (!wind) {
+      const inside =
+        p.lng >= box.west && p.lng <= box.east && p.lat >= box.south && p.lat <= box.north
+      const wind = inside ? sampleWind(g, p.lng, p.lat) : null
+      const pt = this.map.project([p.lng, p.lat])
+      if (!wind || pt.x < 0 || pt.y < 0 || pt.x > w || pt.y > h) {
         this.particles[i] = this.spawn(Math.random() * MAX_AGE)
         continue
       }
       const [u, v] = wind
       const speed = Math.hypot(u, v)
-      const nx = p.x + u * STEP
-      const ny = p.y - v * STEP
+      const nx = pt.x + u * STEP
+      const ny = pt.y - v * STEP
       let band = 0
       while (band < BANDS.length - 1 && speed >= BANDS[band + 1]!) band++
-      paths[band]!.moveTo(p.x, p.y)
+      paths[band]!.moveTo(pt.x, pt.y)
       paths[band]!.lineTo(nx, ny)
-      p.x = nx
-      p.y = ny
+      const next = this.map.unproject([nx, ny])
+      p.lng = next.lng
+      p.lat = next.lat
     }
     ctx.lineWidth = 1.2
     ctx.lineCap = 'round'
