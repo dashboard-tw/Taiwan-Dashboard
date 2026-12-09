@@ -120,6 +120,9 @@ func TestSSTRun(t *testing.T) {
 	if _, _, _, a := m.At(256, 256).RGBA(); a != 0xffff {
 		t.Error("center must stay opaque")
 	}
+	if _, _, _, a := m.At(0, 256).RGBA(); a != 0xffff {
+		t.Error("left edge must not fade")
+	}
 	if res, err = p.Run(ctx, env); err != nil || res.RowsFetched != 0 {
 		t.Errorf("existing months must not be fetched again %+v, %v", res, err)
 	}

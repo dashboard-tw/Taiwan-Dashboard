@@ -596,6 +596,10 @@ function updateLimits() {
     e = Math.max(e, e2 + dx)
     n = Math.min(80, Math.max(n, n2 + dy))
   }
+  if (e - w > 359) {
+    const c = (w + e) / 2
+    ;[w, e] = [c - 179.9, c + 179.9]
+  }
   m.setMinZoom(extents.size ? 1 : MAP_LIMITS.minZoom)
   m.setMaxBounds([
     [w, s],
@@ -620,11 +624,14 @@ function nationalBounds(): LngLatBoundsLike {
     [w, s],
     [e, n],
   ]
-  for (const [[w2, s2], [e2, n2]] of extents.values())
+  for (const [[w1, s2], [e1, n2]] of extents.values()) {
+    const half = Math.min(120, (e1 - w1) / 2)
+    const [w2, e2] = [(w1 + e1) / 2 - half, (w1 + e1) / 2 + half]
     b = [
       [Math.min(b[0][0], w2), Math.min(b[0][1], s2)],
       [Math.max(b[1][0], e2), Math.max(b[1][1], n2)],
     ]
+  }
   return b
 }
 

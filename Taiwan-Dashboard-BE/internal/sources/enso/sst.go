@@ -228,7 +228,7 @@ func coverage(img *image.Paletted) float64 {
 	return float64(n) / float64(len(img.Pix))
 }
 
-// feather 讓影像四邊漸漸透明，跟底圖自然接在一起
+// feather 讓影像上下兩邊漸漸透明。全球影像左右相接，不能淡出
 func feather(src *image.Paletted) *image.NRGBA {
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
@@ -247,7 +247,7 @@ func feather(src *image.Paletted) *image.NRGBA {
 			if c.A == 0 {
 				continue
 			}
-			c.A = uint8(math.Round(float64(c.A) * fy * edge(x, w, 0.08)))
+			c.A = uint8(math.Round(float64(c.A) * fy))
 			out.SetNRGBA(x, y, c)
 		}
 	}
