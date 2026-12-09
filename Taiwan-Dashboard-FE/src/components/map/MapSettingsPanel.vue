@@ -66,26 +66,37 @@ function setOverlay(o: OverlayId, on: boolean) {
     <div v-show="open" :id="id" class="panel" tabindex="-1">
       <fieldset>
         <legend>底圖</legend>
-        <label v-for="b in BASEMAPS" :key="b.id">
-          <input v-model="mapSettings.basemap" type="radio" :name="`${id}-basemap`" :value="b.id" />
-          {{ b.label }}
-        </label>
+        <div class="grid">
+          <label v-for="b in BASEMAPS" :key="b.id">
+            <input
+              v-model="mapSettings.basemap"
+              type="radio"
+              :name="`${id}-basemap`"
+              :value="b.id"
+            />
+            {{ b.label }}
+          </label>
+        </div>
       </fieldset>
       <fieldset>
         <legend>疊加圖層</legend>
-        <label v-for="o in OVERLAYS" :key="o.id">
-          <input
-            type="checkbox"
-            :checked="mapSettings.overlays.includes(o.id)"
-            @change="setOverlay(o.id, ($event.target as HTMLInputElement).checked)"
-          />
-          {{ o.label }}
-        </label>
+        <div class="grid">
+          <label v-for="o in OVERLAYS" :key="o.id">
+            <input
+              type="checkbox"
+              :checked="mapSettings.overlays.includes(o.id)"
+              @change="setOverlay(o.id, ($event.target as HTMLInputElement).checked)"
+            />
+            {{ o.label }}
+          </label>
+        </div>
       </fieldset>
       <fieldset v-if="threeD">
         <legend>立體</legend>
-        <label><input v-model="mapSettings.buildings" type="checkbox" /> 3D 建物</label>
-        <label><input v-model="mapSettings.terrain" type="checkbox" /> 3D 地形</label>
+        <div class="grid">
+          <label><input v-model="mapSettings.buildings" type="checkbox" /> 3D 建物</label>
+          <label><input v-model="mapSettings.terrain" type="checkbox" /> 3D 地形</label>
+        </div>
       </fieldset>
     </div>
   </div>
@@ -121,7 +132,6 @@ function setOverlay(o: OverlayId, on: boolean) {
 }
 .panel {
   margin-top: 6px;
-  min-width: 11em;
   padding: 8px 12px;
   border-radius: var(--radius);
   background: var(--surface);
@@ -147,8 +157,14 @@ legend {
   padding: 0;
   color: var(--text-muted);
 }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  column-gap: 1em;
+}
 label {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   min-height: 2rem;
@@ -171,9 +187,6 @@ input {
 @media (max-width: 47.4375em) {
   .map-settings {
     z-index: 6;
-  }
-  .panel {
-    min-width: 13em;
   }
 }
 </style>

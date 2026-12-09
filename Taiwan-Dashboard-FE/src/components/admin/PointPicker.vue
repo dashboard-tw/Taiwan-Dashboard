@@ -91,7 +91,12 @@ onMounted(() => {
       type: 'symbol',
       source: 'others',
       minzoom: 10,
-      layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 1.1] },
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': 11,
+        'text-offset': [0, 1.1],
+      },
       paint: { 'text-color': '#888787', 'text-halo-color': '#000000', 'text-halo-width': 1 },
     })
   })

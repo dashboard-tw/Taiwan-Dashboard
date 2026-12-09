@@ -87,15 +87,10 @@ onMounted(async () => {
   map.value = m
   if (import.meta.env.DEV) (window as unknown as { __map: MapLibreMap }).__map = m
   m.on('load', () => {
-    m.addSource('buildings', {
-      type: 'vector',
-      url: 'https://tiles.openfreemap.org/planet',
-      attribution: '© OpenStreetMap 貢獻者 · OpenFreeMap',
-    })
     m.addLayer({
       id: 'buildings-3d',
       type: 'fill-extrusion',
-      source: 'buildings',
+      source: 'omt',
       'source-layer': 'building',
       minzoom: 13,
       paint: {

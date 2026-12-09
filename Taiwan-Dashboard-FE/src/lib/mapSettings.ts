@@ -4,7 +4,7 @@
 
 import { reactive, watch } from 'vue'
 
-export type BasemapId = 'emap' | 'photo' | 'none'
+export type BasemapId = 'emap' | 'vector' | 'photo' | 'none'
 export type OverlayId = 'landuse' | 'village' | 'hillshade'
 
 export interface MapSettings {
@@ -16,6 +16,7 @@ export interface MapSettings {
 
 export const BASEMAPS: { id: BasemapId; label: string }[] = [
   { id: 'emap', label: '電子地圖' },
+  { id: 'vector', label: '向量地圖' },
   { id: 'photo', label: '航照' },
   { id: 'none', label: '無底圖' },
 ]

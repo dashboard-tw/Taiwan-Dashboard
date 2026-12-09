@@ -44,6 +44,18 @@ describe('applyMapSettings', () => {
     expect(vis['photo-low']).toBe('none')
   })
 
+  it('選向量地圖時只顯示向量圖層', () => {
+    const { m, vis } = fakeMap()
+    applyMapSettings(m, { ...defaultMapSettings(), basemap: 'vector', terrain: true })
+    expect(vis['v-bg']).toBe('visible')
+    expect(vis['v-road-major']).toBe('visible')
+    expect(vis['emap']).toBe('none')
+    expect(vis['emap-low']).toBe('none')
+    applyMapSettings(m, defaultMapSettings())
+    expect(vis['v-bg']).toBe('none')
+    expect(vis['emap']).toBe('visible')
+  })
+
   it('低解析底圖畫在正常底圖下面', () => {
     const ids = basemapStyle().layers.map((l) => l.id)
     expect(ids.indexOf('emap-low')).toBeLessThan(ids.indexOf('emap'))
