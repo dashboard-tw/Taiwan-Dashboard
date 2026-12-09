@@ -120,6 +120,25 @@ function ariaSort(key: 'id' | 'votes' | 'views') {
 const voteLabel = computed(() => (props.kind === 'want' ? '我也要' : '我也遇到'))
 const votesHeading = computed(() => (props.kind === 'want' ? '也想要' : '也遇到'))
 
+const sortLabels = computed<Record<FeedbackSort, string>>(() => ({
+  id_desc: '最新',
+  id_asc: '最舊',
+  votes_desc: `最多人${votesHeading.value}`,
+  votes_asc: `最少人${votesHeading.value}`,
+  views_desc: '瀏覽最多',
+  views_asc: '瀏覽最少',
+}))
+
+function pickSort(e: Event) {
+  const v = (e.target as HTMLSelectElement).value
+  go({ sort: v === 'id_desc' ? undefined : v })
+}
+
+const filtersOpen = ref(false)
+const activeFilters = computed(
+  () => [status.value, agency.value, sort.value !== 'id_desc'].filter(Boolean).length,
+)
+
 const pageList = computed(() => {
   const start = Math.max(1, Math.min(page.value - 2, pages.value - 4))
   return Array.from({ length: Math.min(5, pages.value) }, (_, i) => start + i)
@@ -177,25 +196,63 @@ const date = (s: string) =>
           <span class="mi" aria-hidden="true">search</span>
         </button>
       </div>
-      <label class="sel">
-        <span>狀態</span>
-        <select :value="status" @change="pick('status', $event)">
-          <option value="">全部</option>
-          <option v-for="s in STATUSES" :key="s" :value="s">{{ statusLabel(s, kind) }}</option>
-        </select>
-      </label>
-      <label class="sel">
-        <span>轉交機關</span>
-        <select :value="agency" @change="pick('agency', $event)">
-          <option value="">全部</option>
-          <option v-for="a in agencies" :key="a" :value="a">{{ a }}</option>
-        </select>
-      </label>
-      <button type="button" class="btn-solid" @click="reset">重設</button>
+      <button
+        type="button"
+        class="toggle"
+        :aria-expanded="filtersOpen"
+        aria-controls="fb-more"
+        @click="filtersOpen = !filtersOpen"
+      >
+        <span class="mi" aria-hidden="true">tune</span>篩選<template v-if="activeFilters"
+          >（{{ activeFilters }}）</template
+        >
+      </button>
+      <div id="fb-more" class="more" :class="{ open: filtersOpen }">
+        <label class="sel">
+          <span>狀態</span>
+          <select :value="status" @change="pick('status', $event)">
+            <option value="">全部</option>
+            <option v-for="s in STATUSES" :key="s" :value="s">{{ statusLabel(s, kind) }}</option>
+          </select>
+        </label>
+        <label class="sel">
+          <span>轉交機關</span>
+          <select :value="agency" @change="pick('agency', $event)">
+            <option value="">全部</option>
+            <option v-for="a in agencies" :key="a" :value="a">{{ a }}</option>
+          </select>
+        </label>
+        <label class="sel sort-sel">
+          <span>排序</span>
+          <select :value="sort" @change="pickSort">
+            <option v-for="(label, key) in sortLabels" :key="key" :value="key">{{ label }}</option>
+          </select>
+        </label>
+        <button type="button" class="btn-solid" @click="reset">重設</button>
+      </div>
     </form>
 
     <p v-if="error" class="warn" role="alert">{{ error }}</p>
-    <table v-else class="list">
+    <ul v-else-if="!items" class="cards" aria-hidden="true">
+      <li v-for="i in 5" :key="i"><span class="skeleton line"></span></li>
+    </ul>
+    <p v-else-if="!items.length" class="cards empty">暫無資料</p>
+    <ul v-else class="cards" :aria-label="`${current.label}列表`">
+      <li v-for="f in items" :key="f.id">
+        <RouterLink :to="`/feedback/${f.id}`" class="card-title">{{ f.title }}</RouterLink>
+        <p class="card-meta">
+          #{{ f.id }}・{{ f.author ?? '匿名' }}・{{ date(f.created_at)
+          }}<template v-if="f.forwarded_to.length">・轉交{{ f.forwarded_to.join('、') }}</template>
+        </p>
+        <p class="card-foot">
+          <span class="chip" :class="{ on: f.status !== 'open' }">{{
+            statusLabel(f.status, f.kind)
+          }}</span>
+          <span>{{ f.votes }} 人{{ votesHeading }}</span>
+        </p>
+      </li>
+    </ul>
+    <table v-if="!error" class="list">
       <caption class="visually-hidden">
         {{
           current.label
@@ -397,6 +454,14 @@ hr {
   font-weight: 500;
   cursor: pointer;
 }
+.toggle,
+.sort-sel,
+.cards {
+  display: none;
+}
+.more {
+  display: contents;
+}
 .list {
   width: 100%;
   border-collapse: collapse;
@@ -540,58 +605,113 @@ tbody tr:not(.loading):hover td {
   text-align: center;
 }
 @container feedback-list (max-width: 45em) {
-  .search,
+  .filters {
+    flex-wrap: nowrap;
+  }
+  .filters:has(.more.open) {
+    flex-wrap: wrap;
+  }
+  .search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
   .search input {
     flex: 1;
     width: auto;
+    min-width: 0;
   }
-  .search {
+  .toggle {
+    display: inline-flex;
+    flex: none;
+    white-space: nowrap;
+    align-items: center;
+    gap: 0.3rem;
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .toggle[aria-expanded='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .toggle .mi {
+    font-size: 1.15rem;
+  }
+  .more {
+    display: none;
+  }
+  .more.open {
+    display: grid;
     flex-basis: 100%;
+    gap: 0.75rem;
   }
-  .sel {
-    flex: 1 1 100%;
+  .sort-sel {
+    display: flex;
+  }
+  .sel span {
+    flex: 0 0 4em;
   }
   .sel select {
     flex: 1;
     max-width: none;
   }
-  .btn-solid {
-    flex: 1;
-  }
-  .list,
-  .list tbody,
-  .list tr,
-  .list td {
-    display: block;
-  }
-  .list thead,
-  .list colgroup {
+  .list {
     display: none;
   }
-  .list tbody tr {
-    padding: 0.75rem 0;
+  .cards {
+    display: block;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+  .cards li {
+    padding: 0.9rem 0;
     border-bottom: 1px solid var(--border);
   }
-  .list td {
-    display: grid;
-    grid-template-columns: 5.5em minmax(0, 1fr);
-    gap: 0.5rem;
-    padding: 0.15rem 0;
-    border: 0;
+  .cards.empty {
+    padding: 2.5rem 1rem;
+    color: var(--text-secondary);
+    text-align: center;
   }
-  .list td::before {
-    content: attr(data-label);
+  .card-title {
+    color: var(--accent);
+    font-weight: 500;
+    line-height: 1.5;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .card-title:hover {
+    text-decoration: underline;
+  }
+  .card-meta {
+    margin: 0.25rem 0 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+  .card-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+  }
+  .chip {
+    padding: 0.1rem 0.6rem;
+    border-radius: 1em;
+    background: var(--surface-muted);
     color: var(--text-primary);
-    font-weight: 700;
   }
-  .list td[colspan] {
-    display: block;
-  }
-  .list td[colspan]::before {
-    content: none;
-  }
-  tbody tr:not(.loading):hover td {
-    background: none;
+  .chip.on {
+    background: var(--accent-soft);
   }
 }
 </style>
