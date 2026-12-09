@@ -387,7 +387,7 @@ func registry(cfg config.Config) []scheduled {
 			pipeline.Schedule{Every: 24 * h, Offset: 4*h + 41*m},
 		})
 		reg = append(reg, scheduled{
-			&enso.CurrentPipeline{URL: enso.DefaultCurrentURL, Dir: cfg.ImageDir, Pause: 31 * time.Second},
+			&enso.CurrentPipeline{URL: enso.DefaultCurrentURL, Dir: cfg.ImageDir, Pause: 4 * time.Minute},
 			pipeline.Schedule{Every: 24 * h, Offset: 5*h + 13*m},
 		})
 	}

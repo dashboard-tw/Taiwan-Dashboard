@@ -41,11 +41,11 @@ func writeTile(t *testing.T, path string, filled bool) {
 
 func TestSSTTiles(t *testing.T) {
 	r := sstTiles(2)
-	if r != (tileRange{2, 2, 5, 1, 2}) {
+	if r != (tileRange{2, 2, 5, 0, 3}) {
 		t.Errorf("tiles %+v", r)
 	}
 	b := r.bounds()
-	if b[0] != 0 || b[2] != 360 || b[1] > -60 || b[3] < 60 {
+	if b[0] != 0 || b[2] != 360 || b[1] > -80 || b[3] < 80 {
 		t.Errorf("bounds %v", b)
 	}
 }

@@ -33,7 +33,7 @@ const (
 )
 
 var (
-	sstExtent = [4]float64{0, -60, 360, 60}
+	sstExtent = [4]float64{0, -80, 360, 80}
 	sstDays   = []int{15, 14, 16, 13, 17}
 )
 

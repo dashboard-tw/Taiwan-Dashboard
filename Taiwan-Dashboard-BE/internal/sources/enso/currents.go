@@ -31,7 +31,7 @@ const (
 	currentKeep    = 3 * 24 * time.Hour
 )
 
-var currentArea = struct{ West, South, East, North, Step float64 }{0, -60, 360, 60, 3}
+var currentArea = struct{ West, South, East, North, Step float64 }{0, -75, 360, 75, 3}
 
 // CurrentPipeline 每天取 Open-Meteo 的海流，編成太平洋的海流影像
 type CurrentPipeline struct {
@@ -59,6 +59,8 @@ type marinePoint struct {
 		Direction *float64 `json:"ocean_current_direction"`
 	} `json:"current"`
 }
+
+func (p *CurrentPipeline) RunTimeout() time.Duration { return 2 * time.Hour }
 
 func (p *CurrentPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
 	var res pipeline.Result

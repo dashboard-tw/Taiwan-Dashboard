@@ -123,3 +123,13 @@ func TestCurrentWrap(t *testing.T) {
 		t.Error("last column must repeat the first")
 	}
 }
+
+func TestCurrentTimeout(t *testing.T) {
+	p := &CurrentPipeline{}
+	a := currentArea
+	pts := int((a.East-a.West)/a.Step) * (int((a.North-a.South)/a.Step) + 1)
+	batches := (pts + currentBatch - 1) / currentBatch
+	if need := time.Duration(batches) * 4 * time.Minute; p.RunTimeout() < need {
+		t.Errorf("timeout %v shorter than %v", p.RunTimeout(), need)
+	}
+}
