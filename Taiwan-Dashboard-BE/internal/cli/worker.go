@@ -22,6 +22,7 @@ import (
 	"dashboard.tw/backend/internal/db"
 	"dashboard.tw/backend/internal/opendata"
 	"dashboard.tw/backend/internal/pipeline"
+	"dashboard.tw/backend/internal/r2"
 	"dashboard.tw/backend/internal/sources/accidenta2"
 	"dashboard.tw/backend/internal/sources/agri"
 	"dashboard.tw/backend/internal/sources/agridisaster"
@@ -497,7 +498,7 @@ func newWorkerCmd(version string) *cobra.Command {
 				slog.Warn("GA_PROPERTY_ID or GA_KEY_FILE is not set; past days keep the site's own visit counts")
 			}
 			if cfg.DownloadDir != "" {
-				jobs = append(jobs, exportJob(runner, cfg.DownloadDir))
+				jobs = append(jobs, exportJob(runner, cfg.DownloadDir, r2Client(cfg)))
 			} else {
 				slog.Warn("DOWNLOAD_DIR is not set; monthly bulk files are not written")
 			}
@@ -524,8 +525,11 @@ func newWorkerCmd(version string) *cobra.Command {
 	return cmd
 }
 
-func exportJob(r *pipeline.Runner, dir string) pipeline.Job {
+func exportJob(r *pipeline.Runner, dir string, store *r2.Client) pipeline.Job {
 	e := &opendata.Exporter{Service: &opendata.Service{DB: r.DB}, Dir: dir, Now: time.Now, Logger: slog.Default()}
+	if store != nil {
+		e.Store = store
+	}
 	return pipeline.Job{
 		Name:     "export_downloads",
 		Schedule: pipeline.Schedule{Every: 24 * time.Hour, Offset: 3*time.Hour + 30*time.Minute},

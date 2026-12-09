@@ -21,6 +21,7 @@ import (
 
 	"dashboard.tw/backend/internal/auth"
 	"dashboard.tw/backend/internal/opendata"
+	"dashboard.tw/backend/internal/r2"
 	"dashboard.tw/backend/internal/testdb"
 )
 
@@ -837,5 +838,45 @@ func TestDeletedClientKeepsDailyUsage(t *testing.T) {
 	state := decode[clientsState](t, e.send("GET", "/api/v1/me/api-clients", a, nil))
 	if state.UsedToday.Requests != 3 {
 		t.Errorf("used today = %d, want the 3 requests of the deleted credential", state.UsedToday.Requests)
+	}
+}
+
+func TestDownloadsFromR2(t *testing.T) {
+	e := newOpenEnv(t)
+	withQuota(t, 1000, 1000)
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "aqi_obs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		"aqi_obs/index.json":     `{"dataset":"aqi_obs","files":[]}`,
+		"aqi_obs/2026-08.csv.gz": "not uploaded",
+		"aqi_obs/2026-09.csv.gz": "gzip bytes",
+		"aqi_obs/.r2.json":       `{"2026-09.csv.gz":"abc"}`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store := &r2.Client{Endpoint: "https://acc.r2.cloudflarestorage.com", Bucket: "downloads", AccessKey: "k", SecretKey: "s"}
+	e.router = NewRouter(Deps{DB: fakePinger{}, DownloadDir: dir, DownloadStore: store, OpenData: &opendata.Service{DB: e.store.DB}, Auth: AuthDeps{
+		Store: e.store, Providers: auth.Providers(false, false), Origins: []string{testOrigin},
+	}})
+	key := e.newKey(t, e.signInAs(t, auth.RoleUser, "active"))
+
+	w := e.withKey("/downloads/aqi_obs/2026-09.csv.gz", key)
+	loc, _ := url.Parse(w.Header().Get("Location"))
+	if w.Code != http.StatusFound || loc == nil || loc.Host != "acc.r2.cloudflarestorage.com" || loc.Path != "/downloads/aqi_obs/2026-09.csv.gz" ||
+		!strings.Contains(loc.Query().Get("response-content-disposition"), "aqi_obs-2026-09.csv.gz") || loc.Query().Get("X-Amz-Signature") == "" {
+		t.Errorf("uploaded file: %d %s", w.Code, w.Header().Get("Location"))
+	}
+	if n := e.count(t, `SELECT bytes FROM app.api_usage_daily`); n < len("gzip bytes") {
+		t.Errorf("a redirected download should still count its size, got %d", n)
+	}
+	if w := e.withKey("/downloads/aqi_obs/2026-08.csv.gz", key); w.Code != http.StatusOK || w.Body.String() != "not uploaded" {
+		t.Errorf("file not in R2 yet: %d", w.Code)
+	}
+	if w := e.withKey("/downloads/aqi_obs/index.json", key); w.Code != http.StatusOK {
+		t.Errorf("index: %d", w.Code)
 	}
 }

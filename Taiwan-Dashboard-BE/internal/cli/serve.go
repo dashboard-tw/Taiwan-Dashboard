@@ -220,13 +220,14 @@ func newServeCmd(version string) *cobra.Command {
 					Origins:          cfg.Origins,
 					Secure:           cfg.Env == config.EnvProduction,
 				},
-				Admin:       api.AdminDeps{RunDataset: runDataset, RunOrder: runOrder, Reader: reader.Query},
-				OpenData:    &opendata.Service{DB: openDB},
-				DownloadDir: cfg.DownloadDir,
-				ImageDir:    cfg.ImageDir,
-				ImageProxy:  imageProxy,
-				WebDir:      cfg.WebDir,
-				Indexable:   cfg.SiteIndexable,
+				Admin:         api.AdminDeps{RunDataset: runDataset, RunOrder: runOrder, Reader: reader.Query},
+				OpenData:      &opendata.Service{DB: openDB},
+				DownloadDir:   cfg.DownloadDir,
+				DownloadStore: r2Client(cfg),
+				ImageDir:      cfg.ImageDir,
+				ImageProxy:    imageProxy,
+				WebDir:        cfg.WebDir,
+				Indexable:     cfg.SiteIndexable,
 			})
 			if cfg.WebDir != "" {
 				slog.Info("serving the frontend", "dir", cfg.WebDir, "indexable", cfg.SiteIndexable)

@@ -367,13 +367,14 @@ ${META}
       { name: 'month', in: 'path', type: 'string', required: true, text: '月份，例如 2026-10。' },
     ],
     example: (_, origin) => ({
-      curl: `curl "${origin}/downloads/aqi_obs/2026-10.csv.gz" \\\n  ${TOKEN} -o aqi_obs-2026-10.csv.gz`,
+      curl: `curl -L "${origin}/downloads/aqi_obs/2026-10.csv.gz" \\\n  ${TOKEN} -o aqi_obs-2026-10.csv.gz`,
     }),
     response: `site_id,observed_at,aqi,status,pm25
 12,2026-10-01T00:00:00+08:00,41,良好,10.0
 ...`,
     statuses: [
       { code: 200, name: 'OK', text: '成功' },
+      { code: 302, name: 'Found', text: '轉到檔案的下載網址，5 分鐘內有效' },
       { code: 404, name: 'not_found', text: '沒有這個月份的檔案' },
       ...AUTH_ERRORS,
     ],

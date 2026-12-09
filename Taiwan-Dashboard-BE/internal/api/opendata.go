@@ -28,6 +28,7 @@ import (
 	"dashboard.tw/backend/internal/auth"
 	"dashboard.tw/backend/internal/notify"
 	"dashboard.tw/backend/internal/opendata"
+	"dashboard.tw/backend/internal/r2"
 )
 
 const (
@@ -559,9 +560,9 @@ func (h openHandlers) history(c *gin.Context) {
 	writeTable(c, f, d.ID+"-history", t, meta)
 }
 
-func registerDownloads(r *gin.Engine, store *auth.Store, dir string, limits *keyLimits) {
+func registerDownloads(r *gin.Engine, store *auth.Store, dir string, files *r2.Client, limits *keyLimits) {
 	g := r.Group("/downloads", openCORS(), noStoreMiddleware(), newLimiter(60, 30).middleware(), requireKey(store, limits))
-	g.GET("/:dataset/:file", func(c *gin.Context) { serveDownload(c, store, dir) })
+	g.GET("/:dataset/:file", func(c *gin.Context) { serveDownload(c, store, dir, files) })
 	r.OPTIONS("/downloads/:dataset/:file", openCORS())
 }
 
@@ -588,7 +589,7 @@ func prepay(c *gin.Context, store *auth.Store, size int64) bool {
 	return true
 }
 
-func serveDownload(c *gin.Context, store *auth.Store, dir string) {
+func serveDownload(c *gin.Context, store *auth.Store, dir string, files *r2.Client) {
 	id, file := c.Param("dataset"), c.Param("file")
 	m := opendata.MonthFile.FindStringSubmatch(file)
 	if opendata.Find(id) == nil || (file != opendata.IndexFile && m == nil) {
@@ -617,11 +618,19 @@ func serveDownload(c *gin.Context, store *auth.Store, dir string) {
 	if !prepay(c, store, st.Size()) {
 		return
 	}
+	disposition := fmt.Sprintf(`attachment; filename="%s-%s"`, id, file)
+	if files != nil && file != opendata.IndexFile && opendata.Uploaded(filepath.Join(dir, id))[file] != "" {
+		u, err := files.PresignGet(id+"/"+file, 5*time.Minute, url.Values{"response-content-disposition": {disposition}})
+		if err == nil {
+			c.Redirect(http.StatusFound, u)
+			return
+		}
+	}
 	if file == opendata.IndexFile {
 		c.Header("Content-Type", "application/json; charset=utf-8")
 	} else {
 		c.Header("Content-Type", "application/gzip")
-		c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-%s"`, id, file))
+		c.Header("Content-Disposition", disposition)
 	}
 	http.ServeContent(c.Writer, c.Request, file, st.ModTime(), f)
 }

@@ -53,6 +53,61 @@ type Exporter struct {
 	Dir     string
 	Now     func() time.Time
 	Logger  *slog.Logger
+	Store   Uploader
+}
+
+type Uploader interface {
+	Put(ctx context.Context, key, contentType string, body []byte) error
+}
+
+// UploadedFile 記錄已經上傳到 R2 的檔案和它的 SHA-256。
+const UploadedFile = ".r2.json"
+
+func Uploaded(dir string) map[string]string {
+	b, err := os.ReadFile(filepath.Join(dir, UploadedFile))
+	if err != nil {
+		return nil
+	}
+	var m map[string]string
+	if json.Unmarshal(b, &m) != nil {
+		return nil
+	}
+	return m
+}
+
+func (e *Exporter) upload(ctx context.Context, id, dir string, files []FileInfo) error {
+	if e.Store == nil {
+		return nil
+	}
+	done := Uploaded(dir)
+	if done == nil {
+		done = map[string]string{}
+	}
+	var errs []error
+	n := 0
+	for _, f := range files {
+		if done[f.File] == f.SHA256 {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(dir, f.File))
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		if err := e.Store.Put(ctx, id+"/"+f.File, "application/gzip", b); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		done[f.File] = f.SHA256
+		n++
+	}
+	if n > 0 {
+		e.Logger.Info("bulk files uploaded", "dataset", id, "files", n)
+		if err := writeJSON(filepath.Join(dir, UploadedFile), done); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 type ExportResult struct {
@@ -117,7 +172,7 @@ func (e *Exporter) dataset(ctx context.Context, d *Dataset, thisMonth string) (w
 		e.Logger.Info("bulk file written", "dataset", d.ID, "month", m.month, "rows", info.Rows, "bytes", info.Bytes)
 	}
 	if !changed {
-		return written, current, nil
+		return written, current, e.upload(ctx, d.ID, dir, idx.Files)
 	}
 	sum, err := e.Service.Get(ctx, d.ID)
 	if err != nil {
@@ -135,7 +190,10 @@ func (e *Exporter) dataset(ctx context.Context, d *Dataset, thisMonth string) (w
 	if idx.Files == nil {
 		idx.Files = []FileInfo{}
 	}
-	return written, current, writeJSON(filepath.Join(dir, IndexFile), idx)
+	if err := writeJSON(filepath.Join(dir, IndexFile), idx); err != nil {
+		return written, current, err
+	}
+	return written, current, e.upload(ctx, d.ID, dir, idx.Files)
 }
 
 type monthCount struct {

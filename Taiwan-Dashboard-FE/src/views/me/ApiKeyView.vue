@@ -314,7 +314,7 @@ const downloadIndex: CommandPart[] = [
   `" ${location.origin}/downloads/power_gen/index.json`,
 ]
 const downloadMonth: CommandPart[] = [
-  'curl -OJ -H "Authorization: Bearer ',
+  'curl -LOJ -H "Authorization: Bearer ',
   TOKEN,
   `" ${location.origin}/downloads/power_gen/${lastMonth}.csv.gz`,
 ]

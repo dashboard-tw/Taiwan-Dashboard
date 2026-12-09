@@ -15,6 +15,7 @@ import (
 	"dashboard.tw/backend/internal/auth"
 	"dashboard.tw/backend/internal/component"
 	"dashboard.tw/backend/internal/opendata"
+	"dashboard.tw/backend/internal/r2"
 	"dashboard.tw/backend/internal/screen"
 )
 
@@ -28,6 +29,7 @@ type Deps struct {
 	Admin                    AdminDeps
 	OpenData                 *opendata.Service
 	DownloadDir              string
+	DownloadStore            *r2.Client
 	ImageDir                 string
 	ImageProxy               *url.URL
 	WebDir                   string
@@ -111,7 +113,7 @@ func NewRouter(deps Deps) *gin.Engine {
 			}
 		}
 		if deps.DownloadDir != "" {
-			registerDownloads(r, deps.Auth.Store, deps.DownloadDir, limits)
+			registerDownloads(r, deps.Auth.Store, deps.DownloadDir, deps.DownloadStore, limits)
 		}
 	}
 

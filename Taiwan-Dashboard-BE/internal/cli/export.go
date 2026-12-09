@@ -35,6 +35,9 @@ func newExportCmd(version string) *cobra.Command {
 			}
 			defer closeDB()
 			e := &opendata.Exporter{Service: &opendata.Service{DB: runner.DB}, Dir: cfg.DownloadDir, Now: time.Now, Logger: slog.Default()}
+			if store := r2Client(cfg); store != nil {
+				e.Store = store
+			}
 			res, err := e.Run(cmd.Context())
 			fmt.Fprintf(cmd.OutOrStdout(), "written %d, already current %d\n", res.Written, res.Current)
 			return err

@@ -11,6 +11,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -128,5 +129,62 @@ func TestExportMonthlyFiles(t *testing.T) {
 		if strings.HasPrefix(en.Name(), ".") {
 			t.Errorf("temporary file left behind: %s", en.Name())
 		}
+	}
+}
+
+type fakeStore struct {
+	puts []string
+	fail bool
+}
+
+func (f *fakeStore) Put(_ context.Context, key, _ string, _ []byte) error {
+	if f.fail {
+		return errors.New("denied")
+	}
+	f.puts = append(f.puts, key)
+	return nil
+}
+
+func TestExportUploads(t *testing.T) {
+	db := testdb.New(t)
+	testdb.RegisterDatasets(t, db)
+	if _, err := db.Exec(`
+		INSERT INTO ref.aqi_site (site_id, name, county_code) VALUES (1, '中山', '63000');
+		INSERT INTO data.aqi_obs_history (site_id, observed_at, aqi) VALUES
+		  (1, '2026-08-15 12:00+08', 40), (1, '2026-09-01 00:00+08', 41)`); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	store := &fakeStore{fail: true}
+	e := &opendata.Exporter{
+		Service: &opendata.Service{DB: db}, Dir: dir, Store: store,
+		Now:    func() time.Time { return time.Date(2026, 10, 22, 3, 30, 0, 0, taipei) },
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	ctx := context.Background()
+	if res, err := e.Run(ctx); err == nil || res.Written != 2 {
+		t.Errorf("a failed upload should be reported after writing the files: %+v %v", res, err)
+	}
+	if len(opendata.Uploaded(filepath.Join(dir, "aqi_obs"))) != 0 {
+		t.Error("nothing should be marked as uploaded")
+	}
+	store.fail = false
+	if _, err := e.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.puts) != 2 || store.puts[0] != "aqi_obs/2026-08.csv.gz" {
+		t.Errorf("puts = %v", store.puts)
+	}
+	if up := opendata.Uploaded(filepath.Join(dir, "aqi_obs")); len(up) != 2 || up["2026-09.csv.gz"] != readIndex(t, dir).Files[1].SHA256 {
+		t.Errorf("uploaded = %v", up)
+	}
+	if _, err := e.Run(ctx); err != nil || len(store.puts) != 2 {
+		t.Errorf("unchanged files were uploaded again: %v %v", store.puts, err)
+	}
+	if _, err := db.Exec(`INSERT INTO data.aqi_obs_history (site_id, observed_at, aqi) VALUES (1, '2026-09-10 08:00+08', 50)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Run(ctx); err != nil || len(store.puts) != 3 || store.puts[2] != "aqi_obs/2026-09.csv.gz" {
+		t.Errorf("a rewritten month should be uploaded again: %v %v", store.puts, err)
 	}
 }
