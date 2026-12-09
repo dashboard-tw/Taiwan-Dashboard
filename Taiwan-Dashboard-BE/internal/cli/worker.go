@@ -44,6 +44,7 @@ import (
 	"dashboard.tw/backend/internal/sources/ems"
 	"dashboard.tw/backend/internal/sources/energy"
 	"dashboard.tw/backend/internal/sources/enforcement"
+	"dashboard.tw/backend/internal/sources/enso"
 	"dashboard.tw/backend/internal/sources/ev"
 	"dashboard.tw/backend/internal/sources/factory"
 	"dashboard.tw/backend/internal/sources/fire"
@@ -251,6 +252,7 @@ func registry(cfg config.Config) []scheduled {
 		{&accidenta2.Pipeline{Base: accidenta2.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 53*m}},
 		{&crime.TownPipeline{Base: crime.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 41*m}},
 		{&ookla.Pipeline{Base: ookla.DefaultBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 3*h + 13*m}},
+		{&enso.Pipeline{URL: enso.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 4*h + 27*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

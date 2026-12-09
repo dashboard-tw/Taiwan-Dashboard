@@ -75,6 +75,7 @@
 | `drug_claim` | `nhi/` | 健保署 健保藥品申報量（依分類分組加總，每年） | 每月（來源每月更新年檔） |
 | `wind_layer` | `weather/` | 中央氣象署 WRF 數值預報 `M-A0061`（GRIB2，只讀 10 公尺風，保留 7 天） | 每小時 |
 | `radar_image` | `weather/` | 中央氣象署 雷達合成回波圖 `O-A0058-003`（存成檔案，保留 7 天） | 每 10 分鐘 |
+| `enso_month` | `enso/` | 美國 NOAA 氣候預測中心 Niño 3.4 每月海溫與距平 `sstoi.indices` | 每週（來源每月） |
 | `satellite_image` | `weather/` | 中央氣象署 衛星雲圖 `O-B0032-002`（存成檔案，保留 7 天） | 每 10 分鐘 |
 | `radar_layer` | `weather/` | 中央氣象署 雷達合成回波格點 `O-A0059-001`（自己上色成地圖圖層，保留 7 天） | 每 10 分鐘 |
 | `cloud_layer` | `weather/` | NASA GIBS 向日葵衛星紅外線 Band 13 圖磚（拼接後畫成雲，保留 7 天） | 每 10 分鐘 |
