@@ -112,7 +112,7 @@ const legends = computed(() => [
       const own = shown(c).find((l) => styleOf(l).legend)
       if (own)
         return {
-          title: `${c.name}：${own.title}`,
+          title: own.title === c.name ? c.name : `${c.name}：${own.title}`,
           unit: '',
           levels: styleOf(own).legend!.map((x) => ({ min: 0, ink: '', ...x })),
         }

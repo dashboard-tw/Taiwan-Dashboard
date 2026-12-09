@@ -1152,6 +1152,166 @@
       ]
     },
     {
+      "slug": "dip-slope-by-county",
+      "name": "順向坡",
+      "topic": "geology",
+      "short_desc": "各縣市順向坡的處數",
+      "long_desc": "經濟部地質調查及礦業管理中心判釋的順向坡，取自地質雲。順向坡是岩層傾斜方向和坡面相同的山坡，下大雨或開挖時比較容易滑動。地圖模式可以看每一處的位置和坡向。圖資是調查當時的判釋結果，不能用在個別工程的評估。",
+      "use_case": "買房或租屋前，看山坡地社區是不是在順向坡上。",
+      "dataset_ids": ["dip_slope"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "處",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://www.geologycloud.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.code AS county_code, count(t.county_code) AS data\nFROM ref.county c\nLEFT JOIN ref.dip_slope t ON t.county_code = c.code\nGROUP BY c.code\nORDER BY c.code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT coalesce(t.direction || '向', '未註明') AS x_axis, count(*) AS data\nFROM ref.dip_slope t\nWHERE t.county_code = :county\nGROUP BY 1\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "順向坡", "layer_type": "fill", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(t.geom, 5) AS geometry, t.direction\nFROM ref.dip_slope t\nWHERE :county::char(5) IS NULL OR t.county_code = :county", "style": {"paint": {"fill-color": "#b45309", "fill-opacity": 0.55, "fill-outline-color": "#78350f"}}, "popup_fields": [{"key": "direction", "name": "坡向"}]}
+      ]
+    },
+    {
+      "slug": "rock-fall-by-county",
+      "name": "落石",
+      "topic": "geology",
+      "short_desc": "各縣市判釋到的落石處數",
+      "long_desc": "經濟部地質調查及礦業管理中心從航照和衛星影像判釋的落石範圍，取自地質雲。多數在 2002 到 2010 年間判釋，現在的狀況可能不同。地圖模式可以看每一處的位置。",
+      "use_case": "走山區道路前，看沿線有沒有落石紀錄。",
+      "dataset_ids": ["rock_fall"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "處",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://www.geologycloud.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.code AS county_code, count(t.county_code) AS data\nFROM ref.county c\nLEFT JOIN ref.rock_fall t ON t.county_code = c.code\nGROUP BY c.code\nORDER BY c.code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT coalesce(t.activity, '未註明') AS x_axis, count(*) AS data\nFROM ref.rock_fall t\nWHERE t.county_code = :county\nGROUP BY 1\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "落石", "layer_type": "fill", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(t.geom, 5) AS geometry, t.activity\nFROM ref.rock_fall t\nWHERE :county::char(5) IS NULL OR t.county_code = :county", "style": {"paint": {"fill-color": "#9f1239", "fill-opacity": 0.6, "fill-outline-color": "#4c0519"}}, "popup_fields": [{"key": "activity", "name": "活動性"}]}
+      ]
+    },
+    {
+      "slug": "debris-terrain-by-county",
+      "name": "土石流地形",
+      "topic": "geology",
+      "short_desc": "各縣市土石流流動區、扇狀地和堆積區的處數",
+      "long_desc": "經濟部地質調查及礦業管理中心判釋的土石流地形，取自地質雲。流動區是土石流經過的溪谷。扇狀地和堆積區是土石停下來的地方，常有聚落和道路。地圖模式可以看三種地形和保全對象。",
+      "use_case": "看住家附近的平地是不是過去土石流堆出來的。",
+      "dataset_ids": ["debris_terrain"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "處",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://www.geologycloud.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.code AS county_code, count(t.county_code) AS data\nFROM ref.county c\nLEFT JOIN ref.debris_terrain t ON t.county_code = c.code\nGROUP BY c.code\nORDER BY c.code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT t.kind AS x_axis, count(*) AS data\nFROM ref.debris_terrain t\nWHERE t.county_code = :county\nGROUP BY 1\nORDER BY array_position(ARRAY['流動區', '扇狀地', '堆積區'], t.kind)"
+        }
+      ],
+      "map_layers": [
+        {"title": "土石流地形", "layer_type": "fill", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(t.geom, 5) AS geometry, t.kind, t.target\nFROM ref.debris_terrain t\nWHERE :county::char(5) IS NULL OR t.county_code = :county", "style": {"legend": [{"label": "流動區", "color": "#ea580c"}, {"label": "扇狀地", "color": "#ca8a04"}, {"label": "堆積區", "color": "#7c3aed"}], "paint": {"fill-color": ["match", ["get", "kind"], "流動區", "#ea580c", "扇狀地", "#ca8a04", "堆積區", "#7c3aed", "#78716c"], "fill-opacity": 0.5, "fill-outline-color": "#44403c"}}, "popup_fields": [{"key": "kind", "name": "地形"}, {"key": "target", "name": "保全對象"}]}
+      ]
+    },
+    {
+      "slug": "hot-spring-by-county",
+      "name": "溫泉露頭",
+      "topic": "geology",
+      "short_desc": "各縣市調查到的溫泉露頭數",
+      "long_desc": "經濟部地質調查及礦業管理中心調查的溫泉露頭，取自地質雲。露頭是溫泉自然湧出地表的地方，不一定是溫泉區或營業場所。地圖模式可以看水溫、酸鹼值和泉質。",
+      "use_case": "認識各地溫泉的水溫和泉質。",
+      "dataset_ids": ["hot_spring"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "處",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://www.geologycloud.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.code AS county_code, count(t.county_code) AS data\nFROM ref.county c\nLEFT JOIN ref.hot_spring t ON t.county_code = c.code\nGROUP BY c.code\nORDER BY c.code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE WHEN t.temperature IS NULL THEN '未測量' WHEN t.temperature < 40 THEN '40°C 以下' WHEN t.temperature < 60 THEN '40 到 60°C' WHEN t.temperature < 80 THEN '60 到 80°C' ELSE '80°C 以上' END AS x_axis, count(*) AS data\nFROM ref.hot_spring t\nWHERE t.county_code = :county\nGROUP BY 1\nORDER BY min(coalesce(t.temperature, -1))"
+        }
+      ],
+      "map_layers": [
+        {"title": "溫泉露頭", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(t.geom, 5) AS geometry, t.name, t.temperature, t.ph, t.type,\n       CASE WHEN t.temperature IS NULL THEN '未測量' WHEN t.temperature < 40 THEN '40°C 以下' WHEN t.temperature < 60 THEN '40 到 60°C' WHEN t.temperature < 80 THEN '60 到 80°C' ELSE '80°C 以上' END AS band\nFROM ref.hot_spring t\nWHERE :county::char(5) IS NULL OR t.county_code = :county", "style": {"legend": [{"label": "40°C 以下", "color": "#fcd34d"}, {"label": "40 到 60°C", "color": "#f97316"}, {"label": "60 到 80°C", "color": "#dc2626"}, {"label": "80°C 以上", "color": "#7f1d1d"}, {"label": "未測量", "color": "#a8a29e"}], "paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4, 10, 7, 14, 10], "circle-color": ["match", ["get", "band"], "40°C 以下", "#fcd34d", "40 到 60°C", "#f97316", "60 到 80°C", "#dc2626", "80°C 以上", "#7f1d1d", "#a8a29e"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 1}}, "popup_fields": [{"key": "name", "name": "名稱"}, {"key": "temperature", "name": "水溫"}, {"key": "ph", "name": "酸鹼值"}, {"key": "type", "name": "泉質"}]}
+      ]
+    },
+    {
+      "slug": "cgps-station-by-county",
+      "name": "GPS 連續觀測站",
+      "topic": "geology",
+      "short_desc": "各縣市地調中心的 GPS 連續觀測站數",
+      "long_desc": "經濟部地質調查及礦業管理中心設置的 GPS 連續觀測站，取自地質雲。觀測站會持續記錄地表的位置，用來監測地殼變動和斷層活動。地圖模式可以看每一站的位置。",
+      "use_case": "看住家附近有沒有監測地殼變動的觀測站。",
+      "dataset_ids": ["cgps_station"],
+      "time_range": "current",
+      "chart_types": ["CountyMapChart", "BarChart"],
+      "colors": [],
+      "unit": "站",
+      "decimals": 0,
+      "chart_map_link": {"mode": "byParam", "byParam": {"xParam": "county_code"}},
+      "links": ["https://www.geologycloud.tw/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "by_county",
+          "chart_sql": "SELECT c.code AS county_code, count(t.county_code) AS data\nFROM ref.county c\nLEFT JOIN ref.cgps_station t ON t.county_code = c.code\nGROUP BY c.code\nORDER BY c.code"
+        },
+        {
+          "scope": "county",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT coalesce(t.kind, '未註明') AS x_axis, count(*) AS data\nFROM ref.cgps_station t\nWHERE t.county_code = :county\nGROUP BY 1\nORDER BY data DESC, x_axis"
+        }
+      ],
+      "map_layers": [
+        {"title": "GPS 連續觀測站", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(t.geom, 5) AS geometry, t.code, t.name, t.kind\nFROM ref.cgps_station t\nWHERE :county::char(5) IS NULL OR t.county_code = :county", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4, 10, 6, 14, 9], "circle-color": "#0f766e", "circle-stroke-color": "#ffffff", "circle-stroke-width": 1}}, "popup_fields": [{"key": "code", "name": "站號"}, {"key": "name", "name": "站名"}, {"key": "kind", "name": "類型"}]}
+      ]
+    },
+    {
       "slug": "quake-felt-by-county",
       "name": "各縣市近 30 天有感地震次數",
       "topic": "earthquake",
@@ -11897,12 +12057,17 @@
       "slug": "geology",
       "name": "地質",
       "icon": "landscape",
-      "description": "地質年代、斷層、土壤液化、山崩與土石流潛勢",
+      "description": "地質年代、斷層、土壤液化、山崩、順向坡、落石、土石流、溫泉與 GPS 觀測站",
       "components": [
         {"component": "geology-age", "size": "normal"},
         {"component": "landslide-large", "size": "normal"},
         {"component": "debris-stream-by-county", "size": "normal"},
-        {"component": "land-subsidence-by-county", "size": "normal"}
+        {"component": "land-subsidence-by-county", "size": "normal"},
+        {"component": "dip-slope-by-county", "size": "normal"},
+        {"component": "rock-fall-by-county", "size": "normal"},
+        {"component": "debris-terrain-by-county", "size": "normal"},
+        {"component": "hot-spring-by-county", "size": "normal"},
+        {"component": "cgps-station-by-county", "size": "normal"}
       ]
     },
     {

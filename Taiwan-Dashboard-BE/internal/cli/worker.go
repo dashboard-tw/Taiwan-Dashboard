@@ -51,6 +51,7 @@ import (
 	"dashboard.tw/backend/internal/sources/flood"
 	"dashboard.tw/backend/internal/sources/food"
 	"dashboard.tw/backend/internal/sources/fuel"
+	"dashboard.tw/backend/internal/sources/geocloud"
 	"dashboard.tw/backend/internal/sources/groundwater"
 	"dashboard.tw/backend/internal/sources/housing"
 	"dashboard.tw/backend/internal/sources/invoice"
@@ -424,6 +425,9 @@ func registry(cfg config.Config) []scheduled {
 	}
 	for i, p := range snapshot.All() {
 		reg = append(reg, scheduled{p, pipeline.Schedule{Every: 30 * 24 * h, Offset: time.Duration(i)*h + 5*h + 5*m}})
+	}
+	for i, p := range geocloud.All(geocloud.DefaultBase) {
+		reg = append(reg, scheduled{p, pipeline.Schedule{Every: 30 * 24 * h, Offset: time.Duration(i)*24*h + 9*h + 45*m}})
 	}
 	return reg
 }
