@@ -4905,7 +4905,9 @@
           "chart_sql": "SELECT c.short_name AS x_axis, round(100.0 * sum(m.adopted) / nullif(sum(m.accepted), 0), 1) AS data\nFROM data.shelter_month m\nJOIN ref.county c ON c.code = m.county_code\nWHERE m.month > (SELECT max(month) FROM data.shelter_month) - interval '12 months'\nGROUP BY c.short_name\nHAVING sum(m.accepted) > 0\nORDER BY data DESC"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "認養率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "shelter-death-rate",
@@ -4929,7 +4931,9 @@
           "chart_sql": "SELECT c.short_name AS x_axis, round(100.0 * sum(m.died) / nullif(sum(m.accepted), 0), 1) AS data\nFROM data.shelter_month m\nJOIN ref.county c ON c.code = m.county_code\nWHERE m.month > (SELECT max(month) FROM data.shelter_month) - interval '12 months'\nGROUP BY c.short_name\nHAVING sum(m.accepted) > 0\nORDER BY data DESC"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "所內死亡率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "hotel-class-mix",
@@ -9044,7 +9048,9 @@
           "chart_sql": "SELECT r.short_name AS x_axis, round(t.sales_total / 1e8) AS data\nFROM data.business_tax t\nJOIN ref.county r ON r.code = t.area\nWHERE t.year = (SELECT max(year) FROM data.business_tax)\nORDER BY data DESC, r.sort_order"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "營業銷售額", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "crime-change-by-county",
@@ -9823,7 +9829,9 @@
           "chart_sql": "SELECT v.spot AS x_axis, sum(v.visitors) AS data\nFROM data.tourism_spot_visitors v\nWHERE v.county_code = :county\n  AND v.year = (SELECT max(year) FROM data.tourism_spot_visitors WHERE county_code = :county)\nGROUP BY v.spot\nORDER BY data DESC, x_axis\nLIMIT 15"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "遊憩據點人次", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "spot-visitors-season",
@@ -10050,7 +10058,9 @@
           "chart_sql": "SELECT (o.year)::text AS x_axis, o.factories AS data\nFROM data.factory_operating_county o\nWHERE o.county_code = :county\nORDER BY o.year"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "工廠家數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "factory-industry-mix",
@@ -10103,7 +10113,9 @@
           "chart_sql": "SELECT r.short_name AS x_axis, n.factories - o.factories AS data\nFROM data.factory_operating_county n\nJOIN data.factory_operating_county o ON o.county_code = n.county_code AND o.year = (SELECT max(year) FROM data.factory_operating_county WHERE year < n.year)\nJOIN ref.county r ON r.code = n.county_code\nWHERE n.year = (SELECT max(year) FROM data.factory_operating_county)\nORDER BY data DESC, r.sort_order"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "工廠家數增減", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "cram-per-students",
@@ -10132,7 +10144,9 @@
           "chart_sql": "WITH st AS (\n  SELECT s.county_code, sum(s.students) AS students\n  FROM data.school_students s\n  WHERE s.school_year = (SELECT max(school_year) FROM data.school_students)\n  GROUP BY s.county_code\n), cr AS (\n  SELECT c.county_code, sum(c.schools) AS schools\n  FROM data.cram_school_county c\n  GROUP BY c.county_code\n), j AS (\n  SELECT cr.county_code, cr.schools, st.students FROM cr JOIN st ON st.county_code = cr.county_code\n)\nSELECT t.x_axis, t.data FROM (\n  SELECT 1 AS ord, (SELECT name FROM ref.county WHERE code = :county) AS x_axis,\n         round(1000.0 * sum(j.schools) / nullif(sum(j.students), 0), 1) AS data\n  FROM j WHERE j.county_code = :county\n  UNION ALL\n  SELECT 2, '全國', round(1000.0 * sum(j.schools) / nullif(sum(j.students), 0), 1)\n  FROM j\n) t\nWHERE t.data IS NOT NULL\nORDER BY t.ord"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "每千名學生補習班數", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "cram-category",
@@ -10190,7 +10204,9 @@
           "chart_sql": "SELECT k.school_year || ' 學年度' AS x_axis, round(100.0 * sum(k.kindergartens) FILTER (WHERE k.operator IN ('public', 'nonprofit')) / nullif(sum(k.kindergartens), 0), 1) AS data\nFROM data.kindergarten_county k\nWHERE k.county_code = :county\nGROUP BY k.school_year\nORDER BY k.school_year"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "公共幼兒園比例", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "job-service-trend",
@@ -10864,7 +10880,9 @@
           "chart_sql": "SELECT c.short_name AS x_axis, round(sum(m.moved_in - m.moved_out) * 1000.0 / max(p.population), 1) AS data\nFROM data.migration_month m\nJOIN data.population_year p ON p.county_code = m.county_code\n  AND p.year = (SELECT max(year) FROM data.population_year)\nJOIN ref.county c ON c.code = m.county_code\nWHERE m.month > (SELECT max(month) FROM data.migration_month) - interval '12 months'\nGROUP BY c.short_name\nORDER BY data DESC"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "社會增加率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "migration-trend",
@@ -11291,7 +11309,9 @@
           "chart_sql": "SELECT to_char(t.period, 'YYYY') || ' 年' AS x_axis, round(100.0 * t.failed / t.tested, 2) AS data\nFROM data.drinking_water_test t\nWHERE t.source = 'tap' AND t.period_type = 'year' AND t.tested > 0 AND t.county_code = :county\nORDER BY t.period"
         }
       ],
-      "map_layers": []
+      "map_layers": [
+        {"title": "自來水抽驗不合格率", "layer_type": "fill", "source_type": "county_boundary"}
+      ]
     },
     {
       "slug": "drinking-water-fail-trend",

@@ -5,12 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { getComponents } from '../../api/client'
 import type { ComponentInfo, Dashboard, MapLayerInfo } from '../../api/types'
 import { formatFreq } from '../../lib/format'
 import { levelsFor, type Level } from '../../lib/levels'
 import { LANDUSE_LEGEND, mapSettings } from '../../lib/mapSettings'
+import { LAYER_FROM } from '../../lib/sharedLayers'
 import ComponentCard from '../ComponentCard.vue'
 import MapCanvas, { type ActiveLayer } from './MapCanvas.vue'
 import MapSettingsPanel from './MapSettingsPanel.vue'
@@ -20,6 +22,23 @@ const emit = defineEmits<{ selectCounty: [code: string] }>()
 
 const route = useRoute()
 const router = useRouter()
+
+const catalog = shallowRef<ComponentInfo[]>([])
+void getComponents()
+  .then((cs) => (catalog.value = cs))
+  .catch(() => {})
+
+function owner(c: ComponentInfo): ComponentInfo | null {
+  if (c.map_layers?.length) return c
+  const from = LAYER_FROM[c.slug]
+  if (!from) return null
+  return (
+    props.dashboard.components.find((x) => x.slug === from) ??
+    catalog.value.find((x) => x.slug === from && x.map_layers?.length) ??
+    null
+  )
+}
+const layersOf = (c: ComponentInfo) => owner(c)?.map_layers ?? []
 
 const mapped = computed(() =>
   props.dashboard.components.filter((c) => (c.map_layers?.length ?? 0) > 0),
@@ -46,20 +65,33 @@ interface LayerStyle {
 }
 const styleOf = (l: MapLayerInfo) => (l.style ?? {}) as LayerStyle
 const pickOptions = (c: ComponentInfo) => [
-  ...new Set((c.map_layers ?? []).map((l) => styleOf(l).pick).filter((p): p is string => !!p)),
+  ...new Set(
+    layersOf(c)
+      .map((l) => styleOf(l).pick)
+      .filter((p): p is string => !!p),
+  ),
 ]
 const picked = ref<Record<string, string>>({})
 const pickOf = (c: ComponentInfo) => picked.value[c.slug] ?? pickOptions(c)[0]
 const pickLabel = (c: ComponentInfo) =>
-  (c.map_layers ?? []).map((l) => styleOf(l).pick_label).find(Boolean) ?? '圖層'
+  layersOf(c)
+    .map((l) => styleOf(l).pick_label)
+    .find(Boolean) ?? '圖層'
 const shown = (c: ComponentInfo) =>
-  (c.map_layers ?? []).filter((l) => !styleOf(l).pick || styleOf(l).pick === pickOf(c))
+  layersOf(c).filter((l) => !styleOf(l).pick || styleOf(l).pick === pickOf(c))
 
-const active = computed<ActiveLayer[]>(() =>
-  props.dashboard.components
+const active = computed<ActiveLayer[]>(() => {
+  const seen = new Set<string>()
+  return props.dashboard.components
     .filter((c) => open.value.includes(c.slug))
-    .flatMap((c) => shown(c).map((layer) => ({ component: c, layer }))),
-)
+    .flatMap((c) => shown(c).map((layer) => ({ component: owner(c)!, layer })))
+    .filter((a) => {
+      const key = `${a.component.slug}-${a.layer.id}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+})
 
 const hasFrames = computed(() =>
   active.value.some((a) => a.layer.layer_type === 'raster' && !styleOf(a.layer).tiles),
@@ -68,8 +100,14 @@ const hasFrames = computed(() =>
 const autoLegend = ref<Record<string, Level[]>>({})
 
 const legends = computed(() => [
-  ...props.dashboard.components
-    .filter((c) => open.value.includes(c.slug) && (c.map_layers?.length ?? 0) > 0)
+  ...[
+    ...new Set(
+      props.dashboard.components
+        .filter((c) => open.value.includes(c.slug))
+        .map(owner)
+        .filter((c): c is ComponentInfo => !!c),
+    ),
+  ]
     .map((c) => {
       const own = shown(c).find((l) => styleOf(l).legend)
       if (own)
@@ -175,7 +213,7 @@ function freq(c: ComponentInfo) {
           <div class="titles">
             <h2>{{ c.name }}</h2>
             <span v-if="freq(c)" class="tag">{{ freq(c) }}</span>
-            <span v-if="!c.map_layers?.length" class="tag muted-tag">無圖層</span>
+            <span v-if="!layersOf(c).length" class="tag muted-tag">無圖層</span>
           </div>
           <label class="switch">
             <input

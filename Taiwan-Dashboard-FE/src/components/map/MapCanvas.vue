@@ -16,7 +16,7 @@ import {
   layerUrl,
   type CountyCollection,
 } from '../../api/client'
-import type { ByCountyItem, ComponentInfo, MapLayerInfo } from '../../api/types'
+import type { ByCountyItem, ComponentInfo, MapLayerInfo, Series } from '../../api/types'
 import {
   applyBasemapTheme,
   applyMapSettings,
@@ -190,8 +190,20 @@ async function countyCollection(
 ): Promise<GeoJSON.FeatureCollection | null> {
   if (!counties.value) return null
   const res = await getComponentData(a.component.slug, 'data', {}, force)
-  if (res.meta.data_shape !== 'by_county') return null
-  const values = new Map((res.data as ByCountyItem[]).map((d) => [d.county_code, d.data]))
+  let values: Map<string, number | null>
+  if (res.meta.data_shape === 'by_county') {
+    values = new Map((res.data as ByCountyItem[]).map((d) => [d.county_code, d.data]))
+  } else if (res.meta.data_shape === 'two_d') {
+    const code = new Map(
+      counties.value.features.map((f) => [f.properties.short_name, f.properties.code]),
+    )
+    const points = (res.data as Series[])[0]?.data ?? []
+    values = new Map(
+      points
+        .filter((d) => code.has(d.x))
+        .map((d) => [code.get(d.x)!, d.y] as [string, number | null]),
+    )
+  } else return null
   const levels =
     levelsFor(a.component.slug, a.component.topic, a.component.unit) ??
     autoLevels([...values.values()], a.component.unit)
