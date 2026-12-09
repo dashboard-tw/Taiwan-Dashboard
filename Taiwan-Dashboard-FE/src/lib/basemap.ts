@@ -37,16 +37,26 @@ function nlsc(layer: string, maxzoom: number): maplibregl.RasterSourceSpecificat
   }
 }
 
-const RASTERS = ['emap', 'photo', 'hillshade', 'landuse', 'village'] as const
+const RASTERS = [
+  'emap-low',
+  'photo-low',
+  'emap',
+  'photo',
+  'hillshade',
+  'landuse',
+  'village',
+] as const
 type RasterId = (typeof RASTERS)[number]
 
 function rasterPaint(id: RasterId): Record<string, number> {
   const dark = resolvedTheme.value === 'dark'
   switch (id) {
+    case 'emap-low':
     case 'emap':
       return dark
         ? { 'raster-brightness-max': 0.38, 'raster-saturation': -0.7, 'raster-contrast': 0.1 }
         : { 'raster-brightness-max': 1, 'raster-saturation': -0.2, 'raster-contrast': 0 }
+    case 'photo-low':
     case 'photo':
       return { 'raster-brightness-max': dark ? 0.75 : 1 }
     case 'hillshade':
@@ -74,6 +84,8 @@ export function basemapStyle(): StyleSpecification {
   return {
     version: 8,
     sources: {
+      'emap-low': nlsc('EMAP5', 12),
+      'photo-low': nlsc('PHOTO2', 12),
       emap: nlsc('EMAP5', 18),
       photo: nlsc('PHOTO2', 18),
       hillshade: nlsc('MOI_HILLSHADE', 16),
@@ -106,6 +118,8 @@ export function applyMapSettings(m: MapLibreMap, s: MapSettings) {
   }
   show('emap', s.basemap === 'emap')
   show('photo', s.basemap === 'photo')
+  show('emap-low', s.terrain && s.basemap === 'emap')
+  show('photo-low', s.terrain && s.basemap === 'photo')
   for (const id of ['hillshade', 'landuse', 'village'] as const) show(id, s.overlays.includes(id))
   show('buildings-3d', s.buildings)
   if (s.terrain && !m.getSource('terrain'))
