@@ -76,7 +76,8 @@ export async function getFeedbackOptions(): Promise<FeedbackOptions> {
   return (await getJson<FeedbackOptions>('/feedback/options')).data
 }
 
-export type FeedbackSort = 'id_desc' | 'id_asc' | 'views_desc' | 'views_asc'
+export type FeedbackSort =
+  'id_desc' | 'id_asc' | 'votes_desc' | 'votes_asc' | 'views_desc' | 'views_asc'
 
 export interface FeedbackQuery {
   kind: FeedbackKind

@@ -26,7 +26,14 @@ const current = computed(() => FEEDBACK_KINDS.find((k) => k.value === props.kind
 usePageTitle(() => `意見交流・${current.value.label}`)
 
 const STATUSES: FeedbackStatus[] = ['open', 'forwarded', 'replied', 'done', 'declined']
-const SORTS: FeedbackSort[] = ['id_desc', 'id_asc', 'views_desc', 'views_asc']
+const SORTS: FeedbackSort[] = [
+  'id_desc',
+  'id_asc',
+  'votes_desc',
+  'votes_asc',
+  'views_desc',
+  'views_asc',
+]
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const q = computed(() => str(route.query.q).slice(0, 40))
@@ -99,18 +106,19 @@ function pick(key: 'status' | 'agency', e: Event) {
   go({ [key]: (e.target as HTMLSelectElement).value || undefined })
 }
 
-function sortBy(key: 'id' | 'views') {
+function sortBy(key: 'id' | 'votes' | 'views') {
   const next = sort.value === `${key}_desc` ? `${key}_asc` : `${key}_desc`
   go({ sort: next === 'id_desc' ? undefined : next })
 }
 
-function ariaSort(key: 'id' | 'views') {
+function ariaSort(key: 'id' | 'votes' | 'views') {
   if (sort.value === `${key}_desc`) return 'descending'
   if (sort.value === `${key}_asc`) return 'ascending'
   return 'none'
 }
 
 const voteLabel = computed(() => (props.kind === 'want' ? '我也要' : '我也遇到'))
+const votesHeading = computed(() => (props.kind === 'want' ? '也想要' : '也遇到'))
 
 const pageList = computed(() => {
   const start = Math.max(1, Math.min(page.value - 2, pages.value - 4))
@@ -197,6 +205,7 @@ const date = (s: string) =>
         <col class="c-id" />
         <col />
         <col class="c-votes" />
+        <col class="c-views" />
         <col class="c-author" />
         <col class="c-date" />
         <col class="c-agency" />
@@ -210,6 +219,12 @@ const date = (s: string) =>
             </button>
           </th>
           <th scope="col">標題</th>
+          <th scope="col" :aria-sort="ariaSort('votes')">
+            <button type="button" class="sort" @click="sortBy('votes')">
+              {{ votesHeading
+              }}<span class="caret" :class="ariaSort('votes')" aria-hidden="true"></span>
+            </button>
+          </th>
           <th scope="col" :aria-sort="ariaSort('views')">
             <button type="button" class="sort" @click="sortBy('views')">
               瀏覽次數<span class="caret" :class="ariaSort('views')" aria-hidden="true"></span>
@@ -223,12 +238,12 @@ const date = (s: string) =>
       </thead>
       <tbody v-if="!items" aria-hidden="true">
         <tr v-for="i in 5" :key="i" class="loading">
-          <td colspan="7"><span class="skeleton line"></span></td>
+          <td colspan="8"><span class="skeleton line"></span></td>
         </tr>
       </tbody>
       <tbody v-else-if="!items.length">
         <tr>
-          <td colspan="7" class="empty">暫無資料</td>
+          <td colspan="8" class="empty">暫無資料</td>
         </tr>
       </tbody>
       <tbody v-else>
@@ -237,6 +252,7 @@ const date = (s: string) =>
           <td data-label="標題" class="title-cell">
             <RouterLink :to="`/feedback/${f.id}`">{{ f.title }}</RouterLink>
           </td>
+          <td :data-label="votesHeading">{{ f.votes }}</td>
           <td data-label="瀏覽次數">{{ f.views }}</td>
           <td data-label="提出者">{{ f.author ?? '匿名' }}</td>
           <td data-label="提出日期">{{ date(f.created_at) }}</td>
@@ -275,6 +291,7 @@ const date = (s: string) =>
 <style scoped>
 .board {
   padding-top: 1.5rem;
+  container: feedback-list / inline-size;
 }
 .page-title {
   margin-bottom: 1rem;
@@ -390,6 +407,9 @@ hr {
   width: 6em;
 }
 .c-votes {
+  width: 6em;
+}
+.c-views {
   width: 7em;
 }
 .c-author {
@@ -519,7 +539,7 @@ tbody tr:not(.loading):hover td {
   font: inherit;
   text-align: center;
 }
-@media (max-width: 48em) {
+@container feedback-list (max-width: 45em) {
   .search,
   .search input {
     flex: 1;
