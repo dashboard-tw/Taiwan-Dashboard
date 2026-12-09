@@ -63,7 +63,7 @@ function setOverlay(o: OverlayId, on: boolean) {
     >
       <span class="mi" aria-hidden="true">layers</span>地圖設定
     </button>
-    <div v-show="open" :id="id" class="panel">
+    <div v-show="open" :id="id" class="panel" tabindex="-1">
       <fieldset>
         <legend>底圖</legend>
         <label v-for="b in BASEMAPS" :key="b.id">
@@ -128,6 +128,9 @@ function setOverlay(o: OverlayId, on: boolean) {
   color: var(--text-primary);
   font-size: var(--font-s);
   box-shadow: 0 0 6px rgb(0 0 0 / 45%);
+  max-height: calc(100vh - var(--header-h) - 6rem);
+  overflow-y: auto;
+  outline: none;
 }
 fieldset {
   margin: 0;
@@ -148,11 +151,29 @@ label {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 1.75rem;
+  min-height: 2rem;
   cursor: pointer;
 }
 input {
   margin: 0;
   accent-color: var(--accent);
+}
+@media (pointer: coarse) {
+  label {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+  input {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+}
+@media (max-width: 47.4375em) {
+  .map-settings {
+    z-index: 6;
+  }
+  .panel {
+    min-width: 13em;
+  }
 }
 </style>
