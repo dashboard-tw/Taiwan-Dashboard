@@ -71,7 +71,7 @@ async function copy() {
 
 <style scoped>
 .embed {
-  width: 300px;
+  width: 18.75rem;
 }
 h2 {
   font-size: var(--font-l);
@@ -88,7 +88,7 @@ h2 {
   color: var(--text-muted);
 }
 textarea {
-  height: 160px;
+  height: 10rem;
   resize: none;
   padding: 6px;
   border: 1px solid var(--border);

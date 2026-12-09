@@ -190,7 +190,7 @@ function close() {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  width: min(340px, calc(100vw - 4rem));
+  width: min(21.25rem, calc(100vw - 4rem));
   padding: 18px 8px 4px;
 }
 .close {

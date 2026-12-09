@@ -1440,7 +1440,7 @@ defineExpose({ pngDataUrl })
 }
 .numbers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   align-content: safe center;
   gap: 8px 12px;
   height: 100%;

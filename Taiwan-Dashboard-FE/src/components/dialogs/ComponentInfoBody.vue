@@ -203,19 +203,51 @@ function hostname(link: string): string {
 <style scoped>
 .info-body {
   display: grid;
-  width: min(400px, calc(100vw - 4rem));
+  width: min(25rem, calc(100vw - 4rem));
 }
 @media (min-width: 51.25em) {
   .info-body {
-    width: 720px;
-    height: 410px;
+    width: 45rem;
+    height: 25.625rem;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
 @media (min-width: 75em) {
   .info-body {
-    width: 820px;
-    height: 440px;
+    width: 51.25rem;
+    height: 27.5rem;
+  }
+}
+/* 媒體查詢的 em 不會跟著放大，大字級時照放大後的寬度切換版面 */
+:root[data-font] .info-body {
+  width: min(25rem, calc(100vw - 4rem));
+  height: auto;
+  grid-template-columns: none;
+}
+@media (min-width: 64em) {
+  :root[data-font='large'] .info-body {
+    width: 45rem;
+    height: 25.625rem;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+@media (min-width: 93.75em) {
+  :root[data-font='large'] .info-body {
+    width: 51.25rem;
+    height: 27.5rem;
+  }
+}
+@media (min-width: 77em) {
+  :root[data-font='xlarge'] .info-body {
+    width: 45rem;
+    height: 25.625rem;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+@media (min-width: 112.5em) {
+  :root[data-font='xlarge'] .info-body {
+    width: 51.25rem;
+    height: 27.5rem;
   }
 }
 .info {
@@ -227,6 +259,25 @@ function hostname(link: string): string {
 }
 @media (min-width: 51.25em) {
   .info {
+    margin-left: var(--font-ms);
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+}
+:root[data-font] .info {
+  margin-left: 0;
+  border-top: 1px solid var(--border);
+  border-left: 0;
+}
+@media (min-width: 64em) {
+  :root[data-font='large'] .info {
+    margin-left: var(--font-ms);
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+}
+@media (min-width: 77em) {
+  :root[data-font='xlarge'] .info {
     margin-left: var(--font-ms);
     border-top: 0;
     border-left: 1px solid var(--border);
@@ -289,7 +340,7 @@ h2 {
 }
 .history-chart {
   position: relative;
-  height: 170px;
+  height: 10.625rem;
   margin-bottom: 0.5rem;
 }
 .state {

@@ -48,7 +48,7 @@ withDefaults(defineProps<{ kind?: SkeletonKind }>(), { kind: 'hbar' })
 .info-skeleton {
   display: grid;
   gap: var(--font-ms);
-  width: min(820px, 100%);
+  width: min(51.25rem, 100%);
   padding: var(--font-m);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -57,9 +57,37 @@ withDefaults(defineProps<{ kind?: SkeletonKind }>(), { kind: 'hbar' })
 @media (min-width: 51.25em) {
   .info-skeleton {
     grid-template-columns: 3fr 2fr;
-    height: 440px;
+    height: 27.5rem;
   }
   .right {
+    padding-left: var(--font-ms);
+    border-left: 1px solid var(--border);
+  }
+}
+:root[data-font] .info-skeleton {
+  grid-template-columns: none;
+  height: auto;
+}
+:root[data-font] .right {
+  padding-left: 0;
+  border-left: 0;
+}
+@media (min-width: 64em) {
+  :root[data-font='large'] .info-skeleton {
+    grid-template-columns: 3fr 2fr;
+    height: 27.5rem;
+  }
+  :root[data-font='large'] .right {
+    padding-left: var(--font-ms);
+    border-left: 1px solid var(--border);
+  }
+}
+@media (min-width: 77em) {
+  :root[data-font='xlarge'] .info-skeleton {
+    grid-template-columns: 3fr 2fr;
+    height: 27.5rem;
+  }
+  :root[data-font='xlarge'] .right {
     padding-left: var(--font-ms);
     border-left: 1px solid var(--border);
   }

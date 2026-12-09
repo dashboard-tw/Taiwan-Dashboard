@@ -89,7 +89,7 @@ async function submit() {
 
 <style scoped>
 .download {
-  width: 300px;
+  width: 18.75rem;
 }
 h2 {
   font-size: var(--font-l);

@@ -63,7 +63,7 @@ function close() {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  width: min(340px, calc(100vw - 4rem));
+  width: min(21.25rem, calc(100vw - 4rem));
   padding: 4px 2px 0;
   font-size: 0.875rem;
   line-height: 1.6;

@@ -937,7 +937,7 @@ function showFeature(
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: min(420px, calc(100% - 24px));
+  width: min(26.25rem, calc(100% - 24px));
   display: flex;
   align-items: center;
   gap: 8px;

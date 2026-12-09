@@ -195,7 +195,7 @@ const status = computed(() => STATUS[d.value.status] ?? STATUS.pending!)
 }
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10.625rem, 1fr));
   gap: 12px 20px;
   margin: 0;
   padding: 14px 16px;

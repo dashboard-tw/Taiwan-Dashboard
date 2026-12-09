@@ -1027,7 +1027,7 @@ code {
   letter-spacing: 0.08em;
 }
 h1 {
-  max-width: 820px;
+  max-width: 51.25rem;
   margin-top: 12px;
   font-size: clamp(1.9rem, 4vw, 2.9rem);
   font-weight: 700;
@@ -1035,7 +1035,7 @@ h1 {
   letter-spacing: -0.01em;
 }
 .lead {
-  max-width: 680px;
+  max-width: 42.5rem;
   margin-top: 18px;
   color: var(--text-secondary);
   font-size: 1.05rem;
@@ -1274,7 +1274,7 @@ h1 {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr));
   gap: 12px;
   margin-top: 18px;
 }
@@ -1310,7 +1310,7 @@ h1 {
 }
 .rows li {
   display: grid;
-  grid-template-columns: 46px minmax(180px, auto) 1fr;
+  grid-template-columns: 46px minmax(11.25rem, auto) 1fr;
   align-items: baseline;
   gap: 12px;
   padding: 12px 16px;
@@ -1489,7 +1489,7 @@ h1 {
   gap: 6px;
 }
 .ds-agency {
-  max-width: 220px;
+  max-width: 13.75rem;
   overflow: hidden;
   color: var(--text-secondary);
   font-size: 0.8rem;
@@ -1563,7 +1563,7 @@ h1 {
     bottom: 0;
     left: 0;
     z-index: 30;
-    width: min(300px, 86vw);
+    width: min(18.75rem, 86vw);
     border-right: 1px solid var(--dev-line);
     background: var(--dev-bg);
     transform: translateX(-100%);
@@ -1681,7 +1681,7 @@ h1 {
   padding-bottom: 36px;
 }
 .rows li.row-2 {
-  grid-template-columns: minmax(200px, auto) 1fr;
+  grid-template-columns: minmax(12.5rem, auto) 1fr;
 }
 .brand-home {
   display: flex;
