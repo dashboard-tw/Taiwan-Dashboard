@@ -42,6 +42,7 @@ interface LayerStyle {
   pick?: string
   pick_label?: string
   legend?: { label: string; color: string }[]
+  tiles?: string[]
 }
 const styleOf = (l: MapLayerInfo) => (l.style ?? {}) as LayerStyle
 const pickOptions = (c: ComponentInfo) => [
@@ -58,6 +59,10 @@ const active = computed<ActiveLayer[]>(() =>
   props.dashboard.components
     .filter((c) => open.value.includes(c.slug))
     .flatMap((c) => shown(c).map((layer) => ({ component: c, layer }))),
+)
+
+const hasFrames = computed(() =>
+  active.value.some((a) => a.layer.layer_type === 'raster' && !styleOf(a.layer).tiles),
 )
 
 const autoLegend = ref<Record<string, Level[]>>({})
@@ -212,7 +217,7 @@ function freq(c: ComponentInfo) {
         @levels="(slug, ls) => (autoLegend[slug] = ls)"
       />
       <MapSettingsPanel />
-      <div v-if="legends.length" class="legend">
+      <div v-if="legends.length" class="legend" :class="{ raised: hasFrames }">
         <div v-for="l in legends" :key="l.title">
           <h3>
             {{ l.title }}<template v-if="l.unit">（{{ l.unit }}）</template>
@@ -398,6 +403,9 @@ function freq(c: ComponentInfo) {
   color: var(--text-muted);
   font-size: var(--font-s);
   box-shadow: 0 0 4px rgb(0 0 0 / 40%);
+}
+.legend.raised {
+  bottom: 76px;
 }
 .legend h3 {
   margin-bottom: 2px;

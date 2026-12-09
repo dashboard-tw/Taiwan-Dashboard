@@ -118,8 +118,14 @@ onMounted(async () => {
     })
     applyMapSettings(m, mapSettings)
     ready.value = true
+    if (!userMoved) focus()
   })
   m.on('click', onMapClick)
+  m.on('mousemove', onMapHover)
+  m.getCanvas().addEventListener('mouseleave', hideHover)
+  m.getContainer().addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hideHover()
+  })
   resizeObserver = new ResizeObserver(() => {
     m.resize()
     if (!userMoved) focus()
@@ -250,7 +256,7 @@ async function addLayer(a: ActiveLayer) {
       return
     }
     if (a.layer.layer_type === 'raster') {
-      await addFrames(id, url, style.paint ?? {})
+      await addFrames(id, url, style.paint ?? {}, style.fit === true)
       return
     }
     if (a.layer.layer_type === 'wind') {
@@ -295,7 +301,9 @@ function removeLayer(id: string) {
   if (m.getSource(id)) m.removeSource(id)
   delete handlers[id]
   added.delete(id)
-  if (extents.delete(id) && !userMoved) focus()
+  const fitted = extents.delete(id)
+  if (ranges.delete(id)) updateLimits()
+  if (fitted && !userMoved) focus()
   if (frames.value.has(id)) {
     const next = new Map(frames.value)
     next.delete(id)
@@ -323,7 +331,7 @@ const frameIndex = ref(0)
 const framePlaying = ref(false)
 let frameTimer: number | undefined
 
-async function addFrames(id: string, url: string, paint: Record<string, unknown>) {
+async function addFrames(id: string, url: string, paint: Record<string, unknown>, fit = false) {
   const m = map.value!
   const fc = await fetchLayer(url)
   if (!props.layers.some((x) => layerId(x) === id)) return
@@ -331,6 +339,13 @@ async function addFrames(id: string, url: string, paint: Record<string, unknown>
   added.add(id)
   const last = list.at(-1)
   if (!last) return
+  const range = framesRange(list)
+  if (range && !ranges.has(id)) {
+    ranges.set(id, range)
+    if (fit) extents.set(id, range)
+    updateLimits()
+    if (fit && !userMoved) focus()
+  }
   if (!m.getSource(id))
     m.addSource(id, { type: 'image', url: last.url, coordinates: last.coordinates })
   if (!m.getLayer(id))
@@ -354,19 +369,37 @@ async function addWind(id: string, url: string) {
   const fc = await fetchLayer(url)
   if (!props.layers.some((x) => layerId(x) === id)) return
   added.add(id)
-  winds.value = new Map(winds.value).set(id, framesOf(fc))
+  const list = framesOf(fc)
+  const range = framesRange(list)
+  if (range && !ranges.has(id)) {
+    ranges.set(id, range)
+    updateLimits()
+  }
+  winds.value = new Map(winds.value).set(id, list)
+}
+
+function framesRange(list: MapFrame[]): Extent | null {
+  if (!list.length) return null
+  const lng = list.flatMap((f) => f.coordinates.map((c) => c[0]))
+  const lat = list.flatMap((f) => f.coordinates.map((c) => c[1]))
+  return [
+    [Math.min(...lng), Math.min(...lat)],
+    [Math.max(...lng), Math.max(...lat)],
+  ]
 }
 
 function framesOf(fc: GeoJSON.FeatureCollection | null): MapFrame[] {
   return (fc?.features ?? [])
     .map((f) => {
       const p = (f.properties ?? {}) as Record<string, unknown>
-      const [w, s, e, n] = [p.west, p.south, p.east, p.north].map(Number) as [
+      const [west, s, east, n] = [p.west, p.south, p.east, p.north].map(Number) as [
         number,
         number,
         number,
         number,
       ]
+      const shift = east > 180 ? 360 : 0
+      const [w, e] = [west - shift, east - shift]
       return {
         time: new Date(String(p.time)).toISOString(),
         url: String(p.url),
@@ -449,8 +482,19 @@ function showFrame() {
 }
 watch([frameIndex, frames], showFrame)
 
+const monthlyFrames = computed(() => {
+  const [a, b] = frameTimes.value
+  return !!a && !!b && Date.parse(b) - Date.parse(a) >= 27 * 864e5
+})
+
 const frameLabel = computed(() => {
   const t = frameTimes.value[frameIndex.value]
+  if (t && monthlyFrames.value)
+    return new Date(t).toLocaleDateString('zh-TW', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric',
+      month: 'long',
+    })
   return t
     ? new Date(t).toLocaleString('zh-TW', {
         timeZone: 'Asia/Taipei',
@@ -481,8 +525,40 @@ onBeforeUnmount(stopFrames)
 type Extent = [[number, number], [number, number]]
 const extents = new Map<string, Extent>()
 
+const ranges = new Map<string, Extent>()
+
+function updateLimits() {
+  const m = map.value
+  if (!m) return
+  let [[w, s], [e, n]] = alongside(MAP_LIMITS.maxBounds as Extent, ranges.values())
+  for (const [[w2, s2], [e2, n2]] of ranges.values()) {
+    const dx = Math.max(10, (e2 - w2) * 0.3)
+    const dy = Math.max(10, (n2 - s2) * 0.3)
+    w = Math.min(w, w2 - dx)
+    s = Math.max(-80, Math.min(s, s2 - dy))
+    e = Math.max(e, e2 + dx)
+    n = Math.min(80, Math.max(n, n2 + dy))
+  }
+  m.setMinZoom(ranges.size ? 1 : MAP_LIMITS.minZoom)
+  m.setMaxBounds([
+    [w, s],
+    [e, n],
+  ])
+}
+
+// 跨過換日線的影像用 -180 以西的經度表示，臺灣的範圍要跟著平移
+function alongside(b: Extent, others: Iterable<Extent>): Extent {
+  for (const o of others)
+    if (o[0][0] < -180)
+      return [
+        [b[0][0] - 360, b[0][1]],
+        [b[1][0] - 360, b[1][1]],
+      ]
+  return b
+}
+
 function nationalBounds(): LngLatBoundsLike {
-  const [[w, s], [e, n]] = TAIWAN as Extent
+  const [[w, s], [e, n]] = alongside(TAIWAN as Extent, extents.values())
   let b: Extent = [
     [w, s],
     [e, n],
@@ -610,8 +686,12 @@ async function refreshLayers() {
     }
     const url = layerUrl(a.component.slug, a.layer.id, props.county)
     if (a.layer.layer_type === 'raster') {
-      const style = (a.layer.style ?? {}) as { paint?: Record<string, unknown>; tiles?: string[] }
-      if (!style.tiles) await addFrames(id, url, style.paint ?? {})
+      const style = (a.layer.style ?? {}) as {
+        paint?: Record<string, unknown>
+        tiles?: string[]
+        fit?: boolean
+      }
+      if (!style.tiles) await addFrames(id, url, style.paint ?? {}, style.fit === true)
     } else if (a.layer.layer_type === 'wind') {
       await addWind(id, url)
     } else {
@@ -647,7 +727,37 @@ function onMapClick(e: maplibregl.MapMouseEvent) {
   if (a) showFeature(a, f, e.lngLat)
 }
 
-function showFeature(a: ActiveLayer, f: maplibregl.MapGeoJSONFeature, lngLat: maplibregl.LngLat) {
+const canHover = window.matchMedia('(hover: hover) and (pointer: fine)')
+let hoverKey = ''
+
+function hideHover() {
+  if (!hoverKey) return
+  hoverKey = ''
+  popup?.remove()
+}
+
+function onMapHover(e: maplibregl.MapMouseEvent) {
+  if (!canHover.matches || mobile.matches) return
+  const m = map.value!
+  const ids = [...added].filter((id) => m.getLayer(id) && handlers[id])
+  const f = ids.length ? m.queryRenderedFeatures(e.point, { layers: ids })[0] : undefined
+  const a = f && handlers[f.layer.id]
+  if (!f || !a) return hideHover()
+  const key = `${f.layer.id}:${f.id ?? JSON.stringify(f.properties)}`
+  if (key === hoverKey && popup?.isOpen()) {
+    popup.setLngLat(e.lngLat)
+    return
+  }
+  showFeature(a, f, e.lngLat, true)
+  hoverKey = key
+}
+
+function showFeature(
+  a: ActiveLayer,
+  f: maplibregl.MapGeoJSONFeature,
+  lngLat: maplibregl.LngLat,
+  hover = false,
+) {
   const p = f.properties as Record<string, unknown>
   let title: string
   let rows: [string, string][]
@@ -681,7 +791,14 @@ function showFeature(a: ActiveLayer, f: maplibregl.MapGeoJSONFeature, lngLat: ma
     box.appendChild(line)
   }
   popup?.remove()
-  popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px' })
+  hoverKey = ''
+  popup = new maplibregl.Popup({
+    closeButton: !hover,
+    closeOnClick: !hover,
+    maxWidth: '260px',
+    offset: hover ? 14 : 0,
+    className: hover ? 'map-popup-hover' : '',
+  })
     .setLngLat(lngLat)
     .setDOMContent(box)
     .addTo(map.value!)
@@ -793,6 +910,9 @@ function showFeature(a: ActiveLayer, f: maplibregl.MapGeoJSONFeature, lngLat: ma
 }
 .maplibregl-popup-close-button {
   color: var(--text-muted);
+}
+.map-popup-hover {
+  pointer-events: none;
 }
 .map-popup h4 {
   margin: 0 0 4px;
