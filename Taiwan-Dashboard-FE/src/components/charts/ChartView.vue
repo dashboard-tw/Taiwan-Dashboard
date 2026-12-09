@@ -34,6 +34,7 @@ import AnimatedNumber from './AnimatedNumber.vue'
 import ApexChart from './ApexChart.vue'
 import ChartSkeleton from '../skeleton/ChartSkeleton.vue'
 import { chartKind } from '../../lib/chartKind'
+import { breakGaps } from '../../lib/gaps'
 import CountyMap from './CountyMap.vue'
 import ImageFrames from './ImageFrames.vue'
 import CandidateList from './CandidateList.vue'
@@ -456,6 +457,12 @@ const timeSeries = computed(() =>
   })),
 )
 
+const lineSeries = computed(() =>
+  props.type === 'TimelineStackedChart'
+    ? timeSeries.value
+    : timeSeries.value.map((s) => ({ ...s, data: breakGaps(s.data) })),
+)
+
 function pointsApart(days: number): boolean {
   const xs = timeSeries.value[0]?.data.map((p) => p.x) ?? []
   if (xs.length < 2) return false
@@ -702,7 +709,7 @@ const timeOptions = computed<ApexOptions>(() => {
       hover: { size: 5 },
       discrete:
         mark === 'points'
-          ? (timeSeries.value[0]?.data ?? []).flatMap((p, i) =>
+          ? (lineSeries.value[0]?.data ?? []).flatMap((p, i) =>
               p.y === null
                 ? []
                 : [
@@ -1326,7 +1333,7 @@ defineExpose({ pngDataUrl })
       <ApexChart
         ref="apex"
         :type="type === 'TimelineStackedChart' ? 'area' : 'line'"
-        :series="timeSeries"
+        :series="lineSeries"
         :options="timeOptions"
         :animated="true"
       />
