@@ -613,12 +613,21 @@ tbody tr:not(.loading):hover td {
   }
   .search {
     flex: 1 1 0;
+    gap: 0.5rem;
     min-width: 0;
   }
   .search input {
     flex: 1;
     width: auto;
     min-width: 0;
+    border-right: 1px solid var(--border-strong);
+    border-radius: 6px;
+  }
+  .search button,
+  .toggle,
+  .sel select,
+  .btn-solid {
+    border-radius: 6px;
   }
   .toggle {
     display: inline-flex;
