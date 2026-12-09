@@ -2,7 +2,7 @@
 // Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { LngLat, Map as MapLibreMap } from 'maplibre-gl'
 
 export const WIND_MAX = 50
 
@@ -83,6 +83,8 @@ export class WindAnimation {
   private map: MapLibreMap
   private canvas: HTMLCanvasElement
   private ctx: CanvasRenderingContext2D
+  private buf = document.createElement('canvas')
+  private anchor: [LngLat, LngLat] | null = null
   private grid: WindGrid | null = null
   private particles: Particle[] = []
   private raf = 0
@@ -183,10 +185,43 @@ export class WindAnimation {
       return
     }
     const loop = () => {
-      this.step(this.moving ? 0.55 : 0.93)
+      this.follow()
+      this.step(0.93)
       this.raf = requestAnimationFrame(loop)
     }
     this.raf = requestAnimationFrame(loop)
+  }
+
+  // 地圖移動時把舊的軌跡跟著平移縮放
+  private follow() {
+    const m = this.map
+    const { clientWidth: w, clientHeight: h } = m.getContainer()
+    const a = this.anchor
+    this.anchor = [m.unproject([0, 0]), m.unproject([w, h])]
+    if (!a || !this.moving) return
+    if (m.getBearing() !== 0 || m.getPitch() !== 0) {
+      this.clear()
+      return
+    }
+    const pa = m.project(a[0])
+    const pb = m.project(a[1])
+    const sx = (pb.x - pa.x) / w
+    const sy = (pb.y - pa.y) / h
+    if (Math.abs(pa.x) < 0.1 && Math.abs(pa.y) < 0.1 && Math.abs(sx - 1) < 1e-4) return
+    const c = this.canvas
+    if (this.buf.width !== c.width || this.buf.height !== c.height) {
+      this.buf.width = c.width
+      this.buf.height = c.height
+    }
+    const b = this.buf.getContext('2d')!
+    b.clearRect(0, 0, c.width, c.height)
+    b.drawImage(c, 0, 0)
+    const r = c.width / w
+    this.ctx.save()
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0)
+    this.ctx.clearRect(0, 0, c.width, c.height)
+    this.ctx.drawImage(this.buf, pa.x * r, pa.y * r, sx * c.width, sy * c.height)
+    this.ctx.restore()
   }
 
   private drawStill() {
