@@ -19,7 +19,7 @@ export const TAIWAN: LngLatBoundsLike = [
 export const MAP_LIMITS: { minZoom: number; maxBounds: LngLatBoundsLike } = {
   minZoom: 5,
   maxBounds: [
-    [115.5, 15.5],
+    [115.5, 20.8],
     [125.3, 27.2],
   ],
 }

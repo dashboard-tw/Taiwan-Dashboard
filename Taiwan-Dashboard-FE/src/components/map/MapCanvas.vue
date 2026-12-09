@@ -636,12 +636,13 @@ function countyBounds(code: string): LngLatBoundsLike | null {
 }
 
 function padding() {
-  return { top: 40, left: 40, right: 40, bottom: 40 + (props.insetBottom ?? 0) }
+  return { top: 40, left: 40, right: 40, bottom: 40 }
 }
 
 watch(
   () => props.insetBottom,
-  () => {
+  (v) => {
+    map.value?.setPadding({ top: 0, left: 0, right: 0, bottom: v ?? 0 })
     if (!userMoved) focus()
   },
 )
@@ -649,6 +650,7 @@ watch(
 function focus() {
   const m = map.value
   if (!m || !ready.value) return
+  m.setPadding({ top: 0, left: 0, right: 0, bottom: props.insetBottom ?? 0 })
   const b = props.county ? countyBounds(props.county) : nationalBounds()
   if (b) m.fitBounds(b, { padding: padding(), duration: userMoved ? 600 : 0 })
   for (const id of added)
