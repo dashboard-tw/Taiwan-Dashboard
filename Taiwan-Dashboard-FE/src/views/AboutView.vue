@@ -11,8 +11,9 @@ import IntroVideo from '../components/IntroVideo.vue'
 import DocLayout from '../components/layout/DocLayout.vue'
 import BrandIcon from '../components/BrandIcon.vue'
 import { feedbackOpen } from '../lib/features'
+import { PARTNERS, partnerGroups } from '../lib/partners'
 
-type Section = 'site' | 'archive' | 'sources' | 'contact'
+type Section = 'site' | 'archive' | 'sources' | 'contact' | 'partners'
 const props = defineProps<{ section?: Section }>()
 
 const TITLES: Record<Section, string> = {
@@ -20,13 +21,18 @@ const TITLES: Record<Section, string> = {
   archive: '本站保存的歷史紀錄',
   sources: '資料來源與授權',
   contact: '聯絡我們',
+  partners: '合作夥伴',
 }
 const CARDS = [
   { to: '/about/site', title: '關於本站', desc: '這個網站在做什麼' },
   { to: '/about/archive', title: '歷史紀錄', desc: '官方只公布最新值的資料' },
   { to: '/about/sources', title: '資料來源與授權', desc: '每筆資料來自哪個機關' },
   { to: '/about/contact', title: '聯絡我們', desc: 'Email、Discord 和 LINE' },
+  ...(PARTNERS.length
+    ? [{ to: '/about/partners', title: '合作夥伴', desc: '一起做這個網站的人' }]
+    : []),
 ]
+const partners = partnerGroups()
 
 usePageTitle(() => (props.section ? TITLES[props.section] : '關於'))
 
@@ -764,7 +770,7 @@ const shown = computed(() => {
       <IntroVideo class="hero-video" place="about" />
     </section>
 
-    <ul class="cards">
+    <ul class="cards" :style="{ '--cols': CARDS.length }">
       <li v-for="c in CARDS" :key="c.to">
         <RouterLink :to="c.to">
           <strong>{{ c.title }}</strong>
@@ -895,6 +901,37 @@ const shown = computed(() => {
           </div>
         </section>
       </template>
+
+      <div v-else-if="section === 'partners'" class="doc">
+        <p>
+          臺灣儀表板是一項社會公益專案，靠的是許多單位和個人一起完成。有人提供資料，有人協助主機和技術，也有人支持本站繼續運作。
+        </p>
+        <p>謝謝每一位合作夥伴的支持與幫助。</p>
+        <template v-for="g in partners" :key="g.kind">
+          <h2>{{ g.label }}</h2>
+          <ul class="partners">
+            <li v-for="p in g.items" :key="p.name">
+              <component
+                :is="p.url ? 'a' : 'div'"
+                :href="p.url"
+                :rel="p.url ? 'noopener' : undefined"
+                class="partner"
+              >
+                <img
+                  v-if="p.logo"
+                  :src="p.logo"
+                  :alt="p.name"
+                  :width="p.logoWidth"
+                  :height="p.logoHeight"
+                  class="partner-logo"
+                />
+                <strong>{{ p.name }}</strong>
+                <span>{{ p.desc }}</span>
+              </component>
+            </li>
+          </ul>
+        </template>
+      </div>
 
       <div v-else-if="section === 'contact'" class="doc">
         <p>
@@ -1048,7 +1085,7 @@ const shown = computed(() => {
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 1rem;
   margin: 3.5rem 0 4rem;
   padding: 0;
@@ -1087,6 +1124,39 @@ const shown = computed(() => {
 }
 .go .mi {
   font-size: 1rem;
+}
+.partners {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.partner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+a.partner:hover {
+  border-color: var(--accent);
+}
+.partner strong {
+  color: var(--text-primary);
+}
+.partner-logo {
+  max-width: 100%;
+  height: 2.5rem;
+  width: auto;
+  object-fit: contain;
+  object-position: left center;
+  margin-bottom: 0.25rem;
 }
 @media (max-width: 62em) {
   .hero {

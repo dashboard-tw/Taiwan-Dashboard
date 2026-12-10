@@ -9,6 +9,7 @@ import { EXTRA_DASHBOARDS, TOPICS } from '../lib/topics'
 import { isChunkError, reloadForNewBuild } from '../lib/staleBuild'
 import { allowAnalytics } from '../lib/track'
 import { feedbackOpen } from '../lib/features'
+import { PARTNERS } from '../lib/partners'
 
 const topic = `:topic(${[...TOPICS.filter((t) => !t.redirect).map((t) => t.slug), ...EXTRA_DASHBOARDS].join('|')})`
 const county = ':county(\\d{5})'
@@ -173,12 +174,15 @@ export const router = createRouter({
       component: () => import('../views/OAuthAuthorizeView.vue'),
     },
     {
-      path: '/about/:section(site|archive|sources|contact)?',
+      path: '/about/:section(site|archive|sources|contact|partners)?',
       name: 'about',
       component: () => import('../views/AboutView.vue'),
       props: true,
       beforeEnter: (to) => {
         const old: Record<string, string> = { '#sources': 'sources', '#archive': 'archive' }
+        if (to.params.section === 'partners' && PARTNERS.length === 0) {
+          return { path: '/about', replace: true }
+        }
         const section = !to.params.section && old[to.hash]
         return section ? { path: `/about/${section}`, replace: true } : true
       },

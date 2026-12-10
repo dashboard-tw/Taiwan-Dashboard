@@ -18,7 +18,7 @@ import (
 )
 
 var sitemapPages = []string{
-	"/about", "/about/site", "/about/archive", "/about/sources", "/about/contact", "/developers", "/developers/sdk", "/showcase/app", "/showcase/web", "/showcase/innovation",
+	"/about", "/about/site", "/about/archive", "/about/sources", "/about/contact", "/about/partners", "/developers", "/developers/sdk", "/showcase/app", "/showcase/web", "/showcase/innovation",
 	"/typhoons", "/nearby", "/places", "/compare/63000/64000", "/analysis/income-by-county/housing-price-by-county", "/mapdata/map", "/sitemap", "/privacy", "/terms",
 }
 
