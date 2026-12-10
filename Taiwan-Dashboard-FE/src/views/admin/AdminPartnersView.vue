@@ -287,7 +287,7 @@ function removeMember(userId: number, name: string) {
 <template>
   <div>
     <h1 class="page-title">
-      <span class="mi" aria-hidden="true">handshake</span>合作夥伴
+      <span class="mi" aria-hidden="true">groups</span>合作夥伴
       <button type="button" class="btn-highlight add" @click="startNew">新增合作夥伴</button>
     </h1>
     <p v-if="loadError" class="notice bad" role="alert">{{ loadError }}</p>
