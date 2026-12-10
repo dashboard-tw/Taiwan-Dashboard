@@ -195,6 +195,7 @@ func registerAdminPartners(g *gin.RouterGroup, h adminHandlers, recent gin.Handl
 	g.GET("/partner-applications", h.partnerApplications)
 	g.POST("/partner-applications/:id/approve", recent, h.approveApplication)
 	g.POST("/partner-applications/:id/reject", recent, h.rejectApplication)
+	g.POST("/partner-applications/:id/request-info", recent, h.requestApplicationInfo)
 }
 
 func (h adminHandlers) partners(c *gin.Context) {
@@ -633,36 +634,122 @@ func (h meHandlers) myPartners(c *gin.Context) {
 }
 
 type partnerApplication struct {
-	ID          int64      `json:"id"`
-	UserID      int64      `json:"user_id,omitempty"`
-	Applicant   string     `json:"applicant,omitempty"`
-	Name        string     `json:"name"`
-	URL         string     `json:"url"`
-	Kind        string     `json:"kind"`
-	Description string     `json:"description"`
-	Status      string     `json:"status"`
-	ReviewNote  string     `json:"review_note"`
-	PartnerID   *int64     `json:"partner_id"`
-	BadgeCode   string     `json:"badge_code"`
-	CreatedAt   time.Time  `json:"created_at"`
-	ReviewedAt  *time.Time `json:"reviewed_at"`
+	ID           int64      `json:"id"`
+	UserID       int64      `json:"user_id,omitempty"`
+	Applicant    string     `json:"applicant,omitempty"`
+	OrgType      string     `json:"org_type"`
+	Name         string     `json:"name"`
+	URL          string     `json:"url"`
+	Intro        string     `json:"intro"`
+	ContactName  string     `json:"contact_name"`
+	ContactTitle string     `json:"contact_title"`
+	ContactPhone string     `json:"contact_phone"`
+	Kind         string     `json:"kind"`
+	Description  string     `json:"description"`
+	Wants        string     `json:"wants"`
+	Period       string     `json:"period"`
+	StartMonth   string     `json:"start_month"`
+	BadgeURL     string     `json:"badge_url"`
+	Listed       bool       `json:"listed"`
+	Status       string     `json:"status"`
+	ReviewNote   string     `json:"review_note"`
+	PartnerID    *int64     `json:"partner_id"`
+	BadgeCode    string     `json:"badge_code"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    *time.Time `json:"updated_at"`
+	ReviewedAt   *time.Time `json:"reviewed_at"`
 }
 
-const applicationColumns = `a.id, a.user_id, u.display_name, a.name, a.url, a.kind, a.description, a.status,
-	a.review_note, a.partner_id, a.badge_code, a.created_at, a.reviewed_at`
+const applicationColumns = `a.id, a.user_id, u.display_name, a.org_type, a.name, a.url, a.intro, a.contact_name,
+	a.contact_title, a.contact_phone, a.kind, a.description, a.wants, a.period, a.start_month, a.badge_url, a.listed,
+	a.status, a.review_note, a.partner_id, a.badge_code, a.created_at, a.updated_at, a.reviewed_at`
 
 func scanApplications(rows *sql.Rows) ([]partnerApplication, error) {
 	defer rows.Close()
 	list := []partnerApplication{}
 	for rows.Next() {
 		var a partnerApplication
-		if err := rows.Scan(&a.ID, &a.UserID, &a.Applicant, &a.Name, &a.URL, &a.Kind, &a.Description, &a.Status,
-			&a.ReviewNote, &a.PartnerID, &a.BadgeCode, &a.CreatedAt, &a.ReviewedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.UserID, &a.Applicant, &a.OrgType, &a.Name, &a.URL, &a.Intro, &a.ContactName,
+			&a.ContactTitle, &a.ContactPhone, &a.Kind, &a.Description, &a.Wants, &a.Period, &a.StartMonth, &a.BadgeURL,
+			&a.Listed, &a.Status, &a.ReviewNote, &a.PartnerID, &a.BadgeCode, &a.CreatedAt, &a.UpdatedAt,
+			&a.ReviewedAt); err != nil {
 			return nil, err
 		}
 		list = append(list, a)
 	}
 	return list, rows.Err()
+}
+
+var (
+	orgTypes       = []string{"company", "nonprofit", "school", "community", "individual"}
+	partnerPeriods = []string{"long", "term", "once"}
+	phoneRe        = regexp.MustCompile(`^[0-9+()# -]{0,30}$`)
+	monthRe        = regexp.MustCompile(`^([0-9]{4}-(0[1-9]|1[0-2]))?$`)
+)
+
+type applicationInput struct {
+	OrgType      string `json:"org_type"`
+	Name         string `json:"name"`
+	URL          string `json:"url"`
+	Intro        string `json:"intro"`
+	ContactName  string `json:"contact_name"`
+	ContactTitle string `json:"contact_title"`
+	ContactPhone string `json:"contact_phone"`
+	Kind         string `json:"kind"`
+	Description  string `json:"description"`
+	Wants        string `json:"wants"`
+	Period       string `json:"period"`
+	StartMonth   string `json:"start_month"`
+	BadgeURL     string `json:"badge_url"`
+	Listed       bool   `json:"listed"`
+	Agreed       bool   `json:"agreed"`
+}
+
+func bindApplication(c *gin.Context) (applicationInput, bool) {
+	var in applicationInput
+	if !bindJSON(c, &in) {
+		return in, false
+	}
+	for _, f := range []*string{&in.Name, &in.URL, &in.Intro, &in.ContactName, &in.ContactTitle, &in.ContactPhone,
+		&in.Description, &in.Wants, &in.StartMonth, &in.BadgeURL} {
+		*f = strings.TrimSpace(*f)
+	}
+	n := utf8.RuneCountInString
+	fail := func(code, msg string) (applicationInput, bool) {
+		writeError(c, http.StatusBadRequest, code, msg)
+		return in, false
+	}
+	switch {
+	case !slices.Contains(orgTypes, in.OrgType):
+		return fail("invalid_org_type", "請選擇身分")
+	case in.Name == "" || n(in.Name) > 60:
+		return fail("invalid_name", "名稱要 1 到 60 個字")
+	case !partnerURLRe.MatchString(in.URL):
+		return fail("invalid_url", "網站要用 https:// 開頭")
+	case in.Intro == "" || n(in.Intro) > 300:
+		return fail("invalid_intro", "介紹要 1 到 300 個字")
+	case in.ContactName == "" || n(in.ContactName) > 60:
+		return fail("invalid_contact_name", "請填寫聯絡人姓名")
+	case n(in.ContactTitle) > 60:
+		return fail("invalid_contact_title", "職稱最多 60 個字")
+	case !phoneRe.MatchString(in.ContactPhone):
+		return fail("invalid_contact_phone", "電話只能有數字、空格和 + - ( ) #")
+	case !slices.Contains(badgeKinds, in.Kind):
+		return fail("invalid_kind", "請選擇合作類別")
+	case in.Description == "" || n(in.Description) > 1000:
+		return fail("invalid_description", "可以提供的內容要 1 到 1000 個字")
+	case n(in.Wants) > 1000:
+		return fail("invalid_wants", "希望得到的內容最多 1000 個字")
+	case !slices.Contains(partnerPeriods, in.Period):
+		return fail("invalid_period", "請選擇合作期間")
+	case !monthRe.MatchString(in.StartMonth):
+		return fail("invalid_start_month", "預計開始的月份格式不對")
+	case in.BadgeURL != "" && !partnerURLRe.MatchString(in.BadgeURL):
+		return fail("invalid_badge_url", "放徽章的網址要用 https:// 開頭")
+	case !in.Agreed:
+		return fail("not_agreed", "請先閱讀徽章使用規範")
+	}
+	return in, true
 }
 
 func (h meHandlers) myApplications(c *gin.Context) {
@@ -691,36 +778,19 @@ func (h meHandlers) myApplications(c *gin.Context) {
 
 func (h meHandlers) applyPartner(c *gin.Context) {
 	u := h.user(c)
-	var in struct {
-		Name        string `json:"name"`
-		URL         string `json:"url"`
-		Kind        string `json:"kind"`
-		Description string `json:"description"`
-	}
-	if !bindJSON(c, &in) {
-		return
-	}
-	in.Name, in.URL, in.Description = strings.TrimSpace(in.Name), strings.TrimSpace(in.URL), strings.TrimSpace(in.Description)
-	switch {
-	case in.Name == "" || utf8.RuneCountInString(in.Name) > 60:
-		writeError(c, http.StatusBadRequest, "invalid_name", "名稱要 1 到 60 個字")
-		return
-	case !partnerURLRe.MatchString(in.URL):
-		writeError(c, http.StatusBadRequest, "invalid_url", "網址要用 https:// 開頭")
-		return
-	case !slices.Contains(badgeKinds, in.Kind):
-		writeError(c, http.StatusBadRequest, "invalid_kind", "請選擇合作類別")
-		return
-	case in.Description == "" || utf8.RuneCountInString(in.Description) > 1000:
-		writeError(c, http.StatusBadRequest, "invalid_description", "合作內容要 1 到 1000 個字")
+	in, ok := bindApplication(c)
+	if !ok {
 		return
 	}
 	ctx := c.Request.Context()
 	var id int64
 	err := h.asUser(c, func(tx *sql.Tx) error {
 		if err := tx.QueryRowContext(ctx, `
-			INSERT INTO app.partner_application (user_id, name, url, kind, description)
-			VALUES ($1, $2, $3, $4, $5) RETURNING id`, u.ID, in.Name, in.URL, in.Kind, in.Description).Scan(&id); err != nil {
+			INSERT INTO app.partner_application (user_id, org_type, name, url, intro, contact_name, contact_title,
+			       contact_phone, kind, description, wants, period, start_month, badge_url, listed)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
+			u.ID, in.OrgType, in.Name, in.URL, in.Intro, in.ContactName, in.ContactTitle, in.ContactPhone, in.Kind,
+			in.Description, in.Wants, in.Period, in.StartMonth, in.BadgeURL, in.Listed).Scan(&id); err != nil {
 			return err
 		}
 		return auth.AuditTx(ctx, tx, &u.ID, "partner.apply", "partner_application:"+strconv.FormatInt(id, 10), nil, c.ClientIP())
@@ -736,6 +806,47 @@ func (h meHandlers) applyPartner(c *gin.Context) {
 	writeData(c, http.StatusCreated, gin.H{"id": id}, nil)
 }
 
+func (h meHandlers) updateApplication(c *gin.Context) {
+	u := h.user(c)
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(c, http.StatusNotFound, "not_found", "找不到這份申請")
+		return
+	}
+	in, ok := bindApplication(c)
+	if !ok {
+		return
+	}
+	ctx := c.Request.Context()
+	var n int64
+	err = h.asUser(c, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `
+			UPDATE app.partner_application
+			   SET org_type = $3, name = $4, url = $5, intro = $6, contact_name = $7, contact_title = $8,
+			       contact_phone = $9, kind = $10, description = $11, wants = $12, period = $13, start_month = $14,
+			       badge_url = $15, listed = $16, status = 'pending', updated_at = now()
+			 WHERE id = $1 AND user_id = $2 AND status IN ('pending', 'needs_info')`,
+			id, u.ID, in.OrgType, in.Name, in.URL, in.Intro, in.ContactName, in.ContactTitle, in.ContactPhone,
+			in.Kind, in.Description, in.Wants, in.Period, in.StartMonth, in.BadgeURL, in.Listed)
+		if err != nil {
+			return err
+		}
+		if n, err = res.RowsAffected(); err != nil || n == 0 {
+			return err
+		}
+		return auth.AuditTx(ctx, tx, &u.ID, "partner.apply.update", "partner_application:"+strconv.FormatInt(id, 10), nil, c.ClientIP())
+	})
+	if err != nil {
+		meFail(c, err)
+		return
+	}
+	if n == 0 {
+		writeError(c, http.StatusNotFound, "not_found", "找不到可以修改的申請")
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
 func (h meHandlers) withdrawApplication(c *gin.Context) {
 	u := h.user(c)
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
@@ -747,7 +858,7 @@ func (h meHandlers) withdrawApplication(c *gin.Context) {
 	err = h.asUser(c, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(c.Request.Context(), `
 			UPDATE app.partner_application SET status = 'withdrawn'
-			 WHERE id = $1 AND user_id = $2 AND status = 'pending'`, id, u.ID)
+			 WHERE id = $1 AND user_id = $2 AND status IN ('pending', 'needs_info')`, id, u.ID)
 		if err != nil {
 			return err
 		}
@@ -774,7 +885,7 @@ func (h adminHandlers) partnerApplications(c *gin.Context) {
 		rows, err := tx.QueryContext(c.Request.Context(), `
 			SELECT `+applicationColumns+`
 			  FROM app.partner_application a JOIN app.users u ON u.id = a.user_id
-			 ORDER BY a.status <> 'pending', a.id DESC LIMIT 200`)
+			 ORDER BY a.status NOT IN ('pending', 'needs_info'), a.id DESC LIMIT 200`)
 		if err != nil {
 			return err
 		}
@@ -840,17 +951,17 @@ func (h adminHandlers) approveApplication(c *gin.Context) {
 	existing := false
 	err := db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
 		if err := tx.QueryRowContext(ctx, `
-			SELECT user_id, name, url, kind, status FROM app.partner_application WHERE id = $1 FOR UPDATE`, id).
-			Scan(&a.UserID, &a.Name, &a.URL, &a.Kind, &a.Status); err != nil {
+			SELECT user_id, name, url, kind, listed, status FROM app.partner_application WHERE id = $1 FOR UPDATE`, id).
+			Scan(&a.UserID, &a.Name, &a.URL, &a.Kind, &a.Listed, &a.Status); err != nil {
 			return err
 		}
-		if a.Status != "pending" {
+		if a.Status != "pending" && a.Status != "needs_info" {
 			return errNotPending
 		}
 		if pid == 0 {
 			if err := tx.QueryRowContext(ctx, `
-				INSERT INTO app.partner (name, grp, description, url, sort)
-				VALUES ($1, $2, $3, $4, 100) RETURNING id`, a.Name, in.Group, in.Description, a.URL).Scan(&pid); err != nil {
+				INSERT INTO app.partner (name, grp, description, url, sort, listed)
+				VALUES ($1, $2, $3, $4, 100, $5) RETURNING id`, a.Name, in.Group, in.Description, a.URL, a.Listed).Scan(&pid); err != nil {
 				return err
 			}
 		}
@@ -946,7 +1057,7 @@ func (h adminHandlers) rejectApplication(c *gin.Context) {
 	err := db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
 		return tx.QueryRowContext(ctx, `
 			UPDATE app.partner_application SET status = 'rejected', review_note = $2, reviewed_at = now()
-			 WHERE id = $1 AND status = 'pending'
+			 WHERE id = $1 AND status IN ('pending', 'needs_info')
 			RETURNING user_id, name`, id, in.Note).Scan(&userID, &name)
 	})
 	if errors.Is(err, sql.ErrNoRows) {
@@ -959,5 +1070,51 @@ func (h adminHandlers) rejectApplication(c *gin.Context) {
 	}
 	h.audit(ctx, u.ID, c, "partner.application.reject", "partner_application:"+strconv.FormatInt(id, 10), nil)
 	h.notify.PartnerRejected(userID, name, in.Note)
+	c.Status(http.StatusNoContent)
+}
+
+func (h adminHandlers) requestApplicationInfo(c *gin.Context) {
+	u, ok := mustAdmin(c)
+	if !ok {
+		return
+	}
+	id, ok := applicationParam(c)
+	if !ok {
+		return
+	}
+	var in struct {
+		Note string `json:"note"`
+	}
+	if !bindJSON(c, &in) {
+		return
+	}
+	in.Note = strings.TrimSpace(in.Note)
+	switch n := utf8.RuneCountInString(in.Note); {
+	case n == 0:
+		writeError(c, http.StatusBadRequest, "invalid_note", "請填寫要補充的內容")
+		return
+	case n > 500:
+		writeError(c, http.StatusBadRequest, "invalid_note", "內容最多 500 個字")
+		return
+	}
+	ctx := c.Request.Context()
+	var userID int64
+	var name string
+	err := db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
+		return tx.QueryRowContext(ctx, `
+			UPDATE app.partner_application SET status = 'needs_info', review_note = $2, reviewed_at = now()
+			 WHERE id = $1 AND status = 'pending'
+			RETURNING user_id, name`, id, in.Note).Scan(&userID, &name)
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(c, http.StatusConflict, "not_pending", "找不到審核中的申請")
+		return
+	}
+	if err != nil {
+		adminFail(c, err)
+		return
+	}
+	h.audit(ctx, u.ID, c, "partner.application.request_info", "partner_application:"+strconv.FormatInt(id, 10), nil)
+	h.notify.PartnerNeedsInfo(userID, name, in.Note)
 	c.Status(http.StatusNoContent)
 }

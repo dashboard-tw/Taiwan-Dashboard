@@ -6,6 +6,10 @@ export type PartnerKind = 'founder' | 'data' | 'hosting' | 'tech' | 'support' | 
 
 export type BadgeKind = 'ops' | 'data' | 'tech'
 
+export type OrgType = 'company' | 'nonprofit' | 'school' | 'community' | 'individual'
+
+export type PartnerPeriod = 'long' | 'term' | 'once'
+
 export const BADGE_KINDS: {
   kind: BadgeKind
   label: string
@@ -17,21 +21,21 @@ export const BADGE_KINDS: {
     kind: 'ops',
     label: '營運協力',
     desc: '支持本站營運的單位',
-    short: '支持本站營運',
+    short: '經費、雲端額度、網域、推廣',
     color: '#6a3fb0',
   },
   {
     kind: 'data',
     label: '資料協力',
     desc: '提供或協助整理資料的單位',
-    short: '提供或整理資料',
+    short: '提供資料、回報錯誤、說明欄位',
     color: '#1f5fb8',
   },
   {
     kind: 'tech',
     label: '技術協力',
     desc: '提供主機、工具或技術的單位',
-    short: '主機、工具或技術',
+    short: '主機、軟體授權、開發、資安檢測',
     color: '#8a5a00',
   },
 ]
@@ -96,3 +100,17 @@ export function supporterSnippet(markdown: boolean) {
     `</a>`
   )
 }
+
+export const ORG_TYPES: { value: OrgType; label: string }[] = [
+  { value: 'company', label: '公司' },
+  { value: 'nonprofit', label: '非營利組織' },
+  { value: 'school', label: '學校或研究單位' },
+  { value: 'community', label: '社群' },
+  { value: 'individual', label: '個人' },
+]
+
+export const PERIODS: { value: PartnerPeriod; label: string }[] = [
+  { value: 'long', label: '長期' },
+  { value: 'term', label: '一段時間' },
+  { value: 'once', label: '單次' },
+]

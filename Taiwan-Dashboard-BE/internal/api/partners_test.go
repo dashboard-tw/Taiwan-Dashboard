@@ -131,7 +131,25 @@ func TestPartnerApplicationFlow(t *testing.T) {
 	e := newAdminEnv(t)
 	admin := e.signInAs(t, auth.RoleAdmin, "active")
 	user := e.signInAs(t, auth.RoleUser, "active")
-	apply := map[string]any{"name": "開放資料社", "url": "https://opendata.example/", "kind": "data", "description": "提供縣市資料"}
+	form := func(name, kind string) map[string]any {
+		return map[string]any{
+			"org_type": "nonprofit", "name": name, "url": "https://opendata.example/", "intro": "整理開放資料的社群",
+			"contact_name": "王小明", "contact_title": "", "contact_phone": "02-1234 5678", "kind": kind,
+			"description": "提供縣市資料", "wants": "", "period": "long", "start_month": "2027-01", "badge_url": "",
+			"listed": false, "agreed": true,
+		}
+	}
+	apply := form("開放資料社", "data")
+	bad := form("開放資料社", "data")
+	bad["agreed"] = false
+	if w := e.send("POST", "/api/v1/me/partner-applications", user, bad); w.Code != http.StatusBadRequest {
+		t.Errorf("apply without agreeing: %d", w.Code)
+	}
+	bad = form("開放資料社", "data")
+	bad["contact_name"] = " "
+	if w := e.send("POST", "/api/v1/me/partner-applications", user, bad); w.Code != http.StatusBadRequest {
+		t.Errorf("apply without a contact: %d", w.Code)
+	}
 
 	w := e.send("POST", "/api/v1/me/partner-applications", user, apply)
 	if w.Code != http.StatusCreated {
@@ -167,7 +185,7 @@ func TestPartnerApplicationFlow(t *testing.T) {
 	}
 
 	mine := decode[[]partnerRow](t, e.send("GET", "/api/v1/me/partners", user, nil))
-	if len(mine) != 1 || mine[0].Name != "開放資料社" || len(mine[0].Badges) != 1 || mine[0].Badges[0].Code != got.Code {
+	if len(mine) != 1 || mine[0].Name != "開放資料社" || mine[0].Listed || len(mine[0].Badges) != 1 || mine[0].Badges[0].Code != got.Code {
 		t.Errorf("applicant sees %+v", mine)
 	}
 	apps := decode[[]partnerApplication](t, e.send("GET", "/api/v1/me/partner-applications", user, nil))
@@ -175,8 +193,30 @@ func TestPartnerApplicationFlow(t *testing.T) {
 		t.Errorf("applications = %+v", apps)
 	}
 
-	w = e.send("POST", "/api/v1/me/partner-applications", user, map[string]any{"name": "x", "url": "https://x.example/", "kind": "tech", "description": "x"})
+	w = e.send("POST", "/api/v1/me/partner-applications", user, form("x", "tech"))
 	third := strconv.FormatInt(decode[struct{ ID int64 }](t, w).ID, 10)
+	if w := e.send("POST", "/api/v1/admin/partner-applications/"+third+"/request-info", admin, map[string]any{"note": ""}); w.Code != http.StatusBadRequest {
+		t.Errorf("request info without a note: %d", w.Code)
+	}
+	if w := e.send("POST", "/api/v1/admin/partner-applications/"+third+"/request-info", admin, map[string]any{"note": "請補充資料集"}); w.Code != http.StatusNoContent {
+		t.Fatalf("request info: %d %s", w.Code, w.Body)
+	}
+	if w := e.send("POST", "/api/v1/me/partner-applications", user, apply); w.Code != http.StatusConflict {
+		t.Errorf("new application while one needs info: %d", w.Code)
+	}
+	if apps := decode[[]partnerApplication](t, e.send("GET", "/api/v1/me/partner-applications", user, nil)); apps[0].Status != "needs_info" || apps[0].ReviewNote != "請補充資料集" {
+		t.Errorf("after request info %+v", apps[0])
+	}
+	edit := form("x 團隊", "tech")
+	if w := e.send("PUT", "/api/v1/me/partner-applications/"+third, user, edit); w.Code != http.StatusNoContent {
+		t.Fatalf("update: %d %s", w.Code, w.Body)
+	}
+	if apps := decode[[]partnerApplication](t, e.send("GET", "/api/v1/me/partner-applications", user, nil)); apps[0].Status != "pending" || apps[0].Name != "x 團隊" || apps[0].UpdatedAt == nil {
+		t.Errorf("after update %+v", apps[0])
+	}
+	if w := e.send("PUT", "/api/v1/me/partner-applications/"+second, user, edit); w.Code != http.StatusNotFound {
+		t.Errorf("updating an approved application: %d", w.Code)
+	}
 	if w := e.send("POST", "/api/v1/admin/partner-applications/"+third+"/reject", admin, map[string]any{"note": " "}); w.Code != http.StatusBadRequest {
 		t.Errorf("reject without a reason: %d", w.Code)
 	}

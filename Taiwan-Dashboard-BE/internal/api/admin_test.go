@@ -171,6 +171,7 @@ func TestAdminSensitiveNeedsRecentSignIn(t *testing.T) {
 		{"POST", "/api/v1/admin/partner-badges/ZPWFZJNREZPU/revoke"},
 		{"POST", "/api/v1/admin/partners/1/members"},
 		{"POST", "/api/v1/admin/partner-applications/1/approve"},
+		{"POST", "/api/v1/admin/partner-applications/1/request-info"},
 	} {
 		w := e.send(ep[0], ep[1], admin, "{}")
 		if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "reauth_required") {

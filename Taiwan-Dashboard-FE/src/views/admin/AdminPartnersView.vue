@@ -19,6 +19,7 @@ import {
   issueBadge,
   rejectApplication,
   removePartnerMember,
+  requestApplicationInfo,
   revokeBadge,
   searchUsersByEmail,
   updatePartner,
@@ -28,6 +29,8 @@ import {
 } from '../../api/admin'
 import {
   BADGE_KINDS,
+  ORG_TYPES,
+  PERIODS,
   PARTNER_KINDS,
   badgeColor,
   badgeLabel,
@@ -54,8 +57,12 @@ type Review = {
   note: string
 }
 const reviews = ref<Record<number, Review>>({})
-const pendingApps = computed(() => apps.value.filter((a) => a.status === 'pending'))
-const doneApps = computed(() => apps.value.filter((a) => a.status !== 'pending').slice(0, 20))
+const isOpen = (a: PartnerApplication) => a.status === 'pending' || a.status === 'needs_info'
+const pendingApps = computed(() => apps.value.filter(isOpen))
+const waitingCount = computed(() => apps.value.filter((a) => a.status === 'pending').length)
+const doneApps = computed(() => apps.value.filter((a) => !isOpen(a)).slice(0, 20))
+const ORG_LABEL = Object.fromEntries(ORG_TYPES.map((o) => [o.value, o.label]))
+const PERIOD_LABEL = Object.fromEntries(PERIODS.map((p) => [p.value, p.label]))
 const APP_STATUS: Record<string, string> = {
   approved: '已通過',
   rejected: '未通過',
@@ -100,11 +107,11 @@ async function load() {
   try {
     ;[list.value, apps.value] = await Promise.all([getAdminPartners(), getPartnerApplications()])
     for (const a of apps.value) {
-      if (a.status === 'pending' && !reviews.value[a.id]) {
+      if (isOpen(a) && !reviews.value[a.id]) {
         reviews.value[a.id] = {
           partner_id: 0,
           group: 'support',
-          description: a.description.slice(0, 120),
+          description: a.intro.slice(0, 120),
           note: '',
         }
       }
@@ -152,6 +159,18 @@ function reject(a: PartnerApplication) {
   return decide(a, async () => {
     await rejectApplication(a.id, note)
     return '已退回，已寄信通知申請人'
+  })
+}
+
+function askInfo(a: PartnerApplication) {
+  const note = reviews.value[a.id]?.note.trim() ?? ''
+  if (!note) {
+    reviewError.value[a.id] = '請先在「給申請人的備註」寫要補充什麼'
+    return
+  }
+  return decide(a, async () => {
+    await requestApplicationInfo(a.id, note)
+    return '已請申請人補資料，已寄信通知申請人'
   })
 }
 
@@ -277,7 +296,7 @@ function removeMember(userId: number, name: string) {
     <section v-if="list" class="apps-block" aria-labelledby="partner-apps">
       <div class="apps-title">
         <h2 id="partner-apps">待審核</h2>
-        <span v-if="pendingApps.length" class="count">{{ pendingApps.length }}</span>
+        <span v-if="waitingCount" class="count">{{ waitingCount }}</span>
       </div>
       <p v-if="pendingApps.length === 0" class="card block muted">沒有待審核的申請</p>
       <article v-for="a in pendingApps" :key="a.id" class="card app">
@@ -285,17 +304,49 @@ function removeMember(userId: number, name: string) {
           <div>
             <h3>{{ a.name }}</h3>
             <p class="sub">
-              <a :href="a.url" target="_blank" rel="noopener">{{ host(a.url) }}</a>
-              ・申請人
+              {{ ORG_LABEL[a.org_type] }}・<a :href="a.url" target="_blank" rel="noopener">{{
+                host(a.url)
+              }}</a>
+              ・帳號
               <RouterLink :to="`/admin/users?id=${a.user_id}`">{{ a.applicant }}</RouterLink>
-              ・{{ day(a.created_at) }}
+              ・{{ day(a.created_at) }} 送出<template v-if="a.updated_at"
+                >・{{ day(a.updated_at) }} 修改</template
+              >
             </p>
           </div>
           <span class="kind-pill" :style="{ '--kind': badgeColor(a.kind) }">
             {{ badgeLabel(a.kind) }}
           </span>
         </header>
-        <p class="desc">{{ a.description }}</p>
+        <p v-if="a.status === 'needs_info'" class="asked">等申請人補資料：{{ a.review_note }}</p>
+        <p class="intro">{{ a.intro }}</p>
+        <dl class="facts">
+          <dt>可以提供</dt>
+          <dd class="desc">{{ a.description }}</dd>
+          <template v-if="a.wants">
+            <dt>希望得到</dt>
+            <dd class="desc">{{ a.wants }}</dd>
+          </template>
+          <dt>期間</dt>
+          <dd>
+            {{ PERIOD_LABEL[a.period]
+            }}<template v-if="a.start_month">，{{ a.start_month }} 開始</template>
+          </dd>
+          <dt>聯絡人</dt>
+          <dd>
+            {{ a.contact_name }}<template v-if="a.contact_title">・{{ a.contact_title }}</template
+            ><template v-if="a.contact_phone">・{{ a.contact_phone }}</template>
+          </dd>
+          <dt>放徽章</dt>
+          <dd>
+            <a v-if="a.badge_url" :href="a.badge_url" target="_blank" rel="noopener">{{
+              a.badge_url
+            }}</a>
+            <span v-else class="muted">沒有填</span>
+          </dd>
+          <dt>合作夥伴頁</dt>
+          <dd>{{ a.listed ? '要列出' : '不要列出' }}</dd>
+        </dl>
         <div v-if="reviews[a.id]" class="review">
           <label class="field">
             <span>加到</span>
@@ -322,7 +373,7 @@ function removeMember(userId: number, name: string) {
               v-model="reviews[a.id]!.note"
               type="text"
               maxlength="500"
-              placeholder="通過時選填，不通過時必填"
+              placeholder="通過時選填，補資料和不通過時必填"
             />
           </label>
         </div>
@@ -330,6 +381,15 @@ function removeMember(userId: number, name: string) {
         <footer class="app-actions">
           <button type="button" class="plain bad" :disabled="busy" @click="reject(a)">
             不通過
+          </button>
+          <button
+            v-if="a.status === 'pending'"
+            type="button"
+            class="plain"
+            :disabled="busy"
+            @click="askInfo(a)"
+          >
+            請對方補資料
           </button>
           <button type="button" class="btn-highlight" :disabled="busy" @click="approve(a)">
             通過並核發
@@ -596,9 +656,34 @@ function removeMember(userId: number, name: string) {
   background: color-mix(in srgb, var(--kind) 12%, transparent);
   font-size: 0.8125rem;
 }
+.intro {
+  margin: 0.75rem 0;
+}
+.asked {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+.facts dt {
+  color: var(--text-secondary);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .desc {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 0.75rem;
   border-radius: var(--radius);
   background: var(--surface-muted);
   white-space: pre-wrap;

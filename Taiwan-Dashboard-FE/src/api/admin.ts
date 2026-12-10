@@ -755,6 +755,10 @@ export async function approveApplication(
   ))!
 }
 
+export async function requestApplicationInfo(id: number, note: string): Promise<void> {
+  await sendJson('POST', `/admin/partner-applications/${id}/request-info`, { note })
+}
+
 export async function rejectApplication(id: number, note: string): Promise<void> {
   await sendJson('POST', `/admin/partner-applications/${id}/reject`, { note })
 }

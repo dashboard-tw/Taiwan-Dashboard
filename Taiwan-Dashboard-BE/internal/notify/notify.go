@@ -189,6 +189,10 @@ func (n *Notifier) PartnerRejected(userID int64, partner, note string) {
 	n.toUser("partner_rejected", userID, map[string]string{"Partner": partner, "Note": note})
 }
 
+func (n *Notifier) PartnerNeedsInfo(userID int64, partner, note string) {
+	n.toUser("partner_needs_info", userID, map[string]string{"Partner": partner, "Note": note})
+}
+
 func (n *Notifier) FeedbackReplied(userID int64, title, reply, link string) {
 	n.toUser("feedback_replied", userID, map[string]string{"Title": title, "Reply": reply, "Link": link})
 }

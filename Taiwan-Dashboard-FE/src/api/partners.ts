@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { getJson, sendJson } from './client'
-import type { BadgeKind, PartnerKind } from '../lib/partners'
+import type { BadgeKind, OrgType, PartnerKind, PartnerPeriod } from '../lib/partners'
 
 export interface PartnerBadge {
   code: string
@@ -50,32 +50,51 @@ export async function getMyPartners(): Promise<Partner[]> {
   return (await getJson<Partner[]>('/me/partners')).data
 }
 
-export type ApplicationStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn'
+export type ApplicationStatus = 'pending' | 'needs_info' | 'approved' | 'rejected' | 'withdrawn'
 
-export interface PartnerApplication {
+export interface ApplicationInput {
+  org_type: OrgType
+  name: string
+  url: string
+  intro: string
+  contact_name: string
+  contact_title: string
+  contact_phone: string
+  kind: BadgeKind
+  description: string
+  wants: string
+  period: PartnerPeriod
+  start_month: string
+  badge_url: string
+  listed: boolean
+}
+
+export interface PartnerApplication extends ApplicationInput {
   id: number
   user_id?: number
   applicant?: string
-  name: string
-  url: string
-  kind: BadgeKind
-  description: string
   status: ApplicationStatus
   review_note: string
   partner_id: number | null
   badge_code: string
   created_at: string
+  updated_at: string | null
   reviewed_at: string | null
 }
-
-export type ApplicationInput = Pick<PartnerApplication, 'name' | 'url' | 'kind' | 'description'>
 
 export async function getMyApplications(): Promise<PartnerApplication[]> {
   return (await getJson<PartnerApplication[]>('/me/partner-applications')).data
 }
 
-export async function applyPartner(input: ApplicationInput): Promise<void> {
+export async function applyPartner(input: ApplicationInput & { agreed: boolean }): Promise<void> {
   await sendJson('POST', '/me/partner-applications', input)
+}
+
+export async function updateApplication(
+  id: number,
+  input: ApplicationInput & { agreed: boolean },
+): Promise<void> {
+  await sendJson('PUT', `/me/partner-applications/${id}`, input)
 }
 
 export async function withdrawApplication(id: number): Promise<void> {

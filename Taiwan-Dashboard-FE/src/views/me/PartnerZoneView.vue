@@ -13,6 +13,7 @@ import {
   applyPartner,
   getMyApplications,
   getMyPartners,
+  updateApplication,
   withdrawApplication,
   type ApplicationInput,
   type ApplicationStatus,
@@ -22,6 +23,8 @@ import {
 import {
   BADGE_KINDS,
   BADGE_STYLES,
+  ORG_TYPES,
+  PERIODS,
   badgeColor,
   badgeFile,
   badgeLabel,
@@ -33,17 +36,71 @@ usePageTitle('合作夥伴專區')
 const list = ref<Partner[] | null>(null)
 const apps = ref<PartnerApplication[]>([])
 const error = ref('')
-const form = ref<ApplicationInput>({ name: '', url: 'https://', kind: 'ops', description: '' })
+function blank(): ApplicationInput {
+  return {
+    org_type: 'company',
+    name: '',
+    url: 'https://',
+    intro: '',
+    contact_name: '',
+    contact_title: '',
+    contact_phone: '',
+    kind: 'ops',
+    description: '',
+    wants: '',
+    period: 'long',
+    start_month: '',
+    badge_url: '',
+    listed: true,
+  }
+}
+
+const form = ref<ApplicationInput>(blank())
+const agreed = ref(false)
+const editing = ref<number | null>(null)
 const formError = ref('')
 const notice = ref('')
 const busy = ref(false)
-const pending = computed(() => apps.value.some((a) => a.status === 'pending'))
+const open = computed(() =>
+  apps.value.find((a) => a.status === 'pending' || a.status === 'needs_info'),
+)
+const showForm = computed(() => !open.value || editing.value !== null)
 
 const STATUS: Record<ApplicationStatus, string> = {
   pending: '審核中',
+  needs_info: '需要補資料',
   approved: '已通過',
   rejected: '未通過',
   withdrawn: '已撤回',
+}
+
+function edit(a: PartnerApplication) {
+  form.value = {
+    org_type: a.org_type,
+    name: a.name,
+    url: a.url,
+    intro: a.intro,
+    contact_name: a.contact_name,
+    contact_title: a.contact_title,
+    contact_phone: a.contact_phone,
+    kind: a.kind,
+    description: a.description,
+    wants: a.wants,
+    period: a.period,
+    start_month: a.start_month,
+    badge_url: a.badge_url,
+    listed: a.listed,
+  }
+  agreed.value = true
+  editing.value = a.id
+  formError.value = ''
+  notice.value = ''
+}
+
+function cancelEdit() {
+  editing.value = null
+  form.value = blank()
+  agreed.value = false
 }
 
 async function load() {
@@ -60,9 +117,17 @@ async function submit() {
   busy.value = true
   formError.value = ''
   try {
-    await applyPartner(form.value)
-    notice.value = '已送出申請。審核結果會顯示在這裡。'
-    form.value = { name: '', url: 'https://', kind: 'ops', description: '' }
+    const input = { ...form.value, agreed: agreed.value }
+    if (editing.value !== null) {
+      await updateApplication(editing.value, input)
+      notice.value = '已重新送出申請。'
+    } else {
+      await applyPartner(input)
+      notice.value = '已送出申請。'
+    }
+    editing.value = null
+    form.value = blank()
+    agreed.value = false
     await load()
   } catch (e) {
     formError.value = e instanceof ApiError ? e.message : '送出失敗，請稍後再試。'
@@ -176,59 +241,180 @@ function day(iso: string) {
 
     <section v-if="list" class="card block apply-card" aria-labelledby="apply-title">
       <div class="apply-head">
-        <h2 id="apply-title">申請合作夥伴徽章</h2>
-        <p>送出前請先看<RouterLink to="/partners/badge">徽章使用規範</RouterLink>。</p>
-      </div>
-      <ol class="steps">
-        <li><span>1</span>填寫申請</li>
-        <li><span>2</span>本站審核</li>
-        <li><span>3</span>徽章出現在這一頁</li>
-      </ol>
-
-      <p v-if="pending" class="waiting">你有一份申請正在審核。結果會顯示在下方的申請紀錄。</p>
-      <form v-else class="apply" @submit.prevent="submit">
-        <div class="two">
-          <label class="field">
-            <span>單位或個人名稱</span>
-            <input v-model="form.name" type="text" maxlength="60" required />
-          </label>
-          <label class="field">
-            <span>網站網址</span>
-            <input v-model="form.url" type="url" maxlength="200" required />
-          </label>
+        <div>
+          <h2 id="apply-title">{{ editing !== null ? '修改申請' : '申請成為合作夥伴' }}</h2>
+          <p>送出後我們會寄信跟你聯絡。</p>
         </div>
-        <fieldset class="kinds">
-          <legend>合作類別</legend>
-          <label
-            v-for="k in BADGE_KINDS"
-            :key="k.kind"
-            class="kind"
-            :class="{ on: form.kind === k.kind }"
-          >
-            <input v-model="form.kind" type="radio" name="kind" :value="k.kind" />
-            <span class="swatch" :style="{ background: k.color }" aria-hidden="true"></span>
-            <span>
-              <strong>{{ k.label }}</strong>
-              <small>{{ k.short }}</small>
+      </div>
+
+      <div v-if="open && editing === null" class="waiting" :class="open.status">
+        <template v-if="open.status === 'needs_info'">
+          <strong>「{{ open.name }}」的申請需要補充資料</strong>
+          <p class="ask">{{ open.review_note }}</p>
+          <div class="waiting-actions">
+            <button type="button" class="btn-highlight" @click="edit(open)">修改申請</button>
+            <button type="button" class="plain" @click="withdraw(open)">撤回申請</button>
+          </div>
+        </template>
+        <template v-else>
+          <strong>「{{ open.name }}」的申請正在審核</strong>
+          <p>{{ day(open.updated_at ?? open.created_at) }} 送出</p>
+          <div class="waiting-actions">
+            <button type="button" class="plain" @click="edit(open)">修改申請</button>
+            <button type="button" class="plain" @click="withdraw(open)">撤回申請</button>
+          </div>
+        </template>
+      </div>
+
+      <form v-if="showForm" class="apply" @submit.prevent="submit">
+        <section class="sec" aria-labelledby="sec-who">
+          <h3 id="sec-who">關於你們</h3>
+          <fieldset class="orgs">
+            <legend>身分</legend>
+            <label
+              v-for="o in ORG_TYPES"
+              :key="o.value"
+              class="org"
+              :class="{ on: form.org_type === o.value }"
+            >
+              <input v-model="form.org_type" type="radio" name="org_type" :value="o.value" />{{
+                o.label
+              }}
+            </label>
+          </fieldset>
+          <div class="two">
+            <label class="field">
+              <span>名稱</span>
+              <input v-model="form.name" type="text" maxlength="60" required />
+            </label>
+            <label class="field">
+              <span>網站</span>
+              <input v-model="form.url" type="url" maxlength="200" required />
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-top">
+              介紹
+              <small aria-hidden="true">{{ form.intro.length }} / 300</small>
             </span>
+            <textarea
+              v-model="form.intro"
+              rows="2"
+              maxlength="300"
+              placeholder="一兩句話就好"
+              required
+            ></textarea>
           </label>
-        </fieldset>
-        <label class="field">
-          <span class="field-top">
-            合作內容
-            <small aria-hidden="true">{{ form.description.length }} / 1000</small>
-          </span>
-          <textarea
-            v-model="form.description"
-            rows="5"
-            maxlength="1000"
-            placeholder="你提供了什麼，或打算怎麼合作"
-            required
-          ></textarea>
-        </label>
+        </section>
+
+        <section class="sec" aria-labelledby="sec-contact">
+          <h3 id="sec-contact">聯絡人</h3>
+          <div class="two">
+            <label class="field">
+              <span>姓名</span>
+              <input
+                v-model="form.contact_name"
+                type="text"
+                maxlength="60"
+                autocomplete="name"
+                required
+              />
+            </label>
+            <label class="field">
+              <span>職稱<em>選填</em></span>
+              <input
+                v-model="form.contact_title"
+                type="text"
+                maxlength="60"
+                autocomplete="organization-title"
+              />
+            </label>
+            <label class="field">
+              <span>電話<em>選填</em></span>
+              <input v-model="form.contact_phone" type="tel" maxlength="30" autocomplete="tel" />
+            </label>
+          </div>
+          <p class="hint">通知會寄到你登入帳號的 Email。</p>
+        </section>
+
+        <section class="sec" aria-labelledby="sec-how">
+          <h3 id="sec-how">想怎麼合作</h3>
+          <fieldset class="kinds">
+            <legend>合作類別</legend>
+            <label
+              v-for="k in BADGE_KINDS"
+              :key="k.kind"
+              class="kind"
+              :class="{ on: form.kind === k.kind }"
+            >
+              <input v-model="form.kind" type="radio" name="kind" :value="k.kind" />
+              <span class="swatch" :style="{ background: k.color }" aria-hidden="true"></span>
+              <span>
+                <strong>{{ k.label }}</strong>
+                <small>{{ k.short }}</small>
+              </span>
+            </label>
+          </fieldset>
+          <label class="field">
+            <span class="field-top">
+              可以提供的內容
+              <small aria-hidden="true">{{ form.description.length }} / 1000</small>
+            </span>
+            <textarea
+              v-model="form.description"
+              rows="4"
+              maxlength="1000"
+              placeholder="例如哪些資料、多少雲端額度"
+              required
+            ></textarea>
+          </label>
+          <label class="field">
+            <span class="field-top">
+              <span>想要的回饋<em>選填</em></span>
+              <small aria-hidden="true">{{ form.wants.length }} / 1000</small>
+            </span>
+            <textarea v-model="form.wants" rows="2" maxlength="1000"></textarea>
+          </label>
+          <div class="two">
+            <label class="field">
+              <span>合作期間</span>
+              <select v-model="form.period">
+                <option v-for="p in PERIODS" :key="p.value" :value="p.value">{{ p.label }}</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>預計開始<em>選填</em></span>
+              <input v-model="form.start_month" type="month" />
+            </label>
+          </div>
+        </section>
+
+        <section class="sec" aria-labelledby="sec-public">
+          <h3 id="sec-public">公開方式</h3>
+          <label class="field">
+            <span>會放徽章的網址<em>選填</em></span>
+            <input v-model="form.badge_url" type="url" maxlength="200" placeholder="https://" />
+          </label>
+          <label class="check">
+            <input v-model="form.listed" type="checkbox" />通過後列在本站的合作夥伴頁
+          </label>
+          <label class="check">
+            <input v-model="agreed" type="checkbox" required />我已閱讀<RouterLink
+              to="/partners/badge"
+              target="_blank"
+              >徽章使用規範</RouterLink
+            >
+          </label>
+        </section>
+
         <p v-if="formError" class="notice bad" role="alert">{{ formError }}</p>
         <div class="submit">
-          <button type="submit" class="btn-highlight" :disabled="busy">送出申請</button>
+          <button v-if="editing !== null" type="button" class="plain" @click="cancelEdit">
+            取消
+          </button>
+          <button type="submit" class="btn-highlight" :disabled="busy">
+            {{ editing !== null ? '重新送出' : '送出申請' }}
+          </button>
         </div>
       </form>
     </section>
@@ -277,7 +463,7 @@ function day(iso: string) {
             </div>
             <p v-if="a.review_note" class="note">{{ a.review_note }}</p>
             <button
-              v-if="a.status === 'pending'"
+              v-if="a.status === 'pending' || a.status === 'needs_info'"
               type="button"
               class="plain withdraw"
               @click="withdraw(a)"
@@ -299,51 +485,112 @@ function day(iso: string) {
 .apply-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  align-items: baseline;
+  gap: 1rem 2rem;
+  align-items: flex-start;
   justify-content: space-between;
+  padding-bottom: 1.25rem;
+}
+.apply-head > div {
+  flex: 1 1 20em;
 }
 .apply-head h2 {
-  margin: 0;
+  margin: 0 0 0.375rem;
 }
 .apply-head p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.875rem;
 }
-.steps {
+.waiting {
+  margin: 0 0 0.5rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.waiting.needs_info {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid var(--accent);
+}
+.waiting p {
+  margin: 0.375rem 0 0;
+  color: var(--text-secondary);
+}
+.waiting .ask {
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+.waiting-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.sec {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.sec h3 {
+  margin: 0;
+}
+.hint {
+  margin: -0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+.field em,
+.kinds legend em {
+  margin-left: 0.5rem;
+  color: var(--text-muted);
+  font-style: normal;
+  font-size: 0.8125rem;
+}
+.field select {
+  padding: 0.5rem 0.625rem;
+  font-size: 1rem;
+}
+.orgs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  margin: 1rem 0 1.5rem;
-  padding: 0 0 1rem;
-  list-style: none;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-secondary);
-  font-size: 0.875rem;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.steps li {
+.orgs legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.org {
+  position: relative;
+  padding: 0.3rem 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.org.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.org input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.org:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.check {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-}
-.steps span {
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 0.75rem;
-}
-.waiting {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-  color: var(--text-primary);
+  font-size: 0.9375rem;
 }
 .apply-card {
   margin-top: 1rem;
@@ -435,7 +682,10 @@ function day(iso: string) {
 }
 .submit {
   display: flex;
+  gap: 0.5rem;
   justify-content: flex-end;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
 }
 .submit button {
   padding: 0.5rem 1.5rem;
@@ -513,7 +763,8 @@ function day(iso: string) {
   background: var(--surface-muted);
   color: var(--text-secondary);
 }
-.status.pending {
+.status.pending,
+.status.needs_info {
   background: var(--accent-soft);
   color: var(--accent);
 }
