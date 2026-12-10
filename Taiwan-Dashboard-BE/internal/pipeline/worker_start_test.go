@@ -53,3 +53,18 @@ func TestStartLaterDoesNotBlockOtherJobs(t *testing.T) {
 	cancel()
 	<-done
 }
+
+type longPipeline struct{ timeout time.Duration }
+
+func (longPipeline) Dataset() Dataset                         { return Dataset{ID: "long"} }
+func (longPipeline) Run(context.Context, Env) (Result, error) { return Result{}, nil }
+func (p longPipeline) RunTimeout() time.Duration              { return p.timeout }
+
+func TestLongPipelinesStartLater(t *testing.T) {
+	if !startLater(longPipeline{2 * time.Hour}) {
+		t.Fatal("跑兩小時的資料集應該在背景補跑")
+	}
+	if startLater(longPipeline{5 * time.Minute}) {
+		t.Fatal("一般資料集不該在背景補跑")
+	}
+}

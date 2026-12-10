@@ -50,9 +50,13 @@ func PipelineJob(r *Runner, p Pipeline, s Schedule) Job {
 	}
 }
 
+// 會跑很久的資料集也在背景補跑，不擋住其他資料集
 func startLater(p Pipeline) bool {
-	l, ok := p.(interface{ StartLater() bool })
-	return ok && l.StartLater()
+	if l, ok := p.(interface{ StartLater() bool }); ok && l.StartLater() {
+		return true
+	}
+	t, ok := p.(interface{ RunTimeout() time.Duration })
+	return ok && t.RunTimeout() > 10*time.Minute
 }
 
 // Processing 表示資料集暫停抓取，前端顯示「資料來源處理中」
