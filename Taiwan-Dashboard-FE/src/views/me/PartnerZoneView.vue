@@ -174,7 +174,7 @@ function day(iso: string) {
 
 <template>
   <div class="page">
-    <h1 class="page-title"><span class="mi" aria-hidden="true">groups</span>合作夥伴專區</h1>
+    <h1 class="page-title"><span class="mi" aria-hidden="true">handshake</span>合作夥伴專區</h1>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
     <p v-else-if="!list" class="muted wait">載入中…</p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
