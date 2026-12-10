@@ -12,17 +12,8 @@ const CHECK_MS = 60_000
 const alerts = ref<string[]>([])
 const loaded = ref(false)
 let started = false
-let testing = false
-
-// 警報測試頁用：只改這個分頁的畫面，重新整理就恢復
-export function setTestAlerts(list: string[] | null) {
-  testing = list !== null
-  alerts.value = list ?? []
-  if (!testing) void check()
-}
 
 async function check() {
-  if (testing) return
   try {
     const r = await getComponentData('disaster-active', 'data', {}, true)
     alerts.value = ((r.data as Series[])[0]?.data ?? []).map((p) => String(p.x))

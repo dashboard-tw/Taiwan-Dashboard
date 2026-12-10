@@ -424,7 +424,8 @@ func dropUnusedImages(c *gin.Context, dbh *sql.DB, dir string, names ...string) 
 		err := db.AsSystem(ctx, dbh, func(tx *sql.Tx) error {
 			return tx.QueryRowContext(ctx, `
 				SELECT EXISTS (SELECT 1 FROM app.showcase_app
-				                WHERE image = $1 OR screenshot = $1 OR published->>'image' = $1 OR published->>'screenshot' = $1)`, name).Scan(&used)
+				                WHERE image = $1 OR screenshot = $1 OR published->>'image' = $1 OR published->>'screenshot' = $1)
+				    OR EXISTS (SELECT 1 FROM app.partner WHERE logo = $1)`, name).Scan(&used)
 		})
 		if err == nil && !used {
 			removeAppImage(dir, name)

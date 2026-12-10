@@ -4,16 +4,48 @@
 
 export type PartnerKind = 'founder' | 'data' | 'hosting' | 'tech' | 'support' | 'referral' | 'other'
 
-export interface Partner {
-  name: string
-  kind: PartnerKind
+export type BadgeKind = 'ops' | 'data' | 'tech'
+
+export const BADGE_KINDS: {
+  kind: BadgeKind
+  label: string
   desc: string
-  url?: string
-  logo?: string
-  logoWidth?: number
-  logoHeight?: number
-  round?: boolean
+  short: string
+  color: string
+}[] = [
+  {
+    kind: 'ops',
+    label: '營運協力',
+    desc: '支持本站營運的單位',
+    short: '支持本站營運',
+    color: '#6a3fb0',
+  },
+  {
+    kind: 'data',
+    label: '資料協力',
+    desc: '提供或協助整理資料的單位',
+    short: '提供或整理資料',
+    color: '#1f5fb8',
+  },
+  {
+    kind: 'tech',
+    label: '技術協力',
+    desc: '提供主機、工具或技術的單位',
+    short: '主機、工具或技術',
+    color: '#8a5a00',
+  },
+]
+
+export function badgeColor(kind: BadgeKind) {
+  return BADGE_KINDS.find((k) => k.kind === kind)?.color ?? 'var(--border-strong)'
 }
+
+export const BADGE_STYLES = [
+  { style: 'light', label: '淺色版', use: '白色或淺色背景', dark: false },
+  { style: 'dark', label: '深色版', use: '黑色或深色背景', dark: true },
+  { style: 'black', label: '黑色單色版', use: '淺色背景、黑白印刷', dark: false },
+  { style: 'white', label: '白色單色版', use: '深色背景', dark: true },
+] as const
 
 export const PARTNER_KINDS: { kind: PartnerKind; label: string }[] = [
   { kind: 'founder', label: '發起與維護' },
@@ -25,39 +57,42 @@ export const PARTNER_KINDS: { kind: PartnerKind; label: string }[] = [
   { kind: 'other', label: '其他' },
 ]
 
-export const PARTNERS: Partner[] = [
-  {
-    name: '雲際科技工作室',
-    kind: 'founder',
-    desc: '發起臺灣儀表板，負責網站的開發、資料整理與日常維護。',
-    url: 'https://cloudxact.com/',
-    logo: '/partners/cloudxact.svg',
-    logoWidth: 40,
-    logoHeight: 40,
-  },
-  {
-    name: 'Kevin',
-    kind: 'founder',
-    desc: '雲際科技工作室創辦人，學生開發者。',
-    url: 'https://kevin.com.tw/',
-    logo: '/partners/kevin.webp',
-    logoWidth: 56,
-    logoHeight: 56,
-    round: true,
-  },
-  {
-    name: 'NothingHost',
-    kind: 'support',
-    desc: '支持臺灣儀表板的營運，協助網站持續提供免費的資料與服務。',
-    url: 'https://nothinghost.net/',
-    logo: '/partners/nothinghost.png',
-    logoWidth: 40,
-    logoHeight: 40,
-  },
-]
-
-export function partnerGroups(list: Partner[] = PARTNERS) {
-  return PARTNER_KINDS.map((k) => ({ ...k, items: list.filter((p) => p.kind === k.kind) })).filter(
+export function partnerGroups<T extends { group: PartnerKind }>(list: T[]) {
+  return PARTNER_KINDS.map((k) => ({ ...k, items: list.filter((p) => p.group === k.kind) })).filter(
     (g) => g.items.length > 0,
+  )
+}
+
+export function badgeLabel(kind: BadgeKind) {
+  return BADGE_KINDS.find((k) => k.kind === kind)?.label ?? ''
+}
+
+export function badgeFile(kind: BadgeKind | 'supporter', style: string) {
+  return `/badges/partners/dashboard-tw-${kind}-${style}.svg`
+}
+
+export function badgeSnippet(code: string, kind: BadgeKind, popup: boolean, name = '') {
+  const href = `https://dashboard.tw/partners/badge/${code}`
+  const title = `這是臺灣儀表板的合作夥伴${name ? `：${name}` : ''}&#10;合作類別：${badgeLabel(kind)}&#10;點徽章查看認證內容`
+  const open = popup
+    ? `\n   onclick="window.open(this.href,'dtw-badge','width=480,height=640');return false;"`
+    : ' target="_blank"'
+  return (
+    `<a href="${href}" title="${title}"${open}>\n` +
+    `  <img src="(你下載的徽章位置)" width="180" height="28" alt="${badgeLabel(kind)}｜臺灣儀表板" />\n` +
+    `</a>`
+  )
+}
+
+export const SUPPORTER_SIZE = { width: 141, height: 28 }
+
+export const SUPPORTER_ZIP = '/badges/partners/dashboard-tw-supporter.zip'
+
+export function supporterSnippet(markdown: boolean) {
+  if (markdown) return '[![我支持臺灣儀表板](你下載的徽章位置)](https://dashboard.tw/)'
+  return (
+    `<a href="https://dashboard.tw/" title="我支持臺灣儀表板" target="_blank">\n` +
+    `  <img src="(你下載的徽章位置)" width="${SUPPORTER_SIZE.width}" height="${SUPPORTER_SIZE.height}" alt="我支持臺灣儀表板" />\n` +
+    `</a>`
   )
 }

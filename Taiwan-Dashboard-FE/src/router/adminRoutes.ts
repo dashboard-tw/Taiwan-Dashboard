@@ -32,6 +32,11 @@ export const adminRoute: RouteRecordRaw = {
       props: true,
     },
     {
+      path: 'partners',
+      name: 'admin-partners',
+      component: () => import('../views/admin/AdminPartnersView.vue'),
+    },
+    {
       path: 'users',
       name: 'admin-users',
       component: () => import('../views/admin/AdminUsersView.vue'),
@@ -70,11 +75,6 @@ export const adminRoute: RouteRecordRaw = {
       path: 'reservoirs',
       name: 'admin-reservoirs',
       component: () => import('../views/admin/AdminReservoirsView.vue'),
-    },
-    {
-      path: 'alert-sounds',
-      name: 'admin-alert-sounds',
-      component: () => import('../views/admin/AdminAlertSoundsView.vue'),
     },
     {
       path: 'power-units',

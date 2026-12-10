@@ -66,38 +66,10 @@ export async function unlockAudio(): Promise<boolean> {
   return c.state === 'running'
 }
 
-// 管理員在後台上傳的自訂音效優先，沒有就用內建的鐘聲提示音
-const custom = new Map<AlertKind, AudioBuffer | null>()
-
-async function loadBuffer(c: AudioContext, url: string): Promise<AudioBuffer | null> {
-  try {
-    const r = await fetch(url)
-    if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio/')) return null
-    return await c.decodeAudioData(await r.arrayBuffer())
-  } catch {
-    return null
-  }
-}
-
-async function customBuffer(c: AudioContext, kind: AlertKind): Promise<AudioBuffer | null> {
-  if (custom.has(kind)) return custom.get(kind)!
-  const buf = await loadBuffer(c, `/api/v1/alert-sounds/${kind}`)
-  custom.set(kind, buf)
-  return buf
-}
-
 // 播放對應災害的音效，回傳音效長度（秒）
 export async function playEffect(kind: AlertKind): Promise<number> {
   const c = audio()
   if (!c || c.state !== 'running') return 0
-  const buf = await customBuffer(c, kind)
-  if (buf) {
-    const src = c.createBufferSource()
-    src.buffer = buf
-    src.connect(master!)
-    src.start()
-    return buf.duration
-  }
   return synthEffect(c, kind)
 }
 

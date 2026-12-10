@@ -167,6 +167,10 @@ func TestAdminSensitiveNeedsRecentSignIn(t *testing.T) {
 		{"DELETE", "/api/v1/admin/channels/1"},
 		{"PUT", "/api/v1/admin/components/x"},
 		{"DELETE", "/api/v1/admin/users/1/api-key"},
+		{"POST", "/api/v1/admin/partners/1/badges"},
+		{"POST", "/api/v1/admin/partner-badges/ZPWFZJNREZPU/revoke"},
+		{"POST", "/api/v1/admin/partners/1/members"},
+		{"POST", "/api/v1/admin/partner-applications/1/approve"},
 	} {
 		w := e.send(ep[0], ep[1], admin, "{}")
 		if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "reauth_required") {

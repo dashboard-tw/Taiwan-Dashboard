@@ -181,6 +181,14 @@ func (n *Notifier) AppReviewed(userID int64, app, action, note string) {
 	n.toUser(key, userID, map[string]string{"App": app, "Note": note})
 }
 
+func (n *Notifier) PartnerApproved(userID int64, partner, kind, code, note string) {
+	n.toUser("partner_approved", userID, map[string]string{"Partner": partner, "Kind": kind, "Code": code, "Note": note})
+}
+
+func (n *Notifier) PartnerRejected(userID int64, partner, note string) {
+	n.toUser("partner_rejected", userID, map[string]string{"Partner": partner, "Note": note})
+}
+
 func (n *Notifier) FeedbackReplied(userID int64, title, reply, link string) {
 	n.toUser("feedback_replied", userID, map[string]string{"Title": title, "Reply": reply, "Link": link})
 }

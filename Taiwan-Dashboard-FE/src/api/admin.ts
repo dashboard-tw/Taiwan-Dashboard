@@ -2,11 +2,13 @@
 // Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { getJson, sendJson as send } from './client'
+import { API_BASE, ApiError, getJson, sendJson as send } from './client'
 import { askReauth } from '../lib/reauth'
 import type { DataShape, Scope, Topic } from './types'
 import type { MyApp } from './apps'
 import type { FeedbackDetail, FeedbackStatus } from './feedback'
+import type { Partner, PartnerApplication } from './partners'
+import type { BadgeKind, PartnerKind } from '../lib/partners'
 
 async function sendJson<T>(method: string, path: string, body?: unknown): Promise<T | null> {
   try {
@@ -671,4 +673,88 @@ export async function getReplySignature(): Promise<ReplySignature> {
 
 export async function setReplySignature(signature: string): Promise<ReplySignature> {
   return (await sendJson<ReplySignature>('PUT', '/admin/reply-signature', { signature }))!
+}
+
+export interface PartnerInput {
+  name: string
+  group: PartnerKind
+  description: string
+  url: string
+  logo: string
+  logo_round: boolean
+  listed: boolean
+  sort: number
+}
+
+export async function getAdminPartners(): Promise<Partner[]> {
+  return (await getJson<Partner[]>('/admin/partners')).data
+}
+
+export async function createPartner(input: PartnerInput): Promise<number> {
+  return (await sendJson<{ id: number }>('POST', '/admin/partners', input))!.id
+}
+
+export async function updatePartner(id: number, input: PartnerInput): Promise<void> {
+  await sendJson('PUT', `/admin/partners/${id}`, input)
+}
+
+export async function deletePartner(id: number): Promise<void> {
+  await sendJson('DELETE', `/admin/partners/${id}`)
+}
+
+export async function uploadPartnerLogo(id: number, file: File): Promise<string> {
+  const res = await fetch(`${API_BASE}/admin/partners/${id}/logo`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    const err = new ApiError(
+      res.status,
+      body?.error?.code ?? 'error',
+      body?.error?.message ?? '上傳失敗',
+    )
+    askReauth(err, location.pathname + location.search)
+    throw err
+  }
+  return ((await res.json()) as { data: { logo: string } }).data.logo
+}
+
+export async function issueBadge(partnerId: number, kind: BadgeKind): Promise<string> {
+  return (await sendJson<{ code: string }>('POST', `/admin/partners/${partnerId}/badges`, {
+    kind,
+  }))!.code
+}
+
+export async function revokeBadge(code: string, reason: string): Promise<void> {
+  await sendJson('POST', `/admin/partner-badges/${code}/revoke`, { reason })
+}
+
+export async function addPartnerMember(partnerId: number, userId: number): Promise<void> {
+  await sendJson('POST', `/admin/partners/${partnerId}/members`, { user_id: userId })
+}
+
+export async function removePartnerMember(partnerId: number, userId: number): Promise<void> {
+  await sendJson('DELETE', `/admin/partners/${partnerId}/members/${userId}`)
+}
+
+export async function getPartnerApplications(): Promise<PartnerApplication[]> {
+  return (await getJson<PartnerApplication[]>('/admin/partner-applications')).data
+}
+
+export async function approveApplication(
+  id: number,
+  input: { partner_id: number; group: PartnerKind; description: string; note: string },
+): Promise<{ partner_id: number; code: string; existing: boolean }> {
+  return (await sendJson<{ partner_id: number; code: string; existing: boolean }>(
+    'POST',
+    `/admin/partner-applications/${id}/approve`,
+    input,
+  ))!
+}
+
+export async function rejectApplication(id: number, note: string): Promise<void> {
+  await sendJson('POST', `/admin/partner-applications/${id}/reject`, { note })
 }

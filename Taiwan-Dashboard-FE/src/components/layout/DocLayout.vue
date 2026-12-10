@@ -7,7 +7,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { PARTNERS } from '../../lib/partners'
 
 const route = useRoute()
 const nav = ref<HTMLElement | null>(null)
@@ -33,7 +32,7 @@ const groups = [
       { to: '/about/archive', label: '歷史紀錄' },
       { to: '/about/sources', label: '資料來源與授權' },
       { to: '/about/contact', label: '聯絡我們' },
-      ...(PARTNERS.length ? [{ to: '/about/partners', label: '合作夥伴' }] : []),
+      { to: '/about/partners', label: '合作夥伴' },
     ],
   },
   {
@@ -41,6 +40,7 @@ const groups = [
     items: [
       { to: '/privacy', label: '隱私權政策' },
       { to: '/terms', label: '使用條款' },
+      { to: '/partners/badge', label: '合作夥伴徽章' },
     ],
   },
   {

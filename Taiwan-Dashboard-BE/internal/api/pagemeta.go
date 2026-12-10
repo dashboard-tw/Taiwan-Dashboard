@@ -32,6 +32,7 @@ var staticPages = map[string]pageInfo{
 	"/about/sources":       {"資料來源與授權", "本站使用的政府開放資料、提供機關與更新頻率。"},
 	"/about/contact":       {"聯絡我們", "用 Email、Discord 或 LINE 官方帳號聯絡臺灣儀表板。"},
 	"/about/partners":      {"合作夥伴", "協助臺灣儀表板運作的單位和個人。"},
+	"/partners/badge":      {"合作夥伴徽章", "臺灣儀表板支持者徽章的下載，以及合作夥伴徽章的用途和使用規範。"},
 	"/developers":          {"開放資料 API", "免費申請 API 憑證，取得儀表板整理好的即時與歷史資料。"},
 	"/developers/sdk":      {"官方套件｜開放資料 API", "用官方套件串接臺灣儀表板的開放資料 API，支援 JavaScript 與 TypeScript。"},
 	"/showcase/app":        {"應用活化・App", "使用臺灣儀表板開放資料 API 做成的 App。"},

@@ -32,6 +32,7 @@ const PROTECTED: [string, RegExp, string][] = [
   ['DELETE', /^\/me\/api-clients\/\d+$/, 'account'],
   ['DELETE', /^\/me\/oauth-apps\/\d+$/, 'account'],
   ['DELETE', /^\/me\/devices(\/\d+)?$/, 'account'],
+  ['POST', /^\/me\/partner-applications$/, 'account'],
 ]
 
 export function turnstileAction(method: string, path: string): string {

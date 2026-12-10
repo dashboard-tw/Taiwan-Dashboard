@@ -11,7 +11,8 @@ import IntroVideo from '../components/IntroVideo.vue'
 import DocLayout from '../components/layout/DocLayout.vue'
 import BrandIcon from '../components/BrandIcon.vue'
 import { feedbackOpen } from '../lib/features'
-import { PARTNERS, partnerGroups } from '../lib/partners'
+import { partnerGroups } from '../lib/partners'
+import { getPartners, type Partner } from '../api/partners'
 
 type Section = 'site' | 'archive' | 'sources' | 'contact' | 'partners'
 const props = defineProps<{ section?: Section }>()
@@ -28,11 +29,21 @@ const CARDS = [
   { to: '/about/archive', title: '歷史紀錄', desc: '官方只公布最新值的資料' },
   { to: '/about/sources', title: '資料來源與授權', desc: '每筆資料來自哪個機關' },
   { to: '/about/contact', title: '聯絡我們', desc: 'Email、Discord 和 LINE' },
-  ...(PARTNERS.length
-    ? [{ to: '/about/partners', title: '合作夥伴', desc: '一起做這個網站的人' }]
-    : []),
+  { to: '/about/partners', title: '合作夥伴', desc: '一起做這個網站的人' },
 ]
-const partners = partnerGroups()
+const partnerList = ref<Partner[] | null>(null)
+const partnerError = ref(false)
+const partners = computed(() => partnerGroups(partnerList.value ?? []))
+watch(
+  () => props.section,
+  (s) => {
+    if (s !== 'partners' || partnerList.value) return
+    getPartners()
+      .then((list) => (partnerList.value = list))
+      .catch(() => (partnerError.value = true))
+  },
+  { immediate: true },
+)
 
 usePageTitle(() => (props.section ? TITLES[props.section] : '關於'))
 
@@ -907,28 +918,29 @@ const shown = computed(() => {
           臺灣儀表板是一項社會公益專案，靠的是許多單位和個人一起完成。有人提供資料，有人協助主機和技術，也有人支持本站繼續運作。
         </p>
         <p>謝謝每一位合作夥伴的支持與幫助。</p>
+        <p v-if="partnerError" role="alert">合作夥伴名單載入失敗，請稍後再試。</p>
         <template v-for="g in partners" :key="g.kind">
           <h2>{{ g.label }}</h2>
           <ul class="partners">
-            <li v-for="p in g.items" :key="p.name">
+            <li v-for="p in g.items" :key="p.id">
               <component
                 :is="p.url ? 'a' : 'div'"
                 :href="p.url"
                 :rel="p.url ? 'noopener' : undefined"
                 class="partner"
-                :class="{ 'no-logo': !p.logo }"
+                :class="{ 'no-logo': !p.logo_url }"
               >
                 <img
-                  v-if="p.logo"
-                  :src="p.logo"
+                  v-if="p.logo_url"
+                  :src="p.logo_url"
                   :alt="p.name"
-                  :width="p.logoWidth"
-                  :height="p.logoHeight"
+                  :width="p.logo_round ? 56 : 40"
+                  :height="p.logo_round ? 56 : 40"
                   class="partner-logo"
-                  :class="{ round: p.round }"
+                  :class="{ round: p.logo_round }"
                 />
                 <strong>{{ p.name }}</strong>
-                <span>{{ p.desc }}</span>
+                <span>{{ p.description }}</span>
               </component>
             </li>
           </ul>

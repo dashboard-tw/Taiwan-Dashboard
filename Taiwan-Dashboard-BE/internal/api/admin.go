@@ -35,9 +35,6 @@ func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps, version string
 		all: &runAll{}, imageDir: a.ImageDir, notify: a.Notify, hooks: a.Hooks, sealer: sealerOf(a.Store), site: siteOf(a.Origins)}
 	recent := recentSignIn(a.Store)
 	g.GET("/overview", h.overview)
-	g.GET("/alert-sounds", h.alertSounds)
-	g.PUT("/alert-sounds/:kind", recent, h.uploadAlertSound)
-	g.DELETE("/alert-sounds/:kind", recent, h.deleteAlertSound)
 	g.GET("/mail-templates", h.mailTemplates)
 	g.PUT("/mail-templates/:key", recent, h.updateMailTemplate)
 	g.POST("/mail-templates/:key/preview", h.previewMailTemplate)
@@ -84,6 +81,7 @@ func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps, version string
 	g.GET("/components/:slug/versions", h.componentVersions)
 	g.GET("/components/:slug/versions/:version", h.componentVersion)
 	g.POST("/components/:slug/versions/:version/restore", recent, h.restoreVersion)
+	registerAdminPartners(g, h, recent)
 }
 
 type adminHandlers struct {

@@ -11,17 +11,8 @@ const CHECK_MS = 60_000
 const warnings = ref<string[]>([])
 const loaded = ref(false)
 let started = false
-let testing = false
-
-// 警報測試頁用：只改這個分頁的畫面，重新整理就恢復
-export function setTestTyphoon(list: string[] | null) {
-  testing = list !== null
-  warnings.value = list ?? []
-  if (!testing) void check()
-}
 
 async function check() {
-  if (testing) return
   try {
     const r = await getComponentData('typhoon-warning-now', 'data', {}, true)
     warnings.value = ((r.data as Series[])[0]?.data ?? []).map((p) => String(p.x))

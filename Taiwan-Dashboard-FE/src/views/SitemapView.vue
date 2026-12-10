@@ -43,6 +43,7 @@ const about = [
   { to: '/about', label: '關於' },
   { to: '/about/sources', label: '資料來源與授權' },
   { to: '/about/partners', label: '合作夥伴' },
+  { to: '/partners/badge', label: '合作夥伴徽章' },
   { to: '/privacy', label: '隱私權政策' },
   { to: '/terms', label: '使用條款' },
 ]

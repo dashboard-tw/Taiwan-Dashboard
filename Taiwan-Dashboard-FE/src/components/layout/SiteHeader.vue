@@ -143,6 +143,11 @@ const section = computed(() =>
             </RouterLink>
           </li>
           <li>
+            <RouterLink to="/me/partner" @click="menuOpen = false">
+              <span class="mi" aria-hidden="true">handshake</span>合作夥伴專區
+            </RouterLink>
+          </li>
+          <li>
             <RouterLink to="/me" @click="menuOpen = false">
               <span class="mi" aria-hidden="true">manage_accounts</span>我的帳號
             </RouterLink>

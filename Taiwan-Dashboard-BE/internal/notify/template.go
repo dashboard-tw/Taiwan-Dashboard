@@ -61,6 +61,8 @@ var Vars = map[string][]Var{
 	"app_submitted":    {{"App", "應用名稱", "雨天出門提醒"}, {"Author", "投稿者", "王小明"}},
 	"app_resubmitted":  {{"App", "應用名稱", "雨天出門提醒"}, {"Author", "投稿者", "王小明"}},
 	"feedback_replied": {{"Title", "意見標題", "各縣市太陽光電設置容量"}, {"Reply", "回覆內容", "已經加到能源儀表板"}, {"Link", "意見網址", "https://dashboard.tw/feedback/42"}},
+	"partner_approved": {{"Partner", "合作夥伴名稱", "開放資料社"}, {"Kind", "合作類別", "資料協力"}, {"Code", "徽章代碼", "2YN36HNA4RC9"}, {"Note", "審核備註", "歡迎加入"}},
+	"partner_rejected": {{"Partner", "合作夥伴名稱", "開放資料社"}, {"Note", "不通過原因", "網址無法開啟"}},
 	"footer":           {},
 }
 

@@ -85,6 +85,8 @@ func NewRouter(deps Deps) *gin.Engine {
 		registerMe(v1, deps.Auth)
 		registerAdmin(v1, deps.Auth, deps.Admin, deps.Version)
 		v1.GET("/apps", publicApps(deps.Auth.Store.DB))
+		v1.GET("/partners", allowParams(), publicPartners(deps.Auth.Store.DB))
+		v1.GET("/partners/badges/:code", allowParams(), publicBadge(deps.Auth.Store.DB))
 		v1.GET("/feedback/options", feedbackOptions)
 		v1.GET("/feedback", publicFeedback(deps.Auth.Store.DB))
 		v1.GET("/feedback/:id", publicFeedbackDetail(deps.Auth.Store.DB))
@@ -130,7 +132,6 @@ func NewRouter(deps Deps) *gin.Engine {
 		screenGroup.POST("/presence", newPresence(deps.Screen.App).handle)
 		if deps.ImageDir != "" {
 			registerImages(screenGroup, deps.ImageDir)
-			registerAlertSounds(screenGroup, deps.ImageDir)
 		} else if deps.ImageProxy != nil {
 			registerImageProxy(screenGroup, deps.ImageProxy)
 		}

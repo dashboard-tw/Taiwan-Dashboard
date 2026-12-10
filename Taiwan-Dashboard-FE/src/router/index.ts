@@ -9,7 +9,6 @@ import { EXTRA_DASHBOARDS, TOPICS } from '../lib/topics'
 import { isChunkError, reloadForNewBuild } from '../lib/staleBuild'
 import { allowAnalytics } from '../lib/track'
 import { feedbackOpen } from '../lib/features'
-import { PARTNERS } from '../lib/partners'
 
 const topic = `:topic(${[...TOPICS.filter((t) => !t.redirect).map((t) => t.slug), ...EXTRA_DASHBOARDS].join('|')})`
 const county = ':county(\\d{5})'
@@ -151,6 +150,12 @@ export const router = createRouter({
       meta: { auth: true },
     },
     {
+      path: '/me/partner',
+      name: 'partner-zone',
+      component: () => import('../views/me/PartnerZoneView.vue'),
+      meta: { auth: true },
+    },
+    {
       path: '/me/devices',
       name: 'devices',
       component: () => import('../views/me/DevicesView.vue'),
@@ -180,14 +185,25 @@ export const router = createRouter({
       props: true,
       beforeEnter: (to) => {
         const old: Record<string, string> = { '#sources': 'sources', '#archive': 'archive' }
-        if (to.params.section === 'partners' && PARTNERS.length === 0) {
-          return { path: '/about', replace: true }
-        }
         const section = !to.params.section && old[to.hash]
         return section ? { path: `/about/${section}`, replace: true } : true
       },
       meta: { standalone: true, docs: true },
     },
+    {
+      path: '/partners/badge',
+      name: 'partner-badge',
+      component: () => import('../views/PartnerBadgeView.vue'),
+      meta: { standalone: true, docs: true },
+    },
+    {
+      path: '/partners/badge/:code',
+      name: 'partner-cert',
+      component: () => import('../views/PartnerCertView.vue'),
+      props: true,
+      meta: { bare: true },
+    },
+    { path: '/partners', redirect: '/about/partners' },
     {
       path: '/showcase/:category(app|web|innovation)',
       name: 'showcase',
@@ -257,7 +273,6 @@ export const router = createRouter({
       meta: { bare: true },
     },
     // 警報測試頁：不放在導覽與網站地圖，伺服器回 noindex
-    { path: '/test', name: 'alert-test', component: () => import('../views/AlertTestView.vue') },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',

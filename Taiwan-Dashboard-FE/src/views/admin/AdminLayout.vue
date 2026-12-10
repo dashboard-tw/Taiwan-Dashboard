@@ -21,12 +21,12 @@ const TABS = [
   { to: '/admin/power-units', icon: 'bolt', label: '發電機組' },
   { to: '/admin/users', icon: 'group', label: '用戶' },
   { to: '/admin/apps', icon: 'apps', label: '應用審核' },
+  { to: '/admin/partners', icon: 'handshake', label: '合作夥伴' },
   { to: '/admin/feedback', icon: 'forum', label: '意見交流' },
   { to: '/admin/api-usage', icon: 'query_stats', label: 'API 用量' },
   { to: '/admin/api-survey', icon: 'poll', label: 'API 使用調查' },
   { to: '/admin/mail', icon: 'mail', label: '信件模板' },
   { to: '/admin/channels', icon: 'campaign', label: '通知頻道' },
-  { to: '/admin/alert-sounds', icon: 'volume_up', label: '警報音效' },
 ]
 </script>
 
