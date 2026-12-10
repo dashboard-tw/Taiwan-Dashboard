@@ -390,8 +390,12 @@ function removeMember(userId: number, name: string) {
         </label>
       </div>
       <p v-else class="sub">儲存後就能上傳 logo。</p>
-      <label class="check"><input v-model="form.logo_round" type="checkbox" />logo 裁成圓形</label>
-      <label class="check"><input v-model="form.listed" type="checkbox" />顯示在合作夥伴頁</label>
+      <div class="checks">
+        <label class="check"
+          ><input v-model="form.logo_round" type="checkbox" />logo 裁成圓形</label
+        >
+        <label class="check"><input v-model="form.listed" type="checkbox" />顯示在合作夥伴頁</label>
+      </div>
 
       <p v-if="formError" class="notice bad" role="alert">{{ formError }}</p>
       <div class="actions">
@@ -670,9 +674,72 @@ function removeMember(userId: number, name: string) {
   margin-left: auto;
   font-size: 0.875rem;
 }
-h3 {
-  margin: 1.5rem 0 0.5rem;
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.form > h2 {
+  margin: 0 0 0.25rem;
+}
+.form > .row,
+.form > .field {
+  max-width: 44rem;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  gap: 0.875rem 1rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+.field > span {
+  color: var(--text-secondary);
+}
+.field input:not([type='file']),
+.field select,
+.field textarea {
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text-primary);
+  font: inherit;
+}
+.field input[type='file'] {
+  font-size: 0.8125rem;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 44rem;
+}
+.actions .bad {
+  margin-left: auto;
+}
+.form h3 {
+  margin: 0.75rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
   font-size: 1rem;
+}
+.form .sub {
+  margin: 0;
 }
 .logo-row,
 .inline {
@@ -684,9 +751,17 @@ h3 {
 }
 .logo-row img {
   object-fit: contain;
+  padding: 0.375rem;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+.form .logo-row,
+.form .inline {
+  margin: 0;
 }
 .members {
-  margin: 0.5rem 0;
+  margin: 0;
+  font-size: 0.875rem;
   padding: 0;
   list-style: none;
 }
