@@ -12,6 +12,7 @@ export interface Partner {
   logo?: string
   logoWidth?: number
   logoHeight?: number
+  round?: boolean
 }
 
 export const PARTNER_KINDS: { kind: PartnerKind; label: string }[] = [
@@ -33,6 +34,16 @@ export const PARTNERS: Partner[] = [
     logo: '/partners/cloudxact.svg',
     logoWidth: 40,
     logoHeight: 40,
+  },
+  {
+    name: 'Kevin',
+    kind: 'founder',
+    desc: '雲際科技工作室創辦人，學生開發者。',
+    url: 'https://kevin.com.tw/',
+    logo: '/partners/kevin.webp',
+    logoWidth: 56,
+    logoHeight: 56,
+    round: true,
   },
   {
     name: 'NothingHost',

@@ -925,6 +925,7 @@ const shown = computed(() => {
                   :width="p.logoWidth"
                   :height="p.logoHeight"
                   class="partner-logo"
+                  :class="{ round: p.round }"
                 />
                 <strong>{{ p.name }}</strong>
                 <span>{{ p.desc }}</span>
@@ -1164,6 +1165,10 @@ a.partner:hover {
   width: 3.5rem;
   height: 3.5rem;
   object-fit: contain;
+}
+.partner-logo.round {
+  border-radius: 50%;
+  object-fit: cover;
 }
 @media (max-width: 62em) {
   .hero {
