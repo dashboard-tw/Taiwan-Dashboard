@@ -592,9 +592,16 @@ func prepay(c *gin.Context, store *auth.Store, size int64) bool {
 func serveDownload(c *gin.Context, store *auth.Store, dir string, files *r2.Client) {
 	id, file := c.Param("dataset"), c.Param("file")
 	m := opendata.MonthFile.FindStringSubmatch(file)
-	if opendata.Find(id) == nil || (file != opendata.IndexFile && m == nil) {
+	d := opendata.Find(id)
+	if d == nil || (file != opendata.IndexFile && m == nil) {
 		writeError(c, http.StatusNotFound, "not_found", "找不到這個檔案")
 		return
+	}
+	id = d.ID
+	if m != nil {
+		file = m[1] + ".csv.gz"
+	} else {
+		file = opendata.IndexFile
 	}
 	f, err := os.Open(filepath.Join(dir, id, file))
 	if errors.Is(err, fs.ErrNotExist) {
