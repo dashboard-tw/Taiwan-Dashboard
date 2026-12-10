@@ -97,6 +97,7 @@ const onboarding = computed(() => !!state.value && !surveyCurrent.value && !clie
 const fresh = ref<{ name: string; clientId: string; secret: string } | null>(null)
 const copied = ref('')
 const busy = ref(false)
+const creating = ref(false)
 const formError = ref('')
 
 async function copy(text: string, what: string) {
@@ -123,12 +124,14 @@ async function agree(s: ApiSurvey) {
 
 const newName = ref('')
 async function create() {
+  if (busy.value) return
   const name = newName.value.trim()
   if (!name) {
     error.value = '請輸入憑證名稱'
     return
   }
   busy.value = true
+  creating.value = true
   error.value = ''
   try {
     const r = await createApiClient(name)
@@ -141,6 +144,7 @@ async function create() {
     error.value = e instanceof ApiError ? e.message : '建立失敗，請稍後再試'
   } finally {
     busy.value = false
+    creating.value = false
   }
 }
 
@@ -488,9 +492,12 @@ const downloadMonth: CommandPart[] = [
               placeholder="憑證名稱，例如：我的分析程式"
               aria-label="憑證名稱"
             />
-            <button type="submit" class="btn-highlight" :disabled="busy">
-              <span class="mi" aria-hidden="true">add</span>建立憑證
+            <button type="submit" class="btn-highlight" :disabled="busy" :aria-busy="creating">
+              <span v-if="creating" class="spinner" aria-hidden="true"></span>
+              <span v-else class="mi" aria-hidden="true">add</span>
+              {{ creating ? '建立中' : '建立憑證' }}
             </button>
+            <span class="visually-hidden" role="status">{{ creating ? '正在建立憑證' : '' }}</span>
           </form>
           <p v-else-if="!canCreate" class="muted small">
             已達 {{ maxClients }} 組上限，請先刪除不用的憑證。
@@ -706,6 +713,24 @@ code {
 .btn-plain .mi,
 .btn-highlight .mi {
   font-size: 1.1em;
+}
+.spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
 }
 .line {
   display: block;

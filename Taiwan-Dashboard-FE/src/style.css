@@ -390,8 +390,12 @@ button {
   text-decoration: none;
   transition: opacity 0.2s;
 }
-.btn-highlight:hover {
+.btn-highlight:hover:not(:disabled) {
   opacity: 0.8;
+}
+.btn-highlight:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .select {
