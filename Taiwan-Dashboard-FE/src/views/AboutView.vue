@@ -916,6 +916,7 @@ const shown = computed(() => {
                 :href="p.url"
                 :rel="p.url ? 'noopener' : undefined"
                 class="partner"
+                :class="{ 'no-logo': !p.logo }"
               >
                 <img
                   v-if="p.logo"
@@ -1127,36 +1128,42 @@ const shown = computed(() => {
 }
 .partners {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   gap: 0.75rem;
   margin: 0 0 1.5rem;
   padding: 0;
   list-style: none;
 }
 .partner {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  height: 100%;
-  padding: 1rem;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 1rem;
+  row-gap: 0.2rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   color: var(--text-secondary);
   text-decoration: none;
 }
+.partner.no-logo {
+  grid-template-columns: minmax(0, 1fr);
+}
 a.partner:hover {
   border-color: var(--accent);
 }
 .partner strong {
+  align-self: end;
   color: var(--text-primary);
 }
+.partner span {
+  align-self: start;
+}
 .partner-logo {
-  max-width: 100%;
-  height: 2.5rem;
-  width: auto;
+  grid-row: 1 / span 2;
+  width: 3.5rem;
+  height: 3.5rem;
   object-fit: contain;
-  object-position: left center;
-  margin-bottom: 0.25rem;
 }
 @media (max-width: 62em) {
   .hero {
