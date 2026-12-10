@@ -47,6 +47,7 @@ type Config struct {
 	R2Bucket                           string
 	R2AccessKeyID                      string
 	R2SecretAccessKey                  string
+	OpsDiscordWebhook                  string
 	ImageDir                           string
 	ImageProxyURL                      string
 	WebDir                             string
@@ -107,6 +108,7 @@ func load(getenv func(string) string) (Config, error) {
 		R2Bucket:          getenv("R2_BUCKET"),
 		R2AccessKeyID:     getenv("R2_ACCESS_KEY_ID"),
 		R2SecretAccessKey: getenv("R2_SECRET_ACCESS_KEY"),
+		OpsDiscordWebhook: getenv("OPS_DISCORD_WEBHOOK"),
 		ImageDir:          getenv("IMAGE_DIR"),
 		ImageProxyURL:     getenv("IMAGE_PROXY_URL"),
 		ClientIPHeader:    getenv("CLIENT_IP_HEADER"),

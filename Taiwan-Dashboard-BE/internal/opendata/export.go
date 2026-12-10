@@ -75,9 +75,9 @@ func Uploaded(dir string) map[string]string {
 	return m
 }
 
-func (e *Exporter) upload(ctx context.Context, id, dir string, files []FileInfo) error {
+func (e *Exporter) upload(ctx context.Context, id, dir string, files []FileInfo) (int, error) {
 	if e.Store == nil {
-		return nil
+		return 0, nil
 	}
 	done := Uploaded(dir)
 	if done == nil {
@@ -107,7 +107,7 @@ func (e *Exporter) upload(ctx context.Context, id, dir string, files []FileInfo)
 			errs = append(errs, err)
 		}
 	}
-	return errors.Join(errs...)
+	return n, errors.Join(errs...)
 }
 
 type ExportResult struct {
@@ -132,6 +132,32 @@ func (e *Exporter) Run(ctx context.Context) (ExportResult, error) {
 		}
 	}
 	return res, errors.Join(errs...)
+}
+
+func (e *Exporter) UploadPending(ctx context.Context) (int, error) {
+	if e.Store == nil {
+		return 0, nil
+	}
+	total := 0
+	var errs []error
+	for i := range Datasets {
+		d := &Datasets[i]
+		if d.Months == "" {
+			continue
+		}
+		dir := filepath.Join(e.Dir, d.ID)
+		idx, err := readIndex(dir)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", d.ID, err))
+			continue
+		}
+		n, err := e.upload(ctx, d.ID, dir, idx.Files)
+		total += n
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", d.ID, err))
+		}
+	}
+	return total, errors.Join(errs...)
 }
 
 func (e *Exporter) dataset(ctx context.Context, d *Dataset, thisMonth string) (written, current int, err error) {
@@ -172,7 +198,8 @@ func (e *Exporter) dataset(ctx context.Context, d *Dataset, thisMonth string) (w
 		e.Logger.Info("bulk file written", "dataset", d.ID, "month", m.month, "rows", info.Rows, "bytes", info.Bytes)
 	}
 	if !changed {
-		return written, current, e.upload(ctx, d.ID, dir, idx.Files)
+		_, err = e.upload(ctx, d.ID, dir, idx.Files)
+		return written, current, err
 	}
 	sum, err := e.Service.Get(ctx, d.ID)
 	if err != nil {
@@ -193,7 +220,8 @@ func (e *Exporter) dataset(ctx context.Context, d *Dataset, thisMonth string) (w
 	if err := writeJSON(filepath.Join(dir, IndexFile), idx); err != nil {
 		return written, current, err
 	}
-	return written, current, e.upload(ctx, d.ID, dir, idx.Files)
+	_, err = e.upload(ctx, d.ID, dir, idx.Files)
+	return written, current, err
 }
 
 type monthCount struct {

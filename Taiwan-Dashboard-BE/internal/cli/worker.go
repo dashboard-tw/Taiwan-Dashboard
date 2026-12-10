@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 
@@ -498,7 +499,7 @@ func newWorkerCmd(version string) *cobra.Command {
 				slog.Warn("GA_PROPERTY_ID or GA_KEY_FILE is not set; past days keep the site's own visit counts")
 			}
 			if cfg.DownloadDir != "" {
-				jobs = append(jobs, exportJob(runner, cfg.DownloadDir, r2Client(cfg)))
+				jobs = append(jobs, exportJobs(runner, cfg.DownloadDir, r2Client(cfg), opsAlert(cfg.OpsDiscordWebhook))...)
 			} else {
 				slog.Warn("DOWNLOAD_DIR is not set; monthly bulk files are not written")
 			}
@@ -525,22 +526,47 @@ func newWorkerCmd(version string) *cobra.Command {
 	return cmd
 }
 
-func exportJob(r *pipeline.Runner, dir string, store *r2.Client) pipeline.Job {
+func exportJobs(r *pipeline.Runner, dir string, store *r2.Client, alert func(context.Context, string, string)) []pipeline.Job {
 	e := &opendata.Exporter{Service: &opendata.Service{DB: r.DB}, Dir: dir, Now: time.Now, Logger: slog.Default()}
 	if store != nil {
 		e.Store = store
 	}
-	return pipeline.Job{
+	var mu sync.Mutex
+	export := pipeline.Job{
 		Name:     "export_downloads",
 		Schedule: pipeline.Schedule{Every: 24 * time.Hour, Offset: 3*time.Hour + 30*time.Minute},
 		Run: func(ctx context.Context) error {
+			mu.Lock()
+			defer mu.Unlock()
 			res, err := e.Run(ctx)
 			if res.Written > 0 {
 				slog.Info("bulk files updated", "written", res.Written, "current", res.Current)
 			}
+			if err != nil && alert != nil {
+				alert(ctx, "大量下載檔匯出或上傳失敗", err.Error())
+			}
 			return err
 		},
 	}
+	if store == nil {
+		return []pipeline.Job{export}
+	}
+	failing := false
+	retry := pipeline.Job{
+		Name:     "upload_downloads",
+		Schedule: pipeline.Schedule{Every: 10 * time.Minute},
+		Run: func(ctx context.Context) error {
+			mu.Lock()
+			defer mu.Unlock()
+			_, err := e.UploadPending(ctx)
+			if err != nil && !failing && alert != nil {
+				alert(ctx, "大量下載檔上傳到 R2 失敗", err.Error())
+			}
+			failing = err != nil
+			return err
+		},
+	}
+	return []pipeline.Job{export, retry}
 }
 
 func gaClient(ctx context.Context, cfg config.Config) (*analytics.Client, error) {

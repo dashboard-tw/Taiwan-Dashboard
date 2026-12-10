@@ -169,8 +169,11 @@ func TestExportUploads(t *testing.T) {
 		t.Error("nothing should be marked as uploaded")
 	}
 	store.fail = false
-	if _, err := e.Run(ctx); err != nil {
-		t.Fatal(err)
+	if n, err := e.UploadPending(ctx); err != nil || n != 2 {
+		t.Fatalf("pending files should be uploaded without exporting again: %d %v", n, err)
+	}
+	if n, err := e.UploadPending(ctx); err != nil || n != 0 {
+		t.Errorf("uploaded files should not be sent again: %d %v", n, err)
 	}
 	if len(store.puts) != 2 || store.puts[0] != "aqi_obs/2026-08.csv.gz" {
 		t.Errorf("puts = %v", store.puts)
