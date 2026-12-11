@@ -162,13 +162,13 @@ func newServeCmd(version string) *cobra.Command {
 				slog.Warn("EMAIL_KEY is not set: accounts will keep no email")
 			}
 			var imageProxy *url.URL
-			if cfg.ImageDir == "" && cfg.ImageProxyURL != "" {
+			if cfg.ImageProxyURL != "" {
 				u, err := url.Parse(cfg.ImageProxyURL)
 				if err != nil || u.Scheme == "" || u.Host == "" {
 					return fmt.Errorf("IMAGE_PROXY_URL is not a URL: %q", cfg.ImageProxyURL)
 				}
 				imageProxy = u
-				slog.Info("serving weather images from another server", "url", u.Redacted())
+				slog.Info("weather images missing here come from another server", "url", u.Redacted())
 			}
 			store := &auth.Store{DB: appDB, Emails: emails}
 			notifier, err := newNotifier(cfg, store)
