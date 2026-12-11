@@ -180,14 +180,14 @@ func (p *DailyPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		return res, errors.New("每日供需檔案沒有任何資料")
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 
 	for _, row := range rows {
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert daily supply %s", row.Date.Format(time.DateOnly)), &res.RowsInserted, `
 			INSERT INTO data.power_supply_daily
 				(date, net_peak_capacity_mw, peak_load_mw, reserve_mw, reserve_pct, industrial_gwh, residential_gwh)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -206,15 +206,13 @@ func (p *DailyPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 			      (EXCLUDED.net_peak_capacity_mw, EXCLUDED.peak_load_mw, EXCLUDED.reserve_mw,
 			       EXCLUDED.reserve_pct, EXCLUDED.industrial_gwh, EXCLUDED.residential_gwh)`,
 			row.Date, row.NetPeakCapMW, row.PeakLoadMW, row.ReserveMW, row.ReservePct,
-			row.IndustrialGWh, row.ResidentialGWh)
-		if err != nil {
-			return res, fmt.Errorf("upsert daily supply %s: %w", row.Date.Format(time.DateOnly), err)
+			row.IndustrialGWh, row.ResidentialGWh); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(row.Date)
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }
 
 type ForecastPipeline struct {
@@ -248,7 +246,7 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 		return res, errors.New("預測檔案沒有任何資料")
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -260,12 +258,13 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 	}
 	if !latestEdition.IsZero() && sameForecast(rows, latestRows) {
 		res.ObserveTime(latestEdition)
-		return res, tx.Commit()
+		err = tx.Commit()
+		return res, err
 	}
 
 	published := pipeline.TaipeiDate(env.Now())
 	for _, row := range rows {
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert forecast %s", row.Date.Format(time.DateOnly)), &res.RowsInserted, `
 			INSERT INTO data.power_supply_forecast
 				(forecast_date, published_on, net_peak_capacity_mw, peak_load_mw, reserve_mw, reserve_pct)
 			VALUES ($1, $2, $3, $4, $5, $6)
@@ -275,18 +274,16 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 				reserve_mw = EXCLUDED.reserve_mw,
 				reserve_pct = EXCLUDED.reserve_pct,
 				ingested_at = now()`,
-			row.Date, published, row.NetPeakCapMW, row.PeakLoadMW, row.ReserveMW, row.ReservePct)
-		if err != nil {
-			return res, fmt.Errorf("insert forecast %s: %w", row.Date.Format(time.DateOnly), err)
+			row.Date, published, row.NetPeakCapMW, row.PeakLoadMW, row.ReserveMW, row.ReservePct); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	res.ObserveTime(published)
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }
 
-func loadLatestForecast(ctx context.Context, tx *sql.Tx) (time.Time, []SupplyRow, error) {
+func loadLatestForecast(ctx context.Context, tx *pipeline.Tx) (time.Time, []SupplyRow, error) {
 	var edition sql.NullTime
 	if err := tx.QueryRowContext(ctx, `SELECT max(published_on) FROM data.power_supply_forecast`).Scan(&edition); err != nil {
 		return time.Time{}, nil, err

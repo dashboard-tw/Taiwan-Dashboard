@@ -195,14 +195,19 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 	}
 	rows.Close()
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 
+	type placed struct {
+		county   string
+		hasPoint bool
+	}
+	places := make([]placed, len(stations))
 	var misplaced []string
-	for _, s := range stations {
+	for i, s := range stations {
 		county := ""
 		if len(s.AreaCode) >= 5 && codes[s.AreaCode[:5]] {
 			county = s.AreaCode[:5]
@@ -234,12 +239,15 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 				misplaced = append(misplaced, s.ID)
 			}
 		}
-
+		places[i] = placed{county: county, hasPoint: hasPoint}
+	}
+	for i, s := range stations {
+		county, hasPoint := places[i].county, places[i].hasPoint
 		var x, y any
 		if hasPoint {
 			x, y = *s.X, *s.Y
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert station %s", s.ID), &res.RowsInserted, `
 			INSERT INTO ref.river_station
 				(station_id, name, river_name, basin_code, county_code, address, geom,
 				 alert1_m, alert2_m, alert3_m, is_active)
@@ -261,19 +269,17 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 			       EXCLUDED.alert3_m, EXCLUDED.is_active)`,
 			x, y, s.ID, s.Name, pipeline.NullIfEmpty(s.River), pipeline.NullIfEmpty(s.Basin),
 			pipeline.NullIfEmpty(county), pipeline.NullIfEmpty(s.Address),
-			s.Alerts[0], s.Alerts[1], s.Alerts[2], s.Active)
-		if err != nil {
-			return res, fmt.Errorf("upsert station %s: %w", s.ID, err)
+			s.Alerts[0], s.Alerts[1], s.Alerts[2], s.Active); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	if len(misplaced) > 0 {
 		sort.Strings(misplaced)
 		res.Warnf("%d 個水位站的座標與站址的縣市不符，不存座標：%s", len(misplaced), strings.Join(misplaced, "、"))
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }
 
 type LevelPipeline struct {
@@ -307,7 +313,7 @@ func (p *LevelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		return res, errors.New("即時水位沒有任何資料")
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -337,34 +343,31 @@ func (p *LevelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 			continue
 		}
 		if !known[r.StationID] {
-			if _, err := tx.ExecContext(ctx,
+			if err := tx.Exec(fmt.Sprintf("insert placeholder station %s", r.StationID), nil,
 				`INSERT INTO ref.river_station (station_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
 				r.StationID, "水位站 "+r.StationID); err != nil {
-				return res, fmt.Errorf("insert placeholder station %s: %w", r.StationID, err)
+				return res, err
 			}
 			known[r.StationID] = true
 			unknown = append(unknown, r.StationID)
 		}
 
-		h, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert level %s", r.StationID), &res.RowsInserted, `
 			INSERT INTO data.river_level_history (station_id, observed_at, water_level_m)
 			VALUES ($1, $2, $3)
 			ON CONFLICT (station_id, observed_at) DO NOTHING`,
-			r.StationID, r.ObservedAt, r.LevelM)
-		if err != nil {
-			return res, fmt.Errorf("insert level %s: %w", r.StationID, err)
+			r.StationID, r.ObservedAt, r.LevelM); err != nil {
+			return res, err
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert current level %s", r.StationID), nil, `
 			INSERT INTO data.river_level_current (station_id, observed_at, water_level_m)
 			VALUES ($1, $2, $3)
 			ON CONFLICT (station_id) DO UPDATE SET
 				observed_at = EXCLUDED.observed_at, water_level_m = EXCLUDED.water_level_m, ingested_at = now()
 			WHERE data.river_level_current.observed_at < EXCLUDED.observed_at`,
 			r.StationID, r.ObservedAt, r.LevelM); err != nil {
-			return res, fmt.Errorf("upsert current level %s: %w", r.StationID, err)
+			return res, err
 		}
-		n, _ := h.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(r.ObservedAt)
 	}
 	if future > 0 {
@@ -374,5 +377,6 @@ func (p *LevelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		sort.Strings(unknown)
 		res.Warnf("%d 個水位站不在站況資料中：%s", len(unknown), strings.Join(unknown, "、"))
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

@@ -125,22 +125,19 @@ func (p *OperatingPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline
 		return res, fmt.Errorf("工廠校正營運 %d 年只有 %d 個縣市", latest, perYear[latest])
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, r := range rows {
-		x, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert factory_operating_county %d %s", r.Year, r.County), &res.RowsInserted, `
 			INSERT INTO data.factory_operating_county (year, county_code, factories) VALUES ($1, $2, $3)
 			ON CONFLICT (year, county_code) DO UPDATE SET factories = EXCLUDED.factories
 			WHERE data.factory_operating_county.factories IS DISTINCT FROM EXCLUDED.factories`,
-			r.Year, r.County, r.Factories)
-		if err != nil {
-			return res, fmt.Errorf("upsert factory_operating_county %d %s: %w", r.Year, r.County, err)
+			r.Year, r.County, r.Factories); err != nil {
+			return res, err
 		}
-		n, _ := x.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	if err := tx.Commit(); err != nil {
 		return res, err

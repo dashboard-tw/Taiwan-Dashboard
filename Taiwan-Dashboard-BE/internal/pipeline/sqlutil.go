@@ -36,7 +36,7 @@ func NullIfEmpty(s string) *string {
 
 const BatchRows = 500
 
-func InsertRows(ctx context.Context, tx *sql.Tx, head string, rows [][]any, tail string) (int, error) {
+func InsertRows(ctx context.Context, tx Execer, head string, rows [][]any, tail string) (int, error) {
 	n := 0
 	for start := 0; start < len(rows); start += BatchRows {
 		batch := rows[start:min(start+BatchRows, len(rows))]
@@ -67,4 +67,8 @@ func InsertRows(ctx context.Context, tx *sql.Tx, head string, rows [][]any, tail
 		n += int(affected)
 	}
 	return n, nil
+}
+
+type Execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }

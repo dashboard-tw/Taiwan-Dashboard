@@ -145,7 +145,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -168,18 +168,21 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 			if c, ok := counties.Code(x.County); ok {
 				county = c
 			}
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("insert fire %s", x.ID), &res.RowsInserted, `
 				INSERT INTO data.fire_incident (case_id, reported_at, arrived_at, county_code, town, cause, deaths, injuries)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 				ON CONFLICT (case_id) DO NOTHING`,
-				x.ID, x.Reported, x.Arrived, county, pipeline.NullIfEmpty(x.Town), x.Cause, x.Deaths, x.Injuries)
-			if err != nil {
-				return res, fmt.Errorf("insert fire %s: %w", x.ID, err)
+				x.ID, x.Reported, x.Arrived, county, pipeline.NullIfEmpty(x.Town), x.Cause, x.Deaths, x.Injuries); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 			res.ObserveTime(x.Reported)
 		}
 	}
-	return res, tx.Commit()
+	if err := tx.Flush(); err != nil {
+		return res, err
+	}
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

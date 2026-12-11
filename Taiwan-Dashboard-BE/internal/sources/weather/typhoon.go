@@ -262,14 +262,14 @@ func (p *TyphoonPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 	res.Warnings = warnings
 	now := env.Now()
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, c := range cyclones {
 		res.RowsFetched += len(c.Fixes)
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert typhoon %s", c.ID()), nil, `
 			INSERT INTO data.typhoon (typhoon_id, year, td_no, ty_no, name_en, name_zh, first_seen_at, last_seen_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
 			ON CONFLICT (typhoon_id) DO UPDATE SET
@@ -278,14 +278,14 @@ func (p *TyphoonPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 				name_zh = coalesce(EXCLUDED.name_zh, data.typhoon.name_zh),
 				last_seen_at = EXCLUDED.last_seen_at`,
 			c.ID(), c.Year, c.TdNo, c.TyNo, pipeline.NullIfEmpty(c.NameEn), pipeline.NullIfEmpty(c.NameZh), now); err != nil {
-			return res, fmt.Errorf("upsert typhoon %s: %w", c.ID(), err)
+			return res, err
 		}
 		for _, f := range c.Fixes {
 			kind := "analysis"
 			if f.Forecast {
 				kind = "forecast"
 			}
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert fix %s", c.ID()), &res.RowsInserted, `
 				INSERT INTO data.typhoon_fix
 					(typhoon_id, kind, issued_at, forecast_hour, valid_at, geom, pressure_hpa, max_wind_ms, max_gust_ms,
 					 moving_speed_kmh, moving_dir, radius7_km, radius10_km, radius70_km, note)
@@ -301,16 +301,16 @@ func (p *TyphoonPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 				      (EXCLUDED.geom, EXCLUDED.pressure_hpa, EXCLUDED.max_wind_ms,
 				       EXCLUDED.radius7_km, EXCLUDED.radius10_km, EXCLUDED.radius70_km)`,
 				c.ID(), kind, f.IssuedAt, f.ForecastHour, f.ValidAt, f.Lon, f.Lat, f.Pressure, f.MaxWind, f.MaxGust,
-				f.MovingSpeed, pipeline.NullIfEmpty(f.MovingDir), f.Radius7, f.Radius10, f.Radius70, pipeline.NullIfEmpty(f.Note))
-			if err != nil {
-				return res, fmt.Errorf("upsert fix %s: %w", c.ID(), err)
+				f.MovingSpeed, pipeline.NullIfEmpty(f.MovingDir), f.Radius7, f.Radius10, f.Radius70, pipeline.NullIfEmpty(f.Note)); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 		}
 	}
 	res.ObserveTime(now)
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 type TyphoonWarning struct {

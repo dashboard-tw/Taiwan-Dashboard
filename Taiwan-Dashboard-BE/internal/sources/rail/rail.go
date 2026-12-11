@@ -150,13 +150,13 @@ func (p *AlertPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 	}
 	all := append(tra, thsr...)
 	res.RowsFetched = len(all)
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, a := range all {
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert rail alert %s", a.ID), &res.RowsInserted, `
 			INSERT INTO data.rail_alert (operator, alert_id, title, description, reason, status, level, lines, stations,
 			                             starts_at, ends_at, published_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
@@ -166,15 +166,18 @@ func (p *AlertPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 				starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at, published_at = EXCLUDED.published_at,
 				updated_at = EXCLUDED.updated_at, last_seen_at = now()`,
 			a.Operator, a.ID, a.Title, pipeline.NullIfEmpty(a.Description), pipeline.NullIfEmpty(a.Reason), a.Status,
-			a.Level, textArray(a.Lines), textArray(a.Stations), a.StartsAt, a.EndsAt, a.PublishedAt, a.UpdatedAt)
-		if err != nil {
-			return res, fmt.Errorf("upsert rail alert %s: %w", a.ID, err)
+			a.Level, textArray(a.Lines), textArray(a.Stations), a.StartsAt, a.EndsAt, a.PublishedAt, a.UpdatedAt); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 func textArray(xs []string) string {
@@ -256,7 +259,7 @@ func (p *LivePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 	if updated != nil {
 		at = *updated
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -266,13 +269,13 @@ func (p *LivePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 	}
 	delayed, sum, max := 0, 0, 0
 	for _, t := range trains {
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert train %s", t.No), nil, `
 			INSERT INTO data.tra_train_live (train_no, train_type, station_id, station_name, station_status, delay_min, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)
 			ON CONFLICT (train_no) DO NOTHING`,
 			t.No, pipeline.NullIfEmpty(t.Type), pipeline.NullIfEmpty(t.StationID), pipeline.NullIfEmpty(t.StationName),
 			t.StationStatus, t.DelayMin, t.UpdatedAt); err != nil {
-			return res, fmt.Errorf("insert train %s: %w", t.No, err)
+			return res, err
 		}
 		res.RowsInserted++
 		if t.DelayMin >= DelayedMin {
@@ -282,6 +285,9 @@ func (p *LivePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 		if t.DelayMin > max {
 			max = t.DelayMin
 		}
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	var avg any
 	if len(trains) > 0 {
@@ -296,7 +302,10 @@ func (p *LivePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 		return res, fmt.Errorf("insert delay summary: %w", err)
 	}
 	res.ObserveTime(at)
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 type Station struct {
@@ -372,7 +381,7 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -387,18 +396,18 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 		if s.Lon != nil {
 			lon, lat = *s.Lon, *s.Lat
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert TRA station %s", s.ID), &res.RowsInserted, `
 			INSERT INTO ref.tra_station (station_id, name, county_code, address, geom)
 			VALUES ($1, $2, $3, $4, CASE WHEN $5::float8 IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($5, $6), 4326) END)
 			ON CONFLICT (station_id) DO UPDATE SET
 				name = EXCLUDED.name, county_code = EXCLUDED.county_code, address = EXCLUDED.address,
 				geom = EXCLUDED.geom, last_seen_at = now()`,
-			s.ID, s.Name, county, pipeline.NullIfEmpty(s.Address), lon, lat)
-		if err != nil {
-			return res, fmt.Errorf("upsert TRA station %s: %w", s.ID, err)
+			s.ID, s.Name, county, pipeline.NullIfEmpty(s.Address), lon, lat); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE ref.tra_station s SET county_code = c.code
@@ -407,5 +416,8 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 		return res, err
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

@@ -259,25 +259,23 @@ func (p *RegionPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Re
 		return res, errors.New("區域別用電檔案沒有任何資料")
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, row := range rows {
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert region %s", row.Region), &res.RowsInserted, `
 			INSERT INTO data.power_region_history (observed_at, region, gen_mw, load_mw)
 			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (observed_at, region) DO NOTHING`,
-			row.ObservedAt, row.Region, row.GenMW, row.LoadMW)
-		if err != nil {
-			return res, fmt.Errorf("insert region %s: %w", row.Region, err)
+			row.ObservedAt, row.Region, row.GenMW, row.LoadMW); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(row.ObservedAt)
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }
 
 type LoadPipeline struct {

@@ -224,55 +224,82 @@ func (p *GenPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 	}
 	res.ObserveTime(snap.ObservedAt)
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 
+	unitIDs := map[[2]string]int64{}
+	rows, err := tx.QueryContext(ctx, `SELECT unit_name, fuel_type, unit_id FROM ref.power_unit`)
+	if err != nil {
+		return res, err
+	}
+	for rows.Next() {
+		var k [2]string
+		var id int64
+		if err := rows.Scan(&k[0], &k[1], &id); err != nil {
+			rows.Close()
+			return res, err
+		}
+		unitIDs[k] = id
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return res, err
+	}
+
 	for _, u := range snap.Units {
-		var unitID int64
-		err := tx.QueryRowContext(ctx, `
+		key := [2]string{u.Name, u.FuelType}
+		unitID, ok := unitIDs[key]
+		if ok {
+			if err := tx.Exec(fmt.Sprintf("upsert unit %s", u.Name), nil, upsertUnitSQL,
+				u.Name, u.Plant, u.FuelType, u.IsPrivate); err != nil {
+				return res, err
+			}
+		} else {
+			if err := tx.QueryRowContext(ctx, upsertUnitSQL,
+				u.Name, u.Plant, u.FuelType, u.IsPrivate).Scan(&unitID); err != nil {
+				return res, fmt.Errorf("upsert unit %s: %w", u.Name, err)
+			}
+			unitIDs[key] = unitID
+		}
+		if err := tx.Exec(fmt.Sprintf("insert generation for %s", u.Name), &res.RowsInserted, `
+			INSERT INTO data.power_gen_history (unit_id, observed_at, capacity_mw, net_gen_mw, remark)
+			VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (unit_id, observed_at) DO NOTHING`,
+			unitID, snap.ObservedAt, u.CapacityMW, u.NetMW, pipeline.NullIfEmpty(u.Remark)); err != nil {
+			return res, err
+		}
+	}
+
+	totals := Aggregate(snap.Units)
+	for _, t := range totals {
+		if err := tx.Exec("insert fuel totals", nil, `
+			INSERT INTO data.power_gen_by_fuel_history (observed_at, fuel_type, net_gen_mw, share_pct)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (observed_at, fuel_type) DO NOTHING`,
+			snap.ObservedAt, t.FuelType, t.NetMW, t.SharePct); err != nil {
+			return res, err
+		}
+	}
+	if err := replaceCurrentTotals(ctx, tx, snap.ObservedAt, totals); err != nil {
+		return res, err
+	}
+	err = tx.Commit()
+	return res, err
+}
+
+const upsertUnitSQL = `
 			INSERT INTO ref.power_unit (unit_name, plant_name, fuel_type, is_private)
 			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (unit_name, fuel_type) DO UPDATE SET
 				plant_name = EXCLUDED.plant_name,
 				is_private = EXCLUDED.is_private,
 				updated_at = now()
-			RETURNING unit_id`,
-			u.Name, u.Plant, u.FuelType, u.IsPrivate).Scan(&unitID)
-		if err != nil {
-			return res, fmt.Errorf("upsert unit %s: %w", u.Name, err)
-		}
-		r, err := tx.ExecContext(ctx, `
-			INSERT INTO data.power_gen_history (unit_id, observed_at, capacity_mw, net_gen_mw, remark)
-			VALUES ($1, $2, $3, $4, $5)
-			ON CONFLICT (unit_id, observed_at) DO NOTHING`,
-			unitID, snap.ObservedAt, u.CapacityMW, u.NetMW, pipeline.NullIfEmpty(u.Remark))
-		if err != nil {
-			return res, fmt.Errorf("insert generation for %s: %w", u.Name, err)
-		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
-	}
+			RETURNING unit_id`
 
-	totals := Aggregate(snap.Units)
-	for _, t := range totals {
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO data.power_gen_by_fuel_history (observed_at, fuel_type, net_gen_mw, share_pct)
-			VALUES ($1, $2, $3, $4)
-			ON CONFLICT (observed_at, fuel_type) DO NOTHING`,
-			snap.ObservedAt, t.FuelType, t.NetMW, t.SharePct); err != nil {
-			return res, fmt.Errorf("insert fuel totals: %w", err)
-		}
-	}
-	if err := replaceCurrentTotals(ctx, tx, snap.ObservedAt, totals); err != nil {
-		return res, err
-	}
-	return res, tx.Commit()
-}
-
-func replaceCurrentTotals(ctx context.Context, tx *sql.Tx, observed time.Time, totals []FuelTotal) error {
+func replaceCurrentTotals(ctx context.Context, tx *pipeline.Tx, observed time.Time, totals []FuelTotal) error {
 	var latest sql.NullTime
 	if err := tx.QueryRowContext(ctx, `SELECT max(observed_at) FROM data.power_gen_by_fuel_current`).Scan(&latest); err != nil {
 		return err
@@ -284,11 +311,11 @@ func replaceCurrentTotals(ctx context.Context, tx *sql.Tx, observed time.Time, t
 		return err
 	}
 	for _, t := range totals {
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec("insert current fuel totals", nil, `
 			INSERT INTO data.power_gen_by_fuel_current (observed_at, fuel_type, net_gen_mw, share_pct)
 			VALUES ($1, $2, $3, $4)`,
 			observed, t.FuelType, t.NetMW, t.SharePct); err != nil {
-			return fmt.Errorf("insert current fuel totals: %w", err)
+			return err
 		}
 	}
 	return nil

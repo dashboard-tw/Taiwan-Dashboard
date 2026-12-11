@@ -133,7 +133,7 @@ func (p *RefPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 	sort.Strings(ids)
 	res.RowsFetched = len(ids)
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -145,7 +145,7 @@ func (p *RefPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 			continue // the observation pipeline creates a placeholder if needed
 		}
 		isMajor := m.capacity != nil && *m.capacity >= MajorCapacity
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert reservoir %s", m.id), &res.RowsInserted, `
 			INSERT INTO ref.reservoir (reservoir_id, name, county_code, effective_capacity, capacity_updated_on, is_major, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, now())
 			ON CONFLICT (reservoir_id) DO UPDATE SET
@@ -173,12 +173,9 @@ func (p *RefPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 			       COALESCE(ref.reservoir.county_code, EXCLUDED.county_code),
 			       CASE WHEN ref.reservoir.capacity_locked THEN ref.reservoir.effective_capacity
 			            ELSE COALESCE(EXCLUDED.effective_capacity, ref.reservoir.effective_capacity) END)`,
-			m.id, m.name, pipeline.NullIfEmpty(m.county), m.capacity, m.capacityDate, isMajor)
-		if err != nil {
-			return res, fmt.Errorf("upsert reservoir %s: %w", m.id, err)
+			m.id, m.name, pipeline.NullIfEmpty(m.county), m.capacity, m.capacityDate, isMajor); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	rows, err := tx.QueryContext(ctx, `
 		SELECT reservoir_id || ' ' || name FROM ref.reservoir WHERE county_code IS NULL ORDER BY reservoir_id`)
@@ -201,5 +198,6 @@ func (p *RefPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 	if len(noCounty) > 0 {
 		res.Warnf("%d 座水庫沒有縣市，請在後台補上：%s", len(noCounty), strings.Join(noCounty, "、"))
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

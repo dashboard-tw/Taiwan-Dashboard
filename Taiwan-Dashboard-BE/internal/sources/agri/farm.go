@@ -140,7 +140,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 			backfill++
 		}
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -158,26 +158,29 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		}
 		res.RowsFetched += len(list)
 		for _, x := range list {
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert farm price %s %s", x.Date.Format("2006-01-02"), x.Crop), &res.RowsInserted, `
 				INSERT INTO data.farm_price_daily (trade_date, category, crop, avg_price, volume, markets)
 				VALUES ($1, $2, $3, $4, $5, $6)
 				ON CONFLICT (trade_date, category, crop) DO UPDATE SET
 					avg_price = EXCLUDED.avg_price, volume = EXCLUDED.volume, markets = EXCLUDED.markets, ingested_at = now()
 				WHERE (data.farm_price_daily.avg_price, data.farm_price_daily.volume)
 				      IS DISTINCT FROM (EXCLUDED.avg_price, EXCLUDED.volume)`,
-				x.Date, x.Category, x.Crop, round2(x.AvgPrice), x.Volume, x.Markets)
-			if err != nil {
-				return res, fmt.Errorf("upsert farm price %s %s: %w", x.Date.Format("2006-01-02"), x.Crop, err)
+				x.Date, x.Category, x.Crop, round2(x.AvgPrice), x.Volume, x.Markets); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 			res.ObserveTime(x.Date)
 		}
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM data.farm_price_daily WHERE trade_date < current_date - $1::int`, keepDays*4); err != nil {
 		return res, err
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 func round2(v float64) float64 {

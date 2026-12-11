@@ -147,7 +147,7 @@ func (p *AccidentPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -174,7 +174,7 @@ func (p *AccidentPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 		if a.Lon != nil {
 			lon, lat = *a.Lon, *a.Lat
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert accident %s", a.ID), &res.RowsInserted, `
 			INSERT INTO data.traffic_accident (accident_id, occurred_at, county_code, police, place, weather, light,
 			                                   road_class, speed_limit, accident_type, cause, vehicle, deaths, injuries, geom)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
@@ -182,15 +182,15 @@ func (p *AccidentPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 			ON CONFLICT (accident_id) DO NOTHING`,
 			a.ID, a.OccurredAt, county, pipeline.NullIfEmpty(a.Police), a.Place, pipeline.NullIfEmpty(a.Weather),
 			pipeline.NullIfEmpty(a.Light), pipeline.NullIfEmpty(a.RoadClass), a.SpeedLimit, pipeline.NullIfEmpty(a.Type),
-			pipeline.NullIfEmpty(a.Cause), pipeline.NullIfEmpty(a.Vehicle), a.Deaths, a.Injuries, lon, lat)
-		if err != nil {
-			return res, fmt.Errorf("insert accident %s: %w", a.ID, err)
+			pipeline.NullIfEmpty(a.Cause), pipeline.NullIfEmpty(a.Vehicle), a.Deaths, a.Injuries, lon, lat); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		if a.OccurredAt.After(newest) {
 			newest = a.OccurredAt
 		}
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE data.traffic_accident a SET county_code = c.code
@@ -206,5 +206,8 @@ func (p *AccidentPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 		res.Warnf("%d 件事故對不到縣市", unknown)
 	}
 	res.ObserveTime(newest)
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

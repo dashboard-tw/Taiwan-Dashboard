@@ -265,7 +265,7 @@ func (p *AttractionPipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -283,7 +283,7 @@ func (p *AttractionPipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 			classes = []int{}
 		}
 		lon, lat := pointArgs(a.Lon, a.Lat)
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert attraction %s", a.ID), &res.RowsInserted, `
 			INSERT INTO ref.tourism_attraction (attraction_id, name, classes, county_code, town, address, description,
 			                                    free, status, geom)
 			VALUES ($1, $2, $3::int[], $4, $5, $6, $7, $8, $9,
@@ -293,18 +293,21 @@ func (p *AttractionPipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 				address = EXCLUDED.address, description = EXCLUDED.description, free = EXCLUDED.free,
 				status = EXCLUDED.status, geom = EXCLUDED.geom, last_seen_at = now()`,
 			a.ID, a.Name, intArray(classes), county, pipeline.NullIfEmpty(a.Town), pipeline.NullIfEmpty(a.Address),
-			pipeline.NullIfEmpty(a.Description), a.Free, a.Status, lon, lat)
-		if err != nil {
-			return res, fmt.Errorf("upsert attraction %s: %w", a.ID, err)
+			pipeline.NullIfEmpty(a.Description), a.Free, a.Status, lon, lat); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	if unknown > 0 {
 		res.Warnf("%d 個景點對不到縣市", unknown)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 func intArray(xs []int) string {
@@ -341,7 +344,7 @@ func (p *HotelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -355,7 +358,7 @@ func (p *HotelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 			unknown++
 		}
 		lon, lat := pointArgs(h.Lon, h.Lat)
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert hotel %s", h.ID), &res.RowsInserted, `
 			INSERT INTO ref.tourism_hotel (hotel_id, name, class, stars, rooms, capacity, lowest_price, highest_price,
 			                               county_code, town, address, geom)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
@@ -366,16 +369,19 @@ func (p *HotelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 				county_code = EXCLUDED.county_code, town = EXCLUDED.town, address = EXCLUDED.address, geom = EXCLUDED.geom,
 				last_seen_at = now()`,
 			h.ID, h.Name, h.Class, h.Stars, h.Rooms, h.Capacity, h.LowestPrice, h.HighestPrice, county,
-			pipeline.NullIfEmpty(h.Town), pipeline.NullIfEmpty(h.Address), lon, lat)
-		if err != nil {
-			return res, fmt.Errorf("upsert hotel %s: %w", h.ID, err)
+			pipeline.NullIfEmpty(h.Town), pipeline.NullIfEmpty(h.Address), lon, lat); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	if unknown > 0 {
 		res.Warnf("%d 間旅宿對不到縣市", unknown)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

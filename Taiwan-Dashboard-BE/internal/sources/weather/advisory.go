@@ -149,13 +149,13 @@ func (p *AdvisoryPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, a := range list {
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert advisory %s %v", a.Event, a.Effective), &res.RowsInserted, `
 			INSERT INTO data.weather_advisory (event, effective, onset, expires, headline, level, color, description,
 			                                   instruction, web)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -166,13 +166,11 @@ func (p *AdvisoryPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 			      IS DISTINCT FROM (EXCLUDED.expires, EXCLUDED.level, EXCLUDED.description)`,
 			a.Event, a.Effective, a.Onset, a.Expires, pipeline.NullIfEmpty(a.Headline), pipeline.NullIfEmpty(a.Level),
 			pipeline.NullIfEmpty(a.Color), pipeline.NullIfEmpty(a.Description), pipeline.NullIfEmpty(a.Instruction),
-			pipeline.NullIfEmpty(a.Web))
-		if err != nil {
-			return res, fmt.Errorf("upsert advisory %s %v: %w", a.Event, a.Effective, err)
+			pipeline.NullIfEmpty(a.Web)); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
-		if _, err := tx.ExecContext(ctx, `DELETE FROM data.weather_advisory_area WHERE event = $1 AND effective = $2`,
+		if err := tx.Exec(fmt.Sprintf("delete advisory area %s %v", a.Event, a.Effective), nil,
+			`DELETE FROM data.weather_advisory_area WHERE event = $1 AND effective = $2`,
 			a.Event, a.Effective); err != nil {
 			return res, err
 		}
@@ -196,10 +194,10 @@ func (p *AdvisoryPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 				continue
 			}
 			seen[k] = true
-			if _, err := tx.ExecContext(ctx, `
+			if err := tx.Exec("insert advisory area", nil, `
 				INSERT INTO data.weather_advisory_area (event, effective, county_code, town) VALUES ($1, $2, $3, $4)`,
 				a.Event, a.Effective, code, town); err != nil {
-				return res, fmt.Errorf("insert advisory area: %w", err)
+				return res, err
 			}
 		}
 		res.ObserveTime(a.Effective)
@@ -207,7 +205,10 @@ func (p *AdvisoryPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 	if len(list) == 0 {
 		res.ObserveTime(env.Now())
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 // countyNames returns the county's names that prefix the area text, longest first.

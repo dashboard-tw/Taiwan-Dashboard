@@ -143,7 +143,7 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -158,7 +158,7 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 			}
 			continue
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert forecast %s %v", f.County, f.StartsAt), &res.RowsInserted, `
 			INSERT INTO data.county_forecast (county_code, starts_at, ends_at, weather, weather_code, rain_chance_pct,
 			                                  min_temp_c, max_temp_c, comfort)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -172,17 +172,17 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 			      IS DISTINCT FROM (EXCLUDED.ends_at, EXCLUDED.weather, EXCLUDED.weather_code, EXCLUDED.rain_chance_pct,
 			                        EXCLUDED.min_temp_c, EXCLUDED.max_temp_c, EXCLUDED.comfort)`,
 			code, f.StartsAt, f.EndsAt, f.Weather, f.WeatherCode, f.RainChance, f.MinTemp, f.MaxTemp,
-			pipeline.NullIfEmpty(f.Comfort))
-		if err != nil {
-			return res, fmt.Errorf("upsert forecast %s %v: %w", f.County, f.StartsAt, err)
+			pipeline.NullIfEmpty(f.Comfort)); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	t := list[0].StartsAt
 	if now := env.Now(); t.After(now) {
 		t = now
 	}
 	res.ObserveTime(t)
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

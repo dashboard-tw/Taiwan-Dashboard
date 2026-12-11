@@ -168,7 +168,7 @@ func (p *RainPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 	}
 	rows.Close()
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -186,7 +186,7 @@ func (p *RainPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 		if o.Lon != nil {
 			lon, lat = *o.Lon, *o.Lat
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert rain station %s", o.StationID), nil, `
 			INSERT INTO ref.rain_station (station_id, name, county_code, town, altitude_m, maintainer, geom)
 			VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::float8 IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($7, $8), 4326) END)
 			ON CONFLICT (station_id) DO UPDATE SET
@@ -195,14 +195,14 @@ func (p *RainPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 			WHERE (ref.rain_station.name, ref.rain_station.county_code, ref.rain_station.town, ref.rain_station.geom)
 			      IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.county_code, EXCLUDED.town, EXCLUDED.geom)`,
 			o.StationID, o.Name, county, pipeline.NullIfEmpty(o.Town), o.Altitude, pipeline.NullIfEmpty(o.Maintainer), lon, lat); err != nil {
-			return res, fmt.Errorf("upsert rain station %s: %w", o.StationID, err)
+			return res, err
 		}
 		args := []any{o.StationID, o.ObservedAt}
 		for _, k := range rainPeriods {
 			args = append(args, o.Values[k])
 		}
 		values := `($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert current rain %s", o.StationID), nil, `
 			INSERT INTO data.rain_obs_current (station_id, observed_at, `+rainColumns+`) VALUES `+values+`
 			ON CONFLICT (station_id) DO UPDATE SET observed_at = EXCLUDED.observed_at,
 				today_mm = EXCLUDED.today_mm, past10min_mm = EXCLUDED.past10min_mm, past1hr_mm = EXCLUDED.past1hr_mm,
@@ -210,19 +210,19 @@ func (p *RainPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 				past24hr_mm = EXCLUDED.past24hr_mm, past2days_mm = EXCLUDED.past2days_mm,
 				past3days_mm = EXCLUDED.past3days_mm, ingested_at = now()
 			WHERE data.rain_obs_current.observed_at < EXCLUDED.observed_at`, args...); err != nil {
-			return res, fmt.Errorf("upsert current rain %s: %w", o.StationID, err)
+			return res, err
 		}
 		if o.ObservedAt.Minute() == 0 {
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("insert rain history %s", o.StationID), &res.RowsInserted, `
 				INSERT INTO data.rain_obs_history (station_id, observed_at, `+rainColumns+`) VALUES `+values+`
-				ON CONFLICT (station_id, observed_at) DO NOTHING`, args...)
-			if err != nil {
-				return res, fmt.Errorf("insert rain history %s: %w", o.StationID, err)
+				ON CONFLICT (station_id, observed_at) DO NOTHING`, args...); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 		}
 		res.ObserveTime(o.ObservedAt)
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

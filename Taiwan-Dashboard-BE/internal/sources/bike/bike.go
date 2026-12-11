@@ -163,7 +163,7 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 	if res.RowsFetched == 0 {
 		return res, errors.New("公共自行車站點是空的")
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -174,7 +174,7 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 			if s.Lon != nil {
 				lon, lat = *s.Lon, *s.Lat
 			}
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert bike station %s", s.UID), &res.RowsInserted, `
 				INSERT INTO ref.bike_station (station_uid, city, county_code, name, address, capacity, service_type, geom)
 				VALUES ($1, $2, $3, $4, $5, $6, $7,
 				        CASE WHEN $8::float8 IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($8, $9), 4326) END)
@@ -183,16 +183,19 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 					address = EXCLUDED.address, capacity = EXCLUDED.capacity, service_type = EXCLUDED.service_type,
 					geom = EXCLUDED.geom, last_seen_at = now()`,
 				s.UID, cs.city.Name, cs.city.County, s.Name, pipeline.NullIfEmpty(s.Address), s.Capacity, s.ServiceType,
-				lon, lat)
-			if err != nil {
-				return res, fmt.Errorf("upsert bike station %s: %w", s.UID, err)
+				lon, lat); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 		}
 	}
+	if err := tx.Flush(); err != nil {
+		return res, err
+	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 type AvailabilityPipeline struct {
@@ -236,29 +239,29 @@ func (p *AvailabilityPipeline) Run(ctx context.Context, env pipeline.Env) (pipel
 		return res, errors.New("所有縣市的公共自行車車位都沒有取得")
 	}
 	observed := env.Now().Truncate(time.Minute)
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, ca := range all {
 		for _, a := range ca.list {
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert bike availability %s", a.UID), &res.RowsInserted, `
 				INSERT INTO data.bike_availability_current (station_uid, status, bikes, docks, ebikes, updated_at, fetched_at)
 				SELECT $1, $2, $3, $4, $5, $6, $7
 				WHERE EXISTS (SELECT 1 FROM ref.bike_station WHERE station_uid = $1)
 				ON CONFLICT (station_uid) DO UPDATE SET
 					status = EXCLUDED.status, bikes = EXCLUDED.bikes, docks = EXCLUDED.docks, ebikes = EXCLUDED.ebikes,
 					updated_at = EXCLUDED.updated_at, fetched_at = EXCLUDED.fetched_at`,
-				a.UID, a.Status, a.Rent, a.Return, a.EBikes, a.UpdatedAt, observed)
-			if err != nil {
-				return res, fmt.Errorf("upsert bike availability %s: %w", a.UID, err)
+				a.UID, a.Status, a.Rent, a.Return, a.EBikes, a.UpdatedAt, observed); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 			if a.UpdatedAt != nil {
 				res.ObserveTime(*a.UpdatedAt)
 			}
+		}
+		if err := tx.Flush(); err != nil {
+			return res, err
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO data.bike_county_history (county_code, observed_at, stations, bikes, docks, empty_stations, full_stations)
@@ -274,5 +277,8 @@ func (p *AvailabilityPipeline) Run(ctx context.Context, env pipeline.Env) (pipel
 			return res, fmt.Errorf("bike summary %s: %w", ca.city.Name, err)
 		}
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

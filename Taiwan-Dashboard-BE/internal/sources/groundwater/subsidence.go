@@ -202,7 +202,7 @@ func (p *SubsidencePipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 	}
 	rows.Close()
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -222,12 +222,12 @@ func (p *SubsidencePipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 		if name == "" {
 			name = y.StationID
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert %s %d", y.StationID, y.Year), nil, `
 			INSERT INTO data.land_subsidence_gnss
 				(station_id, station_name, county_code, year, height_m, obs_days, rate_cm)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 			y.StationID, name, pipeline.NullIfEmpty(county), y.Year, y.HeightM, y.Obs, y.RateCM); err != nil {
-			return res, fmt.Errorf("insert %s %d: %w", y.StationID, y.Year, err)
+			return res, err
 		}
 		res.RowsInserted++
 	}
@@ -239,5 +239,6 @@ func (p *SubsidencePipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 		sort.Strings(ids)
 		res.Warnf("%d 個測站的縣市代碼無法使用：%s", len(ids), strings.Join(ids, "、"))
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

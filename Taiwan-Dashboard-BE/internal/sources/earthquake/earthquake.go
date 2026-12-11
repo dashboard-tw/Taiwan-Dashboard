@@ -339,7 +339,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		return res, err
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -354,6 +354,9 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		var lon, lat any
 		if r.Lon != nil {
 			lon, lat = *r.Lon, *r.Lat
+		}
+		if err := tx.Flush(); err != nil {
+			return res, err
 		}
 		var inserted bool
 		err := tx.QueryRowContext(ctx, `
@@ -400,17 +403,18 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 				return res, err
 			}
 			if len(r.Stations) > 0 && !has {
-				if err := saveStations(ctx, tx, counties, r); err != nil {
+				if err := saveStations(tx, counties, r); err != nil {
 					return res, err
 				}
 			}
 			continue
 		}
-		if err := saveStations(ctx, tx, counties, r); err != nil {
+		if err := saveStations(tx, counties, r); err != nil {
 			return res, err
 		}
 
-		if _, err := tx.ExecContext(ctx, `DELETE FROM data.earthquake_intensity WHERE report_id = $1`, r.ID); err != nil {
+		if err := tx.Exec(fmt.Sprintf("delete intensity %s", r.ID), nil,
+			`DELETE FROM data.earthquake_intensity WHERE report_id = $1`, r.ID); err != nil {
 			return res, err
 		}
 		for _, c := range r.Counties {
@@ -419,19 +423,23 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 				res.Warnf("報告 %s 的縣市「%s」無法辨識", r.ID, c.County)
 				continue
 			}
-			if _, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("insert intensity %s %s", r.ID, c.County), nil, `
 				INSERT INTO data.earthquake_intensity (report_id, county_code, intensity, intensity_rank)
 				VALUES ($1, $2, $3, $4)`, r.ID, code, c.Intensity, c.Rank); err != nil {
-				return res, fmt.Errorf("insert intensity %s %s: %w", r.ID, c.County, err)
+				return res, err
 			}
 		}
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
-func saveStations(ctx context.Context, tx *sql.Tx, counties *pipeline.Counties, r Report) error {
-	if _, err := tx.ExecContext(ctx, `DELETE FROM data.earthquake_station WHERE report_id = $1`, r.ID); err != nil {
+func saveStations(tx *pipeline.Tx, counties *pipeline.Counties, r Report) error {
+	if err := tx.Exec(fmt.Sprintf("delete stations %s", r.ID), nil,
+		`DELETE FROM data.earthquake_station WHERE report_id = $1`, r.ID); err != nil {
 		return err
 	}
 	for _, s := range r.Stations {
@@ -443,7 +451,7 @@ func saveStations(ctx context.Context, tx *sql.Tx, counties *pipeline.Counties, 
 		if s.Lon != nil {
 			lon, lat = *s.Lon, *s.Lat
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert station %s %s", r.ID, s.ID), nil, `
 			INSERT INTO data.earthquake_station (report_id, station_id, name, county_code, area, geom, intensity,
 				intensity_rank, pga_gal, pga_ew_gal, pga_ns_gal, pga_v_gal, pgv_kine, pgv_ew_kine, pgv_ns_kine,
 				pgv_v_kine, distance_km, back_azimuth, wave_url, info_status)
@@ -453,7 +461,7 @@ func saveStations(ctx context.Context, tx *sql.Tx, counties *pipeline.Counties, 
 			r.ID, s.ID, s.Name, code, pipeline.NullIfEmpty(s.Area), lon, lat, pipeline.NullIfEmpty(s.Intensity), s.Rank,
 			s.PGA, s.PGAEW, s.PGANS, s.PGAV, s.PGV, s.PGVEW, s.PGVNS, s.PGVV, s.DistanceKm, s.BackAzimuth,
 			pipeline.NullIfEmpty(s.WaveURL), pipeline.NullIfEmpty(s.Status)); err != nil {
-			return fmt.Errorf("insert station %s %s: %w", r.ID, s.ID, err)
+			return err
 		}
 	}
 	return nil

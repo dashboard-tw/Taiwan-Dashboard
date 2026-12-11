@@ -160,7 +160,7 @@ func (p *VitalPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 			backfill++
 		}
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -181,7 +181,7 @@ func (p *VitalPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 				continue
 			}
 			res.RowsFetched++
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert vital %s %s", m.Format("2006-01"), code), &res.RowsInserted, `
 				INSERT INTO data.vital_month (month, county_code, births, deaths, marriages, divorces)
 				VALUES ($1, $2, $3, $4, $5, $6)
 				ON CONFLICT (month, county_code) DO UPDATE SET
@@ -189,17 +189,17 @@ func (p *VitalPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 					divorces = EXCLUDED.divorces, ingested_at = now()
 				WHERE (data.vital_month.births, data.vital_month.deaths, data.vital_month.marriages, data.vital_month.divorces)
 				      IS DISTINCT FROM (EXCLUDED.births, EXCLUDED.deaths, EXCLUDED.marriages, EXCLUDED.divorces)`,
-				m, code, v.Births, v.Deaths, v.Marriages, v.Divorces)
-			if err != nil {
-				return res, fmt.Errorf("upsert vital %s %s: %w", m.Format("2006-01"), code, err)
+				m, code, v.Births, v.Deaths, v.Marriages, v.Divorces); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 		}
 		res.ObserveTime(m)
 	}
 	if stored == 0 && len(have) == 0 {
 		return res, errors.New("找不到最近幾個月的人口動態資料")
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

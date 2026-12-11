@@ -252,11 +252,34 @@ func (p *WaterPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		return res, err
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
+
+	caseIDs := make([]string, len(outages))
+	for i, o := range outages {
+		caseIDs[i] = o.CaseID
+	}
+	existing := map[string]bool{}
+	rows, err := tx.QueryContext(ctx,
+		`SELECT case_id FROM data.water_outage WHERE source = $1 AND case_id = ANY ($2)`, p.Source, caseIDs)
+	if err != nil {
+		return res, err
+	}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return res, err
+		}
+		existing[id] = true
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return res, err
+	}
 
 	now := env.Now()
 	var noCounty []string
@@ -273,8 +296,7 @@ func (p *WaterPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		if o.DailyFrom != "" {
 			from, to = o.DailyFrom, o.DailyTo
 		}
-		var inserted bool
-		err := tx.QueryRowContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert outage %s", o.CaseID), nil, `
 			INSERT INTO data.water_outage
 				(source, case_id, county_code, district, area, reason, kind, households, starts_at, ends_at,
 				 daily_from, daily_to, low_pressure_area, low_pressure_reason, url, published_on,
@@ -303,11 +325,11 @@ func (p *WaterPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 			p.Source, o.CaseID, pipeline.NullIfEmpty(county), pipeline.NullIfEmpty(o.District), o.Area,
 			pipeline.NullIfEmpty(o.Reason), pipeline.NullIfEmpty(o.Kind), o.Households, o.StartsAt, o.EndsAt,
 			from, to, pipeline.NullIfEmpty(o.LowPressureArea), pipeline.NullIfEmpty(o.LowPressureReason),
-			pipeline.NullIfEmpty(o.URL), o.PublishedOn, now).Scan(&inserted)
-		if err != nil {
-			return res, fmt.Errorf("upsert outage %s: %w", o.CaseID, err)
+			pipeline.NullIfEmpty(o.URL), o.PublishedOn, now); err != nil {
+			return res, err
 		}
-		if inserted {
+		if !existing[o.CaseID] {
+			existing[o.CaseID] = true
 			res.RowsInserted++
 		}
 	}
@@ -315,5 +337,6 @@ func (p *WaterPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		res.Warnf("%d 筆停水公告無法判斷縣市：%s", len(noCounty), strings.Join(noCounty, "、"))
 	}
 	res.ObserveTime(now)
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

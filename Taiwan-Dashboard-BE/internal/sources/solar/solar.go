@@ -177,25 +177,22 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		return res, fmt.Errorf("%d 年只有 %d 個縣市", latest, n)
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, r := range rows {
-		x, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert renewable_county %d %s %s", r.Year, r.County, r.Source), &res.RowsInserted, `
 			INSERT INTO data.renewable_county (year, county_code, source, cases, capacity_kw, purchased_kwh)
 			VALUES ($1, $2, $3, $4, $5, $6)
 			ON CONFLICT (year, county_code, source) DO UPDATE SET cases = EXCLUDED.cases,
 			    capacity_kw = EXCLUDED.capacity_kw, purchased_kwh = EXCLUDED.purchased_kwh, ingested_at = now()
 			WHERE (data.renewable_county.cases, data.renewable_county.capacity_kw, data.renewable_county.purchased_kwh)
 			      IS DISTINCT FROM (EXCLUDED.cases, EXCLUDED.capacity_kw, EXCLUDED.purchased_kwh)`,
-			r.Year, r.County, r.Source, r.Cases, r.CapacityKW, r.KWh)
-		if err != nil {
-			return res, fmt.Errorf("upsert renewable_county %d %s %s: %w", r.Year, r.County, r.Source, err)
+			r.Year, r.County, r.Source, r.Cases, r.CapacityKW, r.KWh); err != nil {
+			return res, err
 		}
-		n, _ := x.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	if err := tx.Commit(); err != nil {
 		return res, err

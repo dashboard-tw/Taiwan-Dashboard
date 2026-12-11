@@ -213,7 +213,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	}
 	latest := env.Now().In(pipeline.Taipei).Year() - 1
 	stored := 0
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -232,18 +232,15 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 				res.Warnf("%d 年有對不到的縣市代碼 %s", year, code)
 				continue
 			}
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert population %d %s", year, code), &res.RowsInserted, `
 				INSERT INTO data.population_year (year, county_code, households, population, male, female)
 				VALUES ($1, $2, $3, $4, $5, $6)
 				ON CONFLICT (year, county_code) DO UPDATE SET
 					households = EXCLUDED.households, population = EXCLUDED.population, male = EXCLUDED.male,
 					female = EXCLUDED.female, ingested_at = now()`,
-				year, code, c.Households, c.Population, c.Male, c.Female)
-			if err != nil {
-				return res, fmt.Errorf("upsert population %d %s: %w", year, code, err)
+				year, code, c.Households, c.Population, c.Male, c.Female); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 		}
 		var unknown []string
 		for code, t := range yd.towns {
@@ -251,13 +248,13 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 				unknown = append(unknown, code)
 				continue
 			}
-			if _, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert town population %d %s", year, code), nil, `
 				INSERT INTO data.population_town (year, town_code, households, population)
 				VALUES ($1, $2, $3, $4)
 				ON CONFLICT (year, town_code) DO UPDATE SET
 					households = EXCLUDED.households, population = EXCLUDED.population, ingested_at = now()`,
 				year, code, t.Households, t.Population); err != nil {
-				return res, fmt.Errorf("upsert town population %d %s: %w", year, code, err)
+				return res, err
 			}
 			res.RowsInserted++
 		}
@@ -271,13 +268,13 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 				missing++
 				continue
 			}
-			if _, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert village population %d %s", year, code), nil, `
 				INSERT INTO data.population_village (year, village_code, households, population)
 				VALUES ($1, $2, $3, $4)
 				ON CONFLICT (year, village_code) DO UPDATE SET
 					households = EXCLUDED.households, population = EXCLUDED.population, ingested_at = now()`,
 				year, code, v.Households, v.Population); err != nil {
-				return res, fmt.Errorf("upsert village population %d %s: %w", year, code, err)
+				return res, err
 			}
 			res.RowsInserted++
 		}
@@ -292,7 +289,10 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	if stored == 0 {
 		return res, errors.New("找不到最近幾年的人口資料")
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 func countyCodes(ctx context.Context, env pipeline.Env) (map[string]bool, error) {

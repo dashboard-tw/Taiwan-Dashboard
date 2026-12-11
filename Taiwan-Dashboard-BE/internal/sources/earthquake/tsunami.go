@@ -178,13 +178,13 @@ func (p *TsunamiPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 			pipeline.NullIfEmpty(r.Source), pipeline.NullIfEmpty(r.Location), lon, lat, r.Magnitude, r.DepthKm}
 		res.ObserveTime(r.IssuedAt)
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, row := range rows {
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert tsunami %v-%v", row[0], row[1]), &res.RowsInserted, `
 			INSERT INTO data.tsunami (tsunami_no, report_seq, issued_at, valid_until, report_type, report_color, content,
 			                          report_url, origin_time, source, location, geom, magnitude, depth_km)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
@@ -198,12 +198,12 @@ func (p *TsunamiPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 			WHERE (data.tsunami.issued_at, data.tsunami.valid_until, data.tsunami.report_color, data.tsunami.content,
 			       data.tsunami.magnitude) IS DISTINCT FROM
 			      (EXCLUDED.issued_at, EXCLUDED.valid_until, EXCLUDED.report_color, EXCLUDED.content, EXCLUDED.magnitude)`,
-			row...)
-		if err != nil {
-			return res, fmt.Errorf("upsert tsunami %v-%v: %w", row[0], row[1], err)
+			row...); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

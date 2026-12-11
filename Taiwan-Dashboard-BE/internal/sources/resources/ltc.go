@@ -154,7 +154,7 @@ func (p *LTCPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -170,7 +170,7 @@ func (p *LTCPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 		if f.Lon != nil {
 			lon, lat = *f.Lon, *f.Lat
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert ltc facility %s", f.ID), &res.RowsInserted, `
 			INSERT INTO ref.ltc_facility (facility_id, name, abc, county_code, town_code, address, services, beds,
 			                              residents, geom)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
@@ -183,13 +183,13 @@ func (p *LTCPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 				contract_end = NULL,
 				geom = EXCLUDED.geom, last_seen_at = now()`,
 			f.ID, f.Name, pipeline.NullIfEmpty(f.ABC), county, pipeline.NullIfEmpty(f.Town), pipeline.NullIfEmpty(f.Address),
-			pipeline.NullIfEmpty(strings.Join(f.Services, "、")), f.Beds, f.Residents, lon, lat, keepBeds)
-		if err != nil {
-			return res, fmt.Errorf("upsert ltc facility %s: %w", f.ID, err)
+			pipeline.NullIfEmpty(strings.Join(f.Services, "、")), f.Beds, f.Residents, lon, lat, keepBeds); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

@@ -215,7 +215,7 @@ func (p *WellPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 		return res, err
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -231,7 +231,7 @@ func (p *WellPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 			county = ""
 			noCounty = append(noCounty, w.ID)
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert well %s", w.ID), &res.RowsInserted, `
 			INSERT INTO data.groundwater_well (well_id, name, county_code, zone, layer, depth_m, is_active)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)
 			ON CONFLICT (well_id) DO UPDATE SET
@@ -243,19 +243,17 @@ func (p *WellPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 			      IS DISTINCT FROM
 			      (EXCLUDED.name, EXCLUDED.county_code, EXCLUDED.zone, EXCLUDED.layer, EXCLUDED.depth_m, EXCLUDED.is_active)`,
 			w.ID, w.Name, pipeline.NullIfEmpty(county), pipeline.NullIfEmpty(w.Zone),
-			pipeline.NullIfEmpty(w.Layer), w.DepthM, w.IsActive)
-		if err != nil {
-			return res, fmt.Errorf("upsert well %s: %w", w.ID, err)
+			pipeline.NullIfEmpty(w.Layer), w.DepthM, w.IsActive); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	if len(noCounty) > 0 {
 		sort.Strings(noCounty)
 		res.Warnf("%d 口觀測井對不到縣市：%s", len(noCounty), strings.Join(noCounty, "、"))
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }
 
 type LevelPipeline struct {
@@ -313,7 +311,7 @@ func (p *LevelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		return res, errors.New("即時地下水位沒有最近兩天的資料")
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -341,27 +339,24 @@ func (p *LevelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 			if name == "" {
 				name = "觀測井 " + d.WellID
 			}
-			if _, err := tx.ExecContext(ctx,
+			if err := tx.Exec(fmt.Sprintf("insert placeholder well %s", d.WellID), nil,
 				`INSERT INTO data.groundwater_well (well_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
 				d.WellID, name); err != nil {
-				return res, fmt.Errorf("insert placeholder well %s: %w", d.WellID, err)
+				return res, err
 			}
 			known[d.WellID] = true
 			unknown = append(unknown, d.WellID)
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert level %s", d.WellID), &res.RowsInserted, `
 			INSERT INTO data.groundwater_level_daily (well_id, date, level_m, readings)
 			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (well_id, date) DO UPDATE SET
 				level_m = EXCLUDED.level_m, readings = EXCLUDED.readings, ingested_at = now()
 			WHERE (data.groundwater_level_daily.level_m, data.groundwater_level_daily.readings)
 			      IS DISTINCT FROM (EXCLUDED.level_m, EXCLUDED.readings)`,
-			d.WellID, pipeline.DateColumn(d.Date), d.LevelM, d.Count)
-		if err != nil {
-			return res, fmt.Errorf("upsert level %s: %w", d.WellID, err)
+			d.WellID, pipeline.DateColumn(d.Date), d.LevelM, d.Count); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(d.Latest)
 	}
 	if len(unknown) > 0 {
@@ -373,5 +368,6 @@ func (p *LevelPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 	if _, err := tx.ExecContext(ctx, `DELETE FROM data.groundwater_level_daily WHERE date < $1`, cutoff); err != nil {
 		return res, fmt.Errorf("delete old levels: %w", err)
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

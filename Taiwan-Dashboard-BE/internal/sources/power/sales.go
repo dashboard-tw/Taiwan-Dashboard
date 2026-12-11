@@ -102,7 +102,7 @@ func (p *SalesPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -114,20 +114,18 @@ func (p *SalesPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 			unknown[s.County] = true
 			continue
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert sales %s %s", s.Month.Format("2006-01"), s.County), &res.RowsInserted, `
 			INSERT INTO data.power_sales_month (month, county_code, sector, kwh) VALUES ($1, $2, $3, $4)
 			ON CONFLICT (month, county_code, sector) DO UPDATE SET kwh = EXCLUDED.kwh, ingested_at = now()
 			WHERE data.power_sales_month.kwh IS DISTINCT FROM EXCLUDED.kwh`,
-			s.Month, code, s.Sector, s.KWh)
-		if err != nil {
-			return res, fmt.Errorf("upsert sales %s %s: %w", s.Month.Format("2006-01"), s.County, err)
+			s.Month, code, s.Sector, s.KWh); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(s.Month)
 	}
 	for c := range unknown {
 		res.Warnf("對不到的縣市：%s", c)
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

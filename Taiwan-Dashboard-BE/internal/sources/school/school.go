@@ -165,7 +165,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -180,22 +180,22 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		} else {
 			unknown++
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert school %s", s.Code), &res.RowsInserted, `
 			INSERT INTO ref.school (school_id, level, code, name, is_public, county_code, address, school_year)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (school_id) DO UPDATE SET
 				name = EXCLUDED.name, is_public = EXCLUDED.is_public, county_code = EXCLUDED.county_code,
 				address = EXCLUDED.address, school_year = EXCLUDED.school_year, last_seen_at = now()`,
-			s.Level+":"+s.Code, s.Level, s.Code, s.Name, s.Public, county, pipeline.NullIfEmpty(s.Address), s.Year)
-		if err != nil {
-			return res, fmt.Errorf("upsert school %s: %w", s.Code, err)
+			s.Level+":"+s.Code, s.Level, s.Code, s.Name, s.Public, county, pipeline.NullIfEmpty(s.Address), s.Year); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	if unknown > 0 {
 		res.Warnf("%d 所學校對不到縣市", unknown)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

@@ -105,7 +105,7 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -121,7 +121,7 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 		if s.Lon != nil {
 			lon, lat = *s.Lon, *s.Lat
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert fuel station %s", s.ID), &res.RowsInserted, `
 			INSERT INTO ref.fuel_station (station_id, name, kind, county_code, town, address, open_hours, operating,
 			                              self_service, freeway, has_98, has_diesel, geom)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
@@ -132,16 +132,19 @@ func (p *StationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 				self_service = EXCLUDED.self_service, freeway = EXCLUDED.freeway, has_98 = EXCLUDED.has_98,
 				has_diesel = EXCLUDED.has_diesel, geom = EXCLUDED.geom, last_seen_at = now()`,
 			s.ID, s.Name, pipeline.NullIfEmpty(s.Kind), county, pipeline.NullIfEmpty(s.Town), pipeline.NullIfEmpty(s.Address),
-			pipeline.NullIfEmpty(s.Hours), s.Operating, s.SelfService, s.Freeway, s.Has98, s.Diesel, lon, lat)
-		if err != nil {
-			return res, fmt.Errorf("upsert fuel station %s: %w", s.ID, err)
+			pipeline.NullIfEmpty(s.Hours), s.Operating, s.SelfService, s.Freeway, s.Has98, s.Diesel, lon, lat); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	if unknown > 0 {
 		res.Warnf("%d 個加油站對不到縣市", unknown)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

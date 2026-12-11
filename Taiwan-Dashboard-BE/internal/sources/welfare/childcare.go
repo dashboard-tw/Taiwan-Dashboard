@@ -105,7 +105,7 @@ func (p *ChildcarePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -118,18 +118,15 @@ func (p *ChildcarePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline
 		if c.Lon != nil {
 			lon, lat = *c.Lon, *c.Lat
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert childcare centre %s", c.ID), &res.RowsInserted, `
 			INSERT INTO ref.childcare_center (facility_id, name, county_code, address, geom)
 			VALUES ($1, $2, $3, $4, CASE WHEN $5::float8 IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($5, $6), 4326) END)
 			ON CONFLICT (facility_id) DO UPDATE SET
 				name = EXCLUDED.name, county_code = EXCLUDED.county_code, address = EXCLUDED.address,
 				geom = EXCLUDED.geom, last_seen_at = now()`,
-			c.ID, c.Name, county, pipeline.NullIfEmpty(c.Address), lon, lat)
-		if err != nil {
-			return res, fmt.Errorf("upsert childcare centre %s: %w", c.ID, err)
+			c.ID, c.Name, county, pipeline.NullIfEmpty(c.Address), lon, lat); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE ref.childcare_center s SET county_code = c.code
@@ -145,5 +142,8 @@ func (p *ChildcarePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline
 		res.Warnf("%d 間托嬰中心對不到縣市", unknown)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

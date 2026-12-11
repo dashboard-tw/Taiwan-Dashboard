@@ -127,7 +127,7 @@ func (p *ShelterPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -140,7 +140,7 @@ func (p *ShelterPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 		if s.Lon != nil {
 			lon, lat = *s.Lon, *s.Lat
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert shelter %s", s.ID), &res.RowsInserted, `
 			INSERT INTO ref.shelter (shelter_id, code, name, county_code, town, address, disaster_types, indoor, outdoor,
 			                         for_weaker, is_open, geom)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
@@ -151,15 +151,15 @@ func (p *ShelterPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 				outdoor = EXCLUDED.outdoor, for_weaker = EXCLUDED.for_weaker, is_open = EXCLUDED.is_open,
 				geom = EXCLUDED.geom, last_seen_at = now()`,
 			s.ID, pipeline.NullIfEmpty(s.Code), s.Name, county, pipeline.NullIfEmpty(s.Town), pipeline.NullIfEmpty(s.Address),
-			pipeline.NullIfEmpty(s.DisasterTypes), s.Indoor, s.Outdoor, s.ForWeaker, s.Open, lon, lat)
-		if err != nil {
-			return res, fmt.Errorf("upsert shelter %s: %w", s.ID, err)
+			pipeline.NullIfEmpty(s.DisasterTypes), s.Indoor, s.Outdoor, s.ForWeaker, s.Open, lon, lat); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 type ShelterReport struct {
@@ -279,7 +279,7 @@ func (p *ShelterReportPipeline) Run(ctx context.Context, env pipeline.Env) (pipe
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -289,7 +289,7 @@ func (p *ShelterReportPipeline) Run(ctx context.Context, env pipeline.Env) (pipe
 		if c, ok := counties.Code(s.County); ok {
 			county = c
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert shelter report %s", s.ShelterID), &res.RowsInserted, `
 			INSERT INTO data.shelter_report (shelter_id, opened_at, closed_at, county_code, town, name, refugees,
 			                                 refugees_total, capacity, project, reported_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -297,12 +297,12 @@ func (p *ShelterReportPipeline) Run(ctx context.Context, env pipeline.Env) (pipe
 				closed_at = EXCLUDED.closed_at, refugees = EXCLUDED.refugees, refugees_total = EXCLUDED.refugees_total,
 				capacity = EXCLUDED.capacity, reported_at = EXCLUDED.reported_at, last_seen_at = now()`,
 			s.ShelterID, s.OpenedAt, s.ClosedAt, county, pipeline.NullIfEmpty(s.Town), s.Name, s.Refugees,
-			s.RefugeesTotal, s.Capacity, pipeline.NullIfEmpty(s.Project), s.ReportedAt)
-		if err != nil {
-			return res, fmt.Errorf("upsert shelter report %s: %w", s.ShelterID, err)
+			s.RefugeesTotal, s.Capacity, pipeline.NullIfEmpty(s.Project), s.ReportedAt); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

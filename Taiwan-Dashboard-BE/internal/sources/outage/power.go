@@ -176,7 +176,7 @@ func (p *PowerPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		return res, err
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -192,23 +192,21 @@ func (p *PowerPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Res
 		}
 		args := []any{observed, i + 1, pipeline.NullIfEmpty(county), pipeline.NullIfEmpty(o.District),
 			pipeline.NullIfEmpty(o.Area), pipeline.NullIfEmpty(o.Info), o.Households, pipeline.NullIfEmpty(o.ExpectedRestore)}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert outage %d", i+1), &res.RowsInserted, `
 			INSERT INTO data.power_outage_history
 				(observed_at, seq, county_code, district, area, info, households, expected_restore)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-			ON CONFLICT (observed_at, seq) DO NOTHING`, args...)
-		if err != nil {
-			return res, fmt.Errorf("insert outage %d: %w", i+1, err)
+			ON CONFLICT (observed_at, seq) DO NOTHING`, args...); err != nil {
+			return res, err
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert current outage %d", i+1), nil, `
 			INSERT INTO data.power_outage_current
 				(observed_at, seq, county_code, district, area, info, households, expected_restore)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, args...); err != nil {
-			return res, fmt.Errorf("insert current outage %d: %w", i+1, err)
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

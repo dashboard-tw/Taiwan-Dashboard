@@ -81,7 +81,7 @@ func (p *Pipeline) Dataset() pipeline.Dataset {
 
 func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, error) {
 	var res pipeline.Result
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -101,16 +101,13 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		}
 		res.RowsFetched += len(prices)
 		for _, x := range prices {
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("insert %s %v", prod.Name, x.EffectiveAt), &res.RowsInserted, `
 				INSERT INTO data.fuel_price (product, effective_at, price, unit) VALUES ($1, $2, $3, $4)
 				ON CONFLICT (product, effective_at) DO UPDATE SET price = EXCLUDED.price, unit = EXCLUDED.unit
 				WHERE (data.fuel_price.price, data.fuel_price.unit) IS DISTINCT FROM (EXCLUDED.price, EXCLUDED.unit)`,
-				prod.Name, x.EffectiveAt, x.Price, pipeline.NullIfEmpty(x.Unit))
-			if err != nil {
-				return res, fmt.Errorf("insert %s %v: %w", prod.Name, x.EffectiveAt, err)
+				prod.Name, x.EffectiveAt, x.Price, pipeline.NullIfEmpty(x.Unit)); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 			t := x.EffectiveAt
 			if t.After(env.Now()) {
 				t = env.Now()
@@ -121,5 +118,11 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	if res.RowsFetched == 0 {
 		return res, errors.New("沒有任何牌價")
 	}
-	return res, tx.Commit()
+	if err := tx.Flush(); err != nil {
+		return res, err
+	}
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

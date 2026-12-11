@@ -119,7 +119,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -136,7 +136,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 			kind, month = "month", r.Month
 		}
 		period := time.Date(r.Year, time.Month(month), 1, 0, 0, 0, 0, pipeline.Taipei)
-		res2, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert waste %s %s", period.Format("2006-01"), r.County), &res.RowsInserted, `
 			INSERT INTO data.waste_county (period_type, period, county_code, total_t, garbage_t, recycled_t, food_t, per_capita_kg)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (period_type, period, county_code) DO UPDATE SET
@@ -144,12 +144,9 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 				food_t = EXCLUDED.food_t, per_capita_kg = EXCLUDED.per_capita_kg, ingested_at = now()
 			WHERE data.waste_county.total_t IS DISTINCT FROM EXCLUDED.total_t
 			   OR data.waste_county.per_capita_kg IS DISTINCT FROM EXCLUDED.per_capita_kg`,
-			kind, period, code, r.Total, r.Garbage, r.Recycled, r.Food, r.PerCapita)
-		if err != nil {
-			return res, fmt.Errorf("upsert waste %s %s: %w", period.Format("2006-01"), r.County, err)
+			kind, period, code, r.Total, r.Garbage, r.Recycled, r.Food, r.PerCapita); err != nil {
+			return res, err
 		}
-		n, _ := res2.RowsAffected()
-		res.RowsInserted += int(n)
 		if kind == "month" {
 			res.ObserveTime(period)
 		}
@@ -159,5 +156,8 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 			res.Warnf("對不到的縣市：%s", c)
 		}
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

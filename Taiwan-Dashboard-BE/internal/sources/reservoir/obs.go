@@ -90,7 +90,7 @@ func (p *ObsPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 		return res, err
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -112,10 +112,10 @@ func (p *ObsPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 		capacity, known := capacities[o.ReservoirID]
 		if !known && !unknown[o.ReservoirID] {
 			unknown[o.ReservoirID] = true
-			if _, err := tx.ExecContext(ctx,
+			if err := tx.Exec(fmt.Sprintf("insert placeholder reservoir %s", o.ReservoirID), nil,
 				`INSERT INTO ref.reservoir (reservoir_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
 				o.ReservoirID, "水庫 "+o.ReservoirID); err != nil {
-				return res, fmt.Errorf("insert placeholder reservoir %s: %w", o.ReservoirID, err)
+				return res, err
 			}
 		}
 
@@ -130,15 +130,12 @@ func (p *ObsPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 		args := []any{o.ReservoirID, o.ObservedAt, o.WaterLevel, o.Storage, pct,
 			o.Inflow, o.TotalOutflow, o.Rainfall, o.StatusType}
 
-		r, err := tx.ExecContext(ctx, insertHistorySQL, args...)
-		if err != nil {
-			return res, fmt.Errorf("insert reservoir history %s: %w", o.ReservoirID, err)
+		if err := tx.Exec(fmt.Sprintf("insert reservoir history %s", o.ReservoirID), &res.RowsInserted, insertHistorySQL, args...); err != nil {
+			return res, err
 		}
-		if _, err := tx.ExecContext(ctx, upsertCurrentSQL, args...); err != nil {
-			return res, fmt.Errorf("upsert reservoir current %s: %w", o.ReservoirID, err)
+		if err := tx.Exec(fmt.Sprintf("upsert reservoir current %s", o.ReservoirID), nil, upsertCurrentSQL, args...); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(o.ObservedAt)
 	}
 
@@ -154,7 +151,8 @@ func (p *ObsPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 	for _, id := range sortedKeys(overfull) {
 		res.Warnf("水庫 %s 蓄水率 %.1f%%，有效容量可能需要更新", id, overfull[id])
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }
 
 func loadCapacities(ctx context.Context, db *sql.DB) (map[string]*float64, error) {

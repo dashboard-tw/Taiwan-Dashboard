@@ -126,7 +126,7 @@ func (p *SectionPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 	if len(sections) == 0 {
 		return res, errors.New("路段資料是空的")
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -137,7 +137,7 @@ func (p *SectionPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 		if wkt == "" {
 			missing++
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert section %s", s.ID), &res.RowsInserted, `
 			WITH g AS (SELECT CASE WHEN $9 = '' THEN NULL ELSE ST_GeomFromText($9, 4326) END AS geom)
 			INSERT INTO ref.freeway_section (section_id, name, road_name, direction, start_name, end_name, length_km,
 			                                 speed_limit, county_code, geom)
@@ -155,18 +155,21 @@ func (p *SectionPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 			       ref.freeway_section.geom) IS DISTINCT FROM
 			      (EXCLUDED.name, EXCLUDED.length_km, EXCLUDED.speed_limit, coalesce(EXCLUDED.geom, ref.freeway_section.geom))`,
 			s.ID, s.Name, s.Road, pipeline.NullIfEmpty(s.Direction), pipeline.NullIfEmpty(s.Start),
-			pipeline.NullIfEmpty(s.End), s.LengthKm, s.SpeedLimit, wkt)
-		if err != nil {
-			return res, fmt.Errorf("upsert section %s: %w", s.ID, err)
+			pipeline.NullIfEmpty(s.End), s.LengthKm, s.SpeedLimit, wkt); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	if missing > 0 {
 		res.Warnf("%d 個路段沒有線形", missing)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 type Live struct {
@@ -264,7 +267,7 @@ func (p *LivePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 	if len(known) == 0 {
 		return res, errors.New("還沒有路段資料，請先執行 freeway_section")
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -274,25 +277,28 @@ func (p *LivePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resu
 		if !known[l.SectionID] {
 			continue
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert current traffic %s", l.SectionID), nil, `
 			INSERT INTO data.freeway_traffic_current (section_id, observed_at, speed_kmh, travel_time_s, level)
 			VALUES ($1, $2, $3, $4, $5)
 			ON CONFLICT (section_id) DO UPDATE SET observed_at = EXCLUDED.observed_at, speed_kmh = EXCLUDED.speed_kmh,
 				travel_time_s = EXCLUDED.travel_time_s, level = EXCLUDED.level
 			WHERE data.freeway_traffic_current.observed_at < EXCLUDED.observed_at`,
 			l.SectionID, l.ObservedAt, l.SpeedKmh, l.TravelTime, l.Level); err != nil {
-			return res, fmt.Errorf("upsert current traffic %s: %w", l.SectionID, err)
+			return res, err
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert traffic history %s", l.SectionID), &res.RowsInserted, `
 			INSERT INTO data.freeway_traffic_history (section_id, observed_at, speed_kmh, travel_time_s, level)
 			VALUES ($1, $2, $3, $4, $5) ON CONFLICT (section_id, observed_at) DO NOTHING`,
-			l.SectionID, slot, l.SpeedKmh, l.TravelTime, l.Level)
-		if err != nil {
-			return res, fmt.Errorf("insert traffic history %s: %w", l.SectionID, err)
+			l.SectionID, slot, l.SpeedKmh, l.TravelTime, l.Level); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	res.ObserveTime(updated)
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

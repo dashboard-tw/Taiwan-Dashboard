@@ -113,7 +113,7 @@ func (p *QualityPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -132,7 +132,7 @@ func (p *QualityPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 			if s.Lon != nil {
 				lon, lat = *s.Lon, *s.Lat
 			}
-			if _, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert water quality site %s", s.SiteID), nil, `
 				INSERT INTO ref.river_quality_site (site_id, name, county_code, township, basin, river, geom)
 				VALUES ($1, $2, $3, $4, $5, $6,
 				        CASE WHEN $7::float8 IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($7, $8), 4326) END)
@@ -141,23 +141,21 @@ func (p *QualityPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 					basin = EXCLUDED.basin, river = EXCLUDED.river, geom = EXCLUDED.geom, last_seen_at = now()`,
 				s.SiteID, s.Name, county, pipeline.NullIfEmpty(s.Township), pipeline.NullIfEmpty(s.Basin),
 				pipeline.NullIfEmpty(s.River), lon, lat); err != nil {
-				return res, fmt.Errorf("upsert water quality site %s: %w", s.SiteID, err)
+				return res, err
 			}
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert water quality %s", s.SiteID), &res.RowsInserted, `
 			INSERT INTO data.river_quality (site_id, sampled_at, rpi) VALUES ($1, $2, $3)
 			ON CONFLICT (site_id, sampled_at) DO UPDATE SET rpi = EXCLUDED.rpi, ingested_at = now()
 			WHERE data.river_quality.rpi IS DISTINCT FROM EXCLUDED.rpi`,
-			s.SiteID, s.SampledAt, s.RPI)
-		if err != nil {
-			return res, fmt.Errorf("upsert water quality %s: %w", s.SiteID, err)
+			s.SiteID, s.SampledAt, s.RPI); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(s.SampledAt)
 	}
 	if unknown > 0 {
 		res.Warnf("%d 個水質測站對不到縣市", unknown)
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

@@ -138,7 +138,7 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 	}
 	rows.Close()
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -153,25 +153,25 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 			}
 			continue
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert forecast %s %s", f.Area, f.ForecastDate.Format(time.DateOnly)), &res.RowsInserted, `
 			INSERT INTO data.aqi_forecast (area, forecast_date, published_at, aqi, major_pollutant, minor_pollutant, minor_aqi)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)
 			ON CONFLICT (area, forecast_date, published_at) DO NOTHING`,
 			f.Area, f.ForecastDate.Format(time.DateOnly), f.PublishedAt, f.AQI,
-			pipeline.NullIfEmpty(f.MajorPollutant), pipeline.NullIfEmpty(f.MinorPollutant), f.MinorAQI)
-		if err != nil {
-			return res, fmt.Errorf("insert forecast %s %s: %w", f.Area, f.ForecastDate.Format(time.DateOnly), err)
+			pipeline.NullIfEmpty(f.MajorPollutant), pipeline.NullIfEmpty(f.MinorPollutant), f.MinorAQI); err != nil {
+			return res, err
 		}
 		if f.Content != "" {
-			if _, err := tx.ExecContext(ctx, `
+			if err := tx.Exec("insert forecast text", nil, `
 				INSERT INTO data.aqi_forecast_text (published_at, content) VALUES ($1, $2)
 				ON CONFLICT (published_at) DO NOTHING`, f.PublishedAt, f.Content); err != nil {
-				return res, fmt.Errorf("insert forecast text: %w", err)
+				return res, err
 			}
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(f.PublishedAt)
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

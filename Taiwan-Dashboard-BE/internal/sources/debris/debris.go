@@ -101,11 +101,30 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		return res, err
 	}
 	now := env.Now()
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
+	recent := map[[2]string]bool{}
+	rows, err := tx.QueryContext(ctx, `
+		SELECT alert_type, alert_id FROM data.debris_alert
+		WHERE last_seen_at >= $1::timestamptz - interval '30 minutes'`, now)
+	if err != nil {
+		return res, err
+	}
+	for rows.Next() {
+		var k [2]string
+		if err := rows.Scan(&k[0], &k[1]); err != nil {
+			rows.Close()
+			return res, err
+		}
+		recent[k] = true
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return res, err
+	}
 	seen := map[string]bool{}
 	for _, a := range alerts {
 		if seen[a.Type+a.ID] {
@@ -116,27 +135,27 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		if c, ok := counties.Code(a.County); ok {
 			county = c
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("update debris alert %s", a.ID), nil, `
 			UPDATE data.debris_alert SET last_seen_at = $3, updated_at = $4,
 				level = CASE WHEN level = 'red' OR $5 = 'red' THEN 'red' ELSE 'yellow' END
 			WHERE alert_type = $1 AND alert_id = $2 AND last_seen_at >= $3::timestamptz - interval '30 minutes'`,
-			a.Type, a.ID, now, a.Updated, a.Level)
-		if err != nil {
-			return res, fmt.Errorf("update debris alert %s: %w", a.ID, err)
+			a.Type, a.ID, now, a.Updated, a.Level); err != nil {
+			return res, err
 		}
-		if n, _ := r.RowsAffected(); n > 0 {
+		if recent[[2]string{a.Type, a.ID}] {
 			continue
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert debris alert %s", a.ID), nil, `
 			INSERT INTO data.debris_alert (alert_type, alert_id, name, county_code, town, village, level, updated_at,
 			                               first_seen_at, last_seen_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
 			a.Type, a.ID, pipeline.NullIfEmpty(a.Name), county, pipeline.NullIfEmpty(a.Town), pipeline.NullIfEmpty(a.Village),
 			a.Level, a.Updated, now); err != nil {
-			return res, fmt.Errorf("insert debris alert %s: %w", a.ID, err)
+			return res, err
 		}
 		res.RowsInserted++
 	}
 	res.ObserveTime(now)
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

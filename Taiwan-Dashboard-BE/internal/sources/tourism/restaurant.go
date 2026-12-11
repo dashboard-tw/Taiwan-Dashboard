@@ -88,7 +88,7 @@ func (p *RestaurantPipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 	if err != nil {
 		return res, err
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -99,7 +99,7 @@ func (p *RestaurantPipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 			county = r.County
 		}
 		lon, lat := pointArgs(r.Lon, r.Lat)
-		x, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert restaurant %s", r.ID), &res.RowsInserted, `
 			INSERT INTO ref.tourism_restaurant (restaurant_id, name, county_code, town, address, phone, hours, geom)
 			VALUES ($1, $2, $3, $4, $5, $6, $7,
 			        CASE WHEN $8::float8 IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($8, $9), 4326) END)
@@ -108,13 +108,16 @@ func (p *RestaurantPipeline) Run(ctx context.Context, env pipeline.Env) (pipelin
 				address = EXCLUDED.address, phone = EXCLUDED.phone, hours = EXCLUDED.hours, geom = EXCLUDED.geom,
 				last_seen_at = now()`,
 			r.ID, r.Name, county, pipeline.NullIfEmpty(r.Town), pipeline.NullIfEmpty(r.Address),
-			pipeline.NullIfEmpty(r.Phone), pipeline.NullIfEmpty(r.Hours), lon, lat)
-		if err != nil {
-			return res, fmt.Errorf("upsert restaurant %s: %w", r.ID, err)
+			pipeline.NullIfEmpty(r.Phone), pipeline.NullIfEmpty(r.Hours), lon, lat); err != nil {
+			return res, err
 		}
-		n, _ := x.RowsAffected()
-		res.RowsInserted += int(n)
+	}
+	if err := tx.Flush(); err != nil {
+		return res, err
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

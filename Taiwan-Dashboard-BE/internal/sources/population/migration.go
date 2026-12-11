@@ -160,7 +160,7 @@ func (p *MigrationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline
 			months = append(months, m)
 		}
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -181,24 +181,24 @@ func (p *MigrationPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline
 				continue
 			}
 			res.RowsFetched++
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("upsert migration %s %s", m.Format("2006-01"), code), &res.RowsInserted, `
 				INSERT INTO data.migration_month (month, county_code, moved_in, moved_out)
 				VALUES ($1, $2, $3, $4)
 				ON CONFLICT (month, county_code) DO UPDATE SET
 					moved_in = EXCLUDED.moved_in, moved_out = EXCLUDED.moved_out, ingested_at = now()
 				WHERE (data.migration_month.moved_in, data.migration_month.moved_out)
 				      IS DISTINCT FROM (EXCLUDED.moved_in, EXCLUDED.moved_out)`,
-				m, code, v.In, v.Out)
-			if err != nil {
-				return res, fmt.Errorf("upsert migration %s %s: %w", m.Format("2006-01"), code, err)
+				m, code, v.In, v.Out); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 		}
 		res.ObserveTime(m)
 	}
 	if stored == 0 && len(have) == 0 {
 		return res, errors.New("找不到最近幾個月的遷入遷出資料")
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

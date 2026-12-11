@@ -221,7 +221,7 @@ func (p *ObsPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 	}
 	rows.Close()
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -239,7 +239,7 @@ func (p *ObsPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 		if o.Lon != nil {
 			lon, lat = *o.Lon, *o.Lat
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert weather station %s", o.StationID), nil, `
 			INSERT INTO ref.weather_station (station_id, name, kind, county_code, town, altitude_m, geom)
 			VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::float8 IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($7, $8), 4326) END)
 			ON CONFLICT (station_id) DO UPDATE SET
@@ -249,29 +249,29 @@ func (p *ObsPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Resul
 			       ref.weather_station.altitude_m, ref.weather_station.geom)
 			      IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.county_code, EXCLUDED.town, EXCLUDED.altitude_m, EXCLUDED.geom)`,
 			o.StationID, o.Name, o.Kind(), county, pipeline.NullIfEmpty(o.Town), o.Altitude, lon, lat); err != nil {
-			return res, fmt.Errorf("upsert weather station %s: %w", o.StationID, err)
+			return res, err
 		}
 		args := []any{o.StationID, o.ObservedAt, pipeline.NullIfEmpty(o.Weather), o.TempC, o.Humidity, o.Pressure,
 			o.WindDir, o.WindMS, o.GustMS, o.HighC, o.LowC}
 		values := `(station_id, observed_at, ` + obsColumns + `) VALUES (` + pipeline.Placeholders(len(args)) + `)`
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert current weather %s", o.StationID), nil, `
 			INSERT INTO data.weather_obs_current `+values+`
 			ON CONFLICT (station_id) DO UPDATE SET observed_at = EXCLUDED.observed_at, `+
 			pipeline.SetExcluded(strings.Split(obsColumns, ", "))+`, ingested_at = now()
 			WHERE data.weather_obs_current.observed_at < EXCLUDED.observed_at`, args...); err != nil {
-			return res, fmt.Errorf("upsert current weather %s: %w", o.StationID, err)
+			return res, err
 		}
 		if o.ObservedAt.Minute() == 0 {
-			r, err := tx.ExecContext(ctx, `
+			if err := tx.Exec(fmt.Sprintf("insert weather history %s", o.StationID), &res.RowsInserted, `
 				INSERT INTO data.weather_obs_history `+values+`
-				ON CONFLICT (station_id, observed_at) DO NOTHING`, args...)
-			if err != nil {
-				return res, fmt.Errorf("insert weather history %s: %w", o.StationID, err)
+				ON CONFLICT (station_id, observed_at) DO NOTHING`, args...); err != nil {
+				return res, err
 			}
-			n, _ := r.RowsAffected()
-			res.RowsInserted += int(n)
 		}
 		res.ObserveTime(o.ObservedAt)
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

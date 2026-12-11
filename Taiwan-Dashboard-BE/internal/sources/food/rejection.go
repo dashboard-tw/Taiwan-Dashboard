@@ -115,24 +115,27 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 	if len(list) == 0 {
 		return res, errors.New("邊境查驗不合格是空的")
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, x := range list {
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert rejection %s", x.ID), &res.RowsInserted, `
 			INSERT INTO data.food_rejection (rejection_id, published_on, received_on, origin, product, reason, hs_code, disposal)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (rejection_id) DO UPDATE SET last_seen_at = now()`,
 			x.ID, x.Published, x.Received, x.Origin, x.Product, x.Reason, pipeline.NullIfEmpty(x.HSCode),
-			pipeline.NullIfEmpty(x.Disposal))
-		if err != nil {
-			return res, fmt.Errorf("upsert rejection %s: %w", x.ID, err)
+			pipeline.NullIfEmpty(x.Disposal)); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(*x.Published)
 	}
-	return res, tx.Commit()
+	if err := tx.Flush(); err != nil {
+		return res, err
+	}
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }

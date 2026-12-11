@@ -140,7 +140,7 @@ func (p *MedicalPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 		return res, err
 	}
 	unknown := 0
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -154,7 +154,7 @@ func (p *MedicalPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 		} else {
 			unknown++
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert medical facility %s", f.ID), &res.RowsInserted, `
 			INSERT INTO ref.medical_facility (facility_id, name, level, kind, county_code, address, phone, departments,
 			                                  services, contract_end)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -163,18 +163,18 @@ func (p *MedicalPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.R
 				address = EXCLUDED.address, phone = EXCLUDED.phone, departments = EXCLUDED.departments,
 				services = EXCLUDED.services, contract_end = EXCLUDED.contract_end, last_seen_at = now()`,
 			f.ID, f.Name, f.Level, pipeline.NullIfEmpty(f.Kind), county, pipeline.NullIfEmpty(f.Address),
-			pipeline.NullIfEmpty(f.Phone), pipeline.NullIfEmpty(f.Departments), pipeline.NullIfEmpty(f.Services), f.ContractEnd)
-		if err != nil {
-			return res, fmt.Errorf("upsert medical facility %s: %w", f.ID, err)
+			pipeline.NullIfEmpty(f.Phone), pipeline.NullIfEmpty(f.Departments), pipeline.NullIfEmpty(f.Services), f.ContractEnd); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 	}
 	if unknown > 0 {
 		res.Warnf("%d 個醫事機構對不到縣市", unknown)
 	}
 	res.ObserveTime(env.Now())
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
 func countyCodes(ctx context.Context, env pipeline.Env) (map[string]bool, error) {

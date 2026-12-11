@@ -6,7 +6,6 @@ package aqi
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"math"
 	"net/url"
@@ -155,7 +154,7 @@ func (p *UVPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result
 		return res, err
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -178,26 +177,26 @@ func (p *UVPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result
 			}
 			sites[o.SiteName] = id
 		}
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("insert UV history for %s", o.SiteName), &res.RowsInserted, `
 			INSERT INTO data.uv_obs_history (site_id, observed_at, uvi) VALUES ($1, $2, $3)
-			ON CONFLICT (site_id, observed_at) DO NOTHING`, id, o.ObservedAt, o.UVI)
-		if err != nil {
-			return res, fmt.Errorf("insert UV history for %s: %w", o.SiteName, err)
+			ON CONFLICT (site_id, observed_at) DO NOTHING`, id, o.ObservedAt, o.UVI); err != nil {
+			return res, err
 		}
-		if _, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert UV current for %s", o.SiteName), nil, `
 			INSERT INTO data.uv_obs_current (site_id, observed_at, uvi) VALUES ($1, $2, $3)
 			ON CONFLICT (site_id) DO UPDATE SET observed_at = EXCLUDED.observed_at, uvi = EXCLUDED.uvi, ingested_at = now()
 			 WHERE data.uv_obs_current.observed_at <= EXCLUDED.observed_at`, id, o.ObservedAt, o.UVI); err != nil {
-			return res, fmt.Errorf("upsert UV current for %s: %w", o.SiteName, err)
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(o.ObservedAt)
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
-func upsertUVSite(ctx context.Context, tx *sql.Tx, o UVObservation, county *string) (int, error) {
+func upsertUVSite(ctx context.Context, tx *pipeline.Tx, o UVObservation, county *string) (int, error) {
 	var id int
 	err := tx.QueryRowContext(ctx, `
 		INSERT INTO ref.uv_site (name, county_code, agency, geom, updated_at)

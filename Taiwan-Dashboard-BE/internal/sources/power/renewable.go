@@ -122,23 +122,21 @@ func (p *RenewablePipeline) Run(ctx context.Context, env pipeline.Env) (pipeline
 	if len(rows) == 0 {
 		return res, errors.New("再生能源發電量是空的")
 	}
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
 	defer tx.Rollback()
 	for _, row := range rows {
-		r, err := tx.ExecContext(ctx, `
+		if err := tx.Exec(fmt.Sprintf("upsert renewable %s %s", row.Month.Format("2006-01"), row.Source), &res.RowsInserted, `
 			INSERT INTO data.renewable_month (month, source, gen_mwh) VALUES ($1, $2, $3)
 			ON CONFLICT (month, source) DO UPDATE SET gen_mwh = EXCLUDED.gen_mwh, ingested_at = now()
 			WHERE data.renewable_month.gen_mwh IS DISTINCT FROM EXCLUDED.gen_mwh`,
-			pipeline.DateColumn(row.Month), row.Source, row.MWh)
-		if err != nil {
-			return res, fmt.Errorf("upsert renewable %s %s: %w", row.Month.Format("2006-01"), row.Source, err)
+			pipeline.DateColumn(row.Month), row.Source, row.MWh); err != nil {
+			return res, err
 		}
-		n, _ := r.RowsAffected()
-		res.RowsInserted += int(n)
 		res.ObserveTime(row.Month)
 	}
-	return res, tx.Commit()
+	err = tx.Commit()
+	return res, err
 }

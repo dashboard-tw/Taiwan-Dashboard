@@ -6,7 +6,6 @@ package aqi
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"net/url"
 	"strings"
@@ -61,7 +60,7 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		return res, err
 	}
 
-	tx, err := env.DB.BeginTx(ctx, nil)
+	tx, err := pipeline.Begin(ctx, env.DB)
 	if err != nil {
 		return res, err
 	}
@@ -74,21 +73,22 @@ func (p *Pipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.Result, 
 		} else {
 			res.Warnf("測站 %s（%d）的縣市「%s」對不到縣市代碼", o.SiteName, o.SiteID, o.County)
 		}
-		if err := upsertSite(ctx, tx, o, county); err != nil {
+		if err := upsertSite(tx, o, county); err != nil {
 			return res, err
 		}
-		n, err := insertObservation(ctx, tx, o)
-		if err != nil {
+		if err := insertObservation(tx, o, &res.RowsInserted); err != nil {
 			return res, err
 		}
-		res.RowsInserted += n
 		res.ObserveTime(o.ObservedAt)
 	}
-	return res, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return res, err
+	}
+	return res, nil
 }
 
-func upsertSite(ctx context.Context, tx *sql.Tx, o Observation, county *string) error {
-	_, err := tx.ExecContext(ctx, `
+func upsertSite(tx *pipeline.Tx, o Observation, county *string) error {
+	return tx.Exec(fmt.Sprintf("upsert site %d", o.SiteID), nil, `
 		INSERT INTO ref.aqi_site (site_id, name, county_code, geom, updated_at)
 		VALUES ($1, $2, $3,
 		        CASE WHEN $4::float8 IS NULL OR $5::float8 IS NULL THEN NULL
@@ -100,10 +100,6 @@ func upsertSite(ctx context.Context, tx *sql.Tx, o Observation, county *string) 
 			geom = COALESCE(EXCLUDED.geom, ref.aqi_site.geom),
 			updated_at = now()`,
 		o.SiteID, o.SiteName, county, o.Lng, o.Lat)
-	if err != nil {
-		return fmt.Errorf("upsert site %d: %w", o.SiteID, err)
-	}
-	return nil
 }
 
 var obsColumns = func() []string {
@@ -134,15 +130,10 @@ var (
 		strings.Join(obsColumns, ", "), pipeline.Placeholders(len(obsColumns)), pipeline.SetExcluded(obsColumns[1:]))
 )
 
-func insertObservation(ctx context.Context, tx *sql.Tx, o Observation) (int, error) {
+func insertObservation(tx *pipeline.Tx, o Observation, count *int) error {
 	args := obsArgs(o)
-	r, err := tx.ExecContext(ctx, insertHistorySQL, args...)
-	if err != nil {
-		return 0, fmt.Errorf("insert AQI history for site %d: %w", o.SiteID, err)
+	if err := tx.Exec(fmt.Sprintf("insert AQI history for site %d", o.SiteID), count, insertHistorySQL, args...); err != nil {
+		return err
 	}
-	if _, err := tx.ExecContext(ctx, upsertCurrentSQL, args...); err != nil {
-		return 0, fmt.Errorf("upsert AQI current for site %d: %w", o.SiteID, err)
-	}
-	n, _ := r.RowsAffected()
-	return int(n), nil
+	return tx.Exec(fmt.Sprintf("upsert AQI current for site %d", o.SiteID), nil, upsertCurrentSQL, args...)
 }
