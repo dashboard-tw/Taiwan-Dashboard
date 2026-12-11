@@ -370,16 +370,16 @@ func registry(cfg config.Config) []scheduled {
 			prod := weather.ImageProducts[id]
 			reg = append(reg, scheduled{
 				&weather.ImagePipeline{Product: prod, URL: cwa.FileAPI + prod.DataID, APIKey: cfg.CwaAPIKey, Dir: cfg.ImageDir},
-				pipeline.Schedule{Every: 10 * m, Offset: time.Duration(i+1) * m},
+				pipeline.Schedule{Every: 5 * m, Offset: time.Duration(i+1) * m},
 			})
 		}
 		reg = append(reg, scheduled{
 			&weather.RadarLayerPipeline{URL: weather.DefaultRadarGridURL, APIKey: cfg.CwaAPIKey, Dir: cfg.ImageDir},
-			pipeline.Schedule{Every: 10 * m, Offset: 3 * m},
+			pipeline.Schedule{Every: 5 * m, Offset: 3 * m},
 		})
 		reg = append(reg, scheduled{
 			&weather.CloudPipeline{TileURL: weather.DefaultCloudTileURL, ColorURL: weather.DefaultCloudColorURL, Dir: cfg.ImageDir},
-			pipeline.Schedule{Every: 10 * m, Offset: 4 * m},
+			pipeline.Schedule{Every: 5 * m, Offset: 4 * m},
 		})
 		reg = append(reg, scheduled{
 			&weather.WindPipeline{URL: weather.DefaultWindURL, Dir: cfg.ImageDir},

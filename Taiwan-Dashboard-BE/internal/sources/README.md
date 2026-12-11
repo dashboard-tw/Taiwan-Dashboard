@@ -74,13 +74,13 @@
 | `election_live` | `stats/` | 中選會 選舉日縣市長即時開票（投票日起三天內每分鐘） | 每分鐘（只在選舉期間） |
 | `drug_claim` | `nhi/` | 健保署 健保藥品申報量（依分類分組加總，每年） | 每月（來源每月更新年檔） |
 | `wind_layer` | `weather/` | 中央氣象署 WRF 數值預報 `M-A0061`（GRIB2，只讀 10 公尺風，保留 30 天） | 每小時 |
-| `radar_image` | `weather/` | 中央氣象署 雷達合成回波圖 `O-A0058-003`（存成檔案，保留 30 天） | 每 10 分鐘 |
+| `radar_image` | `weather/` | 中央氣象署 雷達合成回波圖 `O-A0058-003`（存成檔案，保留 30 天） | 每 5 分鐘 |
 | `enso_month` | `enso/` | 美國 NOAA 氣候預測中心 Niño 3.4 每月海溫與距平 `sstoi.indices` | 每週（來源每月） |
 | `sst_anom_layer` | `enso/` | NASA JPL MUR 海溫距平，由 NASA GIBS 取每月 15 日的圖磚拼成全球影像，保留 24 個月 | 每天檢查（來源每月） |
 | `current_layer` | `enso/` | Open-Meteo 海洋 API 的表層海流，全球每 3 度一點，南北緯 75 度以內，編成 u、v 影像，保留 3 天 | 每天 |
-| `satellite_image` | `weather/` | 中央氣象署 衛星雲圖 `O-B0032-002`（存成檔案，保留 30 天） | 每 10 分鐘 |
-| `radar_layer` | `weather/` | 中央氣象署 雷達合成回波格點 `O-A0059-001`（自己上色成地圖圖層，保留 30 天） | 每 10 分鐘 |
-| `cloud_layer` | `weather/` | NASA GIBS 向日葵衛星紅外線 Band 13 圖磚（拼接後畫成雲，保留 30 天） | 每 10 分鐘 |
+| `satellite_image` | `weather/` | 中央氣象署 衛星雲圖 `O-B0032-002`（存成檔案，保留 30 天） | 每 5 分鐘 |
+| `radar_layer` | `weather/` | 中央氣象署 雷達合成回波格點 `O-A0059-001`（自己上色成地圖圖層，保留 30 天） | 每 5 分鐘 |
+| `cloud_layer` | `weather/` | NASA GIBS 向日葵衛星紅外線 Band 13 圖磚（拼接後畫成雲，保留 30 天） | 每 5 分鐘 |
 | `disaster_alert` | `alerts/` | 國家災害防救科技中心 民生示警（土石流、淹水、淹水感測、道路封閉、水庫放流） | 每 15 分鐘 |
 | `work_closure` | `alerts/` | 人事行政總處 天然災害停止上班及上課情形 | 每 30 分鐘 |
 | `freeway_section` | `traffic/` | 高速公路局 路段與線形 | 每週 |
