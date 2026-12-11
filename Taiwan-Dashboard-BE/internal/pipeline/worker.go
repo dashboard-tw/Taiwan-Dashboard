@@ -134,36 +134,51 @@ type Worker struct {
 	Logger *slog.Logger
 }
 
+// Start 讓每個工作立刻照排程跑。啟動時要補的工作在背景依序補，不擋住排程
 func (w *Worker) Start(ctx context.Context) {
-	failedAtStart := map[string]bool{}
-	for _, j := range w.Jobs {
-		if ctx.Err() != nil {
-			return
-		}
-		if j.RunAtStart && !j.StartLater && !w.ranSinceLastSlot(ctx, j) {
-			failedAtStart[j.Name] = w.runOnce(ctx, j)
-		}
-	}
-
 	var wg sync.WaitGroup
+	results := make(map[string]chan bool, len(w.Jobs))
+	var queue []Job
 	for _, j := range w.Jobs {
+		ch := make(chan bool, 1)
+		results[j.Name] = ch
+		if j.RunAtStart && !j.StartLater {
+			queue = append(queue, j)
+		}
 		wg.Add(1)
-		go func(j Job, failed bool) {
+		go func(j Job) {
 			defer wg.Done()
 			if j.RunAtStart && j.StartLater && !w.ranSinceLastSlot(ctx, j) {
-				failed = w.runOnce(ctx, j)
+				ch <- w.runOnce(ctx, j)
 			}
-			w.loop(ctx, j, failed)
-		}(j, failedAtStart[j.Name])
+			w.loop(ctx, j, ch)
+		}(j)
 	}
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for _, j := range queue {
+			if ctx.Err() != nil {
+				return
+			}
+			if w.ranSinceLastSlot(ctx, j) {
+				continue
+			}
+			failed := w.runOnce(ctx, j)
+			select {
+			case results[j.Name] <- failed:
+			default:
+			}
+		}
+		w.Logger.Info("startup catch-up finished", "jobs", len(queue))
+	}()
 	wg.Wait()
 }
 
-func (w *Worker) loop(ctx context.Context, j Job, failed bool) {
+// loop 照排程跑工作。started 收到啟動補跑的結果，失敗時跟排程失敗一樣提早重試
+func (w *Worker) loop(ctx context.Context, j Job, started <-chan bool) {
 	streak := 0
-	if failed {
-		streak = 1
-	}
 	last := w.Now()
 	for {
 		next := nextRun(j.Schedule, w.Now(), last, streak)
@@ -175,6 +190,14 @@ func (w *Worker) loop(ctx context.Context, j Job, failed bool) {
 		case <-ctx.Done():
 			timer.Stop()
 			return
+		case failed := <-started:
+			timer.Stop()
+			if failed {
+				streak++
+			} else {
+				streak = 0
+			}
+			last = w.Now()
 		case <-timer.C:
 			if w.runOnce(ctx, j) {
 				streak++
