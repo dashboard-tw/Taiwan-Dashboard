@@ -38,7 +38,7 @@ var ImageProducts = map[string]ImageProduct{
 }
 
 const (
-	ImageRetention = 7 * 24 * time.Hour
+	ImageRetention = 30 * 24 * time.Hour
 	imageMaxSide   = 1200
 )
 

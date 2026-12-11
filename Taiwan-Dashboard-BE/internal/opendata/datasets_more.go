@@ -67,7 +67,7 @@ func imageDataset(id, product, description string, bounds bool) Dataset {
 	where := `w.product = '` + product + `' AND ` + noFilter
 	return Dataset{
 		ID:          id,
-		Description: description + "最新一張由 latest 取得，最近 7 天的每一張由 history 取得。影像只保留 7 天，所以沒有大量下載。",
+		Description: description + "最新一張由 latest 取得，最近 30 天的每一張由 history 取得。影像只保留 30 天，所以沒有大量下載。",
 		Fields:      fields,
 		LatestSQL:   `SELECT ` + cols + ` FROM data.weather_image w WHERE ` + where + ` ORDER BY w.observed_at DESC LIMIT 1`,
 		HistorySQL:  history(cols, `data.weather_image w`, where, `w.observed_at`, `''`),
