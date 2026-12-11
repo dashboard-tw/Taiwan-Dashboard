@@ -198,7 +198,7 @@
       "slug": "radar-image",
       "name": "雷達回波",
       "topic": "weather",
-      "short_desc": "臺灣附近的雷達回波圖，可播放最近 3 小時",
+      "short_desc": "臺灣附近的雷達回波圖，可播放最近 6 小時",
       "long_desc": "中央氣象署整合各雷達站的合成回波圖，每 10 分鐘一張。黃、紅、紫色代表雨勢越大，播放可看雨帶移動方向。影像保留 30 天。",
       "use_case": "判斷接下來一兩小時會不會下雨。",
       "dataset_ids": ["radar_image", "radar_layer"],
@@ -213,18 +213,18 @@
         {
           "scope": "national",
           "data_shape": "time",
-          "chart_sql": "SELECT observed_at AS x_axis, product AS y_axis, width AS data\nFROM data.weather_image\nWHERE product = 'radar' AND observed_at >= now() - interval '3 hours'\nORDER BY observed_at"
+          "chart_sql": "SELECT observed_at AS x_axis, product AS y_axis, width AS data\nFROM data.weather_image\nWHERE product = 'radar' AND observed_at >= now() - interval '6 hours'\nORDER BY observed_at"
         }
       ],
       "map_layers": [
-        {"title": "雷達回波（地圖）", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'radar_layer' AND west IS NOT NULL AND observed_at >= now() - interval '3 hours'\nORDER BY observed_at", "style": {"paint": {"raster-opacity": 0.75}}, "popup_fields": []}
+        {"title": "雷達回波（地圖）", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'radar_layer' AND west IS NOT NULL AND observed_at >= now() - interval '12 hours'\nORDER BY observed_at", "style": {"paint": {"raster-opacity": 0.75}}, "popup_fields": []}
       ]
     },
     {
       "slug": "satellite-image",
       "name": "衛星雲圖",
       "topic": "weather",
-      "short_desc": "東亞紅外線衛星雲圖，可播放最近 3 小時",
+      "short_desc": "東亞紅外線衛星雲圖，可播放最近 6 小時",
       "long_desc": "向日葵衛星紅外線雲圖，每 10 分鐘一張，白天晚上都看得到雲。越白代表雲頂越高越冷，通常是旺盛的對流或颱風。影像保留 30 天。",
       "use_case": "觀察颱風結構，或鋒面與對流雲系的移動。",
       "dataset_ids": ["satellite_image", "cloud_layer"],
@@ -239,11 +239,11 @@
         {
           "scope": "national",
           "data_shape": "time",
-          "chart_sql": "SELECT observed_at AS x_axis, product AS y_axis, width AS data\nFROM data.weather_image\nWHERE product = 'satellite' AND observed_at >= now() - interval '3 hours'\nORDER BY observed_at"
+          "chart_sql": "SELECT observed_at AS x_axis, product AS y_axis, width AS data\nFROM data.weather_image\nWHERE product = 'satellite' AND observed_at >= now() - interval '6 hours'\nORDER BY observed_at"
         }
       ],
       "map_layers": [
-        {"title": "動態雲圖（地圖）", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'cloud_layer' AND west IS NOT NULL AND observed_at >= now() - interval '4 hours'\nORDER BY observed_at", "style": {"paint": {"raster-opacity": 0.85}}, "popup_fields": []}
+        {"title": "動態雲圖（地圖）", "layer_type": "raster", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_MakeEnvelope(west, south, east, north, 4326), 4) AS geometry,\n       '/api/v1/images/' || file AS url, observed_at AS time, west, south, east, north\nFROM data.weather_image\nWHERE product = 'cloud_layer' AND west IS NOT NULL AND observed_at >= now() - interval '6 hours'\nORDER BY observed_at", "style": {"paint": {"raster-opacity": 0.85}}, "popup_fields": []}
       ]
     },
     {
