@@ -62,6 +62,14 @@ func newServeCmd(version string) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			role := cfg.ServeRole
+			if role != "" {
+				slog.Info("serving one part of the site", "role", role)
+			}
+			if role == api.RoleAPI || role == api.RoleMCP || role == api.RoleNotify {
+				appDB.SetMaxOpenConns(6)
+				appDB.SetMaxIdleConns(3)
+			}
 
 			var bypass bool
 			if err := appDB.QueryRowContext(cmd.Context(),
@@ -80,6 +88,9 @@ func newServeCmd(version string) *cobra.Command {
 			defer openDB.Close()
 			openDB.SetMaxOpenConns(10)
 			openDB.SetMaxIdleConns(3)
+			if role == api.RoleMCP {
+				openDB.SetMaxOpenConns(5)
+			}
 			openDB.SetConnMaxIdleTime(5 * time.Minute)
 
 			readerDB, err := sql.Open("pgx", readerURL)
@@ -89,6 +100,10 @@ func newServeCmd(version string) *cobra.Command {
 			defer readerDB.Close()
 			readerDB.SetMaxOpenConns(10)
 			readerDB.SetMaxIdleConns(5)
+			if role == api.RoleAPI || role == api.RoleMCP || role == api.RoleNotify {
+				readerDB.SetMaxOpenConns(5)
+				readerDB.SetMaxIdleConns(2)
+			}
 			readerDB.SetConnMaxIdleTime(5 * time.Minute)
 			if fallback {
 				slog.Warn("READER_DATABASE_URL not set: component queries switch the DATABASE_URL session to dashboard_reader (development only)")
@@ -121,7 +136,9 @@ func newServeCmd(version string) *cobra.Command {
 				OnConnect: svc.Reset,
 				Logger:    slog.Default(),
 			}
-			go listener.Run(ctx)
+			if role != api.RoleNotify {
+				go listener.Run(ctx)
+			}
 
 			pipelines := map[string]pipeline.Pipeline{}
 			var runOrder []string
@@ -195,8 +212,8 @@ func newServeCmd(version string) *cobra.Command {
 				notifier.Wait()
 				dispatcher.Wait()
 			}()
-			// 共用資料庫時寄信和通知只由資料庫所在的主機負責
-			if !cfg.SharedDatabase {
+			// 寄信和通知只由資料庫所在主機的 notify 負責
+			if !cfg.SharedDatabase && (role == "" || role == api.RoleNotify) {
 				notifier.Start(ctx)
 				dispatcher.Start(ctx)
 			}
@@ -228,6 +245,7 @@ func newServeCmd(version string) *cobra.Command {
 				ImageProxy:    imageProxy,
 				WebDir:        cfg.WebDir,
 				Indexable:     cfg.SiteIndexable,
+				Role:          role,
 			})
 			if cfg.WebDir != "" {
 				slog.Info("serving the frontend", "dir", cfg.WebDir, "indexable", cfg.SiteIndexable)

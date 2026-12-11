@@ -34,6 +34,7 @@ type Deps struct {
 	ImageProxy               *url.URL
 	WebDir                   string
 	Indexable                bool
+	Role                     string
 }
 
 // APIVersion is the public API version shown in the OpenAPI spec and to MCP clients.
@@ -55,6 +56,9 @@ func NewRouter(deps Deps) *gin.Engine {
 		r.RemoteIPHeaders = []string{deps.ClientIPHeader}
 	}
 
+	if deps.Role != "" {
+		r.Use(roleGate(deps.Role))
+	}
 	if !deps.Indexable {
 		r.Use(noIndex())
 	}

@@ -75,6 +75,7 @@ go run ./cmd/dashboardtw worker run aqi_obs
 | `DOWNLOAD_DIR` | 每月大量下載檔案的資料夾 |
 | `CLIENT_IP_HEADER` | 放在反向代理後面時，存放訪客 IP 的標頭 |
 | `SITE_INDEXABLE` | `true` 時允許搜尋引擎收錄 |
+| `SERVE_ROLE` | `site`、`api`、`mcp` 或 `notify`。只回應這部分的路徑，沒設定時全部都回應。寄信和通知只在 `notify` 或沒設定時執行 |
 
 ### 登入
 

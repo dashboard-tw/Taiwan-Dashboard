@@ -51,6 +51,7 @@ type Config struct {
 	ImageDir                           string
 	ImageProxyURL                      string
 	WebDir                             string
+	ServeRole                          string
 	SiteIndexable                      bool
 	GAPropertyID                       string
 	GAKeyFile                          string
@@ -113,6 +114,7 @@ func load(getenv func(string) string) (Config, error) {
 		ImageProxyURL:     getenv("IMAGE_PROXY_URL"),
 		ClientIPHeader:    getenv("CLIENT_IP_HEADER"),
 		WebDir:            getenv("WEB_DIR"),
+		ServeRole:         getenv("SERVE_ROLE"),
 		GAPropertyID:      getenv("GA_PROPERTY_ID"),
 		GAKeyFile:         getenv("GA_KEY_FILE"),
 	}
@@ -126,6 +128,11 @@ func load(getenv func(string) string) (Config, error) {
 	case EnvDevelopment, EnvProduction:
 	default:
 		return Config{}, fmt.Errorf("APP_ENV must be %q or %q, got %q", EnvDevelopment, EnvProduction, cfg.Env)
+	}
+	switch cfg.ServeRole {
+	case "", "site", "api", "mcp", "notify":
+	default:
+		return Config{}, fmt.Errorf("SERVE_ROLE must be site, api, mcp or notify, got %q", cfg.ServeRole)
 	}
 
 	indexable, err := parseBool(getenv("SITE_INDEXABLE"))

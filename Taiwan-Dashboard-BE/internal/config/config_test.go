@@ -174,3 +174,15 @@ func TestRefuseShared(t *testing.T) {
 		t.Error("an invalid DATABASE_SHARED should be an error")
 	}
 }
+
+func TestLoadServeRole(t *testing.T) {
+	for _, role := range []string{"", "site", "api", "mcp", "notify"} {
+		cfg, err := load(envFrom(map[string]string{"SERVE_ROLE": role}))
+		if err != nil || cfg.ServeRole != role {
+			t.Errorf("SERVE_ROLE=%q: role %q, error %v", role, cfg.ServeRole, err)
+		}
+	}
+	if _, err := load(envFrom(map[string]string{"SERVE_ROLE": "worker"})); err == nil {
+		t.Error("SERVE_ROLE=worker was accepted")
+	}
+}
