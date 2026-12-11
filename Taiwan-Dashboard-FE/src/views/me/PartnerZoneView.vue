@@ -167,6 +167,40 @@ async function withdraw(a: PartnerApplication) {
   }
 }
 
+const style = ref<Record<string, string>>({})
+const popup = ref<Record<string, boolean>>({})
+function styleOf(code: string) {
+  return style.value[code] ?? 'light'
+}
+function isDark(code: string) {
+  return BADGE_STYLES.find((s) => s.style === styleOf(code))?.dark ?? false
+}
+
+const stats = computed(() => {
+  const partners = list.value ?? []
+  return [
+    {
+      icon: 'verified',
+      tone: 'violet',
+      label: '已核發徽章',
+      value: partners.reduce((n, p) => n + p.badges.filter((b) => !b.revoked_at).length, 0),
+    },
+    { icon: 'groups', tone: 'blue', label: '所屬組織', value: partners.length },
+    {
+      icon: 'schedule',
+      tone: 'amber',
+      label: '審核中的申請',
+      value: apps.value.filter((a) => a.status === 'pending' || a.status === 'needs_info').length,
+    },
+    {
+      icon: 'public',
+      tone: 'green',
+      label: '列在合作夥伴頁',
+      value: partners.filter((p) => p.listed).length,
+    },
+  ]
+})
+
 function day(iso: string) {
   return new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' })
 }
@@ -174,173 +208,237 @@ function day(iso: string) {
 
 <template>
   <div class="page">
-    <h1 class="page-title"><span class="mi" aria-hidden="true">handshake</span>合作夥伴專區</h1>
+    <div class="page-title">
+      <h1><span class="mi" aria-hidden="true">handshake</span>合作夥伴專區</h1>
+      <div class="tools">
+        <RouterLink to="/partners/badge">徽章使用規範</RouterLink>
+      </div>
+    </div>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
     <p v-else-if="!list" class="muted wait">載入中…</p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+
+    <ul v-if="list" class="stats">
+      <li v-for="s in stats" :key="s.label" class="card stat">
+        <span class="chip mi" :class="s.tone" aria-hidden="true">{{ s.icon }}</span>
+        <span>
+          <span class="stat-label">{{ s.label }}</span>
+          <span class="stat-value">{{ s.value }}</span>
+        </span>
+      </li>
+    </ul>
 
     <section
       v-for="p in list ?? []"
       :id="`p-${p.id}`"
       :key="p.id"
-      class="card block"
+      class="card panel"
       :aria-labelledby="`partner-${p.id}`"
     >
-      <h2 :id="`partner-${p.id}`" tabindex="-1">{{ p.name }}</h2>
-      <p v-if="p.badges.length === 0" class="muted">還沒有核發徽章。</p>
+      <header class="panel-head">
+        <h2 :id="`partner-${p.id}`" tabindex="-1">{{ p.name }}</h2>
+        <span
+          v-for="b in p.badges"
+          :key="b.code"
+          class="tag"
+          :style="{ '--tag': badgeColor(b.kind) }"
+          >{{ badgeLabel(b.kind) }}</span
+        >
+      </header>
+      <div class="panel-body">
+        <p v-if="p.badges.length === 0" class="empty">
+          <span class="mi" aria-hidden="true">info</span>還沒有核發徽章。
+        </p>
 
-      <article v-for="b in p.badges" :key="b.code" class="badge-item">
-        <h3>
-          {{ badgeLabel(b.kind) }}
-          <span v-if="b.revoked_at" class="badge muted">已收回</span>
-        </h3>
-        <dl>
-          <dt>徽章代碼</dt>
-          <dd class="code">{{ b.code }}</dd>
-          <dt>核發日期</dt>
-          <dd>{{ day(b.issued_at) }}</dd>
-          <template v-if="b.revoked_at">
-            <dt>收回日期</dt>
-            <dd>{{ day(b.revoked_at) }}</dd>
-          </template>
-          <dt>認證頁</dt>
-          <dd>
-            <a :href="`/partners/badge/${b.code}`" target="_blank" rel="noopener"
-              >dashboard.tw/partners/badge/{{ b.code }}</a
-            >
-          </dd>
-        </dl>
-
-        <template v-if="!b.revoked_at">
-          <h4>下載</h4>
-          <ul class="files">
-            <li v-for="s in BADGE_STYLES" :key="s.style">
-              <span class="swatch" :class="s.dark ? 'dark' : 'light'">
+        <article v-for="b in p.badges" :key="b.code" class="badge-item">
+          <h3 class="visually-hidden">{{ badgeLabel(b.kind) }}徽章</h3>
+          <div class="badge-grid">
+            <div v-if="!b.revoked_at">
+              <div class="canvas" :class="isDark(b.code) ? 'dark' : 'light'">
                 <img
-                  :src="badgeFile(b.kind, s.style)"
-                  :alt="`${badgeLabel(b.kind)}徽章${s.label}`"
+                  :src="badgeFile(b.kind, styleOf(b.code))"
+                  :alt="`${badgeLabel(b.kind)}｜臺灣儀表板`"
                   width="180"
                   height="28"
                 />
-              </span>
-              <a :href="badgeFile(b.kind, s.style)" download>{{ s.label }} SVG</a>
-            </li>
-          </ul>
-          <h4>點徽章開小視窗</h4>
-          <CodeBlock :code="badgeSnippet(b.code, b.kind, true, p.name)" label="HTML" />
-          <h4>點徽章開新分頁</h4>
-          <CodeBlock :code="badgeSnippet(b.code, b.kind, false, p.name)" label="HTML" />
-          <p class="muted">把 src 換成你放徽章檔案的位置。寬 180、高 28 像素，不要更改。</p>
-        </template>
-        <p v-else class="muted">這個徽章已經收回，請從網站上移除。</p>
-      </article>
-    </section>
-    <p v-if="list && list.length" class="muted">
-      使用前請先看<RouterLink to="/partners/badge">徽章使用規範</RouterLink>。
-    </p>
+              </div>
+              <div class="styles" role="group" aria-label="徽章樣式">
+                <button
+                  v-for="s in BADGE_STYLES"
+                  :key="s.style"
+                  type="button"
+                  :class="{ on: styleOf(b.code) === s.style }"
+                  :aria-pressed="styleOf(b.code) === s.style"
+                  @click="style[b.code] = s.style"
+                >
+                  {{ s.label.replace('版', '') }}
+                </button>
+              </div>
+            </div>
+            <div>
+              <dl>
+                <dt>代碼</dt>
+                <dd>
+                  <span class="code">{{ b.code }}</span>
+                  <button type="button" class="link" @click="copyCode(b.code)">
+                    {{ copied === b.code ? '已複製' : '複製' }}
+                  </button>
+                </dd>
+                <dt>類別</dt>
+                <dd>{{ badgeLabel(b.kind) }}</dd>
+                <dt>核發日期</dt>
+                <dd>{{ day(b.issued_at) }}</dd>
+                <template v-if="b.revoked_at">
+                  <dt>收回日期</dt>
+                  <dd>{{ day(b.revoked_at) }}</dd>
+                </template>
+                <dt>狀態</dt>
+                <dd>
+                  <span class="state" :class="b.revoked_at ? 'off' : 'ok'">{{
+                    b.revoked_at ? '已收回' : '有效'
+                  }}</span>
+                </dd>
+              </dl>
+              <div class="actions">
+                <a
+                  v-if="!b.revoked_at"
+                  class="btn primary"
+                  :href="badgeFile(b.kind, styleOf(b.code))"
+                  download
+                  ><span class="mi" aria-hidden="true">download</span>下載 SVG</a
+                >
+                <a class="btn" :href="`/partners/badge/${b.code}`" target="_blank" rel="noopener"
+                  ><span class="mi" aria-hidden="true">open_in_new</span>認證頁</a
+                >
+              </div>
+            </div>
+          </div>
 
-    <section v-if="list" class="card block apply-card" aria-labelledby="apply-title">
-      <div class="apply-head">
-        <div>
-          <h2 id="apply-title">{{ editing !== null ? '修改申請' : '申請成為合作夥伴' }}</h2>
-          <p>送出後我們會寄信跟你聯絡。</p>
+          <div v-if="!b.revoked_at" class="embed">
+            <div class="embed-head">
+              <h4>嵌入程式碼</h4>
+              <div class="seg" role="group" aria-label="點徽章時">
+                <button
+                  type="button"
+                  :class="{ on: popup[b.code] !== false }"
+                  :aria-pressed="popup[b.code] !== false"
+                  @click="popup[b.code] = true"
+                >
+                  開小視窗
+                </button>
+                <button
+                  type="button"
+                  :class="{ on: popup[b.code] === false }"
+                  :aria-pressed="popup[b.code] === false"
+                  @click="popup[b.code] = false"
+                >
+                  開新分頁
+                </button>
+              </div>
+            </div>
+            <CodeBlock
+              :code="badgeSnippet(b.code, b.kind, popup[b.code] !== false, p.name)"
+              label="HTML"
+            />
+            <p class="hint">把 src 換成你放徽章檔案的位置。寬 180、高 28 像素，不要更改。</p>
+          </div>
+          <p v-else class="empty">
+            <span class="mi" aria-hidden="true">info</span>這個徽章已經收回，請從網站上移除。
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section v-if="list" class="card panel" aria-labelledby="apply-title">
+      <header class="panel-head">
+        <h2 id="apply-title">{{ editing !== null ? '修改申請' : '申請成為合作夥伴' }}</h2>
+        <small>送出後我們會寄信跟你聯絡</small>
+      </header>
+
+      <div v-if="open && editing === null" class="panel-body">
+        <div class="waiting" :class="open.status">
+          <template v-if="open.status === 'needs_info'">
+            <strong>「{{ open.name }}」的申請需要補充資料</strong>
+            <p class="ask">{{ open.review_note }}</p>
+            <div class="actions">
+              <button type="button" class="btn primary" @click="edit(open)">修改申請</button>
+              <button type="button" class="btn" @click="withdraw(open)">撤回申請</button>
+            </div>
+          </template>
+          <template v-else>
+            <strong>「{{ open.name }}」的申請正在審核</strong>
+            <p>{{ day(open.updated_at ?? open.created_at) }} 送出</p>
+            <div class="actions">
+              <button type="button" class="btn" @click="edit(open)">修改申請</button>
+              <button type="button" class="btn" @click="withdraw(open)">撤回申請</button>
+            </div>
+          </template>
         </div>
       </div>
 
-      <div v-if="open && editing === null" class="waiting" :class="open.status">
-        <template v-if="open.status === 'needs_info'">
-          <strong>「{{ open.name }}」的申請需要補充資料</strong>
-          <p class="ask">{{ open.review_note }}</p>
-          <div class="waiting-actions">
-            <button type="button" class="btn-highlight" @click="edit(open)">修改申請</button>
-            <button type="button" class="plain" @click="withdraw(open)">撤回申請</button>
-          </div>
-        </template>
-        <template v-else>
-          <strong>「{{ open.name }}」的申請正在審核</strong>
-          <p>{{ day(open.updated_at ?? open.created_at) }} 送出</p>
-          <div class="waiting-actions">
-            <button type="button" class="plain" @click="edit(open)">修改申請</button>
-            <button type="button" class="plain" @click="withdraw(open)">撤回申請</button>
-          </div>
-        </template>
-      </div>
-
-      <form v-if="showForm" class="apply" @submit.prevent="submit">
-        <section class="sec" aria-labelledby="sec-who">
-          <h3 id="sec-who">關於你們</h3>
-          <fieldset class="orgs">
-            <legend>身分</legend>
-            <label
-              v-for="o in ORG_TYPES"
-              :key="o.value"
-              class="org"
-              :class="{ on: form.org_type === o.value }"
-            >
-              <input v-model="form.org_type" type="radio" name="org_type" :value="o.value" />{{
-                o.label
-              }}
-            </label>
-          </fieldset>
-          <div class="two">
-            <label class="field">
-              <span>名稱</span>
-              <input v-model="form.name" type="text" maxlength="60" required />
-            </label>
-            <label class="field">
-              <span>網站</span>
-              <input v-model="form.url" type="url" maxlength="200" required />
-            </label>
-          </div>
+      <form v-if="showForm" @submit.prevent="submit">
+        <div class="panel-body form">
+          <h3 class="sec">關於你們</h3>
           <label class="field">
-            <span class="field-top">
-              介紹
-              <small aria-hidden="true">{{ form.intro.length }} / 300</small>
-            </span>
-            <textarea
+            <span>身分</span>
+            <select v-model="form.org_type">
+              <option v-for="o in ORG_TYPES" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>名稱</span>
+            <input v-model="form.name" type="text" maxlength="60" required />
+          </label>
+          <label class="field">
+            <span>網站</span>
+            <input v-model="form.url" type="url" maxlength="200" required />
+          </label>
+          <label class="field">
+            <span
+              >介紹<small aria-hidden="true">{{ form.intro.length }} / 300</small></span
+            >
+            <input
               v-model="form.intro"
-              rows="2"
+              type="text"
               maxlength="300"
               placeholder="一兩句話就好"
               required
-            ></textarea>
+            />
           </label>
-        </section>
 
-        <section class="sec" aria-labelledby="sec-contact">
-          <h3 id="sec-contact">聯絡人</h3>
-          <div class="two">
-            <label class="field">
-              <span>姓名</span>
-              <input
-                v-model="form.contact_name"
-                type="text"
-                maxlength="60"
-                autocomplete="name"
-                required
-              />
-            </label>
-            <label class="field">
-              <span>職稱<em>選填</em></span>
-              <input
-                v-model="form.contact_title"
-                type="text"
-                maxlength="60"
-                autocomplete="organization-title"
-              />
-            </label>
-            <label class="field">
-              <span>電話<em>選填</em></span>
-              <input v-model="form.contact_phone" type="tel" maxlength="30" autocomplete="tel" />
-            </label>
-          </div>
-          <p class="hint">通知會寄到你登入帳號的 Email。</p>
-        </section>
+          <h3 class="sec">聯絡人</h3>
+          <label class="field">
+            <span>姓名</span>
+            <input
+              v-model="form.contact_name"
+              type="text"
+              maxlength="60"
+              autocomplete="name"
+              required
+            />
+          </label>
+          <label class="field">
+            <span>職稱<em>選填</em></span>
+            <input
+              v-model="form.contact_title"
+              type="text"
+              maxlength="60"
+              autocomplete="organization-title"
+            />
+          </label>
+          <label class="field">
+            <span>電話<em>選填</em></span>
+            <input v-model="form.contact_phone" type="tel" maxlength="30" autocomplete="tel" />
+          </label>
+          <label class="field">
+            <span>會放徽章的網址<em>選填</em></span>
+            <input v-model="form.badge_url" type="url" maxlength="200" placeholder="https://" />
+          </label>
+          <p class="hint full">通知會寄到你登入帳號的 Email。</p>
 
-        <section class="sec" aria-labelledby="sec-how">
-          <h3 id="sec-how">想怎麼合作</h3>
-          <fieldset class="kinds">
-            <legend>合作類別</legend>
+          <h3 class="sec">想怎麼合作</h3>
+          <fieldset class="kinds full">
+            <legend class="visually-hidden">合作類別</legend>
             <label
               v-for="k in BADGE_KINDS"
               :key="k.kind"
@@ -348,18 +446,18 @@ function day(iso: string) {
               :class="{ on: form.kind === k.kind }"
             >
               <input v-model="form.kind" type="radio" name="kind" :value="k.kind" />
-              <span class="swatch" :style="{ background: k.color }" aria-hidden="true"></span>
               <span>
                 <strong>{{ k.label }}</strong>
                 <small>{{ k.short }}</small>
               </span>
             </label>
           </fieldset>
-          <label class="field">
-            <span class="field-top">
-              可以提供的內容
-              <small aria-hidden="true">{{ form.description.length }} / 1000</small>
-            </span>
+          <label class="field full">
+            <span
+              >可以提供的內容<small aria-hidden="true"
+                >{{ form.description.length }} / 1000</small
+              ></span
+            >
             <textarea
               v-model="form.description"
               rows="4"
@@ -368,66 +466,59 @@ function day(iso: string) {
               required
             ></textarea>
           </label>
-          <label class="field">
-            <span class="field-top">
-              <span>想要的回饋<em>選填</em></span>
-              <small aria-hidden="true">{{ form.wants.length }} / 1000</small>
-            </span>
+          <label class="field full">
+            <span
+              ><span>想要的回饋<em>選填</em></span
+              ><small aria-hidden="true">{{ form.wants.length }} / 1000</small></span
+            >
             <textarea v-model="form.wants" rows="2" maxlength="1000"></textarea>
           </label>
-          <div class="two">
-            <label class="field">
-              <span>合作期間</span>
-              <select v-model="form.period">
-                <option v-for="p in PERIODS" :key="p.value" :value="p.value">{{ p.label }}</option>
-              </select>
+          <label class="field">
+            <span>合作期間</span>
+            <select v-model="form.period">
+              <option v-for="pe in PERIODS" :key="pe.value" :value="pe.value">
+                {{ pe.label }}
+              </option>
+            </select>
+          </label>
+          <label class="field">
+            <span>預計開始<em>選填</em></span>
+            <input v-model="form.start_month" type="month" />
+          </label>
+          <p v-if="formError" class="notice bad full" role="alert">{{ formError }}</p>
+        </div>
+        <div class="panel-foot">
+          <div class="checks">
+            <label class="check">
+              <input v-model="form.listed" type="checkbox" />通過後列在本站的合作夥伴頁
             </label>
-            <label class="field">
-              <span>預計開始<em>選填</em></span>
-              <input v-model="form.start_month" type="month" />
+            <label class="check">
+              <input v-model="agreed" type="checkbox" required />我已閱讀<RouterLink
+                to="/partners/badge"
+                target="_blank"
+                >徽章使用規範</RouterLink
+              >
             </label>
           </div>
-        </section>
-
-        <section class="sec" aria-labelledby="sec-public">
-          <h3 id="sec-public">公開方式</h3>
-          <label class="field">
-            <span>會放徽章的網址<em>選填</em></span>
-            <input v-model="form.badge_url" type="url" maxlength="200" placeholder="https://" />
-          </label>
-          <label class="check">
-            <input v-model="form.listed" type="checkbox" />通過後列在本站的合作夥伴頁
-          </label>
-          <label class="check">
-            <input v-model="agreed" type="checkbox" required />我已閱讀<RouterLink
-              to="/partners/badge"
-              target="_blank"
-              >徽章使用規範</RouterLink
-            >
-          </label>
-        </section>
-
-        <p v-if="formError" class="notice bad" role="alert">{{ formError }}</p>
-        <div class="submit">
-          <button v-if="editing !== null" type="button" class="plain" @click="cancelEdit">
-            取消
-          </button>
-          <button type="submit" class="btn-highlight" :disabled="busy">
-            {{ editing !== null ? '重新送出' : '送出申請' }}
-          </button>
+          <div class="actions">
+            <button v-if="editing !== null" type="button" class="btn" @click="cancelEdit">
+              取消
+            </button>
+            <button type="submit" class="btn primary" :disabled="busy">
+              {{ editing !== null ? '重新送出' : '送出申請' }}
+            </button>
+          </div>
         </div>
       </form>
     </section>
 
-    <section v-if="apps.length" class="history" aria-labelledby="history-title">
-      <h2 id="history-title">申請紀錄</h2>
-      <ul class="card">
+    <section v-if="apps.length" class="card panel" aria-labelledby="history-title">
+      <header class="panel-head">
+        <h2 id="history-title">申請紀錄</h2>
+      </header>
+      <ul class="history">
         <li v-for="a in apps" :key="a.id">
-          <span
-            class="swatch"
-            :style="{ background: badgeColor(a.kind) }"
-            aria-hidden="true"
-          ></span>
+          <span class="dot" :style="{ background: badgeColor(a.kind) }" aria-hidden="true"></span>
           <div class="item">
             <div class="item-top">
               <strong>{{ a.name }}</strong>
@@ -440,24 +531,18 @@ function day(iso: string) {
               >
             </small>
             <div v-if="a.status === 'approved' && a.badge_code" class="issued">
-              <div>
-                <small>徽章代碼</small>
-                <code>{{ a.badge_code }}</code>
-              </div>
-              <div class="issued-actions">
-                <button type="button" class="plain" @click="copyCode(a.badge_code)">
+              <span class="code">{{ a.badge_code }}</span>
+              <div class="actions">
+                <button type="button" class="btn" @click="copyCode(a.badge_code)">
                   {{ copied === a.badge_code ? '已複製' : '複製代碼' }}
                 </button>
-                <RouterLink class="plain-link" :to="`/partners/badge/${a.badge_code}`"
-                  >認證頁</RouterLink
-                >
                 <button
                   v-if="a.partner_id"
                   type="button"
-                  class="btn-highlight"
+                  class="btn"
                   @click="showPartner(a.partner_id)"
                 >
-                  下載徽章
+                  查看徽章
                 </button>
               </div>
             </div>
@@ -465,7 +550,7 @@ function day(iso: string) {
             <button
               v-if="a.status === 'pending' || a.status === 'needs_info'"
               type="button"
-              class="plain withdraw"
+              class="btn withdraw"
               @click="withdraw(a)"
             >
               撤回申請
@@ -478,223 +563,434 @@ function day(iso: string) {
 </template>
 
 <style scoped>
-.block {
-  margin-bottom: 1rem;
-  padding: 1.25rem 1.5rem;
+.page {
+  --shadow: 0 0.2rem 0.75rem rgb(34 48 62 / 8%);
+  --violet: #6b4fc8;
+  --blue: var(--accent);
+  --amber: #b86e00;
+  --green: var(--verb-get);
 }
-.apply-head {
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .page {
+    --shadow: 0 0 0 1px var(--border);
+    --violet: #b4a3f5;
+    --amber: #f0a43c;
+  }
+}
+:root[data-theme='dark'] .page {
+  --shadow: 0 0 0 1px var(--border);
+  --violet: #b4a3f5;
+  --amber: #f0a43c;
+}
+.card {
+  box-shadow: var(--shadow);
+  border-radius: 0.625rem;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr));
+  gap: 0.875rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.stat {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding-bottom: 1.25rem;
+  gap: 0.875rem;
+  align-items: center;
+  padding: 1.125rem 1.25rem;
 }
-.apply-head > div {
-  flex: 1 1 20em;
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 0.5rem;
+  font-size: 1.375rem;
 }
-.apply-head h2 {
-  margin: 0 0 0.375rem;
+.chip.violet {
+  color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 14%, transparent);
 }
-.apply-head p {
-  margin: 0;
+.chip.blue {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+.chip.amber {
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+}
+.chip.green {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
+.stat-label {
+  display: block;
+  font-size: 0.8125rem;
   color: var(--text-secondary);
 }
+.stat-value {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.panel {
+  margin-bottom: 1.5rem;
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.125rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.panel-head h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.panel-head small {
+  color: var(--text-muted);
+}
+.panel-body {
+  padding: 1.5rem;
+}
+.panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.125rem 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.tag {
+  padding: 0.125rem 0.625rem;
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--tag) 65%, var(--text-primary));
+  background: color-mix(in srgb, var(--tag) 18%, transparent);
+}
+.empty {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+.badge-item + .badge-item {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.badge-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+@media (min-width: 50em) {
+  .badge-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+.canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 12.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+.canvas.light {
+  background: #ffffff;
+}
+.canvas.dark {
+  background: #0d0f12;
+}
+.canvas img {
+  width: 17.5rem;
+  height: auto;
+  max-width: 80%;
+}
+.styles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.styles button,
+.seg button {
+  padding: 0.5rem 0;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.styles button.on {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.875rem 1.5rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+dt {
+  color: var(--text-secondary);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.code {
+  font-family: var(--font-mono, monospace);
+  letter-spacing: 0.04em;
+}
+.link {
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.state {
+  padding: 0.125rem 0.625rem;
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+}
+.state.ok {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
+.state.off {
+  color: var(--danger-text);
+  background: color-mix(in srgb, var(--danger-text) 12%, transparent);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+dl + .actions {
+  margin-top: 1.5rem;
+}
+.btn {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  padding: 0.5rem 1.125rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn .mi {
+  font-size: 1.125rem;
+}
+.btn.primary {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #ffffff;
+  box-shadow: 0 0.125rem 0.375rem color-mix(in srgb, var(--accent-strong) 35%, transparent);
+}
+.btn:hover:not(:disabled) {
+  opacity: 0.85;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.embed {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--border);
+}
+.embed-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.embed-head h4 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.seg {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.1875rem;
+  border-radius: 0.375rem;
+  background: var(--surface-muted);
+}
+.seg button {
+  padding: 0.3rem 0.875rem;
+  border: 0;
+  background: transparent;
+  font-size: 0.8125rem;
+}
+.seg button.on {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.hint {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.125rem 1.5rem;
+}
+@media (min-width: 45em) {
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.form .sec,
+.form .full {
+  grid-column: 1 / -1;
+}
+.form .hint {
+  margin-top: -0.5rem;
+}
+.sec {
+  margin: 0.5rem 0 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+.sec:first-child {
+  margin-top: 0;
+}
+.field {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+.field > span {
+  display: flex;
+  justify-content: space-between;
+}
+.field small,
+.field em {
+  color: var(--text-muted);
+  font-style: normal;
+}
+.field em {
+  margin-left: 0.5rem;
+}
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5625rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 0.1875rem var(--accent-soft);
+}
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12em, 1fr));
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kind {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+.kind.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.kind input {
+  margin: 0.2rem 0 0;
+  accent-color: var(--accent);
+}
+.kind strong {
+  display: block;
+  font-size: 0.9375rem;
+}
+.kind small {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+.checks {
+  display: grid;
+  gap: 0.5rem;
+}
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+.check input {
+  accent-color: var(--accent);
+}
 .waiting {
-  margin: 0 0 0.5rem;
   padding: 1rem 1.125rem;
-  border-radius: var(--radius);
+  border-radius: 0.5rem;
   background: var(--accent-soft);
 }
 .waiting.needs_info {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
   border: 1px solid var(--accent);
 }
 .waiting p {
-  margin: 0.375rem 0 0;
+  margin: 0.375rem 0 0.75rem;
   color: var(--text-secondary);
 }
 .waiting .ask {
   color: var(--text-primary);
   white-space: pre-wrap;
 }
-.waiting-actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-.sec {
-  display: grid;
-  gap: 1rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-}
-.sec h3 {
-  margin: 0;
-}
-.hint {
-  margin: -0.25rem 0 0;
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-}
-.field em,
-.kinds legend em {
-  margin-left: 0.5rem;
-  color: var(--text-muted);
-  font-style: normal;
-  font-size: 0.8125rem;
-}
-.field select {
-  padding: 0.5rem 0.625rem;
-  font-size: 1rem;
-}
-.orgs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.orgs legend {
-  margin-bottom: 0.375rem;
-  padding: 0;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-.org {
-  position: relative;
-  padding: 0.3rem 0.875rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-.org.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.org input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.org:has(input:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.check {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  font-size: 0.9375rem;
-}
-.apply-card {
-  margin-top: 1rem;
-}
-.apply {
-  display: grid;
-  gap: 1.25rem;
-}
-.two {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15em, 1fr));
-  gap: 1rem;
-}
-.field {
-  display: grid;
-  gap: 0.375rem;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-.field input,
-.field textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.5rem 0.625rem;
-  font-size: 1rem;
-}
-.field-top {
-  display: flex;
-  justify-content: space-between;
-}
-.field-top small {
-  color: var(--text-muted);
-}
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.kinds legend {
-  margin-bottom: 0.375rem;
-  padding: 0;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-.kind {
-  position: relative;
-  display: flex;
-  gap: 0.625rem;
-  align-items: flex-start;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.kind.on {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  background: var(--accent-soft);
-}
-.kind input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  margin: 0;
-  cursor: pointer;
-}
-.kind:has(input:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.kind strong,
-.item strong {
-  display: block;
-}
-.kind small,
-.item small {
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-}
-.swatch {
-  flex: none;
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-top: 0.35rem;
-  border-radius: 3px;
-}
-.submit {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-}
-.submit button {
-  padding: 0.5rem 1.5rem;
-}
-.history h2 {
-  margin: 1.5rem 0 0.5rem;
-  font-size: var(--font-m);
-}
-.history ul {
+.history {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -703,10 +999,17 @@ function day(iso: string) {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
-  padding: 0.875rem 1rem;
+  padding: 1rem 1.5rem;
 }
 .history li + li {
   border-top: 1px solid var(--border);
+}
+.dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.45rem;
+  border-radius: 50%;
 }
 .item {
   flex: 1;
@@ -715,8 +1018,12 @@ function day(iso: string) {
 .item-top {
   display: flex;
   gap: 0.5rem;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+}
+.item small {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
 }
 .issued {
   display: flex;
@@ -725,28 +1032,18 @@ function day(iso: string) {
   align-items: center;
   justify-content: space-between;
   margin-top: 0.75rem;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius);
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.375rem;
   background: var(--surface-muted);
 }
-.issued small {
-  display: block;
-}
-.issued code {
-  font-size: 1rem;
-  letter-spacing: 0.06em;
-}
-.issued-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-.plain-link {
-  padding: 0.25rem 0.5rem;
+.issued .btn {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8125rem;
 }
 .withdraw {
   margin-top: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8125rem;
 }
 .note {
   margin: 0.375rem 0 0;
@@ -758,7 +1055,7 @@ function day(iso: string) {
 .status {
   flex: none;
   padding: 0.125rem 0.625rem;
-  border-radius: 999px;
+  border-radius: 0.25rem;
   font-size: 0.8125rem;
   background: var(--surface-muted);
   color: var(--text-secondary);
@@ -769,8 +1066,8 @@ function day(iso: string) {
   color: var(--accent);
 }
 .status.approved {
-  background: color-mix(in srgb, var(--verb-get) 14%, transparent);
-  color: var(--verb-get);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  color: var(--green);
 }
 .status.rejected {
   background: color-mix(in srgb, var(--danger-text) 12%, transparent);
@@ -778,68 +1075,5 @@ function day(iso: string) {
 }
 .wait {
   min-height: 10rem;
-}
-.badge-item + .badge-item {
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
-}
-h3 {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-}
-h4 {
-  margin: 1rem 0 0.5rem;
-  font-size: 0.9rem;
-}
-dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
-  margin: 0;
-}
-dt {
-  color: var(--text-secondary);
-}
-dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.code {
-  font-family: var(--font-mono, monospace);
-}
-.files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.files li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.875rem;
-}
-.swatch {
-  display: inline-block;
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 0.25rem;
-}
-.swatch.light {
-  background: #ffffff;
-}
-.swatch.dark {
-  background: #161b22;
-}
-.swatch img {
-  display: block;
-  width: 11.25rem;
-  height: 1.75rem;
 }
 </style>
