@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { resolvedTheme } from '../theme'
-import logoNavy from '../assets/brand/logo-navy.webm'
-import logoWhite from '../assets/brand/logo-white.webm'
+import logoNavy from '../assets/brand/logo-navy.webp'
+import logoWhite from '../assets/brand/logo-white.webp'
 
 const CHANNEL = 'dashboardtw-auth'
 const MARK = 'dashboardtw:auth-popup'
@@ -69,17 +69,13 @@ function staticMark(): HTMLElement {
 function logo(animate: boolean): HTMLElement {
   const still = !animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   if (still) return staticMark()
-  const v = document.createElement('video')
-  v.src = resolvedTheme.value === 'dark' ? logoWhite : logoNavy
-  v.muted = true
-  v.autoplay = true
-  v.loop = true
-  v.playsInline = true
-  v.width = 128
-  v.height = 128
-  v.setAttribute('aria-hidden', 'true')
-  v.addEventListener('error', () => v.replaceWith(staticMark()))
-  return v
+  const img = document.createElement('img')
+  img.src = resolvedTheme.value === 'dark' ? logoWhite : logoNavy
+  img.width = 128
+  img.height = 128
+  img.alt = ''
+  img.addEventListener('error', () => img.replaceWith(staticMark()))
+  return img
 }
 
 function showMessage(text: string, opts: { busy?: boolean; error?: boolean } = {}) {
