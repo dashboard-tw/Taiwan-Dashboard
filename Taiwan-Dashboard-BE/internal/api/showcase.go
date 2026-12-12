@@ -58,17 +58,21 @@ type myApp struct {
 	PublishedAt *time.Time  `json:"published_at"`
 	CreatedAt   time.Time   `json:"created_at"`
 	UpdatedAt   time.Time   `json:"updated_at"`
+	CheckStatus string      `json:"check_status"`
+	CheckNote   string      `json:"check_note"`
+	CheckedAt   *time.Time  `json:"checked_at"`
 }
 
 const appColumns = `id, category, name, description, web_url, ios_url, android_url, image, screenshot, topics, show_author,
-	status, review_note, published, published_at, created_at, updated_at`
+	status, review_note, published, published_at, created_at, updated_at, check_status, check_note, checked_at`
 
 func scanApp(row interface{ Scan(...any) error }, extra ...any) (*myApp, error) {
 	var a myApp
 	var published []byte
 	m := pgtype.NewMap()
 	dest := append([]any{&a.ID, &a.Category, &a.Name, &a.Description, &a.WebURL, &a.IOSURL, &a.AndroidURL, &a.Image, &a.Screenshot,
-		m.SQLScanner(&a.Topics), &a.ShowAuthor, &a.Status, &a.ReviewNote, &published, &a.PublishedAt, &a.CreatedAt, &a.UpdatedAt}, extra...)
+		m.SQLScanner(&a.Topics), &a.ShowAuthor, &a.Status, &a.ReviewNote, &published, &a.PublishedAt, &a.CreatedAt, &a.UpdatedAt,
+		&a.CheckStatus, &a.CheckNote, &a.CheckedAt}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}
@@ -261,6 +265,8 @@ func (h meHandlers) createApp(c *gin.Context) {
 	h.myApps(c)
 }
 
+var errCategoryLocked = errors.New("category locked")
+
 func (h meHandlers) updateApp(c *gin.Context) {
 	id, ok := appParam(c)
 	if !ok {
@@ -273,17 +279,20 @@ func (h meHandlers) updateApp(c *gin.Context) {
 	u := h.user(c)
 	ok, err := h.submit.run(c, func(ctx context.Context) error {
 		return h.asUser(c, func(tx *sql.Tx) error {
-			res, err := tx.ExecContext(ctx, `
-			UPDATE app.showcase_app
-			   SET name = $2, description = $3, web_url = $4, ios_url = $5, android_url = $6,
-			       topics = $7, show_author = $8, category = $9, status = 'pending', review_note = '', updated_at = now(),
-			       screenshot = CASE WHEN $9 = 'web' THEN screenshot ELSE '' END
-			 WHERE id = $1 AND user_id = $10`, id, in.Name, in.Description, in.WebURL, in.IOSURL, in.AndroidURL, in.Topics, in.ShowAuthor, in.Category, u.ID)
-			if err != nil {
+			var category string
+			if err := tx.QueryRowContext(ctx, `SELECT category FROM app.showcase_app WHERE id = $1 AND user_id = $2 FOR UPDATE`, id, u.ID).Scan(&category); err != nil {
 				return err
 			}
-			if n, _ := res.RowsAffected(); n == 0 {
-				return sql.ErrNoRows
+			if category != in.Category {
+				return errCategoryLocked
+			}
+			_, err := tx.ExecContext(ctx, `
+			UPDATE app.showcase_app
+			   SET name = $2, description = $3, web_url = $4, ios_url = $5, android_url = $6,
+			       topics = $7, show_author = $8, status = 'pending', review_note = '', updated_at = now()
+			 WHERE id = $1 AND user_id = $9`, id, in.Name, in.Description, in.WebURL, in.IOSURL, in.AndroidURL, in.Topics, in.ShowAuthor, u.ID)
+			if err != nil {
+				return err
 			}
 			return auth.AuditTx(ctx, tx, &u.ID, "app.update", fmt.Sprintf("app:%d", id), nil, c.ClientIP())
 		})
@@ -293,6 +302,10 @@ func (h meHandlers) updateApp(c *gin.Context) {
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(c, http.StatusNotFound, "not_found", "找不到這個應用")
+		return
+	}
+	if errors.Is(err, errCategoryLocked) {
+		writeError(c, http.StatusBadRequest, "category_locked", "類別不能修改，請刪除後重新申請")
 		return
 	}
 	if err != nil {
@@ -537,6 +550,8 @@ func (h adminHandlers) reviewApp(c *gin.Context) {
 		query = `
 			UPDATE app.showcase_app
 			   SET status = 'approved', review_note = '', reviewed_at = now(),
+			       check_status = CASE WHEN check_status = 'issue' THEN '' ELSE check_status END,
+			       check_note = '',
 			       published = jsonb_build_object('category', category, 'name', name, 'description', description,
 			                                      'web_url', web_url, 'ios_url', ios_url, 'android_url', android_url,
 			                                      'image', image, 'screenshot', screenshot, 'topics', to_jsonb(topics), 'show_author', show_author),
@@ -557,7 +572,8 @@ func (h adminHandlers) reviewApp(c *gin.Context) {
 		}
 		query = `
 			UPDATE app.showcase_app
-			   SET status = 'removed', review_note = $2, reviewed_at = now(), published = NULL, published_at = NULL
+			   SET status = 'removed', review_note = $2, reviewed_at = now(), published = NULL, published_at = NULL,
+			       check_status = '', check_note = '', checked_at = NULL
 			 WHERE id = $1 AND published IS NOT NULL`
 	default:
 		writeError(c, http.StatusBadRequest, "invalid_action", "動作只能是 approve、reject 或 remove")
@@ -604,6 +620,67 @@ func (h adminHandlers) reviewApp(c *gin.Context) {
 	h.notify.AppReviewed(owner, name, in.Action, in.Note)
 	if in.Action == "approve" && firstPublish {
 		h.announceApp(ctx, id)
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (h adminHandlers) checkApp(c *gin.Context) {
+	me, ok := mustAdmin(c)
+	if !ok {
+		return
+	}
+	id, ok := appParam(c)
+	if !ok {
+		return
+	}
+	var in struct {
+		Result string `json:"result"`
+		Note   string `json:"note"`
+	}
+	if !bindJSON(c, &in) {
+		return
+	}
+	in.Note = strings.TrimSpace(in.Note)
+	switch in.Result {
+	case "testing", "ok":
+		in.Note = ""
+	case "issue":
+		if in.Note == "" {
+			writeError(c, http.StatusBadRequest, "note_required", "請填寫問題")
+			return
+		}
+		if utf8.RuneCountInString(in.Note) > 200 {
+			writeError(c, http.StatusBadRequest, "invalid_note", "問題最多 200 個字")
+			return
+		}
+	default:
+		writeError(c, http.StatusBadRequest, "invalid_result", "結果只能是 testing、ok 或 issue")
+		return
+	}
+	ctx := c.Request.Context()
+	err := db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `
+			UPDATE app.showcase_app SET check_status = $2, check_note = $3, checked_at = now()
+			 WHERE id = $1 AND published IS NOT NULL`, id, in.Result, in.Note)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return sql.ErrNoRows
+		}
+		var detail map[string]any
+		if in.Note != "" {
+			detail = map[string]any{"note": in.Note}
+		}
+		return auth.AuditTx(ctx, tx, &me.ID, "admin.app.check_"+in.Result, fmt.Sprintf("app:%d", id), detail, c.ClientIP())
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(c, http.StatusConflict, "state_changed", "這個應用沒有上架，請重新整理")
+		return
+	}
+	if err != nil {
+		adminFail(c, err)
+		return
 	}
 	c.Status(http.StatusNoContent)
 }

@@ -28,6 +28,9 @@ export interface MyApp extends AppContent {
   id: number
   status: AppStatus
   review_note: string
+  check_status: '' | 'testing' | 'ok' | 'issue'
+  check_note: string
+  checked_at: string | null
   published: AppContent | null
   published_at: string | null
   created_at: string

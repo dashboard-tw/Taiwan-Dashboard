@@ -132,7 +132,10 @@ func TestShowcaseApps(t *testing.T) {
 
 	edit := appWith("name", "新名字")
 	edit["show_author"] = false
-	edit["category"] = "innovation"
+	moved := appWith("category", "innovation")
+	if w := e.send("PUT", "/api/v1/me/apps/"+id, a, moved); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "category_locked") {
+		t.Errorf("change category: %d %s, want 400 category_locked", w.Code, w.Body)
+	}
 	if w := e.send("PUT", "/api/v1/me/apps/"+id, a, edit); w.Code != http.StatusOK {
 		t.Fatalf("edit: %d %s", w.Code, w.Body)
 	}
@@ -152,8 +155,42 @@ func TestShowcaseApps(t *testing.T) {
 	if w := approveApp(t, e, admin, id); w.Code != http.StatusNoContent {
 		t.Fatal(w.Body)
 	}
-	if list := public(); len(list) != 1 || list[0].Name != "新名字" || list[0].Author != nil || list[0].Category != "innovation" {
+	if list := public(); len(list) != 1 || list[0].Name != "新名字" || list[0].Author != nil || list[0].Category != "web" {
 		t.Errorf("after approving the edit: %+v", list)
+	}
+
+	check := func(body map[string]any) int {
+		return e.send("POST", "/api/v1/admin/apps/"+id+"/check", admin, body).Code
+	}
+	if w := e.send("POST", "/api/v1/admin/apps/"+id+"/check", a, map[string]any{"result": "ok"}); w.Code != http.StatusNotFound && w.Code != http.StatusForbidden {
+		t.Errorf("user checks: %d", w.Code)
+	}
+	if code := check(map[string]any{"result": "issue"}); code != http.StatusBadRequest {
+		t.Errorf("issue without note: %d", code)
+	}
+	if code := check(map[string]any{"result": "maybe"}); code != http.StatusBadRequest {
+		t.Errorf("bad result: %d", code)
+	}
+	if code := check(map[string]any{"result": "testing"}); code != http.StatusNoContent {
+		t.Fatalf("check testing: %d", code)
+	}
+	mine = decode[[]myApp](t, e.send("GET", "/api/v1/me/apps", a, nil))
+	if mine[0].CheckStatus != "testing" || mine[0].CheckedAt == nil {
+		t.Errorf("after testing: %+v", mine[0])
+	}
+	if code := check(map[string]any{"result": "issue", "note": "連結打不開"}); code != http.StatusNoContent {
+		t.Fatalf("check issue: %d", code)
+	}
+	mine = decode[[]myApp](t, e.send("GET", "/api/v1/me/apps", a, nil))
+	if mine[0].CheckStatus != "issue" || mine[0].CheckNote != "連結打不開" || mine[0].CheckedAt == nil {
+		t.Errorf("after issue: %+v", mine[0])
+	}
+	if code := check(map[string]any{"result": "ok", "note": "忽略"}); code != http.StatusNoContent {
+		t.Fatalf("check ok: %d", code)
+	}
+	mine = decode[[]myApp](t, e.send("GET", "/api/v1/me/apps", a, nil))
+	if mine[0].CheckStatus != "ok" || mine[0].CheckNote != "" {
+		t.Errorf("after ok: %+v", mine[0])
 	}
 
 	admins := decode[[]adminApp](t, e.send("GET", "/api/v1/admin/apps?status=approved", admin, nil))
@@ -166,6 +203,9 @@ func TestShowcaseApps(t *testing.T) {
 	}
 	if len(public()) != 0 || tier() != auth.TierFree {
 		t.Errorf("after removal: public=%d tier=%s", len(public()), tier())
+	}
+	if code := check(map[string]any{"result": "ok"}); code != http.StatusConflict {
+		t.Errorf("check removed app: %d", code)
 	}
 
 	for i := 0; i < 5; i++ {
