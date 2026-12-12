@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { DASHBOARD_ICONS, TOPIC_GROUPS, TOPICS } from '../../lib/topics'
@@ -14,6 +14,9 @@ import { useTyphoonAlert } from '../../composables/useTyphoonAlert'
 import { useElectionAlert } from '../../composables/useElectionAlert'
 import { useDisasterAlert } from '../../composables/useDisasterAlert'
 import BrandIcon from '../BrandIcon.vue'
+import { useAuth } from '../../stores/auth'
+import { useMyBadges } from '../../composables/useMyBadges'
+import { PERSONAL_NAV, isPersonalPath, navActive } from '../../lib/personalNav'
 
 const props = defineProps<{ collapsed: boolean; open: boolean }>()
 
@@ -95,6 +98,8 @@ function onFocusOut(e: FocusEvent) {
 
 const { t } = useI18n()
 const route = useRoute()
+const onMap = computed(() => route.path.endsWith('/map'))
+const keepMode = (path: string) => (onMap.value ? `${path}/map` : path)
 const catalog = useCatalog()
 void catalog.load()
 const typhoon = useTyphoonAlert()
@@ -112,6 +117,23 @@ function topicActive(slug: string) {
 function toolActive(tl: (typeof TOOLS)[number]) {
   return tl.name === 'changes' ? topicActive('changes') : route.name === tl.name
 }
+const auth = useAuth()
+const personal = computed(() => isPersonalPath(route.path))
+const myBadges = useMyBadges()
+watch(
+  () => (personal.value ? auth.me?.id : undefined),
+  (id) => {
+    if (id) void myBadges.ensure(id)
+  },
+  { immediate: true },
+)
+const personalGroups = computed(() =>
+  PERSONAL_NAV.filter((g) => !g.admin || auth.isAdmin).map((g) => ({
+    ...g,
+    items: g.items.filter((it) => !it.badges || myBadges.hasBadges.value),
+  })),
+)
+
 const toolsOpen = ref(false)
 const countiesOpen = ref(route.name === 'county')
 watch(
@@ -132,7 +154,7 @@ watch(
     @focusout="onFocusOut"
   >
     <div class="head">
-      <h2 v-if="!collapsed">{{ t('sidebar.public') }}</h2>
+      <h2 v-if="!collapsed">{{ personal ? '個人區' : t('sidebar.public') }}</h2>
       <button
         type="button"
         class="collapse"
@@ -146,151 +168,182 @@ watch(
       </button>
     </div>
 
-    <nav v-if="typhoon.active.value" class="alert" aria-label="颱風專區">
-      <RouterLink
-        to="/typhoon"
-        :aria-current="topicActive('typhoon') ? 'page' : undefined"
-        :title="`${typhoon.title.value}（${typhoon.detail.value}）`"
-      >
-        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.typhoon }}</span
-        ><span class="alert-label"
-          >{{ typhoon.title.value }}<small>{{ typhoon.detail.value }}</small></span
-        >
-      </RouterLink>
-    </nav>
-    <nav v-if="disaster.active.value" class="alert" aria-label="警報專區">
-      <RouterLink
-        to="/alert"
-        :aria-current="topicActive('alert') ? 'page' : undefined"
-        :title="`警報專區（${disaster.detail.value}）`"
-      >
-        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.alert }}</span
-        ><span class="alert-label"
-          >警報專區<small>{{ disaster.detail.value }}</small></span
-        >
-      </RouterLink>
-    </nav>
-    <nav v-if="election.active.value" class="alert vote" aria-label="選舉專區">
-      <RouterLink
-        to="/vote"
-        :aria-current="topicActive('vote') ? 'page' : undefined"
-        :title="`選舉專區（${election.name.value}）`"
-      >
-        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.vote }}</span
-        ><span class="alert-label"
-          >選舉專區<small>{{ election.name.value }}</small></span
-        >
-      </RouterLink>
-    </nav>
-    <nav>
-      <RouterLink
-        to="/"
-        :aria-current="route.path === '/' ? 'page' : undefined"
-        :title="t('sidebar.home')"
-      >
-        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.home }}</span
-        ><span>{{ t('sidebar.home') }}</span>
-      </RouterLink>
-    </nav>
-    <button
-      v-if="!collapsed"
-      type="button"
-      class="group group-toggle"
-      aria-controls="sidebar-tools"
-      :aria-expanded="toolsOpen ? 'true' : 'false'"
-      @click="toolsOpen = !toolsOpen"
-    >
-      工具<span class="mi" aria-hidden="true">{{ toolsOpen ? 'expand_less' : 'expand_more' }}</span>
-    </button>
-    <hr v-else class="divider" />
-    <nav v-show="collapsed || toolsOpen" id="sidebar-tools" aria-label="工具">
-      <RouterLink
-        v-for="tl in TOOLS"
-        :key="tl.to"
-        :to="tl.to"
-        :aria-current="toolActive(tl) ? 'page' : undefined"
-        :title="tl.hint"
-      >
-        <span class="mi" aria-hidden="true">{{ tl.icon }}</span
-        ><span>{{ tl.label }}</span>
-      </RouterLink>
-    </nav>
-
-    <template v-for="g in groups" :key="g.id">
-      <p v-if="!collapsed" class="group">{{ g.label }}</p>
-      <hr v-else class="divider" />
-      <nav :aria-label="g.label">
-        <RouterLink
-          v-for="tp in g.topics"
-          :key="tp.slug"
-          :to="`/${tp.slug}`"
-          :aria-current="topicActive(tp.slug) ? 'page' : undefined"
-          :title="tp.title"
-        >
-          <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS[tp.slug] }}</span
-          ><span>{{ tp.label }}</span>
+    <template v-if="personal">
+      <nav>
+        <RouterLink to="/" title="回到公共儀表板">
+          <span class="mi" aria-hidden="true">arrow_back</span><span>公共儀表板</span>
         </RouterLink>
       </nav>
+      <template v-for="g in personalGroups" :key="g.label">
+        <p v-if="!collapsed" class="group">{{ g.label }}</p>
+        <hr v-else class="divider" />
+        <nav :aria-label="g.label">
+          <RouterLink
+            v-for="it in g.items"
+            :key="it.to"
+            :to="it.to"
+            :aria-current="navActive(it, route.path) ? 'page' : undefined"
+            :title="it.label"
+          >
+            <span class="mi" aria-hidden="true">{{ it.icon }}</span
+            ><span>{{ it.label }}</span>
+          </RouterLink>
+        </nav>
+      </template>
     </template>
-
-    <hr v-if="collapsed" class="divider" />
-    <nav>
-      <RouterLink
-        to="/mapdata/map"
-        :aria-current="topicActive('mapdata') ? 'page' : undefined"
-        :title="t('sidebar.mapdata')"
-      >
-        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.mapdata }}</span
-        ><span>{{ t('sidebar.mapdata') }}</span>
-      </RouterLink>
-      <RouterLink
-        to="/typhoons"
-        :aria-current="
-          route.path === '/typhoons' || route.name === 'typhoon-event' ? 'page' : undefined
-        "
-        :title="t('sidebar.typhoons')"
-      >
-        <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.typhoons }}</span
-        ><span>{{ t('sidebar.typhoons') }}</span>
-      </RouterLink>
-    </nav>
-
-    <template v-if="!collapsed">
+    <template v-else>
+      <nav v-if="typhoon.active.value" class="alert" aria-label="颱風專區">
+        <RouterLink
+          :to="keepMode('/typhoon')"
+          :aria-current="topicActive('typhoon') ? 'page' : undefined"
+          :title="`${typhoon.title.value}（${typhoon.detail.value}）`"
+        >
+          <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.typhoon }}</span
+          ><span class="alert-label"
+            >{{ typhoon.title.value }}<small>{{ typhoon.detail.value }}</small></span
+          >
+        </RouterLink>
+      </nav>
+      <nav v-if="disaster.active.value" class="alert" aria-label="警報專區">
+        <RouterLink
+          :to="keepMode('/alert')"
+          :aria-current="topicActive('alert') ? 'page' : undefined"
+          :title="`警報專區（${disaster.detail.value}）`"
+        >
+          <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.alert }}</span
+          ><span class="alert-label"
+            >警報專區<small>{{ disaster.detail.value }}</small></span
+          >
+        </RouterLink>
+      </nav>
+      <nav v-if="election.active.value" class="alert vote" aria-label="選舉專區">
+        <RouterLink
+          :to="keepMode('/vote')"
+          :aria-current="topicActive('vote') ? 'page' : undefined"
+          :title="`選舉專區（${election.name.value}）`"
+        >
+          <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.vote }}</span
+          ><span class="alert-label"
+            >選舉專區<small>{{ election.name.value }}</small></span
+          >
+        </RouterLink>
+      </nav>
+      <nav>
+        <RouterLink
+          to="/"
+          :aria-current="route.path === '/' ? 'page' : undefined"
+          :title="t('sidebar.home')"
+        >
+          <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.home }}</span
+          ><span>{{ t('sidebar.home') }}</span>
+        </RouterLink>
+      </nav>
       <button
+        v-if="!collapsed"
         type="button"
         class="group group-toggle"
-        aria-controls="sidebar-counties"
-        :aria-expanded="countiesOpen ? 'true' : 'false'"
-        @click="countiesOpen = !countiesOpen"
+        aria-controls="sidebar-tools"
+        :aria-expanded="toolsOpen ? 'true' : 'false'"
+        @click="toolsOpen = !toolsOpen"
       >
-        {{ t('sidebar.counties')
-        }}<span class="mi" aria-hidden="true">{{
-          countiesOpen ? 'expand_less' : 'expand_more'
+        工具<span class="mi" aria-hidden="true">{{
+          toolsOpen ? 'expand_less' : 'expand_more'
         }}</span>
       </button>
-      <nav
-        v-show="countiesOpen"
-        id="sidebar-counties"
-        class="counties"
-        :aria-label="t('sidebar.counties')"
-      >
-        <span v-for="i in catalog.counties.length ? 0 : 10" :key="`s${i}`" class="county-skeleton">
-          <span class="skeleton"></span>
-        </span>
+      <hr v-else class="divider" />
+      <nav v-show="collapsed || toolsOpen" id="sidebar-tools" aria-label="工具">
         <RouterLink
-          v-for="c in catalog.counties"
-          :key="c.code"
-          :to="`/county/${c.code}`"
-          :aria-current="route.params.code === c.code ? 'page' : undefined"
+          v-for="tl in TOOLS"
+          :key="tl.to"
+          :to="tl.to"
+          :aria-current="toolActive(tl) ? 'page' : undefined"
+          :title="tl.hint"
         >
-          <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.county }}</span
-          ><span>{{ c.name }}</span>
+          <span class="mi" aria-hidden="true">{{ tl.icon }}</span
+          ><span>{{ tl.label }}</span>
         </RouterLink>
       </nav>
+
+      <template v-for="g in groups" :key="g.id">
+        <p v-if="!collapsed" class="group">{{ g.label }}</p>
+        <hr v-else class="divider" />
+        <nav :aria-label="g.label">
+          <RouterLink
+            v-for="tp in g.topics"
+            :key="tp.slug"
+            :to="keepMode(`/${tp.slug}`)"
+            :aria-current="topicActive(tp.slug) ? 'page' : undefined"
+            :title="tp.title"
+          >
+            <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS[tp.slug] }}</span
+            ><span>{{ tp.label }}</span>
+          </RouterLink>
+        </nav>
+      </template>
+
+      <hr v-if="collapsed" class="divider" />
+      <nav>
+        <RouterLink
+          to="/mapdata/map"
+          :aria-current="topicActive('mapdata') ? 'page' : undefined"
+          :title="t('sidebar.mapdata')"
+        >
+          <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.mapdata }}</span
+          ><span>{{ t('sidebar.mapdata') }}</span>
+        </RouterLink>
+        <RouterLink
+          to="/typhoons"
+          :aria-current="
+            route.path === '/typhoons' || route.name === 'typhoon-event' ? 'page' : undefined
+          "
+          :title="t('sidebar.typhoons')"
+        >
+          <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.typhoons }}</span
+          ><span>{{ t('sidebar.typhoons') }}</span>
+        </RouterLink>
+      </nav>
+
+      <template v-if="!collapsed">
+        <button
+          type="button"
+          class="group group-toggle"
+          aria-controls="sidebar-counties"
+          :aria-expanded="countiesOpen ? 'true' : 'false'"
+          @click="countiesOpen = !countiesOpen"
+        >
+          {{ t('sidebar.counties')
+          }}<span class="mi" aria-hidden="true">{{
+            countiesOpen ? 'expand_less' : 'expand_more'
+          }}</span>
+        </button>
+        <nav
+          v-show="countiesOpen"
+          id="sidebar-counties"
+          class="counties"
+          :aria-label="t('sidebar.counties')"
+        >
+          <span
+            v-for="i in catalog.counties.length ? 0 : 10"
+            :key="`s${i}`"
+            class="county-skeleton"
+          >
+            <span class="skeleton"></span>
+          </span>
+          <RouterLink
+            v-for="c in catalog.counties"
+            :key="c.code"
+            :to="`/county/${c.code}`"
+            :aria-current="route.params.code === c.code ? 'page' : undefined"
+          >
+            <span class="mi" aria-hidden="true">{{ DASHBOARD_ICONS.county }}</span
+            ><span>{{ c.name }}</span>
+          </RouterLink>
+        </nav>
+      </template>
     </template>
 
-    <hr class="divider" />
-    <nav class="community" aria-label="社群">
+    <hr v-if="!personal" class="divider" />
+    <nav v-if="!personal" class="community" aria-label="社群">
       <a href="https://line.dashboard.tw/" title="LINE 官方帳號">
         <BrandIcon name="line" /><span>LINE 官方帳號</span>
       </a>
@@ -306,7 +359,7 @@ watch(
   position: sticky;
   top: calc(var(--header-h) + var(--font-m));
   align-self: start;
-  width: 12.25rem;
+  width: 13rem;
   height: calc(100vh - var(--header-h) - 2 * var(--font-m));
   overflow-y: auto;
   margin: var(--font-m) 0;
@@ -412,6 +465,7 @@ nav a {
   align-items: center;
   gap: 0.7rem;
   min-height: 36px;
+  padding-right: 0.75rem;
   padding-left: var(--font-ms);
   border-left: 4px solid transparent;
   border-radius: var(--radius);
@@ -437,6 +491,7 @@ nav a[aria-current='page'] {
 }
 .collapsed nav a {
   justify-content: center;
+  padding-right: 0;
   padding-left: 0;
 }
 .collapsed nav a span:not(.mi) {

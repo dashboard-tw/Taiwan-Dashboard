@@ -146,7 +146,17 @@ export const router = createRouter({
     {
       path: '/me',
       name: 'account',
-      component: () => import('../views/me/AccountView.vue'),
+      component: () => import('../views/me/OverviewView.vue'),
+      meta: { auth: true },
+      beforeEnter: (to) =>
+        'linked' in to.query || 'link_error' in to.query
+          ? { path: '/me/settings', query: to.query, replace: true }
+          : true,
+    },
+    {
+      path: '/me/settings',
+      name: 'settings',
+      component: () => import('../views/me/SettingsView.vue'),
       meta: { auth: true },
     },
     {
@@ -156,9 +166,21 @@ export const router = createRouter({
       meta: { auth: true },
     },
     {
+      path: '/me/partner/badges',
+      name: 'partner-badges',
+      component: () => import('../views/me/PartnerBadgesView.vue'),
+      meta: { auth: true },
+    },
+    {
       path: '/me/devices',
       name: 'devices',
       component: () => import('../views/me/DevicesView.vue'),
+      meta: { auth: true },
+    },
+    {
+      path: '/me/ai-tools',
+      name: 'ai-tools',
+      component: () => import('../views/me/AiToolsView.vue'),
       meta: { auth: true },
     },
     {
@@ -168,11 +190,18 @@ export const router = createRouter({
       meta: { auth: true },
     },
     {
-      path: '/me/api-key',
-      name: 'api-key',
-      component: () => import('../views/me/ApiKeyView.vue'),
+      path: '/me/api',
+      name: 'api-usage',
+      component: () => import('../views/me/ApiUsageView.vue'),
       meta: { auth: true },
     },
+    {
+      path: '/me/api/keys',
+      name: 'api-key',
+      component: () => import('../views/me/ApiKeysView.vue'),
+      meta: { auth: true },
+    },
+    { path: '/me/api-key', redirect: '/me/api/keys' },
     {
       path: '/oauth/authorize',
       name: 'oauth-authorize',
@@ -313,7 +342,7 @@ router.beforeEach(async (to, from) => {
       hasCurrentPage,
     )
   }
-  if (isAdminPath(to.path)) {
+  if (isAdminPath(to.path) && !router.hasRoute('admin')) {
     const { useAuth } = await import('../stores/auth')
     const auth = useAuth()
     await auth.load(true)
@@ -327,7 +356,7 @@ router.beforeEach(async (to, from) => {
   const { useAuth } = await import('../stores/auth')
   const auth = useAuth()
   if (to.meta.admin) {
-    await auth.load(true)
+    await auth.load()
     if (auth.isAdmin) return true
     return {
       name: 'not-found',
