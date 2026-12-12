@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { useViewMode } from '../../composables/useViewMode'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -38,19 +39,7 @@ async function logout() {
   if (route.meta.admin || route.meta.auth) void router.push('/')
 }
 
-const topic = computed(() => (typeof route.params.topic === 'string' ? route.params.topic : null))
-const county = computed(() =>
-  typeof route.params.county === 'string' ? route.params.county : null,
-)
-const base = computed(() => `/${topic.value ?? 'weather'}${county.value ? `/${county.value}` : ''}`)
-const isMap = computed(() => route.path.endsWith('/map'))
-const onDashboard = computed(
-  () =>
-    route.path === '/' ||
-    !!topic.value ||
-    String(route.name ?? '').startsWith('typhoon-event') ||
-    route.path.startsWith('/county/'),
-)
+const { isMap, onDashboard, overviewTo, mapTo } = useViewMode()
 const section = computed(() =>
   route.path.startsWith('/developers')
     ? 'developers'
@@ -58,6 +47,7 @@ const section = computed(() =>
       ? 'feedback'
       : null,
 )
+const initial = computed(() => Array.from(auth.me?.display_name.trim() || '?')[0])
 </script>
 
 <template>
@@ -83,12 +73,10 @@ const section = computed(() =>
     </RouterLink>
 
     <nav class="tabs" aria-label="顯示模式">
-      <RouterLink
-        :to="route.path === '/' ? '/' : base"
-        :aria-current="onDashboard && !isMap ? 'page' : undefined"
-        >{{ t('header.overview') }}</RouterLink
-      >
-      <RouterLink :to="`${base}/map`" :aria-current="onDashboard && isMap ? 'page' : undefined">{{
+      <RouterLink :to="overviewTo" :aria-current="onDashboard && !isMap ? 'page' : undefined">{{
+        t('header.overview')
+      }}</RouterLink>
+      <RouterLink :to="mapTo" :aria-current="onDashboard && isMap ? 'page' : undefined">{{
         t('header.mapMode')
       }}</RouterLink>
     </nav>
@@ -126,48 +114,56 @@ const section = computed(() =>
           <span class="mi" aria-hidden="true">account_circle</span
           ><span class="user-name">{{ auth.me.display_name }}</span>
         </button>
-        <ul v-if="menuOpen" class="user-menu">
-          <li>
-            <RouterLink to="/me/api-key" @click="menuOpen = false">
-              <span class="mi" aria-hidden="true">key</span>API 憑證
-            </RouterLink>
-          </li>
-          <li>
-            <RouterLink to="/showcase/app" @click="menuOpen = false">
-              <span class="mi" aria-hidden="true">apps</span>應用活化
-            </RouterLink>
-          </li>
-          <li>
-            <RouterLink to="/me/showcase" @click="menuOpen = false">
-              <span class="mi" aria-hidden="true">add</span>申請應用活化
-            </RouterLink>
-          </li>
-          <li>
-            <RouterLink to="/me/partner" @click="menuOpen = false">
-              <span class="mi" aria-hidden="true">handshake</span>合作夥伴專區
-            </RouterLink>
-          </li>
-          <li>
-            <RouterLink to="/me" @click="menuOpen = false">
-              <span class="mi" aria-hidden="true">manage_accounts</span>我的帳號
-            </RouterLink>
-          </li>
-          <li>
-            <RouterLink to="/me/devices" @click="menuOpen = false">
-              <span class="mi" aria-hidden="true">devices</span>登入裝置
-            </RouterLink>
-          </li>
-          <li v-if="auth.isAdmin" role="none">
-            <RouterLink to="/admin" @click="menuOpen = false">
-              <span class="mi" aria-hidden="true">admin_panel_settings</span>後台
-            </RouterLink>
-          </li>
-          <li>
-            <button type="button" @click="logout">
-              <span class="mi" aria-hidden="true">logout</span>登出
-            </button>
-          </li>
-        </ul>
+        <div v-if="menuOpen" class="user-menu">
+          <div class="um-head">
+            <span class="um-avatar" aria-hidden="true">{{ initial }}</span>
+            <span class="um-who">
+              <strong>{{ auth.me.display_name }}</strong>
+              <small>{{ auth.isAdmin ? '管理員' : '一般會員' }}</small>
+            </span>
+          </div>
+          <ul>
+            <li>
+              <RouterLink to="/me" @click="menuOpen = false">
+                <span class="mi" aria-hidden="true">space_dashboard</span>個人總覽
+              </RouterLink>
+            </li>
+            <li>
+              <RouterLink to="/me/api/keys" @click="menuOpen = false">
+                <span class="mi" aria-hidden="true">key</span>API 憑證
+              </RouterLink>
+            </li>
+            <li>
+              <RouterLink to="/me/showcase" @click="menuOpen = false">
+                <span class="mi" aria-hidden="true">apps</span>我的應用
+              </RouterLink>
+            </li>
+            <li>
+              <RouterLink to="/me/partner" @click="menuOpen = false">
+                <span class="mi" aria-hidden="true">handshake</span>合作夥伴專區
+              </RouterLink>
+            </li>
+          </ul>
+          <ul>
+            <li>
+              <RouterLink to="/me/settings" @click="menuOpen = false">
+                <span class="mi" aria-hidden="true">manage_accounts</span>帳號設定
+              </RouterLink>
+            </li>
+            <li v-if="auth.isAdmin">
+              <RouterLink to="/admin" @click="menuOpen = false">
+                <span class="mi" aria-hidden="true">admin_panel_settings</span>後台
+              </RouterLink>
+            </li>
+          </ul>
+          <ul>
+            <li>
+              <button type="button" class="um-out" @click="logout">
+                <span class="mi" aria-hidden="true">logout</span>登出
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
       <button
         v-else-if="auth.loaded"
@@ -350,34 +346,86 @@ const section = computed(() =>
 .user-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 4px);
-  min-width: 9rem;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
+  top: calc(100% + 6px);
+  z-index: 20;
+  width: 15rem;
+  overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 14px;
   background: var(--surface);
-  box-shadow: 0 0 5px rgb(0 0 0 / 50%);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 60%);
+}
+.um-head {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+}
+.um-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2fafdf, #4bbda6);
+  color: #ffffff;
+  font-weight: 700;
+}
+.um-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.um-who strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.um-who small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.user-menu ul {
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border-top: 1px solid var(--border);
 }
 .user-menu a,
 .user-menu button {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.7rem;
   width: 100%;
-  padding: 6px 8px;
+  padding: 0.5rem 0.65rem;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 8px;
   background: transparent;
   color: var(--text-primary);
   font-size: 0.925rem;
   text-decoration: none;
   cursor: pointer;
 }
+.user-menu .mi {
+  color: var(--text-muted);
+  font-size: 1.15rem;
+}
 .user-menu a:hover,
 .user-menu button:hover {
   background: var(--surface-muted);
+}
+.user-menu a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.user-menu a[aria-current='page'] .mi {
+  color: var(--accent);
+}
+.user-menu .um-out,
+.user-menu .um-out .mi {
+  color: var(--danger-text);
 }
 .menu-toggle {
   display: none;
