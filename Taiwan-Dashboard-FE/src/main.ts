@@ -25,6 +25,7 @@ import { reloadForNewBuild } from './lib/staleBuild'
 import { initTheme } from './theme'
 import { watchNewWindowLinks } from './lib/newWindow'
 import { startPresence } from './lib/presence'
+import { showAdminSkeleton } from './lib/bootSkeleton'
 import './style.css'
 
 initTheme()
@@ -32,6 +33,7 @@ window.addEventListener('vite:preloadError', (e) => {
   if (reloadForNewBuild()) e.preventDefault()
 })
 if (!handleAuthPopup()) {
+  showAdminSkeleton()
   const app = createApp(App).use(createPinia()).use(router).use(i18n)
   void router.isReady().then(() => {
     app.mount('#app')
