@@ -317,7 +317,7 @@ const TOC = [
           <li>請求刪除。</li>
         </ul>
         <p>
-          您可以在<RouterLink to="/me">我的帳號</RouterLink
+          您可以在<RouterLink to="/me/settings">帳號設定</RouterLink
           >修改名稱、管理登入方式或刪除帳號，在<RouterLink to="/me/devices">登入裝置</RouterLink
           >登出任何裝置。其他請求請依第十三條與本站聯絡，本站會先確認您是帳號本人，並依個資法規定的期限回覆。
         </p>
