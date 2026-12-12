@@ -5,66 +5,63 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import './me.css'
+import { ask } from '../../lib/ask'
 import { computed, onMounted, ref } from 'vue'
 import { usePageTitle } from '../../composables/usePageTitle'
-import CodeBlock from '../../components/developers/CodeBlock.vue'
 import { ApiError } from '../../api/client'
+import WelcomeCard from '../../components/me/WelcomeCard.vue'
+import PartnerApplyDialog from '../../components/PartnerApplyDialog.vue'
 import {
-  applyPartner,
   getMyApplications,
   getMyPartners,
-  updateApplication,
   withdrawApplication,
-  type ApplicationInput,
   type ApplicationStatus,
   type Partner,
   type PartnerApplication,
 } from '../../api/partners'
-import {
-  BADGE_KINDS,
-  BADGE_STYLES,
-  ORG_TYPES,
-  PERIODS,
-  badgeColor,
-  badgeFile,
-  badgeLabel,
-  badgeSnippet,
-} from '../../lib/partners'
+import { PERIODS, badgeColor, badgeFile, badgeLabel } from '../../lib/partners'
+import { useRouter } from 'vue-router'
+import { setMyPartners } from '../../composables/useMyBadges'
+import { useAuth } from '../../stores/auth'
 
 usePageTitle('合作夥伴專區')
 
 const list = ref<Partner[] | null>(null)
 const apps = ref<PartnerApplication[]>([])
 const error = ref('')
-function blank(): ApplicationInput {
-  return {
-    org_type: 'company',
-    name: '',
-    url: 'https://',
-    intro: '',
-    contact_name: '',
-    contact_title: '',
-    contact_phone: '',
-    kind: 'ops',
-    description: '',
-    wants: '',
-    period: 'long',
-    start_month: '',
-    badge_url: '',
-    listed: true,
-  }
-}
-
-const form = ref<ApplicationInput>(blank())
-const agreed = ref(false)
-const editing = ref<number | null>(null)
-const formError = ref('')
 const notice = ref('')
-const busy = ref(false)
+const formError = ref('')
+const dialogOpen = ref(false)
+const dialogApp = ref<PartnerApplication | null>(null)
 const open = computed(() =>
   apps.value.find((a) => a.status === 'pending' || a.status === 'needs_info'),
 )
-const showForm = computed(() => !open.value || editing.value !== null)
+
+function startApply(a?: PartnerApplication) {
+  dialogApp.value = a ?? null
+  notice.value = ''
+  dialogOpen.value = true
+}
+async function saved(msg: string) {
+  notice.value = msg
+  await load()
+}
+
+const latest = computed(() => apps.value[0] ?? null)
+const STAGES = ['送出', '審核', '核發']
+function stageState(a: PartnerApplication, i: number) {
+  if (a.status === 'rejected' && i === 1) return 'bad'
+  const n = a.status === 'approved' ? 3 : 1
+  if (i < n) return 'done'
+  if (i === n && a.status !== 'withdrawn') return 'now'
+  return ''
+}
+function periodLabel(v: string) {
+  return PERIODS.find((p) => p.value === v)?.label ?? '—'
+}
+
+const isNew = computed(() => !!list.value && list.value.length === 0 && apps.value.length === 0)
 
 const STATUS: Record<ApplicationStatus, string> = {
   pending: '審核中',
@@ -74,67 +71,16 @@ const STATUS: Record<ApplicationStatus, string> = {
   withdrawn: '已撤回',
 }
 
-function edit(a: PartnerApplication) {
-  form.value = {
-    org_type: a.org_type,
-    name: a.name,
-    url: a.url,
-    intro: a.intro,
-    contact_name: a.contact_name,
-    contact_title: a.contact_title,
-    contact_phone: a.contact_phone,
-    kind: a.kind,
-    description: a.description,
-    wants: a.wants,
-    period: a.period,
-    start_month: a.start_month,
-    badge_url: a.badge_url,
-    listed: a.listed,
-  }
-  agreed.value = true
-  editing.value = a.id
-  formError.value = ''
-  notice.value = ''
-}
-
-function cancelEdit() {
-  editing.value = null
-  form.value = blank()
-  agreed.value = false
-}
-
 async function load() {
   try {
     ;[list.value, apps.value] = await Promise.all([getMyPartners(), getMyApplications()])
+    if (auth.me) setMyPartners(list.value, auth.me.id)
     error.value = ''
   } catch {
     error.value = '無法載入，請重新整理。'
   }
 }
 onMounted(load)
-
-async function submit() {
-  busy.value = true
-  formError.value = ''
-  try {
-    const input = { ...form.value, agreed: agreed.value }
-    if (editing.value !== null) {
-      await updateApplication(editing.value, input)
-      notice.value = '已重新送出申請。'
-    } else {
-      await applyPartner(input)
-      notice.value = '已送出申請。'
-    }
-    editing.value = null
-    form.value = blank()
-    agreed.value = false
-    await load()
-  } catch (e) {
-    formError.value = e instanceof ApiError ? e.message : '送出失敗，請稍後再試。'
-  } finally {
-    busy.value = false
-  }
-}
 
 const copied = ref('')
 
@@ -150,14 +96,14 @@ async function copyCode(code: string) {
   }
 }
 
-function showPartner(id: number) {
-  const el = document.getElementById(`p-${id}`)
-  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  el?.querySelector<HTMLElement>('h2')?.focus()
+const router = useRouter()
+const auth = useAuth()
+function showBadge(code: string) {
+  void router.push({ name: 'partner-badges', query: { code } })
 }
 
 async function withdraw(a: PartnerApplication) {
-  if (!window.confirm('確定要撤回這份申請嗎？')) return
+  if (!(await ask({ title: '撤回這份申請？', confirm: '撤回' }))) return
   try {
     await withdrawApplication(a.id)
     notice.value = '已撤回申請。'
@@ -167,34 +113,22 @@ async function withdraw(a: PartnerApplication) {
   }
 }
 
-const style = ref<Record<string, string>>({})
-const popup = ref<Record<string, boolean>>({})
-function styleOf(code: string) {
-  return style.value[code] ?? 'light'
-}
-function isDark(code: string) {
-  return BADGE_STYLES.find((s) => s.style === styleOf(code))?.dark ?? false
-}
-
 const stats = computed(() => {
   const partners = list.value ?? []
   return [
     {
       icon: 'verified',
-      tone: 'violet',
       label: '已核發徽章',
       value: partners.reduce((n, p) => n + p.badges.filter((b) => !b.revoked_at).length, 0),
     },
-    { icon: 'groups', tone: 'blue', label: '所屬組織', value: partners.length },
+    { icon: 'groups', label: '所屬組織', value: partners.length },
     {
       icon: 'schedule',
-      tone: 'amber',
       label: '審核中的申請',
       value: apps.value.filter((a) => a.status === 'pending' || a.status === 'needs_info').length,
     },
     {
       icon: 'public',
-      tone: 'green',
       label: '列在合作夥伴頁',
       value: partners.filter((p) => p.listed).length,
     },
@@ -217,348 +151,166 @@ function day(iso: string) {
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
     <p v-else-if="!list" class="muted wait">載入中…</p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    <p v-if="formError" class="notice bad" role="alert">{{ formError }}</p>
 
-    <ul v-if="list" class="stats">
-      <li v-for="s in stats" :key="s.label" class="card stat">
-        <span class="chip mi" :class="s.tone" aria-hidden="true">{{ s.icon }}</span>
-        <span>
-          <span class="stat-label">{{ s.label }}</span>
-          <span class="stat-value">{{ s.value }}</span>
-        </span>
+    <WelcomeCard
+      v-if="isNew"
+      title="還沒成為合作夥伴"
+      :steps="['填寫申請', '等待審核', '拿到徽章']"
+    >
+      <template #art>
+        <div class="ill-page">
+          <span class="ill-org mi">handshake</span>
+          <span class="ill-line w60"></span>
+          <span class="ill-line w90"></span>
+          <span class="ill-line w75"></span>
+        </div>
+        <div class="ill-badges">
+          <img :src="badgeFile('data', 'dark')" alt="" width="180" height="28" />
+          <img :src="badgeFile('tech', 'dark')" alt="" width="180" height="28" />
+          <img :src="badgeFile('ops', 'dark')" alt="" width="180" height="28" />
+        </div>
+      </template>
+      <span>送出申請，審核通過後會拿到合作夥伴徽章。</span>
+      <span>我們會寄信跟你聯絡。</span>
+      <template #actions>
+        <button type="button" class="btn-highlight glow" @click="startApply()">
+          開始申請<span class="mi" aria-hidden="true">arrow_forward</span>
+        </button>
+        <RouterLink to="/about/partners" class="welcome-doc">看看現在的合作夥伴</RouterLink>
+      </template>
+    </WelcomeCard>
+
+    <ul v-if="list && !isNew" class="me stats">
+      <li v-for="(s, i) in stats" :key="s.label" class="stat" :class="`tone-${i + 1}`">
+        <span class="stat-label"
+          ><span class="chip mi" aria-hidden="true">{{ s.icon }}</span
+          >{{ s.label }}</span
+        >
+        <span class="stat-value">{{ s.value }}</span>
       </li>
     </ul>
 
-    <section
-      v-for="p in list ?? []"
-      :id="`p-${p.id}`"
-      :key="p.id"
-      class="card panel"
-      :aria-labelledby="`partner-${p.id}`"
-    >
-      <header class="panel-head">
-        <h2 :id="`partner-${p.id}`" tabindex="-1">{{ p.name }}</h2>
-        <span
-          v-for="b in p.badges"
-          :key="b.code"
-          class="tag"
-          :style="{ '--tag': badgeColor(b.kind) }"
-          >{{ badgeLabel(b.kind) }}</span
-        >
-      </header>
-      <div class="panel-body">
-        <p v-if="p.badges.length === 0" class="empty">
-          <span class="mi" aria-hidden="true">info</span>還沒有核發徽章。
-        </p>
+    <div v-if="list && !isNew" class="layout">
+      <div class="side" :class="{ solo: !apps.length }">
+        <section class="card panel" aria-labelledby="apply-title">
+          <header class="panel-head">
+            <h2 id="apply-title">申請成為合作夥伴</h2>
+            <small>送出後我們會寄信跟你聯絡</small>
+          </header>
 
-        <article v-for="b in p.badges" :key="b.code" class="badge-item">
-          <h3 class="visually-hidden">{{ badgeLabel(b.kind) }}徽章</h3>
-          <div class="badge-grid">
-            <div v-if="!b.revoked_at">
-              <div class="canvas" :class="isDark(b.code) ? 'dark' : 'light'">
-                <img
-                  :src="badgeFile(b.kind, styleOf(b.code))"
-                  :alt="`${badgeLabel(b.kind)}｜臺灣儀表板`"
-                  width="180"
-                  height="28"
-                />
-              </div>
-              <div class="styles" role="group" aria-label="徽章樣式">
-                <button
-                  v-for="s in BADGE_STYLES"
-                  :key="s.style"
-                  type="button"
-                  :class="{ on: styleOf(b.code) === s.style }"
-                  :aria-pressed="styleOf(b.code) === s.style"
-                  @click="style[b.code] = s.style"
-                >
-                  {{ s.label.replace('版', '') }}
-                </button>
-              </div>
-            </div>
-            <div>
-              <dl>
-                <dt>代碼</dt>
-                <dd>
-                  <span class="code">{{ b.code }}</span>
-                  <button type="button" class="link" @click="copyCode(b.code)">
-                    {{ copied === b.code ? '已複製' : '複製' }}
+          <div v-if="open" class="panel-body">
+            <div class="waiting" :class="open.status">
+              <template v-if="open.status === 'needs_info'">
+                <strong>「{{ open.name }}」的申請需要補充資料</strong>
+                <p class="ask">{{ open.review_note }}</p>
+                <div class="actions">
+                  <button type="button" class="btn primary" @click="startApply(open)">
+                    修改申請
                   </button>
-                </dd>
-                <dt>類別</dt>
-                <dd>{{ badgeLabel(b.kind) }}</dd>
-                <dt>核發日期</dt>
-                <dd>{{ day(b.issued_at) }}</dd>
-                <template v-if="b.revoked_at">
-                  <dt>收回日期</dt>
-                  <dd>{{ day(b.revoked_at) }}</dd>
+                  <button type="button" class="btn warn" @click="withdraw(open)">撤回申請</button>
+                </div>
+              </template>
+              <template v-else>
+                <strong>「{{ open.name }}」的申請正在審核</strong>
+                <p>{{ day(open.updated_at ?? open.created_at) }} 送出</p>
+                <div class="actions">
+                  <button type="button" class="btn edit" @click="startApply(open)">修改申請</button>
+                  <button type="button" class="btn warn" @click="withdraw(open)">撤回申請</button>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <div v-else class="panel-body start">
+            <p>填寫合作方式和聯絡人。</p>
+            <button type="button" class="btn primary glow" @click="startApply()">
+              <span class="mi" aria-hidden="true">handshake</span>開始申請
+            </button>
+          </div>
+        </section>
+        <section v-if="latest" class="card panel" aria-labelledby="progress-title">
+          <header class="panel-head">
+            <h2 id="progress-title">最近一筆申請</h2>
+            <span class="status" :class="latest.status">{{ STATUS[latest.status] }}</span>
+          </header>
+          <div class="panel-body">
+            <strong class="latest-name">{{ latest.name }}</strong>
+            <ol class="track" :aria-label="`${latest.name}的進度`">
+              <li v-for="(t, i) in STAGES" :key="t" :class="stageState(latest, i)">
+                <span class="pip" aria-hidden="true"
+                  ><span v-if="stageState(latest, i) === 'done'" class="mi">check</span
+                  ><span v-else-if="stageState(latest, i) === 'bad'" class="mi">priority_high</span
+                  ><template v-else>{{ i + 1 }}</template></span
+                >{{ t
+                }}<span v-if="stageState(latest, i) === 'now'" class="visually-hidden"
+                  >，目前在這一步</span
+                >
+              </li>
+            </ol>
+            <p class="muted-line">
+              {{ day(latest.created_at) }} 送出<template v-if="latest.reviewed_at"
+                >・{{ day(latest.reviewed_at) }} 審核</template
+              >
+            </p>
+          </div>
+        </section>
+      </div>
+      <section v-if="apps.length" class="card panel main" aria-labelledby="history-title">
+        <header class="panel-head">
+          <h2 id="history-title">申請紀錄</h2>
+        </header>
+        <table class="history">
+          <thead>
+            <tr>
+              <th scope="col">名稱</th>
+              <th scope="col">類別</th>
+              <th scope="col">期間</th>
+              <th scope="col">送出</th>
+              <th scope="col">狀態</th>
+              <th scope="col">審核意見</th>
+              <th scope="col"><span class="visually-hidden">操作</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="a in apps" :key="a.id">
+              <th scope="row">
+                <span
+                  class="dot"
+                  :style="{ background: badgeColor(a.kind) }"
+                  aria-hidden="true"
+                ></span
+                >{{ a.name }}
+              </th>
+              <td data-label="類別">{{ badgeLabel(a.kind) }}</td>
+              <td data-label="期間">{{ periodLabel(a.period) }}</td>
+              <td data-label="送出">{{ day(a.created_at) }}</td>
+              <td data-label="狀態">
+                <span class="status" :class="a.status">{{ STATUS[a.status] }}</span>
+              </td>
+              <td data-label="審核意見" class="note-cell">{{ a.review_note || '—' }}</td>
+              <td class="row-actions">
+                <template v-if="a.status === 'approved' && a.badge_code">
+                  <button type="button" class="btn" @click="copyCode(a.badge_code)">
+                    {{ copied === a.badge_code ? '已複製' : '複製代碼' }}
+                  </button>
+                  <button type="button" class="btn" @click="showBadge(a.badge_code)">
+                    查看徽章
+                  </button>
                 </template>
-                <dt>狀態</dt>
-                <dd>
-                  <span class="state" :class="b.revoked_at ? 'off' : 'ok'">{{
-                    b.revoked_at ? '已收回' : '有效'
-                  }}</span>
-                </dd>
-              </dl>
-              <div class="actions">
-                <a
-                  v-if="!b.revoked_at"
-                  class="btn primary"
-                  :href="badgeFile(b.kind, styleOf(b.code))"
-                  download
-                  ><span class="mi" aria-hidden="true">download</span>下載 SVG</a
-                >
-                <a class="btn" :href="`/partners/badge/${b.code}`" target="_blank" rel="noopener"
-                  ><span class="mi" aria-hidden="true">open_in_new</span>認證頁</a
-                >
-              </div>
-            </div>
-          </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
 
-          <div v-if="!b.revoked_at" class="embed">
-            <div class="embed-head">
-              <h4>嵌入程式碼</h4>
-              <div class="seg" role="group" aria-label="點徽章時">
-                <button
-                  type="button"
-                  :class="{ on: popup[b.code] !== false }"
-                  :aria-pressed="popup[b.code] !== false"
-                  @click="popup[b.code] = true"
-                >
-                  開小視窗
-                </button>
-                <button
-                  type="button"
-                  :class="{ on: popup[b.code] === false }"
-                  :aria-pressed="popup[b.code] === false"
-                  @click="popup[b.code] = false"
-                >
-                  開新分頁
-                </button>
-              </div>
-            </div>
-            <CodeBlock
-              :code="badgeSnippet(b.code, b.kind, popup[b.code] !== false, p.name)"
-              label="HTML"
-            />
-            <p class="hint">把 src 換成你放徽章檔案的位置。寬 180、高 28 像素，不要更改。</p>
-          </div>
-          <p v-else class="empty">
-            <span class="mi" aria-hidden="true">info</span>這個徽章已經收回，請從網站上移除。
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <section v-if="list" class="card panel" aria-labelledby="apply-title">
-      <header class="panel-head">
-        <h2 id="apply-title">{{ editing !== null ? '修改申請' : '申請成為合作夥伴' }}</h2>
-        <small>送出後我們會寄信跟你聯絡</small>
-      </header>
-
-      <div v-if="open && editing === null" class="panel-body">
-        <div class="waiting" :class="open.status">
-          <template v-if="open.status === 'needs_info'">
-            <strong>「{{ open.name }}」的申請需要補充資料</strong>
-            <p class="ask">{{ open.review_note }}</p>
-            <div class="actions">
-              <button type="button" class="btn primary" @click="edit(open)">修改申請</button>
-              <button type="button" class="btn" @click="withdraw(open)">撤回申請</button>
-            </div>
-          </template>
-          <template v-else>
-            <strong>「{{ open.name }}」的申請正在審核</strong>
-            <p>{{ day(open.updated_at ?? open.created_at) }} 送出</p>
-            <div class="actions">
-              <button type="button" class="btn" @click="edit(open)">修改申請</button>
-              <button type="button" class="btn" @click="withdraw(open)">撤回申請</button>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <form v-if="showForm" @submit.prevent="submit">
-        <div class="panel-body form">
-          <h3 class="sec">關於你們</h3>
-          <label class="field">
-            <span>身分</span>
-            <select v-model="form.org_type">
-              <option v-for="o in ORG_TYPES" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>名稱</span>
-            <input v-model="form.name" type="text" maxlength="60" required />
-          </label>
-          <label class="field">
-            <span>網站</span>
-            <input v-model="form.url" type="url" maxlength="200" required />
-          </label>
-          <label class="field">
-            <span
-              >介紹<small aria-hidden="true">{{ form.intro.length }} / 300</small></span
-            >
-            <input
-              v-model="form.intro"
-              type="text"
-              maxlength="300"
-              placeholder="一兩句話就好"
-              required
-            />
-          </label>
-
-          <h3 class="sec">聯絡人</h3>
-          <label class="field">
-            <span>姓名</span>
-            <input
-              v-model="form.contact_name"
-              type="text"
-              maxlength="60"
-              autocomplete="name"
-              required
-            />
-          </label>
-          <label class="field">
-            <span>職稱<em>選填</em></span>
-            <input
-              v-model="form.contact_title"
-              type="text"
-              maxlength="60"
-              autocomplete="organization-title"
-            />
-          </label>
-          <label class="field">
-            <span>電話<em>選填</em></span>
-            <input v-model="form.contact_phone" type="tel" maxlength="30" autocomplete="tel" />
-          </label>
-          <label class="field">
-            <span>會放徽章的網址<em>選填</em></span>
-            <input v-model="form.badge_url" type="url" maxlength="200" placeholder="https://" />
-          </label>
-          <p class="hint full">通知會寄到你登入帳號的 Email。</p>
-
-          <h3 class="sec">想怎麼合作</h3>
-          <fieldset class="kinds full">
-            <legend class="visually-hidden">合作類別</legend>
-            <label
-              v-for="k in BADGE_KINDS"
-              :key="k.kind"
-              class="kind"
-              :class="{ on: form.kind === k.kind }"
-            >
-              <input v-model="form.kind" type="radio" name="kind" :value="k.kind" />
-              <span>
-                <strong>{{ k.label }}</strong>
-                <small>{{ k.short }}</small>
-              </span>
-            </label>
-          </fieldset>
-          <label class="field full">
-            <span
-              >可以提供的內容<small aria-hidden="true"
-                >{{ form.description.length }} / 1000</small
-              ></span
-            >
-            <textarea
-              v-model="form.description"
-              rows="4"
-              maxlength="1000"
-              placeholder="例如哪些資料、多少雲端額度"
-              required
-            ></textarea>
-          </label>
-          <label class="field full">
-            <span
-              ><span>想要的回饋<em>選填</em></span
-              ><small aria-hidden="true">{{ form.wants.length }} / 1000</small></span
-            >
-            <textarea v-model="form.wants" rows="2" maxlength="1000"></textarea>
-          </label>
-          <label class="field">
-            <span>合作期間</span>
-            <select v-model="form.period">
-              <option v-for="pe in PERIODS" :key="pe.value" :value="pe.value">
-                {{ pe.label }}
-              </option>
-            </select>
-          </label>
-          <label class="field">
-            <span>預計開始<em>選填</em></span>
-            <input v-model="form.start_month" type="month" />
-          </label>
-          <p v-if="formError" class="notice bad full" role="alert">{{ formError }}</p>
-        </div>
-        <div class="panel-foot">
-          <div class="checks">
-            <label class="check">
-              <input v-model="form.listed" type="checkbox" />通過後列在本站的合作夥伴頁
-            </label>
-            <label class="check">
-              <input v-model="agreed" type="checkbox" required />我已閱讀<RouterLink
-                to="/partners/badge"
-                target="_blank"
-                >徽章使用規範</RouterLink
-              >
-            </label>
-          </div>
-          <div class="actions">
-            <button v-if="editing !== null" type="button" class="btn" @click="cancelEdit">
-              取消
-            </button>
-            <button type="submit" class="btn primary" :disabled="busy">
-              {{ editing !== null ? '重新送出' : '送出申請' }}
-            </button>
-          </div>
-        </div>
-      </form>
-    </section>
-
-    <section v-if="apps.length" class="card panel" aria-labelledby="history-title">
-      <header class="panel-head">
-        <h2 id="history-title">申請紀錄</h2>
-      </header>
-      <ul class="history">
-        <li v-for="a in apps" :key="a.id">
-          <span class="dot" :style="{ background: badgeColor(a.kind) }" aria-hidden="true"></span>
-          <div class="item">
-            <div class="item-top">
-              <strong>{{ a.name }}</strong>
-              <span class="status" :class="a.status">{{ STATUS[a.status] }}</span>
-            </div>
-            <small>
-              {{ badgeLabel(a.kind) }}・{{ day(a.created_at) }} 送出<template
-                v-if="a.status === 'approved' && a.reviewed_at"
-                >・{{ day(a.reviewed_at) }} 核發</template
-              >
-            </small>
-            <div v-if="a.status === 'approved' && a.badge_code" class="issued">
-              <span class="code">{{ a.badge_code }}</span>
-              <div class="actions">
-                <button type="button" class="btn" @click="copyCode(a.badge_code)">
-                  {{ copied === a.badge_code ? '已複製' : '複製代碼' }}
-                </button>
-                <button
-                  v-if="a.partner_id"
-                  type="button"
-                  class="btn"
-                  @click="showPartner(a.partner_id)"
-                >
-                  查看徽章
-                </button>
-              </div>
-            </div>
-            <p v-if="a.review_note" class="note">{{ a.review_note }}</p>
-            <button
-              v-if="a.status === 'pending' || a.status === 'needs_info'"
-              type="button"
-              class="btn withdraw"
-              @click="withdraw(a)"
-            >
-              撤回申請
-            </button>
-          </div>
-        </li>
-      </ul>
-    </section>
+    <PartnerApplyDialog
+      :open="dialogOpen"
+      :application="dialogApp"
+      @close="dialogOpen = false"
+      @saved="saved"
+    />
   </div>
 </template>
 
@@ -582,60 +334,89 @@ function day(iso: string) {
   --violet: #b4a3f5;
   --amber: #f0a43c;
 }
+.ill-page,
+.ill-badges {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+}
+.ill-page {
+  top: 0;
+  left: 0;
+  gap: 0.55rem;
+  width: 14rem;
+  padding: 1rem 1.1rem 1.2rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.ill-org {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  margin-bottom: 0.2rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, #5a9cf8 22%, transparent);
+  color: #8db8fa;
+  font-size: 1.2rem !important;
+}
+.ill-line {
+  height: 0.45rem;
+  border-radius: 4px;
+  background: var(--surface-muted);
+}
+.w60 {
+  width: 60%;
+}
+.w75 {
+  width: 75%;
+}
+.w90 {
+  width: 90%;
+}
+.ill-badges {
+  right: 0;
+  bottom: 0;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in srgb, #5a9cf8 55%, transparent);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, #5a9cf8 18%, var(--surface)),
+    var(--surface) 70%
+  );
+  box-shadow: 0 20px 40px -18px rgb(0 0 0 / 70%);
+}
+.ill-badges img {
+  display: block;
+  width: 10rem;
+  height: auto;
+}
+@media (max-width: 30em) {
+  .ill-page {
+    width: 12rem;
+  }
+  .ill-badges img {
+    width: 8.5rem;
+  }
+}
 .card {
   box-shadow: var(--shadow);
   border-radius: 0.625rem;
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr));
-  gap: 0.875rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
   margin: 0 0 1.5rem;
   padding: 0;
   list-style: none;
 }
-.stat {
-  display: flex;
-  gap: 0.875rem;
-  align-items: center;
-  padding: 1.125rem 1.25rem;
-}
-.chip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.625rem;
-  height: 2.625rem;
-  border-radius: 0.5rem;
-  font-size: 1.375rem;
-}
-.chip.violet {
-  color: var(--violet);
-  background: color-mix(in srgb, var(--violet) 14%, transparent);
-}
-.chip.blue {
-  color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-}
-.chip.amber {
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 14%, transparent);
-}
-.chip.green {
-  color: var(--green);
-  background: color-mix(in srgb, var(--green) 14%, transparent);
-}
-.stat-label {
-  display: block;
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-}
-.stat-value {
-  display: block;
-  margin-top: 0.125rem;
-  font-size: 1.25rem;
-  font-weight: 700;
+@media (max-width: 47.4375em) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 .panel {
   margin-bottom: 1.5rem;
@@ -659,136 +440,10 @@ function day(iso: string) {
 .panel-body {
   padding: 1.5rem;
 }
-.panel-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.125rem 1.5rem;
-  border-top: 1px solid var(--border);
-}
-.tag {
-  padding: 0.125rem 0.625rem;
-  border-radius: 0.25rem;
-  font-size: 0.8125rem;
-  color: color-mix(in srgb, var(--tag) 65%, var(--text-primary));
-  background: color-mix(in srgb, var(--tag) 18%, transparent);
-}
-.empty {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 12%, transparent);
-}
-.badge-item + .badge-item {
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
-}
-.badge-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.75rem;
-}
-@media (min-width: 50em) {
-  .badge-grid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  }
-}
-.canvas {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 12.5rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-}
-.canvas.light {
-  background: #ffffff;
-}
-.canvas.dark {
-  background: #0d0f12;
-}
-.canvas img {
-  width: 17.5rem;
-  height: auto;
-  max-width: 80%;
-}
-.styles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-.styles button,
-.seg button {
-  padding: 0.5rem 0;
-  border: 1px solid var(--border);
-  border-radius: 0.375rem;
-  background: var(--surface);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-.styles button.on {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.875rem 1.5rem;
-  margin: 0;
-  font-size: 0.9375rem;
-}
-dt {
-  color: var(--text-secondary);
-}
-dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.code {
-  font-family: var(--font-mono, monospace);
-  letter-spacing: 0.04em;
-}
-.link {
-  margin-left: 0.5rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-.state {
-  padding: 0.125rem 0.625rem;
-  border-radius: 0.25rem;
-  font-size: 0.8125rem;
-}
-.state.ok {
-  color: var(--green);
-  background: color-mix(in srgb, var(--green) 14%, transparent);
-}
-.state.off {
-  color: var(--danger-text);
-  background: color-mix(in srgb, var(--danger-text) 12%, transparent);
-}
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
-}
-dl + .actions {
-  margin-top: 1.5rem;
 }
 .btn {
   display: inline-flex;
@@ -816,163 +471,35 @@ dl + .actions {
 .btn:hover:not(:disabled) {
   opacity: 0.85;
 }
+.btn.edit {
+  --btn-tone: var(--accent);
+}
+.btn.warn {
+  --btn-tone: #c98a1e;
+}
+.btn:is(.edit, .warn) {
+  border-color: color-mix(in srgb, var(--btn-tone) 45%, transparent);
+  color: var(--btn-tone);
+}
+.btn:is(.edit, .warn):hover:not(:disabled) {
+  border-color: var(--btn-tone);
+  background: color-mix(in srgb, var(--btn-tone) 12%, transparent);
+  opacity: 1;
+}
 .btn:disabled {
   opacity: 0.6;
   cursor: default;
 }
-.embed {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px dashed var(--border);
-}
-.embed-head {
+.start {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 1rem;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
 }
-.embed-head h4 {
+.start p {
   margin: 0;
-  font-size: 0.9375rem;
-}
-.seg {
-  display: inline-flex;
-  gap: 0.25rem;
-  padding: 0.1875rem;
-  border-radius: 0.375rem;
-  background: var(--surface-muted);
-}
-.seg button {
-  padding: 0.3rem 0.875rem;
-  border: 0;
-  background: transparent;
-  font-size: 0.8125rem;
-}
-.seg button.on {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: var(--shadow);
-}
-.hint {
-  margin: 0.5rem 0 0;
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-}
-.form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.125rem 1.5rem;
-}
-@media (min-width: 45em) {
-  .form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.form .sec,
-.form .full {
-  grid-column: 1 / -1;
-}
-.form .hint {
-  margin-top: -0.5rem;
-}
-.sec {
-  margin: 0.5rem 0 0;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-}
-.sec:first-child {
-  margin-top: 0;
-}
-.field {
-  display: grid;
-  gap: 0.375rem;
-  font-size: 0.8125rem;
   color: var(--text-secondary);
-}
-.field > span {
-  display: flex;
-  justify-content: space-between;
-}
-.field small,
-.field em {
-  color: var(--text-muted);
-  font-style: normal;
-}
-.field em {
-  margin-left: 0.5rem;
-}
-.field input,
-.field textarea,
-.field select {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.5625rem 0.75rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.375rem;
-  background: var(--surface);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 0.9375rem;
-}
-.field input:focus,
-.field textarea:focus,
-.field select:focus {
-  border-color: var(--accent);
-  outline: none;
-  box-shadow: 0 0 0 0.1875rem var(--accent-soft);
-}
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12em, 1fr));
-  gap: 0.875rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.kind {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-  padding: 1rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
-  cursor: pointer;
-}
-.kind.on {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.kind input {
-  margin: 0.2rem 0 0;
-  accent-color: var(--accent);
-}
-.kind strong {
-  display: block;
-  font-size: 0.9375rem;
-}
-.kind small {
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-}
-.checks {
-  display: grid;
-  gap: 0.5rem;
-}
-.check {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-.check input {
-  accent-color: var(--accent);
 }
 .waiting {
   padding: 1rem 1.125rem;
@@ -990,67 +517,222 @@ dl + .actions {
   color: var(--text-primary);
   white-space: pre-wrap;
 }
-.history {
+.layout {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.layout .panel {
   margin: 0;
+}
+.side {
+  display: flex;
+  grid-column: span 4;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.side > :last-child {
+  flex: 1;
+}
+.side.solo,
+.main {
+  grid-column: 1 / -1;
+}
+.side:not(.solo) + .main {
+  grid-column: span 8;
+}
+@media (max-width: 75em) {
+  .side,
+  .side:not(.solo) + .main {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 47.4375em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .layout > *,
+  .side:not(.solo) + .main {
+    grid-column: 1 / -1;
+  }
+}
+.latest-name {
+  display: block;
+  font-size: 1rem;
+}
+.muted-line {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+.track {
+  display: flex;
+  margin: 1rem 0 0.75rem;
   padding: 0;
   list-style: none;
 }
-.history li {
+.track li {
+  position: relative;
   display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-  padding: 1rem 1.5rem;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
 }
-.history li + li {
-  border-top: 1px solid var(--border);
+.track li:not(:last-child)::after {
+  position: absolute;
+  top: calc(0.8rem - 1.5px);
+  left: calc(50% + 1.05rem);
+  right: calc(-50% + 1.05rem);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  content: '';
+}
+.track li.done:not(:last-child)::after {
+  background: var(--accent);
+}
+.track .pip {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.track .pip .mi {
+  font-size: 1rem;
+}
+.track .done .pip {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.track .now {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.track .now .pip {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+  color: var(--accent);
+}
+.track .bad {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+.track .bad .pip {
+  border-color: var(--danger-text);
+  background: var(--danger-text);
+  color: #fff;
+}
+.history {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.history th,
+.history td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.history th:first-child,
+.history td:first-child {
+  padding-left: 1.5rem;
+}
+.history th:last-child,
+.history td:last-child {
+  padding-right: 1.5rem;
+}
+.history thead th {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.history tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.history tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.history td {
+  white-space: nowrap;
+}
+.history .note-cell {
+  max-width: 16rem;
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+}
+.row-actions {
+  text-align: right !important;
+}
+.row-actions .btn {
+  margin-left: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8125rem;
 }
 .dot {
-  flex: none;
+  display: inline-block;
   width: 0.625rem;
   height: 0.625rem;
-  margin-top: 0.45rem;
+  margin-right: 0.5rem;
   border-radius: 50%;
 }
-.item {
-  flex: 1;
-  min-width: 0;
-}
-.item-top {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  justify-content: space-between;
-}
-.item small {
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-}
-.issued {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  border-radius: 0.375rem;
-  background: var(--surface-muted);
-}
-.issued .btn {
-  padding: 0.3rem 0.75rem;
-  font-size: 0.8125rem;
-}
-.withdraw {
-  margin-top: 0.5rem;
-  padding: 0.3rem 0.75rem;
-  font-size: 0.8125rem;
-}
-.note {
-  margin: 0.375rem 0 0;
-  padding-left: 0.5rem;
-  border-left: 2px solid var(--border-strong);
-  color: var(--text-secondary);
-  font-size: 0.875rem;
+@media (max-width: 47.4375em) {
+  .history thead {
+    display: none;
+  }
+  .history,
+  .history tbody,
+  .history tr {
+    display: block;
+  }
+  .history tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .history tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .history tr > * {
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .history tbody th {
+    grid-column: 1 / -1;
+  }
+  .history td[data-label]::before {
+    display: block;
+    margin-bottom: 0.125rem;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    content: attr(data-label);
+  }
+  .history .note-cell {
+    grid-column: 1 / -1;
+    max-width: none;
+    white-space: normal;
+  }
+  .row-actions {
+    grid-column: 1 / -1;
+  }
+  .row-actions:not(:has(button)) {
+    display: none;
+  }
 }
 .status {
   flex: none;
@@ -1075,5 +757,46 @@ dl + .actions {
 }
 .wait {
   min-height: 10rem;
+}
+.glow {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+.glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 35%) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: glow-sweep 3s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes glow-pulse {
+  0%,
+  60%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+  30% {
+    box-shadow: 0 0 1.1rem 0.15rem color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+}
+@keyframes glow-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  40%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .glow::after {
+    animation: none;
+  }
 }
 </style>
