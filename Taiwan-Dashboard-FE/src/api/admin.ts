@@ -260,11 +260,39 @@ export interface SurveySummary {
   purpose: CountRow[]
   topics: CountRow[]
   wants_push: CountRow[]
-  notes: SurveyNote[]
+  with_app: number
+  with_suggestion: number
 }
 
 export async function getSurveySummary(): Promise<SurveySummary> {
   return (await getJson<SurveySummary>('/admin/api-survey')).data
+}
+
+export interface SurveyNoteFilter {
+  has: '' | 'suggestion' | 'app'
+  identity: string
+  purpose: string
+  topic: string
+  order: 'new' | 'old'
+  page: number
+}
+
+export interface SurveyNotePage {
+  notes: SurveyNote[]
+  total: number
+  page: number
+  pages: number
+  per_page: number
+}
+
+export async function getSurveyNotes(f: SurveyNoteFilter): Promise<SurveyNotePage> {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(f)) {
+    if (v !== '' && !(k === 'order' && v === 'new') && !(k === 'page' && v === 1))
+      q.set(k, String(v))
+  }
+  const qs = q.toString()
+  return (await getJson<SurveyNotePage>(`/admin/api-survey/notes${qs ? `?${qs}` : ''}`)).data
 }
 
 export type AccountStatus = 'active' | 'idle' | 'revoked'
@@ -461,6 +489,14 @@ export async function reviewApp(
   await sendJson('POST', `/admin/apps/${id}/review`, { action, note, updated_at: updatedAt })
 }
 
+export async function checkApp(
+  id: number,
+  result: 'testing' | 'ok' | 'issue',
+  note = '',
+): Promise<void> {
+  await sendJson('POST', `/admin/apps/${id}/check`, { result, note })
+}
+
 export interface MailVar {
   key: string
   label: string
@@ -496,8 +532,8 @@ export async function saveMailTemplate(key: string, input: MailTemplateInput): P
 export async function previewMailTemplate(
   key: string,
   input: MailTemplateInput,
-): Promise<{ subject: string; body: string }> {
-  return (await sendJson<{ subject: string; body: string }>(
+): Promise<{ subject: string; body: string; html: string }> {
+  return (await sendJson<{ subject: string; body: string; html: string }>(
     'POST',
     `/admin/mail-templates/${key}/preview`,
     input,
@@ -527,10 +563,25 @@ export interface MailQueue {
   recent: QueuedMail[]
   daily_limit: number
   sent_today: number
+  total: number
+  page: number
+  pages: number
+  per_page: number
 }
 
-export async function getMailQueue(): Promise<MailQueue> {
-  return (await getJson<MailQueue>('/admin/mail-queue')).data
+export interface MailQueueFilter {
+  status?: QueuedMail['status'] | ''
+  template?: string
+  page?: number
+}
+
+export async function getMailQueue(f: MailQueueFilter = {}): Promise<MailQueue> {
+  const q = new URLSearchParams()
+  if (f.status) q.set('status', f.status)
+  if (f.template) q.set('template', f.template)
+  if (f.page && f.page > 1) q.set('page', String(f.page))
+  const qs = q.toString()
+  return (await getJson<MailQueue>(`/admin/mail-queue${qs ? `?${qs}` : ''}`)).data
 }
 
 export async function retryMail(id: number): Promise<void> {
