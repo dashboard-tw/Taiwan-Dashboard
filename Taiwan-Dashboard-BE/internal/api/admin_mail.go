@@ -8,6 +8,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -214,11 +215,33 @@ type queuedMail struct {
 	SentAt        *time.Time `json:"sent_at"`
 }
 
+const mailQueuePerPage = 15
+
 func (h adminHandlers) mailQueue(c *gin.Context) {
 	ctx := c.Request.Context()
 	counts := map[string]int{"pending": 0, "sending": 0, "sent": 0, "failed": 0, "skipped": 0}
 	recent := []queuedMail{}
-	err := db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
+	where := []string{"true"}
+	args := []any{}
+	if st := c.Query("status"); st != "" {
+		if _, ok := counts[st]; !ok {
+			writeError(c, http.StatusBadRequest, "bad_filter", "篩選條件不正確")
+			return
+		}
+		args = append(args, st)
+		where = append(where, fmt.Sprintf("q.status = $%d", len(args)))
+	}
+	if t := c.Query("template"); t != "" {
+		args = append(args, t)
+		where = append(where, fmt.Sprintf("q.template = $%d", len(args)))
+	}
+	cond := strings.Join(where, " AND ")
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		page = 1
+	}
+	var total, pages int
+	err = db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, `
 			SELECT status, count(*) FROM app.mail_queue WHERE created_at > now() - interval '7 days' GROUP BY status`)
 		if err != nil {
@@ -234,11 +257,18 @@ func (h adminHandlers) mailQueue(c *gin.Context) {
 			counts[s] = n
 		}
 		rows.Close()
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM app.mail_queue q WHERE `+cond, args...).Scan(&total); err != nil {
+			return err
+		}
+		pages = max(1, (total+mailQueuePerPage-1)/mailQueuePerPage)
+		page = min(page, pages)
 		rows, err = tx.QueryContext(ctx, `
 			SELECT q.id, q.template, COALESCE(t.name, q.template), q.status, q.attempts, q.last_error,
 			       q.created_at, q.next_attempt_at, q.sent_at
 			  FROM app.mail_queue q LEFT JOIN app.mail_template t ON t.key = q.template
-			 ORDER BY q.id DESC LIMIT 50`)
+			 WHERE `+cond+`
+			 ORDER BY q.id DESC
+			 LIMIT `+strconv.Itoa(mailQueuePerPage)+` OFFSET `+strconv.Itoa((page-1)*mailQueuePerPage), args...)
 		if err != nil {
 			return err
 		}
@@ -258,7 +288,8 @@ func (h adminHandlers) mailQueue(c *gin.Context) {
 		return
 	}
 	out := gin.H{"sending": h.notify.Enabled(), "sandbox": h.notify.Enabled() && h.notify.Sandbox,
-		"counts": counts, "recent": recent, "daily_limit": 0, "sent_today": 0}
+		"counts": counts, "recent": recent, "daily_limit": 0, "sent_today": 0,
+		"total": total, "page": page, "pages": pages, "per_page": mailQueuePerPage}
 	if h.notify.Enabled() {
 		sent, err := h.notify.SentToday(ctx)
 		if err != nil {
