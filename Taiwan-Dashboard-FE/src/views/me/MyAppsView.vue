@@ -5,12 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { API_LIMITS } from '../../lib/apiLimits'
 import { computed, onMounted, ref } from 'vue'
 import { getApiClients, type ApiClientsState } from '../../api/me'
+import type { MyApp } from '../../api/apps'
 import MyApps from '../../components/MyApps.vue'
 import { usePageTitle } from '../../composables/usePageTitle'
+import './me.css'
 
-usePageTitle('申請應用活化')
+usePageTitle('我的應用')
 
 const state = ref<ApiClientsState | null>(null)
 async function load() {
@@ -20,176 +23,140 @@ async function load() {
 }
 onMounted(load)
 
+const apps = ref<MyApp[]>([])
+
 const MB = 1024 * 1024
+const { free: FREE, partner: PARTNER } = API_LIMITS
+const size = (b: number) =>
+  b >= 1024 * MB ? `${+(b / 1024 / MB).toFixed(1)} GB` : `${Math.round(b / MB)} MB`
 const rows = computed(() => {
   const f =
     (state.value?.tier === 'free' ? state.value.limits : null) ??
-    ({ PerDay: 600, PerMinute: 30, BytesPerDay: 300 * MB } as const)
-  const p = state.value?.partner_limits ?? { PerDay: 3000, PerMinute: 60, BytesPerDay: 1536 * MB }
-  const mb = (b: number) =>
-    b >= 1024 * MB ? `${+(b / 1024 / MB).toFixed(1)} GB` : `${Math.round(b / MB)} MB`
+    ({ PerDay: FREE.perDay, PerMinute: FREE.perMinute, BytesPerDay: FREE.mbPerDay * MB } as const)
+  const p = state.value?.partner_limits ?? {
+    PerDay: PARTNER.perDay,
+    PerMinute: PARTNER.perMinute,
+    BytesPerDay: PARTNER.mbPerDay * MB,
+  }
   return [
     {
       label: '每天次數',
-      free: `${f.PerDay.toLocaleString()} 次`,
-      partner: `${p.PerDay.toLocaleString()} 次`,
+      free: f.PerDay.toLocaleString(),
+      partner: p.PerDay.toLocaleString(),
+      pct: (f.PerDay / p.PerDay) * 100,
     },
-    { label: '每分鐘', free: `${f.PerMinute} 次`, partner: `${p.PerMinute} 次` },
-    { label: '每天流量', free: mb(f.BytesPerDay), partner: mb(p.BytesPerDay) },
+    {
+      label: '每分鐘次數',
+      free: String(f.PerMinute),
+      partner: String(p.PerMinute),
+      pct: (f.PerMinute / p.PerMinute) * 100,
+    },
+    {
+      label: '每天流量',
+      free: size(f.BytesPerDay),
+      partner: size(p.BytesPerDay),
+      pct: (f.BytesPerDay / p.BytesPerDay) * 100,
+    },
   ]
 })
 const isPartner = computed(() => state.value?.tier === 'partner')
 const hasClient = computed(() => (state.value ? state.value.clients.length > 0 : null))
+
+const counts = computed(() => ({
+  total: apps.value.length,
+  live: apps.value.filter((a) => a.published && a.status !== 'removed').length,
+  pending: apps.value.filter((a) => a.status === 'pending').length,
+  rejected: apps.value.filter((a) => a.status === 'rejected').length,
+}))
 </script>
 
 <template>
-  <div class="page">
-    <h1 class="page-title"><span class="mi" aria-hidden="true">apps</span>申請應用活化</h1>
+  <div class="page me">
+    <div class="page-title">
+      <h1><span class="mi" aria-hidden="true">apps</span>我的應用</h1>
+      <div class="tools">
+        <RouterLink to="/showcase/app">應用活化</RouterLink>
+      </div>
+    </div>
 
     <div class="grid">
-      <div class="col">
-        <section class="card block">
-          <h2><span class="step">1</span>關於應用活化</h2>
-          <p>
-            用本站 API 做的網站、App 或作品，都可以申請放上<RouterLink to="/showcase/app"
-              >應用活化</RouterLink
-            >。
-          </p>
-          <p class="muted small">
-            還沒有憑證？請先到<RouterLink to="/me/api-key">API 憑證</RouterLink>頁申請。
-          </p>
-        </section>
+      <MyApps class="s8" :has-client="hasClient" @changed="load" @apps="apps = $event" />
 
-        <section class="card block">
-          <h2>
-            <span class="step">2</span>合作額度
+      <div class="s4 stack">
+        <div class="minis">
+          <div class="stat">
+            <span class="stat-label"><span class="chip mi" aria-hidden="true">apps</span>申請</span>
+            <span class="stat-value">{{ counts.total }}</span>
+          </div>
+          <div class="stat tone-2">
+            <span class="stat-label"
+              ><span class="chip mi" aria-hidden="true">check_circle</span>上架中</span
+            >
+            <span class="stat-value">{{ counts.live }}</span>
+          </div>
+          <div class="stat tone-3">
+            <span class="stat-label"
+              ><span class="chip mi" aria-hidden="true">hourglass_top</span>審核中</span
+            >
+            <span class="stat-value">{{ counts.pending }}</span>
+          </div>
+          <div class="stat tone-5">
+            <span class="stat-label"
+              ><span class="chip mi" aria-hidden="true">error</span>未通過</span
+            >
+            <span class="stat-value">{{ counts.rejected }}</span>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>額度</h2>
             <span class="badge">{{ isPartner ? '目前：合作額度' : '目前：一般額度' }}</span>
-          </h2>
-          <p>應用上架後，額度會自動提高。名下沒有上架中的應用時，會自動恢復為一般額度。</p>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col"><span class="visually-hidden">項目</span></th>
-                <th scope="col">一般</th>
-                <th scope="col">合作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in rows" :key="r.label">
-                <th scope="row">{{ r.label }}</th>
-                <td>{{ r.free }}</td>
-                <td class="strong">{{ r.partner }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="muted small">應用下架後恢復一般額度。</p>
+          </div>
+          <ul class="quota">
+            <li v-for="r in rows" :key="r.label">
+              <div class="quota-row">
+                <span class="muted">{{ r.label }}</span>
+                <span
+                  >{{ r.free }} → <strong>{{ r.partner }}</strong></span
+                >
+              </div>
+              <span class="meter"
+                ><span :style="{ width: `${isPartner ? 100 : r.pct}%` }"></span
+              ></span>
+            </li>
+          </ul>
+          <p class="muted small">應用上架後額度自動提高，下架後恢復一般額度。</p>
         </section>
-
-        <section class="card block">
-          <h2><span class="step">3</span>申請流程</h2>
-          <ol class="steps">
-            <li>填寫應用資料</li>
-            <li>等待審核</li>
-            <li>通過後上架</li>
-          </ol>
-          <p class="muted small">上架後若修改內容，將需要重新審核。</p>
-        </section>
-      </div>
-
-      <div class="col">
-        <MyApps :has-client="hasClient" @changed="load" />
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--font-m);
-  align-items: start;
+.page .stack {
+  align-self: start;
 }
-@media (min-width: 68.75em) {
-  .grid {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
+.quota {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
 }
-.col {
+.quota li + li {
+  margin-top: 0.875rem;
+}
+.quota-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--font-m);
-  min-width: 0;
-}
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin: 0;
-  padding: var(--font-m);
-  line-height: 1.7;
-}
-h2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-ms);
-}
-p {
-  margin: 0;
-}
-.step {
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 0.8125rem;
-}
-.badge {
-  margin-left: auto;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--font-s);
-  font-weight: 400;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-th,
-td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  text-align: right;
+  justify-content: space-between;
+  gap: 0.5rem;
   font-variant-numeric: tabular-nums;
 }
-th:first-child {
-  text-align: left;
-}
-thead th,
-tbody th {
-  color: var(--text-secondary);
-  font-weight: 400;
-}
-.strong {
+.quota-row strong {
   color: var(--accent);
-  font-weight: 600;
 }
-.steps {
-  margin: 0;
-  padding-left: 1.25rem;
-}
-.steps li + li {
-  margin-top: 4px;
-}
-.small {
-  font-size: var(--font-s);
+.quota .meter {
+  display: block;
+  margin-top: 6px;
+  --tone: var(--accent);
 }
 </style>
