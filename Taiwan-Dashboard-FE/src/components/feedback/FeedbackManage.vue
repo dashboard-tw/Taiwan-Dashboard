@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { ask } from '../../lib/ask'
 import { computed, ref, watch } from 'vue'
 import { updateFeedback, type AdminFeedback } from '../../api/admin'
 import { ApiError } from '../../api/client'
@@ -57,7 +58,12 @@ function addAgency(name: string) {
 
 async function save() {
   if (busy.value) return
-  if (hidden.value && !props.item.hidden_at && !confirm('確定要隱藏這則意見嗎？')) return
+  if (
+    hidden.value &&
+    !props.item.hidden_at &&
+    !(await ask({ title: '隱藏這則意見？', confirm: '隱藏' }))
+  )
+    return
   busy.value = true
   error.value = ''
   saved.value = false
@@ -90,7 +96,7 @@ async function save() {
     </p>
     <form class="form" @submit.prevent="save">
       <label class="field">
-        <span>狀態</span>
+        <span>狀態<span class="req-mark" aria-hidden="true">*</span></span>
         <select v-model="status" class="input">
           <option v-for="s in STATUSES" :key="s" :value="s">{{ statusLabel(s, item.kind) }}</option>
         </select>

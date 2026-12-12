@@ -93,7 +93,7 @@ async function submit() {
     </div>
     <form v-else class="card box form" @submit.prevent="submit">
       <fieldset class="row">
-        <legend class="label">類型</legend>
+        <legend class="label">類型<span class="req-mark" aria-hidden="true">*</span></legend>
         <div class="kinds">
           <label v-for="k in FEEDBACK_KINDS" :key="k.value" class="check">
             <input v-model="kind" type="radio" name="kind" :value="k.value" />{{ k.label }}
@@ -101,7 +101,9 @@ async function submit() {
         </div>
       </fieldset>
       <div class="row">
-        <label for="fb-title" class="label">標題</label>
+        <label for="fb-title" class="label"
+          >標題<span class="req-mark" aria-hidden="true">*</span></label
+        >
         <input
           id="fb-title"
           v-model="title"
@@ -127,14 +129,18 @@ async function submit() {
         </div>
       </div>
       <div v-else class="row">
-        <label for="fb-chart" class="label">相關圖表</label>
+        <label for="fb-chart" class="label"
+          >相關圖表<span class="req-mark" aria-hidden="true">*</span></label
+        >
         <select id="fb-chart" v-model="component" class="input" required>
           <option value="">請選擇</option>
           <option v-for="c in charts" :key="c.slug" :value="c.slug">{{ c.name }}</option>
         </select>
       </div>
       <div class="row">
-        <label for="fb-body" class="label">{{ want ? '建議原因' : '說明' }}</label>
+        <label for="fb-body" class="label"
+          >{{ want ? '建議原因' : '說明' }}<span class="req-mark" aria-hidden="true">*</span></label
+        >
         <textarea
           id="fb-body"
           v-model="body"
@@ -156,14 +162,18 @@ async function submit() {
           </select>
         </div>
         <div class="row">
-          <label for="fb-identity" class="label">身分別</label>
+          <label for="fb-identity" class="label"
+            >身分別<span class="req-mark" aria-hidden="true">*</span></label
+          >
           <select id="fb-identity" v-model="identity" class="input narrow" required>
             <option value="">請選擇</option>
             <option v-for="a in options.identities" :key="a" :value="a">{{ a }}</option>
           </select>
         </div>
         <div class="row">
-          <label for="fb-industry" class="label">產業領域</label>
+          <label for="fb-industry" class="label"
+            >產業領域<span class="req-mark" aria-hidden="true">*</span></label
+          >
           <select id="fb-industry" v-model="industry" class="input narrow" required>
             <option value="">請選擇</option>
             <option v-for="a in options.industries" :key="a" :value="a">{{ a }}</option>
