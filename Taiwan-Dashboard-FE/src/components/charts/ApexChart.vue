@@ -25,10 +25,13 @@ import { resolvedTheme } from '../../theme'
 
 if (typeof window !== 'undefined') {
   const label = { style: { fontSize: '0.6875rem' } }
-  ;(window as unknown as { Apex: ApexOptions }).Apex = {
+  const host = window as unknown as { Apex?: ApexOptions & { _chartInstances?: unknown[] } }
+  host.Apex = {
+    ...host.Apex,
     xaxis: { labels: label },
     yaxis: { labels: label },
     dataLabels: { style: { fontSize: '12px' } },
+    _chartInstances: host.Apex?._chartInstances ?? [],
   }
 }
 
@@ -414,6 +417,10 @@ const themed = computed<ApexOptions>(() => {
             ? { ...props.options.chart?.events, mounted: onGaugeMounted }
             : props.options.chart?.events,
     },
+    states: {
+      ...props.options.states,
+      hover: { filter: { type: 'none' }, ...props.options.states?.hover },
+    },
     theme: { mode: dark ? 'dark' : 'light' },
     grid: { borderColor: dark ? '#3a3c3f' : '#e1e3e7', ...props.options.grid },
     legend: { fontSize: '0.75rem', ...props.options.legend },
@@ -552,15 +559,29 @@ function keepTipInside(tt: HTMLElement) {
   const flipped = pointerX - p.left - width - 12
   tt.style.left = `${Math.max(min, Math.min(max, flipped))}px`
 }
+function glide(tt: HTMLElement) {
+  const on = tt.classList.contains('apexcharts-active')
+  if (!on) tt.removeAttribute('data-positioned')
+  else if (!tt.hasAttribute('data-positioned'))
+    requestAnimationFrame(() => {
+      if (tt.classList.contains('apexcharts-active')) tt.setAttribute('data-positioned', 'true')
+    })
+}
 onMounted(() => {
   if (!box.value || typeof MutationObserver === 'undefined') return
   box.value.addEventListener('mousemove', trackPointer, { passive: true })
   tipObserver = new MutationObserver((records) => {
     for (const r of records)
-      if (r.target instanceof HTMLElement && r.target.classList.contains('apexcharts-tooltip'))
+      if (r.target instanceof HTMLElement && r.target.classList.contains('apexcharts-tooltip')) {
         keepTipInside(r.target)
+        glide(r.target)
+      }
   })
-  tipObserver.observe(box.value, { subtree: true, attributes: true, attributeFilter: ['style'] })
+  tipObserver.observe(box.value, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['style', 'class'],
+  })
 })
 onBeforeUnmount(() => {
   tipObserver?.disconnect()
