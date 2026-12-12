@@ -9,18 +9,24 @@ export interface Account {
   display_name: string
   role: 'user' | 'admin'
   created_at: string
+  rename_after: string | null
   providers: string[]
+  has_email: boolean
 }
 
 export async function getAccount(): Promise<Account> {
   return (await getJson<Account>('/me/account')).data
 }
 
-export async function renameAccount(displayName: string): Promise<string> {
-  const r = await sendJson<{ display_name: string }>('PUT', '/me/account', {
-    display_name: displayName,
-  })
-  return r?.display_name ?? displayName
+export async function renameAccount(
+  displayName: string,
+): Promise<{ display_name: string; rename_after: string | null }> {
+  const r = await sendJson<{ display_name: string; rename_after: string | null }>(
+    'PUT',
+    '/me/account',
+    { display_name: displayName },
+  )
+  return r ?? { display_name: displayName, rename_after: null }
 }
 
 export async function startLinkProvider(provider: string): Promise<string> {
@@ -35,8 +41,8 @@ export async function unlinkProvider(provider: string): Promise<void> {
   await sendJson('DELETE', `/me/identities/${encodeURIComponent(provider)}`)
 }
 
-export async function deleteAccount(): Promise<void> {
-  await sendJson('DELETE', '/me', { confirm: true })
+export async function deleteAccount(email?: string): Promise<void> {
+  await sendJson('DELETE', '/me', email === undefined ? { confirm: true } : { email })
 }
 
 export interface Device {
@@ -75,6 +81,21 @@ export interface DayUsage {
   day: string
   requests: number
   bytes: number
+  rejected: number
+}
+
+export interface KeyDayUsage {
+  key_id: number
+  day: string
+  requests: number
+  bytes: number
+  rejected: number
+}
+
+export interface ToolDayUsage {
+  tool: string
+  day: string
+  calls: number
 }
 
 export interface ApiSurvey {
@@ -94,6 +115,10 @@ export interface ApiClientsState {
   used_today: { requests: number; bytes: number }
   mcp_calls_today: number
   usage: DayUsage[]
+  usage_long: DayUsage[]
+  usage_by_key: KeyDayUsage[]
+  usage_prev_total: number
+  mcp_usage: ToolDayUsage[]
   tier: 'free' | 'partner' | 'dev'
   limits: { PerDay: number; PerMinute: number; BytesPerDay: number; Unlimited?: boolean }
   partner_limits: { PerDay: number; PerMinute: number; BytesPerDay: number }

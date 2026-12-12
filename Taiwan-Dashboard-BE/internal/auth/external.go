@@ -142,6 +142,18 @@ func (s *Store) UserEmail(ctx context.Context, userID int64) (string, error) {
 	return s.Emails.Open(userID, enc)
 }
 
+func (s *Store) HasEmail(ctx context.Context, userID int64) (bool, error) {
+	if s.Emails == nil {
+		return false, nil
+	}
+	var has bool
+	err := s.DB.QueryRowContext(ctx, `SELECT email_hash IS NOT NULL FROM app.users WHERE id = $1`, userID).Scan(&has)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return has, err
+}
+
 func (s *Store) EmailBelongsTo(ctx context.Context, userID int64, email string) (bool, error) {
 	if s.Emails == nil {
 		return false, nil

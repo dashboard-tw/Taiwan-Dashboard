@@ -131,20 +131,30 @@ func meFail(c *gin.Context, err error) {
 }
 
 type account struct {
-	ID          int64     `json:"id"`
-	DisplayName string    `json:"display_name"`
-	Role        string    `json:"role"`
-	CreatedAt   time.Time `json:"created_at"`
-	Providers   []string  `json:"providers"`
+	ID          int64      `json:"id"`
+	DisplayName string     `json:"display_name"`
+	Role        string     `json:"role"`
+	CreatedAt   time.Time  `json:"created_at"`
+	RenameAfter *time.Time `json:"rename_after"`
+	Providers   []string   `json:"providers"`
+	HasEmail    bool       `json:"has_email"`
 }
 
 func (h meHandlers) account(c *gin.Context) {
 	u := h.user(c)
 	out := account{ID: u.ID, DisplayName: u.DisplayName, Role: u.Role, Providers: []string{}}
 	err := h.asUser(c, func(tx *sql.Tx) error {
+		var renamed sql.NullTime
+		var hasEmail bool
 		if err := tx.QueryRowContext(c.Request.Context(),
-			`SELECT created_at FROM app.users WHERE id = $1`, u.ID).Scan(&out.CreatedAt); err != nil {
+			`SELECT created_at, renamed_at, email_hash IS NOT NULL FROM app.users WHERE id = $1`, u.ID).Scan(&out.CreatedAt, &renamed, &hasEmail); err != nil {
 			return err
+		}
+		out.HasEmail = hasEmail && h.store.Emails != nil
+		if renamed.Valid {
+			if next := renamed.Time.Add(RenameCooldown); next.After(time.Now()) {
+				out.RenameAfter = &next
+			}
 		}
 		rows, err := tx.QueryContext(c.Request.Context(),
 			`SELECT provider FROM app.user_identity WHERE user_id = $1 ORDER BY created_at`, u.ID)
@@ -169,6 +179,10 @@ func (h meHandlers) account(c *gin.Context) {
 }
 
 const MaxDisplayName = 30
+
+const RenameCooldown = 90 * 24 * time.Hour
+
+var errRenameTooSoon = errors.New("rename too soon")
 
 func cleanDisplayName(s string) (string, bool) {
 	s = strings.TrimSpace(s)
@@ -196,17 +210,46 @@ func (h meHandlers) rename(c *gin.Context) {
 	}
 	u := h.user(c)
 	ctx := c.Request.Context()
+	var next time.Time
 	err := h.asUser(c, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `UPDATE app.users SET display_name = $2 WHERE id = $1`, u.ID, name); err != nil {
+		var current string
+		var renamed sql.NullTime
+		if err := tx.QueryRowContext(ctx,
+			`SELECT display_name, renamed_at FROM app.users WHERE id = $1 FOR UPDATE`, u.ID).Scan(&current, &renamed); err != nil {
 			return err
 		}
+		if current == name {
+			if renamed.Valid {
+				next = renamed.Time.Add(RenameCooldown)
+			}
+			return nil
+		}
+		if renamed.Valid && renamed.Time.Add(RenameCooldown).After(time.Now()) {
+			next = renamed.Time.Add(RenameCooldown)
+			return errRenameTooSoon
+		}
+		if err := tx.QueryRowContext(ctx,
+			`UPDATE app.users SET display_name = $2, renamed_at = now() WHERE id = $1 RETURNING renamed_at`,
+			u.ID, name).Scan(&next); err != nil {
+			return err
+		}
+		next = next.Add(RenameCooldown)
 		return auth.AuditTx(ctx, tx, &u.ID, "account.rename", "user:"+strconv.FormatInt(u.ID, 10), nil, c.ClientIP())
 	})
+	if errors.Is(err, errRenameTooSoon) {
+		writeError(c, http.StatusConflict, "rename_too_soon",
+			fmt.Sprintf("名稱 %d 天內只能改一次，%s 後可以再改", int(RenameCooldown.Hours()/24), next.In(taipeiZone).Format("2006/01/02")))
+		return
+	}
 	if err != nil {
 		meFail(c, err)
 		return
 	}
-	writeData(c, http.StatusOK, gin.H{"display_name": name}, nil)
+	out := gin.H{"display_name": name, "rename_after": nil}
+	if next.After(time.Now()) {
+		out["rename_after"] = next
+	}
+	writeData(c, http.StatusOK, out, nil)
 }
 
 func (h meHandlers) unlink(c *gin.Context) {
@@ -226,13 +269,10 @@ func (h meHandlers) unlink(c *gin.Context) {
 func (h meHandlers) deleteAccount(c *gin.Context) {
 	u := h.user(c)
 	var in struct {
-		Confirm bool `json:"confirm"`
+		Confirm bool   `json:"confirm"`
+		Email   string `json:"email"`
 	}
 	if !bindJSON(c, &in) {
-		return
-	}
-	if !in.Confirm {
-		writeError(c, http.StatusBadRequest, "confirm_required", "請確認要刪除帳號")
 		return
 	}
 	if !h.needRecentSignIn(c) {
@@ -243,8 +283,27 @@ func (h meHandlers) deleteAccount(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
+	onFile, err := h.store.HasEmail(ctx, u.ID)
+	if err != nil {
+		meFail(c, err)
+		return
+	}
+	if onFile {
+		ok, err := h.store.EmailBelongsTo(ctx, u.ID, in.Email)
+		if err != nil {
+			meFail(c, err)
+			return
+		}
+		if !ok {
+			writeError(c, http.StatusBadRequest, "email_mismatch", "Email 不正確")
+			return
+		}
+	} else if !in.Confirm {
+		writeError(c, http.StatusBadRequest, "confirm_required", "請確認要刪除帳號")
+		return
+	}
 	sendGoodbye := h.auth.Notify.AccountDeleting(ctx, u.ID)
-	err := h.asUser(c, func(tx *sql.Tx) error {
+	err = h.asUser(c, func(tx *sql.Tx) error {
 		if err := auth.AuditTx(ctx, tx, nil, "account.delete", "user:"+strconv.FormatInt(u.ID, 10), nil, c.ClientIP()); err != nil {
 			return err
 		}
@@ -291,6 +350,26 @@ func (h meHandlers) apiClients(c *gin.Context) {
 		meFail(c, err)
 		return
 	}
+	byKey, err := h.store.APIKeyUsageByKey(ctx, uid, 30)
+	if err != nil {
+		meFail(c, err)
+		return
+	}
+	prev, err := h.store.PreviousRequests(ctx, uid, 30)
+	if err != nil {
+		meFail(c, err)
+		return
+	}
+	mcp, err := h.store.MCPUsage(ctx, uid, 30)
+	if err != nil {
+		meFail(c, err)
+		return
+	}
+	long, err := h.store.APIKeyUsage(ctx, uid, 91)
+	if err != nil {
+		meFail(c, err)
+		return
+	}
 	var s *survey
 	if err := h.asUser(c, func(tx *sql.Tx) (err error) {
 		s, err = loadSurvey(tx, c)
@@ -301,7 +380,7 @@ func (h meHandlers) apiClients(c *gin.Context) {
 	}
 	writeData(c, http.StatusOK, gin.H{
 		"clients": clients, "max_clients": auth.MaxClients, "used_today": used, "mcp_calls_today": mcpCalls,
-		"usage": usage, "tier": tier, "limits": auth.Tiers[tier], "partner_limits": auth.Tiers[auth.TierPartner], "token_ttl": int(auth.TokenTTL.Seconds()),
+		"usage": usage, "usage_long": long, "usage_by_key": byKey, "usage_prev_total": prev, "mcp_usage": mcp, "tier": tier, "limits": auth.Tiers[tier], "partner_limits": auth.Tiers[auth.TierPartner], "token_ttl": int(auth.TokenTTL.Seconds()),
 		"survey": s, "terms_version": APITermsVersion, "dev": tier == auth.TierDev,
 	}, nil)
 }

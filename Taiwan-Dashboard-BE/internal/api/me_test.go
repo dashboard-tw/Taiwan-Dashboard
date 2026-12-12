@@ -233,3 +233,40 @@ func publishedSeed(t *testing.T) int {
 	}
 	return n
 }
+
+func TestDeleteAccountNeedsEmail(t *testing.T) {
+	e := newMeEnv(t)
+	vault, err := auth.NewEmailVault(make([]byte, auth.EmailKeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.store.Emails = vault
+	a := e.signInAs(t, auth.RoleUser, "active")
+	var id int64
+	if err := e.db.QueryRow(`SELECT user_id FROM app.session ORDER BY created_at DESC LIMIT 1`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	enc, err := vault.Seal(id, "ming@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.db.Exec(`UPDATE app.users SET email_enc = $2, email_hash = $3 WHERE id = $1`,
+		id, enc, vault.Fingerprint(id, "ming@example.com")); err != nil {
+		t.Fatal(err)
+	}
+	w := e.send("GET", "/api/v1/me/account", a, nil)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"has_email":true`) {
+		t.Errorf("account: %d %s", w.Code, w.Body)
+	}
+	for _, body := range []map[string]any{{"confirm": true}, {"email": "other@example.com"}} {
+		if w := e.send("DELETE", "/api/v1/me", a, body); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "email_mismatch") {
+			t.Errorf("delete with %v: %d %s", body, w.Code, w.Body)
+		}
+	}
+	if w := e.send("DELETE", "/api/v1/me", a, map[string]any{"email": " Ming@Example.com "}); w.Code != http.StatusNoContent {
+		t.Fatalf("delete with the right email: %d %s", w.Code, w.Body)
+	}
+	if n := e.count(t, `SELECT count(*) FROM app.users WHERE id = $1`, id); n != 0 {
+		t.Errorf("user still there")
+	}
+}
