@@ -292,6 +292,7 @@ button {
 
 .page-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   min-height: 3.2rem;
@@ -314,6 +315,8 @@ button {
 }
 .page-title .tools {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 0.5rem;
   margin-left: auto;
@@ -562,8 +565,25 @@ main:focus:not(:focus-visible) {
   transition:
     opacity 0.15s ease-out,
     transform 0.15s ease-out,
-    left 0.12s ease-out,
-    top 0.12s ease-out;
+    left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apexcharts-xaxistooltip {
+  transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apexcharts-bar-area,
+.apexcharts-pie-area,
+.apexcharts-heatmap-rect,
+.apexcharts-treemap-rect {
+  transition:
+    filter 0.2s ease-out,
+    opacity 0.2s ease-out;
+}
+.apexcharts-bar-area:hover,
+.apexcharts-pie-area:hover,
+.apexcharts-heatmap-rect:hover,
+.apexcharts-treemap-rect:hover {
+  filter: brightness(1.18);
 }
 .apexcharts-tooltip-arrow {
   display: none;
@@ -616,8 +636,187 @@ main:focus:not(:focus-visible) {
   .apexcharts-tooltip.apexcharts-active[data-positioned='true'],
   .chart-tip,
   .chart-tip.on,
-  .chart-tip.on[data-positioned='true'] {
+  .chart-tip.on[data-positioned='true'],
+  .apexcharts-xaxistooltip,
+  .apexcharts-bar-area,
+  .apexcharts-pie-area,
+  .apexcharts-heatmap-rect,
+  .apexcharts-treemap-rect {
     transform: none;
     transition: none;
   }
+}
+
+.req-mark {
+  margin-left: 0.2em;
+  color: var(--danger-text);
+  font-weight: 700;
+}
+.field-error {
+  margin: 0.5rem 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--danger-text);
+  background: color-mix(in srgb, var(--danger-text) 12%, transparent);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+[aria-invalid='true'] {
+  border-color: var(--danger-text) !important;
+}
+
+.boot-skel {
+  --sk: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  min-height: 100vh;
+  background: var(--bg);
+}
+.boot-skel .sk {
+  display: block;
+  height: 0.7rem;
+  border-radius: 6px;
+  background: var(--sk);
+}
+.boot-skel .sk,
+.boot-skel .sk-card {
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+.sk-head {
+  display: flex;
+  align-items: center;
+  height: var(--header-h);
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.boot-skel .sk-logo {
+  width: 9rem;
+  height: 1.6rem;
+}
+.sk-body {
+  display: flex;
+  min-height: calc(100vh - var(--header-h));
+}
+.sk-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1.1rem;
+  width: 13rem;
+  padding: 1.5rem 1rem;
+  border-right: 1px solid var(--border);
+  box-sizing: border-box;
+}
+.boot-skel.narrow .sk-side {
+  width: 4rem;
+}
+.sk-main {
+  flex: 1;
+  min-width: 0;
+  padding: 1rem 1.5rem;
+}
+.boot-skel .sk-title {
+  width: 10rem;
+  height: 1.4rem;
+  margin-bottom: 1.25rem;
+}
+.sk-card {
+  border-radius: 8px;
+  background: var(--sk);
+}
+.sk-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.sk-stat {
+  height: 5.5rem;
+}
+.sk-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.sk-big {
+  height: 22rem;
+}
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-skel .sk,
+  .boot-skel .sk-card {
+    animation: none;
+  }
+}
+
+.tok-c {
+  color: #6a737d;
+  font-style: italic;
+}
+.tok-s {
+  color: #22863a;
+}
+.tok-p {
+  color: #005cc5;
+}
+.tok-n {
+  color: #b5530f;
+}
+.tok-k {
+  color: #c2185b;
+}
+.tok-f {
+  color: #6f42c1;
+}
+.tok-v {
+  color: #8a6100;
+}
+.tok-fn {
+  color: #0b7a85;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tok-s {
+    color: #a5d6a7;
+  }
+  :root:not([data-theme='light']) .tok-p {
+    color: #79c0ff;
+  }
+  :root:not([data-theme='light']) .tok-n {
+    color: #f0a875;
+  }
+  :root:not([data-theme='light']) .tok-k {
+    color: #ff7b9c;
+  }
+  :root:not([data-theme='light']) .tok-f {
+    color: #d2a8ff;
+  }
+  :root:not([data-theme='light']) .tok-v {
+    color: #e3c07b;
+  }
+  :root:not([data-theme='light']) .tok-fn {
+    color: #8ddbe0;
+  }
+}
+:root[data-theme='dark'] .tok-s {
+  color: #a5d6a7;
+}
+:root[data-theme='dark'] .tok-p {
+  color: #79c0ff;
+}
+:root[data-theme='dark'] .tok-n {
+  color: #f0a875;
+}
+:root[data-theme='dark'] .tok-k {
+  color: #ff7b9c;
+}
+:root[data-theme='dark'] .tok-f {
+  color: #d2a8ff;
+}
+:root[data-theme='dark'] .tok-v {
+  color: #e3c07b;
+}
+:root[data-theme='dark'] .tok-fn {
+  color: #8ddbe0;
 }
