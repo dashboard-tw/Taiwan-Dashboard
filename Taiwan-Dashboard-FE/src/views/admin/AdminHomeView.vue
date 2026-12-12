@@ -5,13 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import type { ApexOptions } from 'apexcharts'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { getAdminOverview, type AdminOverview } from '../../api/admin'
-import ApexChart from '../../components/charts/ApexChart.vue'
+import AreaTrend from '../../components/dash/AreaTrend.vue'
+import StatWave from '../../components/dash/StatWave.vue'
+import DonutList from '../../components/dash/DonutList.vue'
+import RingGauge from '../../components/dash/RingGauge.vue'
 import { usePageTitle } from '../../composables/usePageTitle'
-import { seriesColor } from '../../lib/accountStatus'
 import { formatNumber } from '../../lib/format'
 
 usePageTitle('後台總覽')
@@ -38,99 +39,60 @@ function mb(bytes: number) {
   return formatNumber(bytes / 1024 / 1024, 1)
 }
 
-const tiles = computed(() => {
-  const d = data.value
-  if (!d) return []
-  const datasetTotal =
-    d.datasets.ok + d.datasets.stale + d.datasets.error + d.datasets.pending + d.datasets.processing
-  return [
-    {
-      label: '帳號',
-      value: formatNumber(d.users.total),
-      sub: `近 7 天新增 ${d.users.new_7d}，登入 ${d.users.active_7d}`,
-      to: '/admin/users',
-    },
-    {
-      label: '登入中的裝置',
-      value: formatNumber(d.users.sessions),
-      sub: `管理員 ${d.users.admins} 人，停用 ${d.users.disabled} 個帳號`,
-      to: '/admin/users',
-    },
-    {
-      label: '今日 API 呼叫',
-      value: formatNumber(d.api.requests_today),
-      sub: `流量 ${mb(d.api.bytes_today)} MB，被拒絕 ${d.api.rejected_today} 次`,
-      to: '/admin/api-usage',
-    },
-    {
-      label: 'API 憑證',
-      value: formatNumber(d.api.clients),
-      sub: `${d.api.accounts} 個帳號使用中`,
-      to: '/admin/api-usage',
-    },
-    {
-      label: '資料來源',
-      value: `${d.datasets.ok} / ${datasetTotal}`,
-      sub: `正常更新。延遲 ${d.datasets.stale}，錯誤 ${d.datasets.error}，處理中 ${d.datasets.processing}`,
-      to: '/admin/pipeline',
-      warn: d.datasets.error + d.datasets.stale > 0,
-    },
-    {
-      label: '近 24 小時執行',
-      value: formatNumber(d.runs_24h.total),
-      sub: `失敗 ${formatNumber(d.runs_24h.failed)} 次`,
-      to: '/admin/pipeline',
-      warn: d.runs_24h.failed > 0,
-    },
-    {
-      label: '元件',
-      value: formatNumber(d.components.published),
-      sub: `已發布。草稿 ${d.components.draft}，儀表板 ${d.components.dashboards}`,
-      to: '/admin/components',
-    },
-  ]
+const days = computed(() => data.value?.days ?? [])
+const labels = computed(() => days.value.map((d) => d.day.slice(5).replace('-', '/')))
+const today = computed(() => days.value.at(-1)?.api_requests ?? data.value?.api.requests_today ?? 0)
+const yesterday = computed(() => days.value.at(-2)?.api_requests ?? 0)
+const prevWeek = computed(() => days.value.slice(-8, -1).map((d) => d.api_requests))
+const weekAvg = computed(() =>
+  prevWeek.value.length
+    ? Math.round(prevWeek.value.reduce((a, b) => a + b, 0) / prevWeek.value.length)
+    : null,
+)
+const change = computed(() =>
+  yesterday.value ? Math.round(((today.value - yesterday.value) / yesterday.value) * 100) : null,
+)
+const datasetTotal = computed(() => {
+  const d = data.value?.datasets
+  return d ? d.ok + d.stale + d.error + d.pending + d.processing : 0
+})
+const okPct = computed(() =>
+  datasetTotal.value ? Math.round(((data.value?.datasets.ok ?? 0) / datasetTotal.value) * 100) : 0,
+)
+const successPct = computed(() => {
+  const r = data.value?.runs_24h
+  return r && r.total ? Math.round(((r.total - r.failed) / r.total) * 100) : 100
 })
 
-function dayLabel(d: string) {
-  return d.slice(5).replace('-', '/')
-}
-function barOptions(unit: string, color: string): ApexOptions {
-  return {
-    chart: { type: 'bar' },
-    plotOptions: { bar: { borderRadius: 2, columnWidth: '70%' } },
-    colors: [color],
-    dataLabels: { enabled: false },
-    xaxis: {
-      categories: (data.value?.days ?? []).map((d) => dayLabel(d.day)),
-      labels: { rotate: 0, hideOverlappingLabels: true },
-      tickAmount: 7,
-    },
-    yaxis: {
-      min: 0,
-      forceNiceScale: true,
-      labels: { formatter: (v: number) => formatNumber(v) },
-    },
-    tooltip: { y: { formatter: (v: number) => `${formatNumber(v)} ${unit}` } },
-  }
-}
-const charts = computed(() => {
-  const days = data.value?.days ?? []
+const METRICS = [
+  { key: 'api', label: 'API 呼叫', unit: '次', color: '#5a9cf8' },
+  { key: 'users', label: '新增帳號', unit: '個', color: '#3fb27f' },
+  { key: 'fail', label: '管線失敗', unit: '次', color: '#ed5a5a' },
+] as const
+const metric = ref<(typeof METRICS)[number]['key']>('api')
+const current = computed(() => METRICS.find((m) => m.key === metric.value)!)
+const trend = computed(() => [
+  {
+    name: current.value.label,
+    data: days.value.map((d) =>
+      metric.value === 'api'
+        ? d.api_requests
+        : metric.value === 'users'
+          ? d.new_users
+          : d.pipeline_failures,
+    ),
+  },
+])
+const trendTotal = computed(() => trend.value[0].data.reduce((a, b) => a + b, 0))
+const sources = computed(() => {
+  const d = data.value?.datasets
+  if (!d) return []
   return [
-    {
-      title: 'API 呼叫次數',
-      series: [{ name: '呼叫次數', data: days.map((d) => d.api_requests) }],
-      options: barOptions('次', seriesColor()),
-    },
-    {
-      title: '新增帳號',
-      series: [{ name: '新增帳號', data: days.map((d) => d.new_users) }],
-      options: barOptions('個', '#4fb3a9'),
-    },
-    {
-      title: '資料管線失敗次數',
-      series: [{ name: '失敗', data: days.map((d) => d.pipeline_failures) }],
-      options: barOptions('次', '#e06a74'),
-    },
+    { label: '正常', value: d.ok, color: '#3fb27f' },
+    { label: '延遲', value: d.stale, color: '#f0a43a' },
+    { label: '錯誤', value: d.error, color: '#ed5a5a' },
+    { label: '處理中', value: d.processing, color: '#5a9cf8' },
+    { label: '等待中', value: d.pending, color: '#8a8f98' },
   ]
 })
 
@@ -152,161 +114,351 @@ function time(iso: string | null) {
     <h1 class="page-title"><span class="mi" aria-hidden="true">space_dashboard</span>後台總覽</h1>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
 
-    <div class="tiles">
-      <template v-if="data">
-        <RouterLink
-          v-for="t in tiles"
-          :key="t.label"
-          :to="t.to"
-          class="card tile"
-          :class="{ warn: t.warn }"
-        >
-          <span class="tile-label">{{ t.label }}</span>
-          <strong class="tile-value">{{ t.value }}</strong>
-          <span class="tile-sub muted">{{ t.sub }}</span>
-        </RouterLink>
-      </template>
-      <template v-else>
-        <span v-for="i in 7" :key="i" class="card tile"
-          ><span class="skeleton tile-skeleton"></span
-        ></span>
-      </template>
-    </div>
-
-    <div class="charts">
-      <section v-for="c in charts" :key="c.title" class="card block">
-        <h2>{{ c.title }}<span class="muted small">近 14 天</span></h2>
-        <div class="chart">
-          <ApexChart v-if="data" type="bar" :series="c.series" :options="c.options" height="100%" />
-          <span v-else class="skeleton chart-skeleton"></span>
+    <template v-if="data">
+      <div class="grid">
+        <section class="panel s8 hero">
+          <div class="hero-text">
+            <h2 class="hero-title">今日 API 呼叫</h2>
+            <p class="big">
+              {{ formatNumber(today) }}<small> 次</small>
+              <span v-if="change !== null" class="trend" :class="change >= 0 ? 'up' : 'down'"
+                ><span class="mi" aria-hidden="true">{{
+                  change >= 0 ? 'arrow_upward' : 'arrow_downward'
+                }}</span
+                >{{ Math.abs(change) }}%</span
+              >
+            </p>
+            <p class="muted small">
+              近 7 天 {{ formatNumber(data.api.requests_7d) }} 次，流量
+              {{ mb(data.api.bytes_today) }} MB
+            </p>
+            <p class="tags">
+              <span class="pill">憑證 {{ data.api.clients }}</span>
+              <span class="pill">使用中帳號 {{ data.api.accounts }}</span>
+              <span class="pill" :class="{ hot: data.api.rejected_today > 0 }"
+                >今日被拒絕 {{ data.api.rejected_today }}</span
+              >
+            </p>
+          </div>
+          <dl v-if="days.length > 1" class="hero-side">
+            <div>
+              <dt>昨天</dt>
+              <dd>{{ formatNumber(yesterday) }}<small> 次</small></dd>
+            </div>
+            <div v-if="weekAvg !== null">
+              <dt>近 7 天平均</dt>
+              <dd>{{ formatNumber(weekAvg) }}<small> 次</small></dd>
+            </div>
+          </dl>
+          <AreaTrend
+            class="hero-wave"
+            mini
+            wave
+            :labels="labels"
+            :series="[{ name: 'API', data: days.map((d) => d.api_requests) }]"
+            height="100%"
+            aria-hidden="true"
+          />
+        </section>
+        <div class="s4 minis">
+          <RouterLink to="/admin/users" class="stat">
+            <span class="stat-label"
+              ><span class="chip mi" aria-hidden="true">group</span>帳號</span
+            >
+            <span class="stat-value">{{ formatNumber(data.users.total) }}</span>
+            <span class="stat-note"
+              >近 7 天新增 {{ data.users.new_7d }}，登入 {{ data.users.active_7d }}</span
+            >
+          </RouterLink>
+          <RouterLink to="/admin/pipeline" class="stat">
+            <span class="stat-label"
+              ><span class="chip mi" aria-hidden="true">database</span>資料來源</span
+            >
+            <span class="stat-value"
+              >{{ data.datasets.ok }}<small>/ {{ datasetTotal }}</small></span
+            >
+            <span class="meter"><span :style="{ width: `${okPct}%` }"></span></span>
+          </RouterLink>
         </div>
-      </section>
-    </div>
 
-    <div class="two">
-      <section class="card block">
-        <h2>
-          需要處理的資料來源
-          <RouterLink to="/admin/pipeline" class="small">資料管線</RouterLink>
-        </h2>
-        <p v-if="data && !data.problems.length" class="ok">所有資料來源都正常更新。</p>
-        <table v-else-if="data">
-          <thead>
-            <tr>
-              <th>資料集</th>
-              <th>狀態</th>
-              <th>最後抓取</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="p in data.problems" :key="p.id">
-              <td>
-                {{ p.name }}<span class="sub">{{ p.id }}</span>
-                <span v-if="p.last_error" class="error-cell">{{ p.last_error }}</span>
-              </td>
-              <td :class="p.status === 'error' ? 'bad' : 'warn'">
-                {{ p.status === 'error' ? '錯誤' : '延遲' }}
-              </td>
-              <td class="nowrap">{{ time(p.last_ingested_at) }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <span v-else class="skeleton cell"></span>
-      </section>
+        <section class="panel s8 combo">
+          <div>
+            <div class="panel-head">
+              <h2>近 14 天</h2>
+              <span class="muted small">共 {{ formatNumber(trendTotal) }} {{ current.unit }}</span>
+              <div class="actions seg" role="group" aria-label="切換數據">
+                <button
+                  v-for="m in METRICS"
+                  :key="m.key"
+                  type="button"
+                  :aria-pressed="metric === m.key"
+                  @click="metric = m.key"
+                >
+                  {{ m.label }}
+                </button>
+              </div>
+            </div>
+            <AreaTrend
+              :labels="labels"
+              :series="trend"
+              :colors="[current.color]"
+              :unit="current.unit"
+              height="16rem"
+            />
+          </div>
+          <div>
+            <div class="panel-head"><h2>近 24 小時執行</h2></div>
+            <RingGauge :value="successPct" label="成功率" color="#3fb27f" :warn-at="101" />
+            <ul class="pairs">
+              <li>
+                <span class="chip mi" aria-hidden="true">play_circle</span>
+                <span
+                  ><span class="muted small">執行</span
+                  ><strong>{{ formatNumber(data.runs_24h.total) }} 次</strong></span
+                >
+              </li>
+              <li>
+                <span class="chip mi tone-red" aria-hidden="true">error</span>
+                <span
+                  ><span class="muted small">失敗</span
+                  ><strong>{{ formatNumber(data.runs_24h.failed) }} 次</strong></span
+                >
+              </li>
+              <li>
+                <span class="chip mi tone-4" aria-hidden="true">devices</span>
+                <span
+                  ><span class="muted small">登入中裝置</span
+                  ><strong>{{ formatNumber(data.users.sessions) }}</strong></span
+                >
+              </li>
+              <li>
+                <span class="chip mi tone-3" aria-hidden="true">shield_person</span>
+                <span
+                  ><span class="muted small">管理員 / 停用</span
+                  ><strong>{{ data.users.admins }} / {{ data.users.disabled }}</strong></span
+                >
+              </li>
+            </ul>
+          </div>
+        </section>
+        <div class="s4 stack">
+          <div class="minis">
+            <RouterLink to="/admin/components" class="stat">
+              <span class="stat-label"
+                ><span class="chip mi" aria-hidden="true">widgets</span>元件</span
+              >
+              <span class="stat-value">{{ formatNumber(data.components.published) }}</span>
+              <span class="stat-note"
+                >草稿 {{ data.components.draft }}，儀表板 {{ data.components.dashboards }}</span
+              >
+            </RouterLink>
+            <RouterLink
+              to="/admin/pipeline"
+              class="stat"
+              :class="{ hot: data.runs_24h.failed > 0 }"
+            >
+              <span class="stat-label"
+                ><span class="chip mi" aria-hidden="true">error</span>近 24 小時失敗</span
+              >
+              <span class="stat-value"
+                >{{ formatNumber(data.runs_24h.failed) }}<small>次</small></span
+              >
+              <span class="stat-note">共執行 {{ formatNumber(data.runs_24h.total) }} 次</span>
+              <StatWave :data="days.map((d) => d.pipeline_failures)" />
+            </RouterLink>
+          </div>
+          <section class="panel">
+            <div class="panel-head">
+              <h2>資料來源狀態</h2>
+              <div class="actions"><RouterLink to="/admin/pipeline">資料管線</RouterLink></div>
+            </div>
+            <DonutList :items="sources" total-label="資料集" />
+          </section>
+        </div>
 
-      <section class="card block">
-        <h2>最近失敗的執行</h2>
-        <p v-if="data && !data.failures.length" class="ok">沒有失敗紀錄。</p>
-        <table v-else-if="data">
-          <thead>
-            <tr>
-              <th>時間</th>
-              <th>資料集與錯誤</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(f, i) in data.failures" :key="i">
-              <td class="nowrap">{{ time(f.started_at) }}</td>
-              <td>
-                {{ f.dataset }}<span v-if="f.error" class="error-cell">{{ f.error }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <span v-else class="skeleton cell"></span>
-      </section>
+        <section class="panel s6">
+          <div class="panel-head">
+            <h2>需要處理的資料來源</h2>
+            <span class="muted small">{{ data.problems.length }} 個</span>
+          </div>
+          <p v-if="!data.problems.length" class="ok">所有資料來源都正常更新。</p>
+          <ul v-else class="feed">
+            <li v-for="p in data.problems" :key="p.id">
+              <span class="dot" :class="p.status"></span>
+              <span class="feed-body"
+                >{{ p.name }}<span class="sub">{{ p.id }} · {{ time(p.last_ingested_at) }}</span
+                ><span v-if="p.last_error" class="error-cell">{{ p.last_error }}</span></span
+              >
+              <span :class="p.status === 'error' ? 'bad' : 'warn'">{{
+                p.status === 'error' ? '錯誤' : '延遲'
+              }}</span>
+            </li>
+          </ul>
+        </section>
+        <section class="panel s6">
+          <div class="panel-head">
+            <h2>最近失敗的執行</h2>
+            <span class="muted small">{{ data.failures.length }} 筆</span>
+          </div>
+          <p v-if="!data.failures.length" class="ok">沒有失敗紀錄。</p>
+          <ul v-else class="feed">
+            <li v-for="(f, i) in data.failures" :key="i">
+              <span class="dot error"></span>
+              <span class="feed-body"
+                >{{ f.dataset }}<span v-if="f.error" class="error-cell">{{ f.error }}</span></span
+              >
+              <span class="muted small nowrap">{{ time(f.started_at) }}</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </template>
+    <div v-else class="grid">
+      <span class="skeleton s6" style="height: 11rem"></span>
+      <span v-for="i in 3" :key="i" class="skeleton s2" style="height: 11rem"></span>
+      <span class="skeleton s8" style="height: 20rem"></span>
+      <span class="skeleton s4" style="height: 20rem"></span>
     </div>
   </div>
 </template>
 
 <style scoped>
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--font-m);
-  margin-bottom: var(--font-m);
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
 }
-.tile {
+.hero {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-height: 6.5rem;
-  padding: var(--font-m);
-  color: var(--text-primary);
-  text-decoration: none;
-  transition: border-color 0.15s;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
 }
-.tile:hover {
-  outline: 1px solid var(--accent);
+.hero-text,
+.hero-side {
+  position: relative;
+  z-index: 1;
 }
-.tile.warn .tile-value {
-  color: var(--danger-text);
+.hero-side {
+  display: flex;
+  gap: 2.5rem;
+  margin: 0;
 }
-.tile-label {
-  color: var(--text-secondary);
-  font-size: 0.875rem;
+.hero-side dt {
+  color: var(--text-muted);
+  font-size: 0.85rem;
 }
-.tile-value {
-  font-size: 1.75rem;
+.hero-side dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.5rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.tile-sub {
+.hero-side dd small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.hero-wave {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 35%), #000 45%, #000 60%, rgb(0 0 0 / 40%) 80%);
+}
+.hero p {
+  margin: 0;
+}
+.hero-title {
+  margin: 0 0 0.5rem;
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+.big {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 2.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.big small {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem !important;
+}
+.pill {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
   font-size: var(--font-s);
 }
-.tile-skeleton {
-  display: block;
-  height: 100%;
+.pill.hot {
+  background: color-mix(in srgb, #ed5a5a 18%, transparent);
+  color: var(--danger-text);
 }
-.charts {
+.gauge {
+  display: flex;
+  flex-direction: column;
+}
+.tone-red {
+  --tone: #ed5a5a;
+}
+.pairs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--font-m);
-  margin-bottom: var(--font-m);
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 0.75rem;
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
 }
-.charts .block {
-  margin-bottom: 0;
-  overflow: hidden;
+.pairs li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
-.chart {
-  height: 200px;
+.pairs li > span:last-child {
+  display: flex;
+  flex-direction: column;
 }
-.chart-skeleton {
-  display: block;
-  height: 100%;
+.feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.two {
+.feed li {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--font-m);
+  grid-template-columns: 0.6rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
   align-items: start;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
 }
-.two .block {
-  margin-bottom: 0;
+.feed li:last-child {
+  border-bottom: 0;
 }
-.small {
-  font-size: var(--font-s);
-  font-weight: normal;
+.dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: 0.4rem;
+  border-radius: 50%;
+  background: #f0a43a;
+}
+.dot.error {
+  background: #ed5a5a;
+}
+.feed-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .nowrap {
   white-space: nowrap;
@@ -315,10 +467,21 @@ function time(iso: string | null) {
   display: block;
   margin-top: 2px;
 }
-@media (max-width: 68.75em) {
-  .charts,
-  .two {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 47.4375em) {
+  .hero {
+    padding-bottom: 4.5rem;
+  }
+  .hero-side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .hero-wave {
+    top: auto;
+    height: 4.5rem !important;
+    mask-image: none;
   }
 }
 </style>
