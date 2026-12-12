@@ -49,7 +49,7 @@ watch(
   { immediate: true },
 )
 
-const keyLink = computed(() => (auth.me ? '/me/api-key' : '/login?redirect=/me/api-key'))
+const keyLink = computed(() => (auth.me ? '/me/api/keys' : '/login?redirect=/me/api/keys'))
 </script>
 
 <template>

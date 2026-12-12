@@ -44,7 +44,7 @@ describe('DataAccessView', () => {
     expect(hrefs).toContain('/components/water-outage-by-county')
     expect(hrefs).toContain('/developers/datasets/water_outage')
     expect(hrefs).not.toContain('/developers/datasets/gone')
-    expect(hrefs).toContain('/login?redirect=/me/api-key')
+    expect(hrefs).toContain('/login?redirect=/me/api/keys')
   })
 
   it('ignores anything that is not an API path', async () => {
