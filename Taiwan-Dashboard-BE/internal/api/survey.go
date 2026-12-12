@@ -7,9 +7,11 @@ package api
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -166,14 +168,17 @@ func (h adminHandlers) apiSurvey(c *gin.Context) {
 	ctx := c.Request.Context()
 	out := gin.H{}
 	err := db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
-		var total, active, keys int
+		var total, active, keys, withApp, withSuggestion int
 		if err := tx.QueryRowContext(ctx, `
 			SELECT count(*), count(*) FILTER (WHERE EXISTS (SELECT 1 FROM app.api_key k WHERE k.user_id = s.user_id AND k.revoked_at IS NULL AND k.kind = 'client')),
-			       (SELECT count(*) FROM app.api_key WHERE revoked_at IS NULL AND kind = 'client' AND id NOT IN `+auth.DevKeysSQL+`)
-			  FROM app.api_survey s`).Scan(&total, &active, &keys); err != nil {
+			       (SELECT count(*) FROM app.api_key WHERE revoked_at IS NULL AND kind = 'client' AND id NOT IN `+auth.DevKeysSQL+`),
+			       count(*) FILTER (WHERE s.app_name <> '' OR s.app_url <> ''),
+			       count(*) FILTER (WHERE s.suggestion <> '')
+			  FROM app.api_survey s`).Scan(&total, &active, &keys, &withApp, &withSuggestion); err != nil {
 			return err
 		}
 		out["respondents"], out["active_respondents"], out["active_keys"] = total, active, keys
+		out["with_app"], out["with_suggestion"] = withApp, withSuggestion
 		counts := func(query string) ([]countRow, error) {
 			rows, err := tx.QueryContext(ctx, query)
 			if err != nil {
@@ -202,12 +207,70 @@ func (h adminHandlers) apiSurvey(c *gin.Context) {
 			}
 			out[key] = list
 		}
+		return nil
+	})
+	if err != nil {
+		adminFail(c, err)
+		return
+	}
+	writeData(c, http.StatusOK, out, nil)
+}
+
+const surveyNotesPerPage = 15
+
+var surveyNoteFilters = map[string]string{
+	"":           `(s.app_name <> '' OR s.app_url <> '' OR s.suggestion <> '')`,
+	"suggestion": `s.suggestion <> ''`,
+	"app":        `(s.app_name <> '' OR s.app_url <> '')`,
+}
+
+func (h adminHandlers) apiSurveyNotes(c *gin.Context) {
+	if _, ok := mustAdmin(c); !ok {
+		return
+	}
+	has, ok := surveyNoteFilters[c.Query("has")]
+	if !ok {
+		writeError(c, http.StatusBadRequest, "bad_filter", "篩選條件不正確")
+		return
+	}
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		page = 1
+	}
+	order := "DESC"
+	if c.Query("order") == "old" {
+		order = "ASC"
+	}
+	where := []string{has}
+	args := []any{}
+	for _, f := range []string{"identity", "purpose"} {
+		if v := c.Query(f); v != "" {
+			args = append(args, v)
+			where = append(where, fmt.Sprintf("s.%s = $%d", f, len(args)))
+		}
+	}
+	if v := c.Query("topic"); v != "" {
+		args = append(args, v)
+		where = append(where, fmt.Sprintf("$%d = ANY (s.topics)", len(args)))
+	}
+	cond := strings.Join(where, " AND ")
+	ctx := c.Request.Context()
+	out := gin.H{"per_page": surveyNotesPerPage}
+	err = db.AsSystem(ctx, h.db, func(tx *sql.Tx) error {
+		var total int
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM app.api_survey s WHERE `+cond, args...).Scan(&total); err != nil {
+			return err
+		}
+		pages := max(1, (total+surveyNotesPerPage-1)/surveyNotesPerPage)
+		page = min(page, pages)
+		out["total"], out["page"], out["pages"] = total, page, pages
 		rows, err := tx.QueryContext(ctx, `
 			SELECT s.updated_at, s.identity, s.purpose, s.topics, s.app_name, s.app_url, s.suggestion,
 			       EXISTS (SELECT 1 FROM app.api_key k WHERE k.user_id = s.user_id AND k.revoked_at IS NULL AND k.kind = 'client')
 			  FROM app.api_survey s
-			 WHERE s.app_name <> '' OR s.app_url <> '' OR s.suggestion <> ''
-			 ORDER BY s.updated_at DESC LIMIT 100`)
+			 WHERE `+cond+`
+			 ORDER BY s.updated_at `+order+`, s.user_id
+			 LIMIT `+strconv.Itoa(surveyNotesPerPage)+` OFFSET `+strconv.Itoa((page-1)*surveyNotesPerPage), args...)
 		if err != nil {
 			return err
 		}
