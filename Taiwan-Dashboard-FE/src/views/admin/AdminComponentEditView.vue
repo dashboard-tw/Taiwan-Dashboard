@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { ask } from '../../lib/ask'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import {
@@ -28,6 +29,8 @@ import { ApiError, getCounties } from '../../api/client'
 import type { ComponentInfo, County, DataMeta, DataShape } from '../../api/types'
 import ChartView from '../../components/charts/ChartView.vue'
 import { usePageTitle } from '../../composables/usePageTitle'
+import { useFieldErrors, type FieldRule } from '../../composables/useFieldErrors'
+import FieldError from '../../components/FieldError.vue'
 import { TOPIC_LABELS } from '../../lib/topics'
 
 const props = defineProps<{ slug?: string }>()
@@ -252,7 +255,11 @@ function beforeUnload(e: BeforeUnloadEvent) {
 }
 window.addEventListener('beforeunload', beforeUnload)
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
-onBeforeRouteLeave(() => !dirty.value || window.confirm('有修改還沒儲存，確定要離開嗎？'))
+onBeforeRouteLeave(
+  () =>
+    !dirty.value ||
+    ask({ title: '有修改還沒儲存', message: '離開後修改會不見。', confirm: '離開', danger: true }),
+)
 
 const hasCounty = computed(() => spec.value?.queries.some((q) => q.scope === 'county') ?? false)
 function toggleCounty(on: boolean) {
@@ -376,7 +383,26 @@ function fail(e: unknown, fallback: string) {
   }
 }
 
+const fields = useFieldErrors()
+
+function validate() {
+  const s = spec.value
+  if (!s) return false
+  return fields.check([
+    ['slug', !!s.slug.trim(), '請填寫代碼'],
+    [
+      'slug',
+      !s.slug.trim() || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s.slug),
+      '代碼只能用小寫英文、數字和 -',
+    ],
+    ['name', !!s.name.trim(), '請填寫名稱'],
+    ...s.queries.map((q): FieldRule => [`sql-${q.scope}`, !!q.chart_sql.trim(), '請填寫圖表查詢']),
+    ...s.map_layers.map((l, i): FieldRule => [`layer-${i}`, !!l.title.trim(), '請填寫圖層標題']),
+  ])
+}
+
 async function save() {
+  if (!validate()) return
   busy.value = 'save'
   message.value = null
   try {
@@ -427,7 +453,16 @@ async function setStatus(status: 'draft' | 'published') {
 
 async function loadVersion(v: ComponentVersion) {
   if (!props.slug) return
-  if (dirty.value && !window.confirm('有修改還沒儲存，要用這個版本取代嗎？')) return
+  if (
+    dirty.value &&
+    !(await ask({
+      title: '用這個版本取代？',
+      message: '有修改還沒儲存。',
+      confirm: '取代',
+      danger: true,
+    }))
+  )
+    return
   try {
     const r = await getVersion(props.slug, v.id)
     load(r.spec)
@@ -439,7 +474,7 @@ async function loadVersion(v: ComponentVersion) {
 
 async function restore(v: ComponentVersion) {
   if (!props.slug) return
-  if (!window.confirm(`還原版本 #${v.id}？`)) return
+  if (!(await ask({ title: `還原版本 #${v.id}？`, confirm: '還原' }))) return
   busy.value = 'restore'
   message.value = null
   try {
@@ -495,7 +530,7 @@ function time(iso: string) {
           <button
             v-if="spec.status === 'draft'"
             type="button"
-            class="btn"
+            class="btn ok"
             :disabled="dirty || !!busy"
             :title="dirty ? '先儲存修改再發布' : ''"
             @click="setStatus('published')"
@@ -505,7 +540,7 @@ function time(iso: string) {
           <button
             v-else
             type="button"
-            class="btn"
+            class="btn warn"
             :disabled="dirty || !!busy"
             :title="dirty ? '先儲存修改' : ''"
             @click="setStatus('draft')"
@@ -518,23 +553,32 @@ function time(iso: string) {
     <p v-if="loadError" class="notice bad" role="alert">{{ loadError }}</p>
 
     <div v-if="spec" class="editor-layout" :class="{ 'with-versions': showVersions }">
-      <form class="form" @submit.prevent="save">
+      <form class="form" novalidate @submit.prevent="save">
         <section class="card block">
           <h2>基本資料</h2>
-          <div class="grid">
+          <div class="form-grid">
             <label class="field">
-              <span>代碼</span>
+              <span>代碼<span class="req-mark" aria-hidden="true">*</span></span>
               <input
                 v-model="spec.slug"
                 class="input"
                 :readonly="!isNew"
-                pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                required
+                data-field="slug"
+                :aria-invalid="!!fields.errors.slug"
+                @input="fields.clear('slug')"
               />
+              <FieldError :message="fields.errors.slug" />
             </label>
             <label class="field">
-              <span>名稱</span>
-              <input v-model="spec.name" class="input" required />
+              <span>名稱<span class="req-mark" aria-hidden="true">*</span></span>
+              <input
+                v-model="spec.name"
+                class="input"
+                data-field="name"
+                :aria-invalid="!!fields.errors.name"
+                @input="fields.clear('name')"
+              />
+              <FieldError :message="fields.errors.name" />
             </label>
             <label class="field">
               <span>主題</span>
@@ -577,7 +621,7 @@ function time(iso: string) {
               </label>
             </div>
           </div>
-          <div class="grid three">
+          <div class="form-grid three">
             <label class="field">
               <span>單位</span>
               <input v-model="spec.unit" class="input" />
@@ -636,8 +680,16 @@ function time(iso: string) {
               </select>
             </label>
             <label class="field">
-              <span>圖表查詢 chart_sql</span>
-              <textarea v-model="q.chart_sql" class="sql" spellcheck="false" required></textarea>
+              <span>圖表查詢 chart_sql<span class="req-mark" aria-hidden="true">*</span></span>
+              <textarea
+                v-model="q.chart_sql"
+                class="sql"
+                spellcheck="false"
+                :data-field="`sql-${q.scope}`"
+                :aria-invalid="!!fields.errors[`sql-${q.scope}`]"
+                @input="fields.clear(`sql-${q.scope}`)"
+              ></textarea>
+              <FieldError :message="fields.errors[`sql-${q.scope}`]" />
             </label>
             <label class="field">
               <span>歷史查詢 history_sql</span>
@@ -657,14 +709,21 @@ function time(iso: string) {
           <div v-for="(l, i) in spec.map_layers" :key="i" class="query">
             <h3>
               圖層 {{ i + 1 }}
-              <button type="button" class="btn" @click="removeLayer(i)">
+              <button type="button" class="btn danger" @click="removeLayer(i)">
                 <span class="mi" aria-hidden="true">delete</span>移除
               </button>
             </h3>
-            <div class="grid three">
+            <div class="form-grid three">
               <label class="field">
-                <span>標題</span>
-                <input v-model="l.title" class="input" required />
+                <span>標題<span class="req-mark" aria-hidden="true">*</span></span>
+                <input
+                  v-model="l.title"
+                  class="input"
+                  :data-field="`layer-${i}`"
+                  :aria-invalid="!!fields.errors[`layer-${i}`]"
+                  @input="fields.clear(`layer-${i}`)"
+                />
+                <FieldError :message="fields.errors[`layer-${i}`]" />
               </label>
               <label class="field">
                 <span>圖層類型</span>
@@ -684,7 +743,7 @@ function time(iso: string) {
               <span>geojson_sql</span>
               <textarea v-model="l.geojson_sql" class="sql" spellcheck="false"></textarea>
             </label>
-            <div class="grid">
+            <div class="form-grid">
               <label class="field">
                 <span>樣式 style（JSON）</span>
                 <textarea
@@ -812,7 +871,7 @@ function time(iso: string) {
               <span v-if="v.id === version" class="muted small">目前</span>
               <template v-else>
                 <button type="button" class="btn" @click="loadVersion(v)">載入</button>
-                <button type="button" class="btn" :disabled="!!busy" @click="restore(v)">
+                <button type="button" class="btn warn" :disabled="!!busy" @click="restore(v)">
                   還原
                 </button>
               </template>
@@ -864,12 +923,12 @@ function time(iso: string) {
 .side h2 {
   margin: 0;
 }
-.grid {
+.form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem 1rem;
 }
-.grid.three {
+.form-grid.three {
   grid-template-columns: 1fr 1fr 1fr;
 }
 .checks {
@@ -990,5 +1049,32 @@ code {
   display: block;
   width: 6rem;
   height: 1rem;
+}
+@media (max-width: 75em) {
+  .editor-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+@media (max-width: 47.4375em) {
+  .form-grid,
+  .form-grid.three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .savebar {
+    flex-wrap: wrap;
+  }
+  .note {
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+  .page-title .tools {
+    flex-wrap: wrap;
+  }
 }
 </style>
