@@ -5,358 +5,243 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
+  getMailQueue,
+  getMailSuppressions,
   getMailTemplates,
-  previewMailTemplate,
-  saveMailTemplate,
-  testMailTemplate,
+  type MailQueue,
+  type MailSuppression,
   type MailTemplate,
 } from '../../api/admin'
-import { ApiError } from '../../api/client'
+import DonutList from '../../components/dash/DonutList.vue'
 import { usePageTitle } from '../../composables/usePageTitle'
 import MailQueuePanel from './MailQueuePanel.vue'
-import MailSuppressionPanel from './MailSuppressionPanel.vue'
+import { MAIL_REASONS } from '../../lib/mailSuppression'
 
-usePageTitle('信件模板')
+usePageTitle('信件系統')
 
-const templates = ref<MailTemplate[]>([])
+const queue = ref<MailQueue | null>(null)
+const sups = ref<MailSuppression[] | null>(null)
+const suppressed = computed(() => sups.value?.length ?? null)
+const templates = ref<MailTemplate[] | null>(null)
 const sending = ref(true)
-const loadError = ref('')
-const currentKey = ref('')
-const subject = ref('')
-const body = ref('')
-const enabled = ref(true)
-const preview = ref<{ subject: string; body: string } | null>(null)
-const previewError = ref('')
-const status = ref('')
-const error = ref('')
-const busy = ref(false)
-const bodyBox = ref<HTMLTextAreaElement | null>(null)
 
-const current = computed(() => templates.value.find((t) => t.key === currentKey.value) ?? null)
-const isFooter = computed(() => currentKey.value === 'footer')
-const dirty = computed(
-  () =>
-    !!current.value &&
-    (current.value.subject !== subject.value ||
-      current.value.body !== body.value ||
-      current.value.enabled !== enabled.value),
-)
-
-function message(e: unknown) {
-  return e instanceof ApiError ? e.message : '操作失敗，請再試一次'
-}
-
-async function load() {
-  try {
-    const r = await getMailTemplates()
-    templates.value = r.templates
-    sending.value = r.sending
-    if (!currentKey.value && r.templates.length) pick(r.templates[0]!.key)
-  } catch (e) {
-    loadError.value = message(e)
+onMounted(async () => {
+  const [q, sup, t] = await Promise.allSettled([
+    getMailQueue(),
+    getMailSuppressions(),
+    getMailTemplates(),
+  ])
+  if (q.status === 'fulfilled') queue.value = q.value
+  if (sup.status === 'fulfilled') sups.value = sup.value
+  if (t.status === 'fulfilled') {
+    templates.value = t.value.templates
+    sending.value = t.value.sending
   }
-}
-onMounted(load)
-
-function pick(key: string) {
-  if (dirty.value && !window.confirm('這封信還沒儲存，要換到別封嗎？')) return
-  const t = templates.value.find((x) => x.key === key)
-  if (!t) return
-  currentKey.value = key
-  subject.value = t.subject
-  body.value = t.body
-  enabled.value = t.enabled
-  status.value = ''
-  error.value = ''
-}
-
-let timer: ReturnType<typeof setTimeout> | undefined
-let seq = 0
-watch([currentKey, subject, body], () => {
-  clearTimeout(timer)
-  timer = setTimeout(async () => {
-    if (!currentKey.value) return
-    const n = ++seq
-    try {
-      const p = await previewMailTemplate(currentKey.value, {
-        subject: subject.value,
-        body: body.value,
-      })
-      if (n !== seq) return
-      preview.value = p
-      previewError.value = ''
-    } catch (e) {
-      if (n !== seq) return
-      previewError.value = message(e)
-    }
-  }, 400)
 })
 
-const token = (key: string) => '{{.' + key + '}}'
+const stats = computed(() => {
+  const c = queue.value?.counts
+  return [
+    {
+      icon: 'send',
+      label: '近七天寄出',
+      value: c?.sent,
+      note: queue.value?.daily_limit
+        ? `今天 ${queue.value.sent_today} / ${queue.value.daily_limit} 封`
+        : '',
+      tone: '',
+    },
+    {
+      icon: 'error',
+      label: '寄送失敗',
+      value: c?.failed,
+      note: c?.failed ? '請看寄送佇列' : '',
+      tone: c?.failed ? 'hot' : 'tone-2',
+    },
+    {
+      icon: 'schedule',
+      label: '排隊中',
+      value: c ? c.pending + c.sending : undefined,
+      note: '',
+      tone: 'tone-3',
+    },
+    {
+      icon: 'block',
+      label: '停寄信箱',
+      value: suppressed.value ?? undefined,
+      note: '',
+      tone: 'tone-4',
+    },
+  ]
+})
 
-async function insertVar(key: string) {
-  const el = bodyBox.value
-  const t = token(key)
-  if (!el) {
-    body.value += t
-    return
-  }
-  const start = el.selectionStart
-  const end = el.selectionEnd
-  body.value = body.value.slice(0, start) + t + body.value.slice(end)
-  await nextTick()
-  el.focus()
-  el.setSelectionRange(start + t.length, start + t.length)
-}
+const statusItems = computed(() => {
+  const c = queue.value?.counts
+  if (!c) return []
+  return [
+    { label: '已寄出', value: c.sent, color: '#3fb27f' },
+    { label: '排隊中', value: c.pending + c.sending, color: '#5a9cf8' },
+    { label: '失敗', value: c.failed, color: '#ed5a5a' },
+    { label: '略過', value: c.skipped, color: '#8a8f98' },
+  ]
+})
 
-async function save() {
-  if (!current.value) return
-  busy.value = true
-  error.value = ''
-  status.value = ''
-  try {
-    await saveMailTemplate(current.value.key, {
-      subject: subject.value,
-      body: body.value,
-      enabled: enabled.value,
-    })
-    const key = current.value.key
-    await load()
-    const t = templates.value.find((x) => x.key === key)
-    if (t) {
-      subject.value = t.subject
-      body.value = t.body
-      enabled.value = t.enabled
-    }
-    status.value = '已儲存'
-  } catch (e) {
-    error.value = message(e)
-  } finally {
-    busy.value = false
-  }
-}
+const supTop = computed(() => {
+  const n: Partial<Record<MailSuppression['reason'], number>> = {}
+  for (const s of sups.value ?? []) n[s.reason] = (n[s.reason] ?? 0) + 1
+  return (Object.entries(n) as [MailSuppression['reason'], number][]).sort((a, b) => b[1] - a[1])
+})
+const supLatest = computed(() => sups.value?.[0])
 
-async function sendTest() {
-  if (!current.value) return
-  if (dirty.value) {
-    error.value = '請先儲存'
-    return
-  }
-  busy.value = true
-  error.value = ''
-  status.value = ''
-  try {
-    const to = await testMailTemplate(current.value.key)
-    status.value = `測試信已寄到 ${to}`
-  } catch (e) {
-    error.value = message(e)
-  } finally {
-    busy.value = false
-  }
-}
+const off = computed(() => (templates.value ?? []).filter((t) => t.enabled === false))
+const lastEdited = computed(
+  () => [...(templates.value ?? [])].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0],
+)
 
 function date(iso: string) {
-  return new Date(iso).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false })
+  return new Date(iso).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })
 }
 </script>
 
 <template>
   <div>
-    <h1 class="page-title"><span class="mi" aria-hidden="true">mail</span>信件模板</h1>
+    <h1 class="page-title"><span class="mi" aria-hidden="true">mail</span>信件系統</h1>
     <p v-if="!sending" class="notice warn">還沒設定寄信，信不會寄出。</p>
-    <p v-if="loadError" class="notice bad" role="alert">{{ loadError }}</p>
 
-    <div v-if="templates.length" class="mail-grid">
-      <nav class="card block list" aria-label="信件種類">
-        <button
-          v-for="t in templates"
-          :key="t.key"
-          type="button"
-          :class="{ on: t.key === currentKey }"
-          :aria-current="t.key === currentKey ? 'true' : undefined"
-          @click="pick(t.key)"
+    <div class="grid">
+      <div v-for="st in stats" :key="st.label" class="stat s3" :class="st.tone">
+        <span class="stat-label"
+          ><span class="chip mi" aria-hidden="true">{{ st.icon }}</span
+          >{{ st.label }}</span
         >
-          <span>{{ t.name }}</span>
-          <span v-if="!t.enabled" class="badge muted">停用</span>
-        </button>
-      </nav>
+        <span class="stat-value">{{ st.value ?? '—' }}</span>
+        <span v-if="st.note" class="stat-note">{{ st.note }}</span>
+      </div>
 
-      <section v-if="current" class="card block editor" :aria-label="`編輯：${current.name}`">
-        <h2>{{ current.name }}</h2>
-        <p class="sub">
-          最後修改：{{ date(current.updated_at)
-          }}<template v-if="current.updated_by">（{{ current.updated_by }}）</template>
-        </p>
+      <MailQueuePanel class="s8" />
 
-        <label v-if="!isFooter" class="check">
-          <input v-model="enabled" type="checkbox" />寄出這封信
-        </label>
-
-        <label v-if="!isFooter" class="field">
-          <span>主旨</span>
-          <input v-model="subject" type="text" maxlength="200" />
-        </label>
-
-        <label class="field">
-          <span>內容</span>
-          <textarea ref="bodyBox" v-model="body" rows="14" maxlength="5000"></textarea>
-        </label>
-
-        <div class="vars">
-          <span class="sub">點一下插入變數：</span>
-          <button
-            v-for="v in current.vars"
-            :key="v.key"
-            type="button"
-            class="var"
-            :title="`範例：${v.sample}`"
-            @click="insertVar(v.key)"
-          >
-            {{ v.label }} <code>{{ token(v.key) }}</code>
-          </button>
-        </div>
-
-        <div class="actions">
-          <button type="button" class="btn-highlight" :disabled="busy || !dirty" @click="save">
-            儲存
-          </button>
-          <button v-if="!isFooter" type="button" :disabled="busy || !sending" @click="sendTest">
-            寄測試信給我
-          </button>
-          <span role="status" class="muted">{{ status }}</span>
-        </div>
-        <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
-      </section>
-
-      <section class="card block preview" aria-label="預覽" aria-live="polite">
-        <h2>預覽</h2>
-        <p v-if="previewError" class="notice bad">{{ previewError }}</p>
-        <template v-else-if="preview">
-          <p v-if="!isFooter" class="subject">{{ preview.subject }}</p>
-          <pre class="mail-body">{{ preview.body }}</pre>
-        </template>
-      </section>
+      <div class="side s4">
+        <section class="panel tpl" aria-labelledby="mail-tpl-title">
+          <div class="panel-head"><h2 id="mail-tpl-title">信件模板</h2></div>
+          <template v-if="templates">
+            <dl class="tpl-facts">
+              <div>
+                <dt>模板</dt>
+                <dd>{{ templates.length }}<small>封</small></dd>
+              </div>
+              <div>
+                <dt>停用</dt>
+                <dd>{{ off.length }}<small>封</small></dd>
+              </div>
+            </dl>
+            <p v-if="lastEdited" class="muted small">
+              最近修改：{{ lastEdited.name }}，{{ date(lastEdited.updated_at) }}
+            </p>
+            <p v-if="off.length" class="muted small">
+              停用的信：{{ off.map((t) => t.name).join('、') }}
+            </p>
+          </template>
+          <span v-else class="skeleton" style="display: block; height: 5rem"></span>
+          <RouterLink class="btn edit tpl-go" :to="{ name: 'admin-mail-templates' }">
+            <span class="mi" aria-hidden="true">edit_note</span>管理信件模板
+          </RouterLink>
+        </section>
+        <section class="panel tpl" aria-labelledby="mail-sup-title">
+          <div class="panel-head"><h2 id="mail-sup-title">停寄名單</h2></div>
+          <template v-if="sups">
+            <dl class="tpl-facts">
+              <div>
+                <dt>停寄信箱</dt>
+                <dd>{{ sups.length }}<small>個</small></dd>
+              </div>
+              <div>
+                <dt>最常見</dt>
+                <dd class="text">{{ supTop[0] ? MAIL_REASONS[supTop[0][0]] : '—' }}</dd>
+              </div>
+            </dl>
+            <p v-if="supLatest" class="muted small">
+              最近加入：{{ date(supLatest.created_at) }}，{{ MAIL_REASONS[supLatest.reason] }}
+            </p>
+          </template>
+          <span v-else class="skeleton" style="display: block; height: 5rem"></span>
+          <RouterLink class="btn edit tpl-go" :to="{ name: 'admin-mail-suppressions' }">
+            <span class="mi" aria-hidden="true">block</span>管理停寄名單
+          </RouterLink>
+        </section>
+        <section class="panel" aria-labelledby="mail-status-title">
+          <div class="panel-head"><h2 id="mail-status-title">近七天寄送狀態</h2></div>
+          <DonutList v-if="statusItems.length" :items="statusItems" total-label="封" />
+          <span v-else class="skeleton" style="display: block; height: 10rem"></span>
+        </section>
+      </div>
     </div>
-
-    <MailQueuePanel />
-    <MailSuppressionPanel />
   </div>
 </template>
 
 <style scoped>
-.mail-grid {
-  display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--font-m);
-  align-items: start;
+.grid > .block {
+  margin-bottom: 0;
 }
-.list {
+.side {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--font-m);
+  align-self: start;
 }
-.list button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  text-align: left;
-  cursor: pointer;
+.side .panel {
+  margin: 0;
 }
-.list button:hover,
-.list button.on {
-  background: var(--accent-soft);
-  color: var(--text-primary);
-}
-.editor {
+.tpl {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
-.editor h2 {
-  margin-bottom: 0;
+.tpl p {
+  margin: 0;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.875rem;
+.tpl-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0;
 }
-.field input,
-.field textarea {
-  padding: 0.5rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text-primary);
-  font: inherit;
-  line-height: 1.6;
-}
-.field textarea {
-  resize: vertical;
-}
-.check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
-.vars {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.var {
-  padding: 2px 8px;
+.tpl-facts div {
+  padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: none;
+}
+.tpl-facts dt {
   color: var(--text-muted);
-  font-size: var(--font-s);
-  cursor: pointer;
+  font-size: 0.8125rem;
 }
-.var:hover {
-  color: var(--text-primary);
-}
-.var code {
-  font-size: 0.75rem;
-}
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.actions button:not(.btn-highlight) {
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: none;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-.actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.subject {
-  margin-bottom: 0.5rem;
+.tpl-facts dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
   font-weight: 700;
 }
-.mail-body {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: inherit;
-  font-size: 0.875rem;
-  line-height: 1.7;
+.tpl-facts dd.text {
+  font-size: 1rem;
+  line-height: 2.25rem;
+}
+.tpl-facts small {
+  margin-left: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.tpl-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  text-decoration: none;
+}
+@media (max-width: 75em) {
+  .grid > .s8 {
+    grid-column: 1 / -1;
+    order: 1;
+  }
 }
 </style>
