@@ -172,6 +172,7 @@ export interface OAuthApp {
   client_uri: string
   created_at: string
   last_used_at: string | null
+  brand: '' | 'claude' | 'antigravity' | 'chatgpt' | 'vscode' | 'cursor'
 }
 
 export async function getOAuthApps(): Promise<OAuthApp[]> {

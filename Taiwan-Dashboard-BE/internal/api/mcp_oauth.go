@@ -286,6 +286,56 @@ func isMetadataURL(id string) bool {
 // metadataHosts 是可以用網址當 client_id 的網域。其他網址不會去抓
 var metadataHosts = []string{"claude.ai", "antigravity.google"}
 
+var metadataBrands = map[string]string{"claude.ai": "claude", "antigravity.google": "antigravity"}
+
+// redirectBrands 用註冊的導向網址認工具。授權碼只會送到這些網址，改名稱冒充不了
+var redirectBrands = []struct {
+	brand string
+	match func(u *url.URL) bool
+}{
+	{"chatgpt", func(u *url.URL) bool { return u.Scheme == "https" && u.Hostname() == "chatgpt.com" }},
+	{"vscode", func(u *url.URL) bool { return u.Scheme == "https" && u.Hostname() == "vscode.dev" }},
+	{"cursor", func(u *url.URL) bool { return u.Scheme == "cursor" }},
+}
+
+func loopback(u *url.URL) bool {
+	h := u.Hostname()
+	return u.Scheme == "http" && (h == "127.0.0.1" || h == "localhost" || h == "::1")
+}
+
+// verifiedBrand 回傳確認過身分的工具代號。認不出來的一律回傳空字串
+func verifiedBrand(clientID string, metadataDoc bool, redirectURIs []string) string {
+	if metadataDoc {
+		if !isMetadataURL(clientID) {
+			return ""
+		}
+		u, err := url.Parse(clientID)
+		if err != nil {
+			return ""
+		}
+		return metadataBrands[u.Hostname()]
+	}
+	for _, b := range redirectBrands {
+		hit := false
+		ok := len(redirectURIs) > 0
+		for _, r := range redirectURIs {
+			u, err := url.Parse(r)
+			switch {
+			case err != nil:
+				ok = false
+			case b.match(u):
+				hit = true
+			case !loopback(u):
+				ok = false
+			}
+		}
+		if ok && hit {
+			return b.brand
+		}
+	}
+	return ""
+}
+
 // 沒看過的 metadata 網址才會抓。每個來源 IP 每小時最多 6 次，全站每小時最多 120 次
 var (
 	metadataPerIP = &limiter{buckets: map[string]*bucket{}, rate: 6.0 / 3600, burst: 3, now: time.Now}
@@ -718,6 +768,9 @@ func listOAuthApps(a AuthDeps) gin.HandlerFunc {
 			slog.Error("list oauth apps", "error", err)
 			writeError(c, http.StatusInternalServerError, "internal_error", "伺服器發生錯誤")
 			return
+		}
+		for i := range apps {
+			apps[i].Brand = verifiedBrand(apps[i].ClientID, apps[i].MetadataDoc, apps[i].RedirectURIs)
 		}
 		writeData(c, http.StatusOK, apps, nil)
 	}

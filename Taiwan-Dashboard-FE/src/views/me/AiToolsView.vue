@@ -14,6 +14,11 @@ import { getOAuthApps, revokeOAuthApp, type OAuthApp } from '../../api/me'
 import { useApiClients } from '../../composables/useApiClients'
 import { usePageTitle } from '../../composables/usePageTitle'
 import ToolRanking from './ToolRanking.vue'
+import claudeLogo from '../../assets/brands/claude.svg'
+import antigravityLogo from '../../assets/brands/antigravity.svg'
+import openaiLogo from '../../assets/brands/openai.svg'
+import vscodeLogo from '../../assets/brands/vscode.svg'
+import cursorLogo from '../../assets/brands/cursor.svg'
 import StatWave from '../../components/dash/StatWave.vue'
 import './me.css'
 
@@ -21,6 +26,23 @@ usePageTitle('AI 工具')
 const api = useApiClients()
 
 const apps = ref<OAuthApp[] | null>(null)
+
+type Brand = { org: string; domain: string; logo: string }
+const brands: Record<string, Brand | undefined> = {
+  claude: { org: 'Anthropic', domain: 'claude.ai', logo: claudeLogo },
+  antigravity: { org: 'Google', domain: 'antigravity.google', logo: antigravityLogo },
+  chatgpt: { org: 'OpenAI', domain: 'chatgpt.com', logo: openaiLogo },
+  vscode: { org: 'Microsoft', domain: 'vscode.dev', logo: vscodeLogo },
+  cursor: { org: 'Anysphere', domain: 'cursor.com', logo: cursorLogo },
+}
+
+function host(uri: string) {
+  try {
+    return uri ? new URL(uri).host : ''
+  } catch {
+    return ''
+  }
+}
 const error = ref('')
 const busy = ref<number | null>(null)
 const notice = ref('')
@@ -192,20 +214,33 @@ async function revoke(a: OAuthApp) {
         <div class="panel-head"><h2>已授權的工具</h2></div>
         <ul v-if="apps && apps.length" class="apps">
           <li v-for="a in apps" :key="a.id" class="app">
-            <p class="name">{{ a.name }}</p>
+            <div class="head">
+              <span class="logo" :class="{ brand: !!brands[a.brand] }">
+                <template v-if="brands[a.brand]">
+                  <img :src="brands[a.brand]!.logo" alt="" />
+                  <span class="check" title="已驗證"
+                    ><span class="mi" aria-hidden="true">check</span
+                    ><span class="visually-hidden">已驗證</span></span
+                  >
+                </template>
+                <span v-else class="mi" aria-hidden="true">smart_toy</span>
+              </span>
+              <div class="title">
+                <p class="name">{{ a.name }}</p>
+                <p v-if="brands[a.brand]" class="sub">
+                  {{ brands[a.brand]!.org }} · {{ brands[a.brand]!.domain }}
+                </p>
+                <p v-else class="sub">
+                  <span class="unverified">未經驗證</span>
+                  <template v-if="host(a.client_uri)"> · {{ host(a.client_uri) }}</template>
+                </p>
+              </div>
+            </div>
             <dl>
               <dt>最後使用</dt>
               <dd>{{ when(a.last_used_at) }}</dd>
               <dt>授權時間</dt>
               <dd>{{ when(a.created_at) }}</dd>
-              <template v-if="a.client_uri">
-                <dt>網站</dt>
-                <dd>
-                  <a :href="a.client_uri" target="_blank" rel="noopener noreferrer">{{
-                    a.client_uri
-                  }}</a>
-                </dd>
-              </template>
             </dl>
             <button type="button" class="btn danger" :disabled="busy !== null" @click="revoke(a)">
               <span class="mi" aria-hidden="true">link_off</span
@@ -241,21 +276,89 @@ async function revoke(a: OAuthApp) {
 }
 .app {
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: 'name btn' 'info info';
-  gap: 0.6rem 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'head btn' 'info info';
+  gap: 0.75rem 1rem;
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+.head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.logo {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.6rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.logo.brand {
+  background: #fff;
+}
+.logo > .mi {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 1.5rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+.logo img {
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+.unverified {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.check {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #1d9bf0;
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.check .mi {
+  font-size: 0.8rem;
+}
+.title {
+  min-width: 0;
+}
 .name {
-  grid-area: name;
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.sub {
+  margin: 0.1rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
 .app .btn {
   grid-area: btn;
+  align-self: start;
 }
 dl {
   grid-area: info;
@@ -271,9 +374,6 @@ dt {
 dd {
   margin: 0;
   overflow-wrap: anywhere;
-}
-dd a {
-  color: var(--accent);
 }
 .notice {
   color: var(--accent);

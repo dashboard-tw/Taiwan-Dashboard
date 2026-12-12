@@ -60,11 +60,15 @@ type OAuthTokens struct {
 }
 
 type OAuthApp struct {
-	ID         int64      `json:"id"`
-	Name       string     `json:"name"`
-	ClientURI  string     `json:"client_uri"`
-	CreatedAt  time.Time  `json:"created_at"`
-	LastUsedAt *time.Time `json:"last_used_at"`
+	ID           int64      `json:"id"`
+	Name         string     `json:"name"`
+	ClientURI    string     `json:"client_uri"`
+	CreatedAt    time.Time  `json:"created_at"`
+	LastUsedAt   *time.Time `json:"last_used_at"`
+	Brand        string     `json:"brand"`
+	ClientID     string     `json:"-"`
+	MetadataDoc  bool       `json:"-"`
+	RedirectURIs []string   `json:"-"`
 }
 
 func clip(s string, n int) string {
@@ -448,8 +452,9 @@ func (s *Store) OAuthApps(ctx context.Context, userID int64) ([]OAuthApp, error)
 	err = db.AsSystem(ctx, s.DB, func(tx *sql.Tx) error {
 		for i := range out {
 			if err := tx.QueryRowContext(ctx, `
-				SELECT c.client_uri FROM app.api_key k JOIN app.oauth_client c ON c.id = k.oauth_client_id
-				 WHERE k.id = $1`, out[i].ID).Scan(&out[i].ClientURI); err != nil && !errors.Is(err, sql.ErrNoRows) {
+				SELECT c.client_uri, c.id, c.metadata_doc, c.redirect_uris FROM app.api_key k JOIN app.oauth_client c ON c.id = k.oauth_client_id
+				 WHERE k.id = $1`, out[i].ID).Scan(&out[i].ClientURI, &out[i].ClientID, &out[i].MetadataDoc,
+				pgtype.NewMap().SQLScanner(&out[i].RedirectURIs)); err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return err
 			}
 		}
