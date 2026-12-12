@@ -160,7 +160,7 @@ function close() {
         <p class="terms">
           授權即代表同意
           <RouterLink to="/terms">使用條款</RouterLink><br />可隨時至
-          <RouterLink to="/me/devices">登入裝置</RouterLink>
+          <RouterLink to="/me/ai-tools">AI 工具</RouterLink>
           取消授權
         </p>
       </template>
