@@ -72,6 +72,16 @@ export const adminRoute: RouteRecordRaw = {
       component: () => import('../views/admin/AdminMailView.vue'),
     },
     {
+      path: 'mail/templates',
+      name: 'admin-mail-templates',
+      component: () => import('../views/admin/AdminMailTemplatesView.vue'),
+    },
+    {
+      path: 'mail/suppressions',
+      name: 'admin-mail-suppressions',
+      component: () => import('../views/admin/AdminMailSuppressionsView.vue'),
+    },
+    {
       path: 'reservoirs',
       name: 'admin-reservoirs',
       component: () => import('../views/admin/AdminReservoirsView.vue'),
