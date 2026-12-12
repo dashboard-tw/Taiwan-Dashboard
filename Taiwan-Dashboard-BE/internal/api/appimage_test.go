@@ -175,9 +175,11 @@ func TestShowcaseImageUpload(t *testing.T) {
 	}
 	appOnly := map[string]any{"category": "app", "name": "空品小幫手", "ios_url": "https://apps.apple.com/tw/app/id1",
 		"description": "每天早上推播住家附近的空品。", "topics": []string{"aqi"}, "show_author": true, "agree_rules": true}
-	w = e.send("PUT", "/api/v1/me/apps/"+id, a, appOnly)
-	if w.Code != http.StatusOK || decode[[]myApp](t, w)[0].Screenshot != "" {
-		t.Fatalf("switching to app should clear the screenshot: %d %s", w.Code, w.Body)
+	if w := e.send("PUT", "/api/v1/me/apps/"+id, a, appOnly); w.Code != http.StatusBadRequest {
+		t.Fatalf("switching to app: %d %s, want 400", w.Code, w.Body)
+	}
+	if _, err := e.db.Exec(`UPDATE app.showcase_app SET category = 'app' WHERE id = $1::bigint`, id); err != nil {
+		t.Fatal(err)
 	}
 	if w := shotReq(testPNG(t, 800, 600, 0xff)); w.Code != http.StatusConflict {
 		t.Errorf("screenshot on an app: %d, want 409", w.Code)
