@@ -4,13 +4,28 @@ Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
 SPDX-License-Identifier: AGPL-3.0-only
 -->
 
+<script lang="ts">
+let depth = 0
+</script>
+
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
-const props = defineProps<{ open: boolean; label: string; instant?: boolean }>()
+const props = defineProps<{
+  open: boolean
+  label: string
+  instant?: boolean
+  panelClass?: string
+}>()
 const emit = defineEmits<{ close: [] }>()
 const panel = ref<HTMLElement | null>(null)
 let previous: Element | null = null
+const layer = ref(100)
+let counted = false
+function release() {
+  if (counted) depth--
+  counted = false
+}
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])'
@@ -46,15 +61,20 @@ watch(
   async (open) => {
     if (open) {
       previous = document.activeElement
+      if (!counted) depth++
+      counted = true
+      layer.value = 100 + depth
       await nextTick()
       panel.value?.focus()
-    } else if (previous instanceof HTMLElement) {
-      previous.focus()
+    } else {
+      release()
+      if (previous instanceof HTMLElement) previous.focus()
     }
   },
   { immediate: true },
 )
 onBeforeUnmount(() => {
+  release()
   if (previous instanceof HTMLElement) previous.focus()
 })
 </script>
@@ -62,11 +82,16 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <Transition name="dialog">
-      <div v-if="open" :class="['dialog-container', { instant }]" @keydown="onKey">
+      <div
+        v-if="open"
+        :class="['dialog-container', { instant }]"
+        :style="{ zIndex: layer }"
+        @keydown="onKey"
+      >
         <div class="dialog-background" @click="emit('close')"></div>
         <div
           ref="panel"
-          class="dialog-panel"
+          :class="['dialog-panel', panelClass]"
           role="dialog"
           aria-modal="true"
           :aria-label="label"
