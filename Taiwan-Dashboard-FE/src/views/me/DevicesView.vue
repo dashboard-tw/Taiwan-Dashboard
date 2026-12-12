@@ -9,10 +9,11 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '../../api/client'
 import { getDevices, signOutDevice, signOutOtherDevices, type Device } from '../../api/me'
+import { useMediaQuery } from '../../composables/useMediaQuery'
 import { usePageTitle } from '../../composables/usePageTitle'
 import { describeUserAgent } from '../../lib/userAgent'
-import OAuthApps from '../../components/OAuthApps.vue'
 import { useAuth } from '../../stores/auth'
+import './me.css'
 
 usePageTitle('登入裝置')
 const auth = useAuth()
@@ -22,6 +23,7 @@ const devices = ref<Device[] | null>(null)
 const error = ref('')
 const busy = ref<number | 'others' | null>(null)
 const notice = ref('')
+const narrow = useMediaQuery('(max-width: 75em)')
 
 async function load() {
   try {
@@ -34,6 +36,32 @@ async function load() {
 onMounted(load)
 
 const others = computed(() => devices.value?.filter((d) => !d.current).length ?? 0)
+const DAY = 24 * 60 * 60 * 1000
+const activeWeek = computed(
+  () =>
+    (devices.value ?? []).filter(
+      (d) =>
+        d.current || (d.last_seen_at && Date.now() - new Date(d.last_seen_at).getTime() < 7 * DAY),
+    ).length,
+)
+const newest = computed(
+  () =>
+    (devices.value ?? [])
+      .map((d) => d.created_at)
+      .sort()
+      .at(-1) ?? null,
+)
+const current = computed(() => devices.value?.find((d) => d.current) ?? null)
+function tally(key: 'os' | 'browser') {
+  const m = new Map<string, number>()
+  for (const d of devices.value ?? []) {
+    const k = describeUserAgent(d.user_agent)[key]
+    m.set(k, (m.get(k) ?? 0) + 1)
+  }
+  return [...m].sort((a, b) => b[1] - a[1])
+}
+const byOs = computed(() => tally('os'))
+const byBrowser = computed(() => tally('browser'))
 
 const fmt = new Intl.DateTimeFormat('zh-TW', {
   timeZone: 'Asia/Taipei',
@@ -92,83 +120,165 @@ async function signOutOthers() {
 </script>
 
 <template>
-  <div class="page">
-    <h1 class="page-title"><span class="mi" aria-hidden="true">devices</span>登入裝置</h1>
+  <div class="page me">
+    <div class="page-title">
+      <h1><span class="mi" aria-hidden="true">devices</span>登入裝置</h1>
+      <div class="tools">
+        <button
+          v-if="!narrow && others > 0"
+          type="button"
+          class="out"
+          :disabled="busy !== null"
+          @click="signOutOthers"
+        >
+          <span class="mi" aria-hidden="true">phonelink_erase</span
+          >{{ busy === 'others' ? '登出中' : '登出其他所有裝置' }}
+        </button>
+      </div>
+    </div>
     <p class="muted intro">發現不認得的裝置，請立即登出。</p>
     <p v-if="error" class="warn" role="alert">{{ error }}</p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
 
-    <ul class="list" aria-live="polite">
-      <template v-if="devices">
-        <li v-for="d in devices" :key="d.id" class="card device" :class="{ current: d.current }">
-          <span class="mi icon" aria-hidden="true">{{ describeUserAgent(d.user_agent).icon }}</span>
-          <div class="info">
-            <p class="name">
-              {{ describeUserAgent(d.user_agent).browser }} ·
-              {{ describeUserAgent(d.user_agent).os }}
-              <span v-if="d.current" class="badge">目前裝置</span>
-            </p>
-            <dl>
-              <dt>最後使用</dt>
-              <dd>{{ d.current ? '現在' : ago(d.last_seen_at) }}</dd>
-              <dt>登入時間</dt>
-              <dd>{{ when(d.created_at) }}</dd>
-              <dt>登入 IP</dt>
-              <dd class="mono">{{ d.ip || '—' }}</dd>
-              <dt>自動登出</dt>
-              <dd>{{ when(d.expires_at) }}</dd>
-            </dl>
+    <div class="grid">
+      <section class="panel s8 combo">
+        <div>
+          <div class="panel-head">
+            <h2>裝置</h2>
+            <div v-if="narrow" class="actions">
+              <button
+                v-if="others > 0"
+                type="button"
+                class="out"
+                :disabled="busy !== null"
+                @click="signOutOthers"
+              >
+                <span class="mi" aria-hidden="true">phonelink_erase</span
+                >{{ busy === 'others' ? '登出中' : '登出其他所有裝置' }}
+              </button>
+            </div>
           </div>
-          <button type="button" class="out" :disabled="busy !== null" @click="signOut(d)">
-            <span class="mi" aria-hidden="true">logout</span>{{ busy === d.id ? '登出中' : '登出' }}
-          </button>
-        </li>
-      </template>
-      <template v-else-if="!error">
-        <li v-for="i in 2" :key="i" class="card device">
-          <span class="skeleton icon-box"></span>
-          <div class="info">
-            <span class="skeleton line wide"></span>
-            <span class="skeleton line"></span>
-          </div>
-        </li>
-      </template>
-    </ul>
-
-    <button
-      v-if="others > 0"
-      type="button"
-      class="out others"
-      :disabled="busy !== null"
-      @click="signOutOthers"
-    >
-      <span class="mi" aria-hidden="true">phonelink_erase</span
-      >{{ busy === 'others' ? '登出中' : '登出其他所有裝置' }}
-    </button>
-
-    <OAuthApps />
-
-    <p class="muted small">
-      登入紀錄會在登出 30 天後刪除。<RouterLink to="/privacy">隱私權政策</RouterLink>
-    </p>
+          <ul class="devs">
+            <template v-if="devices">
+              <li v-for="d in devices" :key="d.id" class="device" :class="{ current: d.current }">
+                <span class="mi icon" aria-hidden="true">{{
+                  describeUserAgent(d.user_agent).icon
+                }}</span>
+                <div class="info">
+                  <p class="name">
+                    <span class="nm"
+                      >{{ describeUserAgent(d.user_agent).browser }} ·
+                      {{ describeUserAgent(d.user_agent).os }}</span
+                    >
+                    <span v-if="d.current" class="badge">目前裝置</span>
+                  </p>
+                  <dl>
+                    <div>
+                      <dt>最後使用</dt>
+                      <dd>{{ d.current ? '現在' : ago(d.last_seen_at) }}</dd>
+                    </div>
+                    <div>
+                      <dt>登入時間</dt>
+                      <dd>{{ when(d.created_at) }}</dd>
+                    </div>
+                    <div>
+                      <dt>登入 IP</dt>
+                      <dd class="mono">{{ d.ip || '—' }}</dd>
+                    </div>
+                    <div>
+                      <dt>自動登出</dt>
+                      <dd>{{ when(d.expires_at) }}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <button type="button" class="out" :disabled="busy !== null" @click="signOut(d)">
+                  <span class="mi" aria-hidden="true">logout</span
+                  >{{ busy === d.id ? '登出中' : '登出' }}
+                </button>
+              </li>
+            </template>
+            <template v-else-if="!error">
+              <li v-for="i in 2" :key="i" class="device">
+                <span class="skeleton icon-box"></span>
+                <div class="info">
+                  <span class="skeleton line wide"></span>
+                  <span class="skeleton line"></span>
+                </div>
+              </li>
+            </template>
+          </ul>
+        </div>
+        <div>
+          <div class="panel-head"><h2>系統</h2></div>
+          <ul class="bars">
+            <li v-for="[k, n] in byOs" :key="k">
+              <span class="bar-label"
+                >{{ k }}<span class="muted">{{ n }} 台</span></span
+              >
+              <span class="meter"
+                ><span :style="{ width: `${(n / (devices?.length || 1)) * 100}%` }"></span
+              ></span>
+            </li>
+          </ul>
+          <div class="panel-head sub"><h2>瀏覽器</h2></div>
+          <ul class="bars">
+            <li v-for="[k, n] in byBrowser" :key="k" class="tone-2">
+              <span class="bar-label"
+                >{{ k }}<span class="muted">{{ n }} 台</span></span
+              >
+              <span class="meter"
+                ><span :style="{ width: `${(n / (devices?.length || 1)) * 100}%` }"></span
+              ></span>
+            </li>
+          </ul>
+          <p class="muted small">
+            登入紀錄會在登出 30 天後刪除。<RouterLink to="/privacy">隱私權政策</RouterLink>
+          </p>
+        </div>
+      </section>
+      <div class="s4 minis">
+        <div class="stat">
+          <span class="stat-label"><span class="mi" aria-hidden="true">devices</span>登入中</span>
+          <span class="stat-value">{{ devices ? devices.length : '—' }}<small>台裝置</small></span>
+        </div>
+        <div class="stat">
+          <span class="stat-label"
+            ><span class="mi" aria-hidden="true">event_available</span>7 天內使用</span
+          >
+          <span class="stat-value">{{ devices ? activeWeek : '—' }}<small>台</small></span>
+        </div>
+        <div class="stat">
+          <span class="stat-label"
+            ><span class="mi" aria-hidden="true">login</span>最近一次登入</span
+          >
+          <span class="stat-value small-value">{{ newest ? when(newest) : '—' }}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label"
+            ><span class="mi" aria-hidden="true">timer</span>目前裝置自動登出</span
+          >
+          <span class="stat-value small-value">{{ current ? when(current.expires_at) : '—' }}</span>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .intro {
-  max-width: 40rem;
   margin: 0 0 var(--font-m);
 }
-.list {
-  display: flex;
-  flex-direction: column;
+.devs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
   gap: 0.75rem;
-  max-width: 40rem;
-  margin: 0 0 var(--font-m);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .device {
+  border: 1px solid var(--border);
+  border-radius: 8px;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: start;
@@ -218,6 +328,9 @@ dl {
   margin: 0;
   font-size: 0.875rem;
 }
+dl > div {
+  display: contents;
+}
 dt {
   color: var(--text-muted);
 }
@@ -249,8 +362,32 @@ dd {
   opacity: 0.45;
   cursor: default;
 }
-.others {
-  margin-bottom: var(--font-m);
+.small-value {
+  font-size: 1.1rem;
+}
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.bars li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+.bars .meter {
+  margin: 0;
+}
+.sub {
+  margin-top: 0.5rem;
 }
 .notice {
   color: var(--accent);
@@ -269,13 +406,39 @@ dd {
 .small a {
   color: var(--accent);
 }
-@media (max-width: 32.5em) {
+@media (max-width: 47.4375em) {
   .device {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem 0.6rem;
+    padding: 0.85rem;
+  }
+  .icon {
+    font-size: 1.5rem;
+  }
+  .info {
+    display: contents;
+  }
+  .device dl {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem 0.75rem;
+  }
+  dl > div {
+    display: block;
+  }
+  dt {
+    font-size: 0.75rem;
+  }
+  .name {
+    gap: 0.25rem 0.5rem;
+  }
+  .nm {
+    white-space: nowrap;
   }
   .device .out {
-    grid-column: 1 / -1;
-    justify-self: start;
+    padding: 4px 10px;
   }
 }
 </style>
