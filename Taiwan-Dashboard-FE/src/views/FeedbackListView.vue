@@ -51,7 +51,8 @@ const page = computed(() => Math.max(1, Number(route.query.page) || 1))
 const search = ref(q.value)
 watch(q, (v) => (search.value = v))
 
-const items = ref<FeedbackItem[] | null>(null)
+const items = ref<FeedbackItem[]>([])
+const loaded = ref(false)
 const counts = ref<Record<FeedbackKind, number>>({ want: 0, issue: 0 })
 const agencies = ref<string[]>([])
 const total = ref(0)
@@ -59,8 +60,6 @@ const pages = ref(1)
 const error = ref('')
 
 async function load() {
-  error.value = ''
-  items.value = null
   try {
     const r = await getFeedback({
       kind: props.kind,
@@ -75,6 +74,8 @@ async function load() {
     agencies.value = r.agencies
     total.value = r.total
     pages.value = Math.max(1, Math.ceil(r.total / r.perPage))
+    error.value = ''
+    loaded.value = true
   } catch {
     error.value = '載入失敗，請稍後再試。'
   }
@@ -172,8 +173,16 @@ const date = (s: string) =>
       </div>
     </div>
     <div class="intro">
-      <p>想要新的資料，或發現圖表的數字有問題，都可以在這裡提出。</p>
-      <p>你也可以看看別人提出的意見，按{{ voteLabel }}表示支持。所有意見和回覆都會公開。</p>
+      <p class="lead">想要新的資料，或發現圖表的數字有問題，都可以在這裡告訴我們。</p>
+      <p>按「提出意見」就能新增一則。你也可以看看別人提出的意見，按{{ voteLabel }}表示支持。</p>
+      <h2 class="notes-title">注意事項</h2>
+      <ul class="notes">
+        <li>提出意見要先登入。每人每天最多 3 則。</li>
+        <li>可以選擇匿名，其他人就看不到你的名字。</li>
+        <li>內容不能有 Email 或電話號碼。</li>
+        <li>所有意見和回覆都會公開。我們回覆後會通知你。</li>
+        <li>本站不是政府機關。需要機關處理的意見，我們會轉交給相關機關。</li>
+      </ul>
     </div>
     <hr />
 
@@ -233,10 +242,7 @@ const date = (s: string) =>
     </form>
 
     <p v-if="error" class="warn" role="alert">{{ error }}</p>
-    <ul v-else-if="!items" class="cards" aria-hidden="true">
-      <li v-for="i in 5" :key="i"><span class="skeleton line"></span></li>
-    </ul>
-    <p v-else-if="!items.length" class="cards empty">暫無資料</p>
+    <p v-else-if="!items.length" class="cards empty">{{ loaded ? '暫無資料' : '' }}</p>
     <ul v-else class="cards" :aria-label="`${current.label}列表`">
       <li v-for="f in items" :key="f.id">
         <RouterLink :to="`/feedback/${f.id}`" class="card-title">{{ f.title }}</RouterLink>
@@ -293,14 +299,9 @@ const date = (s: string) =>
           <th scope="col">處理狀態</th>
         </tr>
       </thead>
-      <tbody v-if="!items" aria-hidden="true">
-        <tr v-for="i in 5" :key="i" class="loading">
-          <td colspan="8"><span class="skeleton line"></span></td>
-        </tr>
-      </tbody>
-      <tbody v-else-if="!items.length">
+      <tbody v-if="!items.length">
         <tr>
-          <td colspan="8" class="empty">暫無資料</td>
+          <td colspan="8" class="empty">{{ loaded ? '暫無資料' : '' }}</td>
         </tr>
       </tbody>
       <tbody v-else>
@@ -319,7 +320,7 @@ const date = (s: string) =>
       </tbody>
     </table>
 
-    <nav class="pager" aria-label="分頁">
+    <nav v-if="total" class="pager" aria-label="分頁">
       <span>共 {{ total }} 項</span>
       <RouterLink v-if="page > 1" :to="pageLink(page - 1)" class="arrow" aria-label="上一頁">
         <span class="mi" aria-hidden="true">chevron_left</span>
@@ -369,6 +370,20 @@ const date = (s: string) =>
 }
 .intro p {
   margin: 0 0 0.75rem;
+}
+.intro .lead {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+.notes-title {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.notes {
+  margin: 0;
+  padding-left: 1.25em;
+  color: var(--text-secondary);
 }
 hr {
   margin: 1.25rem 0;
@@ -505,7 +520,7 @@ td {
   vertical-align: middle;
   overflow-wrap: anywhere;
 }
-tbody tr:not(.loading):hover td {
+tbody tr:hover td {
   background: var(--surface-muted);
 }
 .title-cell a {
@@ -546,14 +561,6 @@ tbody tr:not(.loading):hover td {
 .empty {
   padding: 2.5rem 1rem;
   text-align: center;
-}
-.loading td {
-  height: 3.2rem;
-}
-.line {
-  display: block;
-  width: 100%;
-  height: 1rem;
 }
 .pager {
   display: flex;
