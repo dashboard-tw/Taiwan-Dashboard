@@ -53,7 +53,7 @@ func TestRename(t *testing.T) {
 		t.Errorf("invisible characters: %d", w.Code)
 	}
 	w := e.send("PUT", "/api/v1/me/account", a, map[string]any{"display_name": "  新名字 "})
-	if w.Code != http.StatusOK || decode[map[string]string](t, w)["display_name"] != "新名字" {
+	if w.Code != http.StatusOK || decode[map[string]any](t, w)["display_name"] != "新名字" {
 		t.Fatalf("rename: %d %s", w.Code, w.Body)
 	}
 	if me := decode[auth.User](t, e.send("GET", "/api/v1/me", a, nil)); me.DisplayName != "新名字" {
@@ -64,5 +64,27 @@ func TestRename(t *testing.T) {
 	}
 	if n := e.count(t, `SELECT count(*) FROM app.audit_log WHERE action = 'account.rename'`); n != 1 {
 		t.Errorf("audit rows = %d", n)
+	}
+	if w := e.send("PUT", "/api/v1/me/account", a, map[string]any{"display_name": "新名字"}); w.Code != http.StatusOK {
+		t.Errorf("same name again: %d %s", w.Code, w.Body)
+	}
+	w = e.send("PUT", "/api/v1/me/account", a, map[string]any{"display_name": "第二個名字"})
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "rename_too_soon") {
+		t.Errorf("second rename within cooldown: %d %s", w.Code, w.Body)
+	}
+	if acc := decode[map[string]any](t, e.send("GET", "/api/v1/me/account", a, nil)); acc["rename_after"] == nil {
+		t.Error("account has no rename_after during cooldown")
+	}
+	if acc := decode[map[string]any](t, e.send("GET", "/api/v1/me/account", b, nil)); acc["rename_after"] != nil {
+		t.Errorf("new account rename_after = %v", acc["rename_after"])
+	}
+	if _, err := e.db.Exec(`UPDATE app.users SET renamed_at = now() - interval '91 days'`); err != nil {
+		t.Fatal(err)
+	}
+	if w := e.send("PUT", "/api/v1/me/account", a, map[string]any{"display_name": "第二個名字"}); w.Code != http.StatusOK {
+		t.Errorf("rename after cooldown: %d %s", w.Code, w.Body)
+	}
+	if n := e.count(t, `SELECT count(*) FROM app.audit_log WHERE action = 'account.rename'`); n != 2 {
+		t.Errorf("audit rows after second rename = %d", n)
 	}
 }
