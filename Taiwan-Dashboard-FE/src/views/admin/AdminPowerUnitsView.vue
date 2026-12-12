@@ -9,6 +9,8 @@ import { computed, onMounted, ref } from 'vue'
 import { getPowerUnits, updatePowerUnit, type PowerUnitRef } from '../../api/admin'
 import { ApiError, getCounties } from '../../api/client'
 import type { County } from '../../api/types'
+import BarRank from '../../components/dash/BarRank.vue'
+import DonutList from '../../components/dash/DonutList.vue'
 import { usePageTitle } from '../../composables/usePageTitle'
 import { formatNumber } from '../../lib/format'
 import { rememberCount, rememberedCount } from '../../lib/rememberCount'
@@ -94,6 +96,45 @@ const plants = computed<Plant[]>(() => {
 const fuels = computed(() => [...new Set(plants.value.flatMap((p) => p.fuels))])
 const missing = computed(() => plants.value.filter((p) => !p.county).length)
 
+const totalMw = computed(() => plants.value.reduce((a, p) => a + p.mw, 0))
+const donePct = computed(() =>
+  plants.value.length
+    ? Math.round(((plants.value.length - missing.value) / plants.value.length) * 100)
+    : 0,
+)
+const FUEL_COLORS: Record<string, string> = {
+  nuclear: '#9b7cf0',
+  coal: '#8a8f98',
+  cogen: '#b08968',
+  gas: '#f0a43a',
+  oil: '#ed5a5a',
+  hydro: '#5a9cf8',
+  wind: '#4fb3a9',
+  solar: '#f5d442',
+  other_renewable: '#3fb27f',
+  storage: '#c77dff',
+  storage_load: '#6c757d',
+}
+const byFuel = computed(() => {
+  const m = new Map<string, number>()
+  for (const u of units.value ?? [])
+    m.set(u.fuel_type, (m.get(u.fuel_type) ?? 0) + Math.max(0, u.net_gen_mw ?? 0))
+  return [...m]
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([f, v]) => ({
+      label: fuelName(f),
+      value: Math.round(v),
+      color: FUEL_COLORS[f] ?? '#8a8f98',
+    }))
+})
+const topPlants = computed(() =>
+  [...plants.value]
+    .sort((a, b) => b.mw - a.mw)
+    .slice(0, 6)
+    .map((p) => ({ label: p.name, value: Math.round(p.mw) })),
+)
+
 const shown = computed(() =>
   plants.value.filter((p) => {
     if (onlyMissing.value && p.county) return false
@@ -151,106 +192,158 @@ const value = (e: Event) => (e.target as HTMLSelectElement).value || null
     </div>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
 
-    <section class="card block">
-      <div class="filters">
-        <label class="check"><input v-model="onlyMissing" type="checkbox" />只顯示缺縣市</label>
-        <select v-model="fuel" class="select" aria-label="篩選燃料">
-          <option value="">全部燃料</option>
-          <option v-for="f in fuels" :key="f" :value="f">{{ fuelName(f) }}</option>
-        </select>
-        <input
-          v-model="q"
-          class="input search"
-          type="search"
-          placeholder="搜尋電廠或機組"
-          aria-label="搜尋電廠或機組"
-        />
+    <div class="grid">
+      <div class="stat s3">
+        <span class="stat-label"><span class="chip mi" aria-hidden="true">factory</span>電廠</span>
+        <span class="stat-value">{{ units ? plants.length : '—' }}<small>座</small></span>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th v-for="c in COLUMNS" :key="c.label" :class="{ num: c.num }">{{ c.label }}</th>
-          </tr>
-        </thead>
-        <tbody v-if="units">
-          <template v-for="p in shown" :key="p.key">
+      <div class="stat s3">
+        <span class="stat-label"
+          ><span class="chip mi" aria-hidden="true">settings_input_component</span>機組</span
+        >
+        <span class="stat-value">{{ units ? units.length : '—' }}<small>部</small></span>
+      </div>
+      <div class="stat s3">
+        <span class="stat-label"><span class="chip mi" aria-hidden="true">bolt</span>目前發電</span>
+        <span class="stat-value">{{ formatNumber(totalMw) }}<small>MW</small></span>
+      </div>
+      <div class="stat s3" :class="{ hot: missing > 0 }">
+        <span class="stat-label"
+          ><span class="chip mi" aria-hidden="true">location_off</span>還沒有縣市</span
+        >
+        <span class="stat-value"
+          >{{ missing }}<small>座，完成 {{ donePct }}%</small></span
+        >
+        <span class="meter"><span :style="{ width: `${donePct}%` }"></span></span>
+      </div>
+
+      <section class="card block s8">
+        <div class="filters">
+          <label class="check"><input v-model="onlyMissing" type="checkbox" />只顯示缺縣市</label>
+          <select v-model="fuel" class="select" aria-label="篩選燃料">
+            <option value="">全部燃料</option>
+            <option v-for="f in fuels" :key="f" :value="f">{{ fuelName(f) }}</option>
+          </select>
+          <input
+            v-model="q"
+            class="input search"
+            type="search"
+            placeholder="搜尋電廠或機組"
+            aria-label="搜尋電廠或機組"
+          />
+        </div>
+        <table>
+          <thead>
             <tr>
-              <td>
-                <button
-                  type="button"
-                  class="toggle"
-                  :aria-expanded="!!expanded[p.key]"
-                  @click="expanded[p.key] = !expanded[p.key]"
-                >
-                  <span class="mi" aria-hidden="true">{{
-                    expanded[p.key] ? 'expand_more' : 'chevron_right'
-                  }}</span>
-                  {{ p.name }}
-                </button>
-              </td>
-              <td>{{ p.fuels.map(fuelName).join('、') }}</td>
-              <td class="num">{{ p.units.length }}</td>
-              <td class="num">{{ formatNumber(p.mw, 1) }}</td>
-              <td>
-                <select
-                  class="select"
-                  :class="{ bad: p.county === null }"
-                  :value="p.county ?? ''"
-                  :disabled="busy[p.key]"
-                  :aria-label="`${p.name}的縣市`"
-                  @change="setPlant(p, value($event))"
-                >
-                  <option v-if="p.county === undefined" value="" disabled>各機組不同</option>
-                  <option v-else value="">未設定</option>
-                  <option v-for="c in counties" :key="c.code" :value="c.code">{{ c.name }}</option>
-                </select>
-                <span
-                  v-if="messages[p.key]"
-                  class="msg"
-                  :class="messages[p.key]!.ok ? 'ok' : 'bad'"
-                  role="status"
-                  >{{ messages[p.key]!.text }}</span
-                >
-              </td>
+              <th v-for="c in COLUMNS" :key="c.label" :class="{ num: c.num }">{{ c.label }}</th>
             </tr>
-            <template v-if="expanded[p.key]">
-              <tr v-for="u in p.units" :key="u.id" class="unit">
-                <td>{{ u.unit_name }}<span v-if="u.is_private" class="muted">（民營）</span></td>
-                <td class="muted">{{ fuelName(u.fuel_type) }}</td>
-                <td></td>
-                <td class="num">{{ formatNumber(u.net_gen_mw, 1) }}</td>
+          </thead>
+          <tbody v-if="units">
+            <template v-for="p in shown" :key="p.key">
+              <tr>
+                <td>
+                  <button
+                    type="button"
+                    class="toggle"
+                    :aria-expanded="!!expanded[p.key]"
+                    @click="expanded[p.key] = !expanded[p.key]"
+                  >
+                    <span class="mi" aria-hidden="true">{{
+                      expanded[p.key] ? 'expand_more' : 'chevron_right'
+                    }}</span>
+                    {{ p.name }}
+                  </button>
+                </td>
+                <td>{{ p.fuels.map(fuelName).join('、') }}</td>
+                <td class="num">{{ p.units.length }}</td>
+                <td class="num">{{ formatNumber(p.mw, 1) }}</td>
                 <td>
                   <select
                     class="select"
-                    :value="u.county_code ?? ''"
+                    :class="{ bad: p.county === null }"
+                    :value="p.county ?? ''"
                     :disabled="busy[p.key]"
-                    :aria-label="`${u.unit_name}的縣市`"
-                    @change="setUnit(p, u, value($event))"
+                    :aria-label="`${p.name}的縣市`"
+                    @change="setPlant(p, value($event))"
                   >
-                    <option value="">未設定</option>
+                    <option v-if="p.county === undefined" value="" disabled>各機組不同</option>
+                    <option v-else value="">未設定</option>
                     <option v-for="c in counties" :key="c.code" :value="c.code">
                       {{ c.name }}
                     </option>
                   </select>
+                  <span
+                    v-if="messages[p.key]"
+                    class="msg"
+                    :class="messages[p.key]!.ok ? 'ok' : 'bad'"
+                    role="status"
+                    >{{ messages[p.key]!.text }}</span
+                  >
                 </td>
               </tr>
+              <template v-if="expanded[p.key]">
+                <tr v-for="u in p.units" :key="u.id" class="unit">
+                  <td>{{ u.unit_name }}<span v-if="u.is_private" class="muted">（民營）</span></td>
+                  <td class="muted">{{ fuelName(u.fuel_type) }}</td>
+                  <td></td>
+                  <td class="num">{{ formatNumber(u.net_gen_mw, 1) }}</td>
+                  <td>
+                    <select
+                      class="select"
+                      :value="u.county_code ?? ''"
+                      :disabled="busy[p.key]"
+                      :aria-label="`${u.unit_name}的縣市`"
+                      @change="setUnit(p, u, value($event))"
+                    >
+                      <option value="">未設定</option>
+                      <option v-for="c in counties" :key="c.code" :value="c.code">
+                        {{ c.name }}
+                      </option>
+                    </select>
+                  </td>
+                </tr>
+              </template>
             </template>
-          </template>
-          <tr v-if="shown.length === 0">
-            <td :colspan="COLUMNS.length" class="muted">沒有符合的電廠</td>
-          </tr>
-        </tbody>
-        <tbody v-else>
-          <tr v-for="i in skeletonRows" :key="i">
-            <td v-for="c in COLUMNS" :key="c.label"><span class="skeleton cell"></span></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
+            <tr v-if="shown.length === 0">
+              <td :colspan="COLUMNS.length" class="muted">沒有符合的電廠</td>
+            </tr>
+          </tbody>
+          <tbody v-else>
+            <tr v-for="i in skeletonRows" :key="i">
+              <td v-for="c in COLUMNS" :key="c.label"><span class="skeleton cell"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <div class="side s4">
+        <section class="panel">
+          <div class="panel-head"><h2>各燃料目前發電</h2></div>
+          <DonutList :items="byFuel" total-label="MW" unit="MW" />
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>發電最多的電廠</h2></div>
+          <BarRank :items="topPlants" unit="MW" />
+        </section>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.grid > .block {
+  margin-bottom: 0;
+}
+.hot {
+  --tone: #ed5a5a;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.side .panel {
+  margin: 0;
+}
 .search {
   margin-left: auto;
   width: 12rem;
