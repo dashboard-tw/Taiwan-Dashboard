@@ -111,7 +111,7 @@ func (p *CrudePipeline) Dataset() pipeline.Dataset {
 		SourceAgency: "經濟部能源署",
 		SourceURL:    "https://data.gov.tw/dataset/6029",
 		UpdateFreq:   24 * time.Hour,
-		StaleAfter:   6 * 24 * time.Hour,
+		StaleAfter:   14 * 24 * time.Hour,
 	}
 }
 
