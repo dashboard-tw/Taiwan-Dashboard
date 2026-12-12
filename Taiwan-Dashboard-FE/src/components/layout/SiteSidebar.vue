@@ -304,10 +304,10 @@ watch(
 <style scoped>
 .sidebar {
   position: sticky;
-  top: var(--header-h);
+  top: calc(var(--header-h) + var(--font-m));
   align-self: start;
   width: 12.25rem;
-  height: calc(100vh - var(--header-h));
+  height: calc(100vh - var(--header-h) - 2 * var(--font-m));
   overflow-y: auto;
   margin: var(--font-m) 0;
   padding: 0 var(--font-ms) 0 var(--font-m);
@@ -467,8 +467,10 @@ nav a[aria-current='page'] {
   .sidebar.collapsed {
     position: fixed;
     z-index: 60;
+    top: var(--header-h);
     left: 0;
     width: min(15rem, 85vw);
+    height: calc(100vh - var(--header-h));
     margin: 0;
     padding-top: var(--font-m);
     transform: translateX(-100%);

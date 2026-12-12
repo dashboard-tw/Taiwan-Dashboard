@@ -114,7 +114,13 @@ watch(
   align-items: stretch;
 }
 .content {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+  min-height: calc(100vh - var(--header-h));
+}
+.content > main {
+  flex: 1 0 auto;
 }
 </style>
