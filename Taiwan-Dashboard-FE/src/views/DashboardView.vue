@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { showCopy } from '../lib/ask'
 import { track } from '../lib/track'
 import { computed, defineAsyncComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -151,7 +152,7 @@ async function share() {
     copied.value = true
     setTimeout(() => (copied.value = false), 2000)
   } catch {
-    window.prompt('請複製網址', url)
+    void showCopy(url, '請複製網址')
   }
 }
 </script>

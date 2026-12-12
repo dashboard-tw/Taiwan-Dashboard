@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { showCopy } from '../../lib/ask'
 import { track } from '../../lib/track'
 import { computed, ref } from 'vue'
 import { useDialogs } from '../../stores/dialog'
@@ -47,7 +48,7 @@ async function copy() {
     copied.value = true
     setTimeout(() => (copied.value = false), 2000)
   } catch {
-    window.prompt('請複製以下內嵌碼', code.value)
+    void showCopy(code.value, '請複製以下內嵌碼')
   }
 }
 </script>

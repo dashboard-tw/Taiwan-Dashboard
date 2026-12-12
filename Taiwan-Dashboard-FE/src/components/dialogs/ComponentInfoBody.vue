@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { showCopy } from '../../lib/ask'
 import { computed, ref, watch } from 'vue'
 import { API_BASE, dataPath, getComponent } from '../../api/client'
 import type { ComponentInfo } from '../../api/types'
@@ -98,7 +99,7 @@ async function cite() {
     cited.value = true
     setTimeout(() => (cited.value = false), 2000)
   } catch {
-    window.prompt('請複製以下文字', text)
+    void showCopy(text, '請複製以下文字')
   }
 }
 
