@@ -144,9 +144,20 @@ func (e authEnv) withKey(path, key string) *httptest.ResponseRecorder {
 }
 
 type clientsState struct {
-	Clients   []auth.APIClient `json:"clients"`
-	UsedToday auth.Usage       `json:"used_today"`
-	Usage     []auth.DayUsage  `json:"usage"`
+	Clients   []auth.APIClient    `json:"clients"`
+	UsedToday auth.Usage          `json:"used_today"`
+	Usage     []auth.DayUsage     `json:"usage"`
+	UsageLong []auth.DayUsage     `json:"usage_long"`
+	ByKey     []auth.KeyDayUsage  `json:"usage_by_key"`
+	MCP       []auth.ToolDayUsage `json:"mcp_usage"`
+}
+
+func keyTotals(st clientsState) map[int64]int {
+	out := map[int64]int{}
+	for _, u := range st.ByKey {
+		out[u.KeyID] += u.Requests
+	}
+	return out
 }
 
 func TestClientCredentialsLifecycle(t *testing.T) {
@@ -158,7 +169,7 @@ func TestClientCredentialsLifecycle(t *testing.T) {
 		t.Fatalf("B's survey: %d %s", w.Code, w.Body)
 	}
 
-	if st := decode[clientsState](t, e.send("GET", "/api/v1/me/api-clients", a, nil)); len(st.Clients) != 0 || len(st.Usage) != 30 {
+	if st := decode[clientsState](t, e.send("GET", "/api/v1/me/api-clients", a, nil)); len(st.Clients) != 0 || len(st.Usage) != 30 || len(st.UsageLong) != 91 {
 		t.Fatalf("before creating: %+v", st)
 	}
 	clientID, secret, id := e.newClient(t, a, "我的程式")
@@ -220,6 +231,9 @@ func TestClientCredentialsLifecycle(t *testing.T) {
 	if st := decode[clientsState](t, e.send("GET", "/api/v1/me/api-clients", a, nil)); len(st.Clients) != 2 || st.UsedToday.Requests != 4 || st.UsedToday.Bytes <= 0 {
 		t.Errorf("after use: %+v", st)
 	}
+	if totals := keyTotals(decode[clientsState](t, e.send("GET", "/api/v1/me/api-clients", a, nil))); len(totals) != 2 || totals[id] != 3 {
+		t.Errorf("usage by key = %v, want 2 keys with 3 requests on the first", totals)
+	}
 	e.newClient(t, a, "第三個")
 	if w := e.send("POST", "/api/v1/me/api-clients", a, map[string]any{"name": "第四個"}); w.Code != http.StatusConflict {
 		t.Errorf("fourth credential: %d, want 409", w.Code)
@@ -255,7 +269,7 @@ func TestClientCredentialsLifecycle(t *testing.T) {
 		t.Errorf("new secret: %d", w.Code)
 	}
 
-	if st := decode[clientsState](t, e.send("GET", "/api/v1/me/api-clients", b, nil)); len(st.Clients) != 0 || st.UsedToday.Requests != 0 {
+	if st := decode[clientsState](t, e.send("GET", "/api/v1/me/api-clients", b, nil)); len(st.Clients) != 0 || st.UsedToday.Requests != 0 || len(st.ByKey) != 0 || len(st.MCP) != 0 {
 		t.Errorf("user B sees %+v", st)
 	}
 	for _, r := range []struct{ method, path string }{
@@ -561,8 +575,24 @@ func TestAPISurvey(t *testing.T) {
 	w := e.send("GET", "/api/v1/admin/api-survey", admin, nil)
 	body := w.Body.String()
 	if w.Code != http.StatusOK || !strings.Contains(body, `"respondents":2`) ||
-		!strings.Contains(body, `{"value":"aqi","count":2,"active":1}`) || !strings.Contains(body, "論文分析") {
+		!strings.Contains(body, `{"value":"aqi","count":2,"active":1}`) {
 		t.Errorf("summary: %d %s", w.Code, body)
+	}
+	if w := e.send("GET", "/api/v1/admin/api-survey/notes", a, nil); w.Code != http.StatusForbidden {
+		t.Errorf("user reading survey notes: %d, want 403", w.Code)
+	}
+	notes := e.send("GET", "/api/v1/admin/api-survey/notes", admin, nil).Body.String()
+	if !strings.Contains(notes, "論文分析") || !strings.Contains(notes, `"total":`) || strings.Contains(notes, "user_id") {
+		t.Errorf("notes: %s", notes)
+	}
+	if n := e.send("GET", "/api/v1/admin/api-survey/notes?purpose=journalism", admin, nil).Body.String(); !strings.Contains(n, `"total":1`) || strings.Contains(n, `"research"`) {
+		t.Errorf("purpose filter: %s", n)
+	}
+	if n := e.send("GET", "/api/v1/admin/api-survey/notes?has=suggestion", admin, nil).Body.String(); !strings.Contains(n, `"total":0`) {
+		t.Errorf("suggestion filter: %s", n)
+	}
+	if w := e.send("GET", "/api/v1/admin/api-survey/notes?has=x", admin, nil); w.Code != http.StatusBadRequest {
+		t.Errorf("bad filter: %d, want 400", w.Code)
 	}
 	if strings.Contains(body, "user_id") || strings.Contains(body, "測試") {
 		t.Errorf("summary leaks who answered: %s", body)
