@@ -14,6 +14,8 @@ import (
 	"os"
 	"regexp"
 	"strconv"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,6 +26,17 @@ import (
 )
 
 func NewEmpty(t *testing.T) *sql.DB {
+	t.Helper()
+	return create(t, "")
+}
+
+// New 回傳已經跑完所有 migration 的資料庫，從範本複製
+func New(t *testing.T) *sql.DB {
+	t.Helper()
+	return create(t, template(t))
+}
+
+func create(t *testing.T, from string) *sql.DB {
 	t.Helper()
 	base := os.Getenv("TEST_DATABASE_URL")
 	if base == "" {
@@ -37,11 +50,22 @@ func NewEmpty(t *testing.T) *sql.DB {
 	t.Cleanup(func() { admin.Close() })
 
 	name := fmt.Sprintf("dtw_test_%d_%s", time.Now().Unix(), randomSuffix(t))
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	dropStale(ctx, admin, time.Now().Add(-staleAfter))
 	ensureReaderRole(t, ctx, admin)
-	if _, err := admin.ExecContext(ctx, `CREATE DATABASE "`+name+`"`); err != nil {
+	stmt := `CREATE DATABASE "` + name + `"`
+	if from != "" {
+		stmt += ` TEMPLATE "` + from + `"`
+	}
+	for i := 0; ; i++ {
+		_, err = admin.ExecContext(ctx, stmt)
+		if err == nil || i == 20 || !strings.Contains(err.Error(), "is being accessed by other users") {
+			break
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	if err != nil {
 		t.Fatalf("create test database: %v", err)
 	}
 
@@ -60,15 +84,102 @@ func NewEmpty(t *testing.T) *sql.DB {
 	return db
 }
 
-func New(t *testing.T) *sql.DB {
+var (
+	templateOnce sync.Once
+	templateName string
+	templateErr  error
+)
+
+// template 回傳跑完 migration 的範本資料庫名稱。migration 內容沒變就沿用，不同套件的測試共用同一個
+func template(t *testing.T) string {
 	t.Helper()
-	db := NewEmpty(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	if _, err := migrations.Up(ctx, db); err != nil {
-		t.Fatalf("migrate test database: %v", err)
+	base := os.Getenv("TEST_DATABASE_URL")
+	if base == "" {
+		t.Skip("TEST_DATABASE_URL not set")
 	}
-	return db
+	templateOnce.Do(func() { templateName, templateErr = buildTemplate(base) })
+	if templateErr != nil {
+		t.Fatalf("prepare template database: %v", templateErr)
+	}
+	return templateName
+}
+
+func buildTemplate(base string) (string, error) {
+	name := "dtw_tmpl_" + migrations.Fingerprint()[:16]
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	admin, err := sql.Open("pgx", base)
+	if err != nil {
+		return "", err
+	}
+	defer admin.Close()
+	conn, err := admin.Conn(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, `SELECT pg_advisory_lock(hashtext('dtw_test_template'))`); err != nil {
+		return "", err
+	}
+	defer conn.ExecContext(context.Background(), `SELECT pg_advisory_unlock(hashtext('dtw_test_template'))`)
+
+	var exists bool
+	if err := conn.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)`, name).Scan(&exists); err != nil {
+		return "", err
+	}
+	if !exists {
+		if _, err := conn.ExecContext(ctx, `
+			DO $$
+			BEGIN
+				IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '`+ReaderRole+`') THEN
+					CREATE ROLE `+ReaderRole+` NOLOGIN;
+				END IF;
+			EXCEPTION WHEN duplicate_object OR unique_violation THEN
+				NULL;
+			END
+			$$`); err != nil {
+			return "", err
+		}
+		building := name + "_building"
+		if _, err := conn.ExecContext(ctx, `DROP DATABASE IF EXISTS "`+building+`" WITH (FORCE)`); err != nil {
+			return "", err
+		}
+		if _, err := conn.ExecContext(ctx, `CREATE DATABASE "`+building+`"`); err != nil {
+			return "", err
+		}
+		db, err := sql.Open("pgx", withDatabaseURL(base, building))
+		if err != nil {
+			return "", err
+		}
+		_, err = migrations.Up(ctx, db)
+		db.Close()
+		if err != nil {
+			return "", fmt.Errorf("migrate: %w", err)
+		}
+		if _, err := conn.ExecContext(ctx, `ALTER DATABASE "`+building+`" RENAME TO "`+name+`"`); err != nil {
+			return "", err
+		}
+	}
+
+	rows, err := conn.QueryContext(ctx, `
+		SELECT d.datname FROM pg_database d
+		 WHERE d.datname LIKE 'dtw\_tmpl\_%' AND d.datname <> $1
+		   AND NOT EXISTS (SELECT 1 FROM pg_stat_activity a WHERE a.datname = d.datname)`, name)
+	if err == nil {
+		var old []string
+		for rows.Next() {
+			var n string
+			if rows.Scan(&n) == nil {
+				old = append(old, n)
+			}
+		}
+		rows.Close()
+		for _, n := range old {
+			_, _ = conn.ExecContext(ctx, `DROP DATABASE IF EXISTS "`+n+`"`)
+		}
+	}
+	return name, nil
 }
 
 const ReaderRole = "dashboard_reader"
@@ -208,6 +319,15 @@ func withDatabase(t *testing.T, base, name string) string {
 	u, err := url.Parse(base)
 	if err != nil {
 		t.Fatalf("parse TEST_DATABASE_URL: %v", err)
+	}
+	u.Path = "/" + name
+	return u.String()
+}
+
+func withDatabaseURL(base, name string) string {
+	u, err := url.Parse(base)
+	if err != nil {
+		return base
 	}
 	u.Path = "/" + name
 	return u.String()
