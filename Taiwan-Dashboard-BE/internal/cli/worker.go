@@ -458,6 +458,9 @@ func newWorkerCmd(version string) *cobra.Command {
 		Short: "Run the data pipelines on their schedules",
 		Long: "Run every data pipeline once at start-up, then on its schedule, until stopped with Ctrl+C.\n" +
 			"Use \"worker run <dataset>\" to run pipelines once, and \"worker list\" to see them.",
+		PersistentPreRun: func(*cobra.Command, []string) {
+			slog.SetDefault(slog.New(newLineHandler(os.Stderr)))
+		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := config.Load()
 			if err != nil {

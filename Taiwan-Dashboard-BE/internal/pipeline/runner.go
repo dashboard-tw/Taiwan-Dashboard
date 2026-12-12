@@ -107,7 +107,7 @@ func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 		return Result{}, fmt.Errorf("acquire lock: %w", err)
 	}
 	if !locked {
-		log.Warn("skipped: already running elsewhere")
+		log.Warn("略過，其他程序正在抓")
 		return Result{}, ErrAlreadyRunning
 	}
 	defer func() {
@@ -117,7 +117,7 @@ func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 	if sp, ok := p.(Spaced); ok && !r.IgnoreGap {
 		if err := r.checkGap(ctx, d.ID, sp.MinGap()); err != nil {
 			if errors.Is(err, ErrTooSoon) {
-				log.Warn("skipped: fetched too recently")
+				log.Warn("略過，剛抓過")
 			}
 			return Result{}, err
 		}
@@ -149,11 +149,10 @@ func (r *Runner) Run(ctx context.Context, p Pipeline) (Result, error) {
 	}
 
 	if runErr != nil {
-		log.Error("run failed", "error", runErr, "elapsed", elapsed)
+		log.Error("失敗     "+Elapsed(elapsed), "error", runErr)
 		return res, runErr
 	}
-	log.Info("run finished", "fetched", res.RowsFetched, "inserted", res.RowsInserted,
-		"warnings", len(res.Warnings), "observed", res.LastObservedAt.In(Taipei).Format(time.DateTime), "elapsed", elapsed)
+	log.Info(Summary(res, elapsed, r.Now()))
 	return res, nil
 }
 
