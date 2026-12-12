@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import {
   getReservoirs,
   updateReservoir,
@@ -76,6 +76,41 @@ const counts = computed(() => {
   }
 })
 
+const tiles = computed(() => [
+  {
+    key: 'all' as const,
+    label: '水庫',
+    icon: 'water_drop',
+    tone: '#5a9cf8',
+    value: list.value?.length ?? 0,
+    note: `主要水庫 ${(list.value ?? []).filter((r) => r.is_major).length} 座`,
+  },
+  {
+    key: 'no-county' as const,
+    label: '缺縣市',
+    icon: 'location_off',
+    tone: '#f0a43a',
+    value: counts.value.noCounty,
+    note: '點一下只看這些',
+  },
+  {
+    key: 'no-point' as const,
+    label: '缺座標',
+    icon: 'wrong_location',
+    tone: '#9b7cf0',
+    value: counts.value.noPoint,
+    note: '點一下只看這些',
+  },
+  {
+    key: 'odd' as const,
+    label: '容量待確認',
+    icon: 'help',
+    tone: '#ed5a5a',
+    value: counts.value.odd,
+    note: `沒有容量或蓄水率超過 ${OVERFULL}%`,
+  },
+])
+
 const shown = computed(() =>
   (list.value ?? []).filter((r) => {
     if (filter.value === 'no-county' && r.county_code) return false
@@ -88,8 +123,12 @@ const shown = computed(() =>
 
 const selected = computed(() => list.value?.find((r) => r.id === selectedId.value) ?? null)
 
+const editorEl = ref<HTMLElement>()
 function select(r: ReservoirRef) {
   selectedId.value = r.id
+  if (matchMedia('(max-width: 75em)').matches) {
+    void nextTick(() => editorEl.value?.scrollIntoView({ block: 'start' }))
+  }
   message.value = null
   form.value = {
     name: r.name,
@@ -186,6 +225,26 @@ function clearPoint() {
     </h1>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
 
+    <div class="grid">
+      <button
+        v-for="t in tiles"
+        :key="t.key"
+        type="button"
+        class="stat s3 pick"
+        :class="{ on: filter === t.key }"
+        :style="{ '--tone': t.tone }"
+        :aria-pressed="filter === t.key"
+        @click="filter = t.key"
+      >
+        <span class="stat-label"
+          ><span class="chip mi" aria-hidden="true">{{ t.icon }}</span
+          >{{ t.label }}</span
+        >
+        <span class="stat-value">{{ list ? t.value : '—' }}<small>座</small></span>
+        <span class="stat-note">{{ t.note }}</span>
+      </button>
+    </div>
+
     <div class="layout">
       <section class="card block list">
         <div class="filters">
@@ -258,14 +317,14 @@ function clearPoint() {
         </table>
       </section>
 
-      <section class="card block editor">
+      <section ref="editorEl" class="card block editor">
         <template v-if="form && selected">
           <h2>
             {{ selected.name }}<span class="muted">{{ selected.id }}</span>
           </h2>
-          <div class="grid">
+          <div class="form-grid">
             <label class="field">
-              <span>名稱</span>
+              <span>名稱<span class="req-mark" aria-hidden="true">*</span></span>
               <input v-model="form.name" class="input" maxlength="50" />
             </label>
             <label class="field">
@@ -276,7 +335,14 @@ function clearPoint() {
               </select>
             </label>
             <label class="field">
-              <span>有效容量（萬立方公尺）</span>
+              <span
+                >有效容量（萬立方公尺）<span
+                  v-if="form.capacity_locked"
+                  class="req-mark"
+                  aria-hidden="true"
+                  >*</span
+                ></span
+              >
               <input
                 class="input"
                 inputmode="decimal"
@@ -326,7 +392,7 @@ function clearPoint() {
             }}</span>
             <button
               type="button"
-              class="btn"
+              class="btn warn"
               :disabled="!dirty || saving"
               @click="select(selected)"
             >
@@ -337,13 +403,22 @@ function clearPoint() {
             </button>
           </div>
         </template>
-        <p v-else class="muted empty">從左邊選一座水庫。</p>
+        <p v-else class="muted empty">從清單選一座水庫。</p>
       </section>
     </div>
   </div>
 </template>
 
 <style scoped>
+.pick {
+  border: 1px solid transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pick.on {
+  border-color: var(--tone);
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -370,7 +445,7 @@ function clearPoint() {
   gap: 0.5rem;
   margin: 0;
 }
-.grid {
+.form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem 1rem;
@@ -427,5 +502,30 @@ function clearPoint() {
 .hint {
   margin: -0.25rem 0 0.75rem;
   font-size: var(--font-s);
+}
+@media (max-width: 75em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list {
+    max-height: none;
+  }
+  .editor {
+    position: static;
+    order: -1;
+    scroll-margin-top: calc(var(--header-h) + 1rem);
+  }
+  .editor:not(:has(.form-grid)) {
+    display: none;
+  }
+}
+@media (max-width: 47.4375em) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 </style>
