@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -61,7 +62,7 @@ func registerImages(g *gin.RouterGroup, dir string, fallback *url.URL) {
 	}
 	g.GET("/images/:product/:file", allowParams(), func(c *gin.Context) {
 		product, file := c.Param("product"), c.Param("file")
-		if !validImage(product, file) {
+		if !validImage(product, file) || strings.Contains(product, "..") || strings.Contains(file, "..") {
 			c.Header("Cache-Control", "no-store")
 			writeError(c, http.StatusNotFound, "not_found", "找不到這張影像")
 			return
