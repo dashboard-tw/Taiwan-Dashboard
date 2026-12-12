@@ -526,4 +526,9 @@ function freq(c: ComponentInfo) {
     max-height: 35%;
   }
 }
+@media (max-width: 44.9375em) {
+  .side {
+    padding-bottom: 4.5rem;
+  }
+}
 </style>

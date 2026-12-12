@@ -79,12 +79,21 @@ function click() {
 .short {
   display: none;
 }
+@media (max-width: 44.9375em) {
+  .refresh-clock {
+    right: auto;
+    left: 8px;
+  }
+  .refresh-clock.raised {
+    bottom: calc(1.75rem + env(safe-area-inset-bottom));
+  }
+}
 @media (max-width: 40em) {
   .refresh-clock {
-    right: 8px;
     bottom: 8px;
     padding: 1px 8px;
   }
+
   .long {
     display: none;
   }
