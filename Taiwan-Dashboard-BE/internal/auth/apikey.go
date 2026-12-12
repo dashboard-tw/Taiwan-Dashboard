@@ -401,13 +401,29 @@ type DayUsage struct {
 	Day      string `json:"day"`
 	Requests int    `json:"requests"`
 	Bytes    int64  `json:"bytes"`
+	Rejected int    `json:"rejected"`
+}
+
+type KeyDayUsage struct {
+	KeyID    int64  `json:"key_id"`
+	Day      string `json:"day"`
+	Requests int    `json:"requests"`
+	Bytes    int64  `json:"bytes"`
+	Rejected int    `json:"rejected"`
+}
+
+type ToolDayUsage struct {
+	Tool  string `json:"tool"`
+	Day   string `json:"day"`
+	Calls int    `json:"calls"`
 }
 
 func (s *Store) APIKeyUsage(ctx context.Context, userID int64, days int) ([]DayUsage, error) {
 	out := []DayUsage{}
 	err := db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, `
-			SELECT to_char(d, 'YYYY-MM-DD'), coalesce(sum(u.requests), 0)::int, coalesce(sum(u.bytes), 0)::bigint
+			SELECT to_char(d, 'YYYY-MM-DD'), coalesce(sum(u.requests), 0)::int, coalesce(sum(u.bytes), 0)::bigint,
+			       coalesce(sum(u.rejected), 0)::int
 			  FROM generate_series($1::date - ($2::int - 1), $1::date, interval '1 day') d
 			  LEFT JOIN app.api_usage_daily u ON u.day = d::date
 			 GROUP BY d ORDER BY d`, s.taipeiDay(), days)
@@ -417,7 +433,69 @@ func (s *Store) APIKeyUsage(ctx context.Context, userID int64, days int) ([]DayU
 		defer rows.Close()
 		for rows.Next() {
 			var u DayUsage
-			if err := rows.Scan(&u.Day, &u.Requests, &u.Bytes); err != nil {
+			if err := rows.Scan(&u.Day, &u.Requests, &u.Bytes, &u.Rejected); err != nil {
+				return err
+			}
+			out = append(out, u)
+		}
+		return rows.Err()
+	})
+	return out, err
+}
+
+// APIKeyUsageByKey returns the daily usage of each key over the last days days.
+func (s *Store) APIKeyUsageByKey(ctx context.Context, userID int64, days int) ([]KeyDayUsage, error) {
+	out := []KeyDayUsage{}
+	err := db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, `
+			SELECT u.api_key_id, to_char(u.day, 'YYYY-MM-DD'), u.requests, u.bytes, u.rejected
+			  FROM app.api_usage_daily u JOIN app.api_key k ON k.id = u.api_key_id
+			 WHERE k.user_id = $1 AND u.day > $2::date - $3::int
+			 ORDER BY u.day, u.api_key_id`, userID, s.taipeiDay(), days)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var u KeyDayUsage
+			if err := rows.Scan(&u.KeyID, &u.Day, &u.Requests, &u.Bytes, &u.Rejected); err != nil {
+				return err
+			}
+			out = append(out, u)
+		}
+		return rows.Err()
+	})
+	return out, err
+}
+
+// PreviousRequests sums the requests of the days days before the last days days.
+func (s *Store) PreviousRequests(ctx context.Context, userID int64, days int) (int, error) {
+	var n int
+	err := db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
+		return tx.QueryRowContext(ctx, `
+			SELECT coalesce(sum(u.requests), 0)::int
+			  FROM app.api_usage_daily u JOIN app.api_key k ON k.id = u.api_key_id
+			 WHERE k.user_id = $1 AND u.day <= $2::date - $3::int AND u.day > $2::date - 2 * $3::int`,
+			userID, s.taipeiDay(), days).Scan(&n)
+	})
+	return n, err
+}
+
+// MCPUsage returns the daily calls of each MCP tool over the last days days.
+func (s *Store) MCPUsage(ctx context.Context, userID int64, days int) ([]ToolDayUsage, error) {
+	out := []ToolDayUsage{}
+	err := db.AsUser(ctx, s.DB, userID, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, `
+			SELECT tool, to_char(day, 'YYYY-MM-DD'), calls FROM app.mcp_usage_daily
+			 WHERE user_id = $1 AND day > $2::date - $3::int ORDER BY day, tool`,
+			userID, s.taipeiDay(), days)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var u ToolDayUsage
+			if err := rows.Scan(&u.Tool, &u.Day, &u.Calls); err != nil {
 				return err
 			}
 			out = append(out, u)
