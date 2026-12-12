@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
-withDefaults(defineProps<{ perDay: number; perMinute: number; mbPerDay?: number }>(), {
-  mbPerDay: 300,
-})
+import { API_LIMITS } from '../lib/apiLimits'
+
+const { free, partner, maxClients } = API_LIMITS
 </script>
 
 <template>
@@ -30,15 +30,17 @@ withDefaults(defineProps<{ perDay: number; perMinute: number; mbPerDay?: number 
     <h3>二、使用額度</h3>
     <ul>
       <li>
-        每個帳號最多 3 組憑證，額度以帳號計算，所有憑證共用：每天 {{ perDay }} 次、{{ mbPerDay }} MB
-        流量，每分鐘 {{ perMinute }} 次，每天午夜歸零。超過上限會回應 <code>429</code>。
+        每個帳號最多 {{ maxClients }} 組憑證，額度以帳號計算，所有憑證共用：每天
+        {{ free.perDay.toLocaleString() }} 次、{{ free.mbPerDay }} MB 流量，每分鐘
+        {{ free.perMinute }} 次，每天午夜歸零。超過上限會回應 <code>429</code>。
       </li>
       <li>流量以回應內容的大小計算。資料沒變的 <code>304</code> 回應也算一次。</li>
       <li>請自行快取結果。需要長期歷史資料，請改用每月的大量下載。</li>
       <li>不得以多個帳號或其他方式規避額度。</li>
       <li>
-        如需獲取更多的使用次數與流量的話可以參考申請應用活化，經我方審核通過後除展示以外也可以獲取更多的使用額度與流量。請見<RouterLink
-          to="/me/showcase"
+        需要更多額度，可以申請應用活化。審核通過後，額度提高到每天
+        {{ partner.perDay.toLocaleString() }} 次、{{ partner.mbPerDay.toLocaleString() }} MB
+        流量，每分鐘 {{ partner.perMinute }} 次。請見<RouterLink to="/me/showcase"
           >申請應用活化</RouterLink
         >。
       </li>

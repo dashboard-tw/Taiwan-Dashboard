@@ -179,7 +179,10 @@ const TOC = [
           二、您違反本條款時，本站得不經通知停用您的 API
           憑證或帳號。情節輕微者，本站會先通知您改善。
         </p>
-        <p>三、您可以隨時在<RouterLink to="/me">我的帳號</RouterLink>刪除帳號，終止使用本服務。</p>
+        <p>
+          三、您可以隨時在<RouterLink to="/me/settings">帳號設定</RouterLink
+          >刪除帳號，終止使用本服務。
+        </p>
         <p>四、本站決定停止營運時，會在網站公告，並盡可能提前通知。</p>
 
         <h2 id="t13">第十三條　第三方服務與連結</h2>
@@ -226,7 +229,7 @@ const TOC = [
         </ul>
 
         <h2 id="api">附件　開放資料 API 使用規範</h2>
-        <ApiTerms :per-day="600" :per-minute="30" :mb-per-day="300" />
+        <ApiTerms />
       </div>
     </DocLayout>
   </div>

@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { API_LIMITS } from '../lib/apiLimits'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { getCatalog, type Catalog, type CatalogDataset } from '../api/catalog'
@@ -39,10 +40,9 @@ onMounted(load)
 
 const origin = typeof window === 'undefined' ? 'https://dashboard.tw' : window.location.origin
 const apiBase = `${origin}/api/v1`
-const PER_DAY = 600
-const PER_MINUTE = 30
-const MB_PER_DAY = 300
-const PARTNER_PER_DAY = 3000
+const { maxClients: MAX_CLIENTS, tokenHours: TOKEN_HOURS } = API_LIMITS
+const { perDay: PER_DAY, perMinute: PER_MINUTE, mbPerDay: MB_PER_DAY } = API_LIMITS.free
+const PARTNER_PER_DAY = API_LIMITS.partner.perDay
 const SAMPLES_URL = 'https://github.com/dashboard-tw/SampleCode'
 
 const SDKS = [
@@ -262,7 +262,7 @@ const tokenRes = await fetch("${apiBase}/auth/token", {
 })
 const { access_token } = await tokenRes.json()
 
-// 2. 帶著 token 呼叫 API（token 有效 24 小時，請重複使用）
+// 2. 帶著 token 呼叫 API（token 有效 ${TOKEN_HOURS} 小時，請重複使用）
 const res = await fetch("${apiBase}/datasets/aqi_obs/latest?county=63000", {
   headers: { Authorization: \`Bearer \${access_token}\` },
 })
@@ -280,7 +280,7 @@ token = requests.post(
     },
 ).json()["access_token"]
 
-# 2. 帶著 token 呼叫 API（token 有效 24 小時，請重複使用）
+# 2. 帶著 token 呼叫 API（token 有效 ${TOKEN_HOURS} 小時，請重複使用）
 res = requests.get(
     "${apiBase}/datasets/aqi_obs/latest",
     params={"county": "63000"},
@@ -393,7 +393,7 @@ const HEADERS = [
           <button type="button" class="icon-btn" aria-label="切換深淺色" @click="cycleTheme">
             <span class="mi" aria-hidden="true">{{ themeIcon }}</span>
           </button>
-          <RouterLink :to="auth.me ? '/me/api-key' : '/login?redirect=/me/api-key'" class="cta">
+          <RouterLink :to="auth.me ? '/me/api/keys' : '/login?redirect=/me/api/keys'" class="cta">
             {{ auth.me ? '我的 API 憑證' : '申請 API 憑證' }}
           </RouterLink>
         </nav>
@@ -525,7 +525,7 @@ const HEADERS = [
                   <h3>建立 API 憑證</h3>
                   <p>
                     登入後到
-                    <RouterLink :to="auth.me ? '/me/api-key' : '/login?redirect=/me/api-key'"
+                    <RouterLink :to="auth.me ? '/me/api/keys' : '/login?redirect=/me/api/keys'"
                       >我的 API 憑證</RouterLink
                     >
                     免費申請。Client Secret 只會顯示一次，請妥善保存。
@@ -605,8 +605,9 @@ const HEADERS = [
           <section class="sec">
             <h2>取得 Access Token</h2>
             <p class="sec-lead">
-              每個帳號最多 3 組憑證，額度共用。建立、停用或刪除憑證時會寄信通知。token 有效 24
-              小時，請重複使用，過期再重新取得。 參數與回應見
+              每個帳號最多
+              {{ MAX_CLIENTS }} 組憑證，額度共用。建立、停用或刪除憑證時會寄信通知。token 有效
+              {{ TOKEN_HOURS }} 小時，請重複使用，過期再重新取得。 參數與回應見
               <RouterLink to="/developers/endpoints/token">取得 Access Token</RouterLink>。
             </p>
           </section>
@@ -685,7 +686,7 @@ const HEADERS = [
                 </p>
                 <p class="sec-lead">
                   已授權的工具可以在
-                  <RouterLink to="/me/devices">登入裝置</RouterLink>
+                  <RouterLink to="/me/ai-tools">AI 工具</RouterLink>
                   查看或取消。不支援登入授權的工具，可改帶 API 憑證。
                 </p>
               </div>
