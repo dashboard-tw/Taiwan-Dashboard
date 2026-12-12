@@ -5,10 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { ask } from '../../lib/ask'
 import { ref } from 'vue'
 import { updateFeedbackReply } from '../../api/admin'
 import { ApiError } from '../../api/client'
 import type { FeedbackReply } from '../../api/feedback'
+import { useFieldErrors } from '../../composables/useFieldErrors'
+import FieldError from '../FieldError.vue'
 
 const props = defineProps<{ id: number; reply: FeedbackReply; floor: number }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -18,14 +21,21 @@ const draft = ref('')
 const busy = ref(false)
 const error = ref('')
 
+const fields = useFieldErrors()
+const key = `fb-edit-${props.reply.id}`
+
 function edit() {
+  fields.clear()
   draft.value = props.reply.body
   editing.value = true
 }
 
 async function run(change: { body?: string; hidden?: boolean }) {
   if (busy.value) return
-  if (change.hidden && !confirm(`確定要隱藏 ${props.floor} 樓的回覆嗎？`)) return
+  if (change.body !== undefined && !fields.check([[key, !!change.body.trim(), '請填寫回覆內容']]))
+    return
+  if (change.hidden && !(await ask({ title: `隱藏 ${props.floor} 樓的回覆？`, confirm: '隱藏' })))
+    return
   busy.value = true
   error.value = ''
   try {
@@ -42,7 +52,7 @@ async function run(change: { body?: string; hidden?: boolean }) {
 
 <template>
   <div class="reply-tools">
-    <form v-if="editing" class="edit" @submit.prevent="run({ body: draft })">
+    <form v-if="editing" class="edit" novalidate @submit.prevent="run({ body: draft })">
       <label :for="`fb-edit-${reply.id}`" class="visually-hidden">編輯 {{ floor }} 樓回覆</label>
       <textarea
         :id="`fb-edit-${reply.id}`"
@@ -50,8 +60,11 @@ async function run(change: { body?: string; hidden?: boolean }) {
         class="input"
         rows="4"
         maxlength="1000"
-        required
+        :data-field="key"
+        :aria-invalid="!!fields.errors[key]"
+        @input="fields.clear(key)"
       ></textarea>
+      <FieldError :message="fields.errors[key]" />
       <div class="row">
         <button type="submit" class="btn-plain" :disabled="busy">儲存</button>
         <button type="button" class="btn-plain" @click="editing = false">取消</button>

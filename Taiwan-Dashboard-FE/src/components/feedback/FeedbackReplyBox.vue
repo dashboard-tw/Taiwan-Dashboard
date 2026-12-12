@@ -8,6 +8,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { onMounted, ref } from 'vue'
 import { createFeedbackReply, getReplySignature, setReplySignature } from '../../api/admin'
 import { ApiError } from '../../api/client'
+import { useFieldErrors } from '../../composables/useFieldErrors'
+import FieldError from '../FieldError.vue'
 
 const props = defineProps<{ id: number }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -30,8 +32,11 @@ onMounted(async () => {
   }
 })
 
+const fields = useFieldErrors()
+
 async function send() {
   if (busy.value) return
+  if (!fields.check([['fb-reply', !!body.value.trim(), '請填寫回覆內容']])) return
   busy.value = true
   error.value = ''
   try {
@@ -62,17 +67,22 @@ async function saveSig() {
 </script>
 
 <template>
-  <form class="reply-form" @submit.prevent="send">
-    <label for="fb-reply" class="label">回覆</label>
+  <form class="reply-form" novalidate @submit.prevent="send">
+    <label for="fb-reply" class="label"
+      >回覆<span class="req-mark" aria-hidden="true">*</span></label
+    >
     <textarea
       id="fb-reply"
       v-model="body"
       class="input"
       rows="4"
       maxlength="1000"
-      required
       aria-describedby="fb-reply-hint"
+      data-field="fb-reply"
+      :aria-invalid="!!fields.errors['fb-reply']"
+      @input="fields.clear('fb-reply')"
     ></textarea>
+    <FieldError :message="fields.errors['fb-reply']" />
     <p id="fb-reply-hint" class="hint">送出後會公開，並寄信給提出者。</p>
     <div v-if="editingSig" class="sig">
       <label for="fb-sig">署名</label>
