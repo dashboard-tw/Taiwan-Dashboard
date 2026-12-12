@@ -43,4 +43,24 @@ describe('highlight', () => {
     expect(detectLang('# 產生型別\nnpx dashboard-tw types')).toBe('shell')
     expect(detectLang('claude mcp add --transport http dashboard-tw https://x')).toBe('shell')
   })
+
+  it('colors HTML tags, attributes and values', () => {
+    const code = '<a href="https://x" title="A&#10;B">\n  <img src="y" />\n</a>'
+    expect(detectLang(code)).toBe('html')
+    const out = highlight(code, 'html')
+    expect(out).toContain('<span class="tok-k">&lt;a</span>')
+    expect(out).toContain('<span class="tok-p">href</span>')
+    expect(out).toContain('<span class="tok-s">"https://x"</span>')
+    expect(
+      out
+        .replace(/<[^>]+>/g, '')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&'),
+    ).toBe(code)
+  })
+
+  it('detects Markdown badges', () => {
+    expect(detectLang('[![a](https://x/b.svg)](https://x/)')).toBe('markdown')
+  })
 })

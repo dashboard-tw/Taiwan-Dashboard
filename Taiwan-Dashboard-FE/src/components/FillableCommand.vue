@@ -5,7 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <script setup lang="ts">
+import { showCopy } from '../lib/ask'
 import { computed, nextTick, ref } from 'vue'
+import { highlight } from '../lib/highlight'
 
 export type CommandPart = string | { key: string; placeholder: string }
 
@@ -44,7 +46,7 @@ async function copy() {
     copied.value = true
     setTimeout(() => (copied.value = false), 1500)
   } catch {
-    window.prompt('請複製', text.value)
+    void showCopy(text.value, '請複製')
   }
 }
 </script>
@@ -52,8 +54,10 @@ async function copy() {
 <template>
   <div class="cmd">
     <code class="example"
-      ><template v-for="(p, i) in parts" :key="i"
-        ><template v-if="typeof p === 'string'">{{ p }}</template
+      ><!-- eslint-disable vue/no-v-html -- highlight() 已跳脫所有內容 --><template
+        v-for="(p, i) in parts"
+        :key="i"
+        ><span v-if="typeof p === 'string'" v-html="highlight(p, 'shell')"></span
         ><input
           v-else-if="editing === p.key"
           ref="inputs"
@@ -75,7 +79,8 @@ async function copy() {
           @click="edit(p.key)"
           v-text="shown(p)"
         ></button></template
-    ></code>
+      ><!-- eslint-enable vue/no-v-html --></code
+    >
     <button type="button" class="copy" :aria-label="copied ? '已複製' : '複製指令'" @click="copy">
       <span class="mi" aria-hidden="true">{{ copied ? 'check' : 'content_copy' }}</span>
     </button>
@@ -88,27 +93,32 @@ async function copy() {
 }
 .example {
   display: block;
-  padding: 6px 2.5rem 6px 10px;
+  padding: 0.875rem 3rem 0.875rem 1rem;
   border-radius: var(--radius);
   background: var(--bg);
+  line-height: 1.75;
   white-space: pre-wrap;
   word-break: break-all;
 }
 .slot,
 .slot-input {
-  margin: 0 1px;
-  padding: 1px 5px;
+  margin: 0;
+  padding: 0 4px;
   border: 0;
   border-radius: 4px;
   background: var(--accent-soft);
   color: var(--accent);
   font: inherit;
-  line-height: 1.4;
+  line-height: inherit;
   vertical-align: baseline;
   cursor: pointer;
 }
 .slot.filled {
+  padding: 0;
+  background: none;
   color: var(--text-primary);
+  text-decoration: underline dotted var(--text-muted);
+  text-underline-offset: 4px;
 }
 .slot:hover,
 .slot-input {
@@ -122,8 +132,8 @@ async function copy() {
 }
 .copy {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 0.5rem;
+  right: 0.5rem;
   display: grid;
   place-items: center;
   width: 1.9rem;

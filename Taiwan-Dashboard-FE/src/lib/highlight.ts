@@ -2,7 +2,7 @@
 // Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-export type Lang = 'shell' | 'json' | 'python' | 'js' | 'text'
+export type Lang = 'shell' | 'json' | 'python' | 'js' | 'html' | 'markdown' | 'text'
 
 const KEYWORDS: Record<Lang, string[]> = {
   shell: ['curl', 'npx', 'npm', 'claude'],
@@ -36,12 +36,29 @@ const KEYWORDS: Record<Lang, string[]> = {
     'null',
     'console',
   ],
+  html: [],
+  markdown: [],
   text: [],
 }
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 function pattern(lang: Lang): RegExp {
+  if (lang === 'html') {
+    return new RegExp(
+      [
+        '(?<c><!--[\\s\\S]*?-->)',
+        '(?<k></?[A-Za-z][\\w-]*|/?>)',
+        '(?<p>(?<=\\s)[A-Za-z_:][\\w:.-]*(?==))',
+        '(?<s>"[^"]*"|\'[^\']*\')',
+        '(?<n>&#?\\w+;)',
+      ].join('|'),
+      'g',
+    )
+  }
+  if (lang === 'markdown') {
+    return new RegExp('(?<k>!?\\[[^\\]\\n]*\\](?=\\())|(?<p>\\([^)\\n]*\\))', 'g')
+  }
   const parts: string[] = []
   if (lang === 'shell' || lang === 'python') parts.push('(?<c>#[^\\n]*)')
   if (lang === 'js') parts.push('(?<c>\\/\\/[^\\n]*)')
@@ -89,7 +106,11 @@ export function detectLang(code: string, tab?: string): Lang {
   if (t === 'python') return 'python'
   if (t === 'javascript') return 'js'
   if (t === 'json') return 'json'
+  if (t === 'html') return 'html'
+  if (t === 'markdown') return 'markdown'
   const s = code.trimStart()
+  if (s.startsWith('<')) return 'html'
+  if (/^\[?!\[/.test(s)) return 'markdown'
   if (s.startsWith('{') || s.startsWith('[')) return 'json'
   if (/^(#|curl\b|npx\b|npm\b|claude\b)/m.test(s)) return 'shell'
   if (/^\s*(?:import |export |const |let |await |\/\/)/m.test(s)) return 'js'

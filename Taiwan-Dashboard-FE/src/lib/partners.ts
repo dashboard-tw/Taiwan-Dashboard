@@ -79,10 +79,10 @@ export function badgeSnippet(code: string, kind: BadgeKind, popup: boolean, name
   const href = `https://dashboard.tw/partners/badge/${code}`
   const title = `這是臺灣儀表板的合作夥伴${name ? `：${name}` : ''}&#10;合作類別：${badgeLabel(kind)}&#10;點徽章查看認證內容`
   const open = popup
-    ? `\n   onclick="window.open(this.href,'dtw-badge','width=480,height=640');return false;"`
-    : ' target="_blank"'
+    ? `onclick="window.open(this.href,'dtw-badge','width=480,height=640');return false;"`
+    : 'target="_blank"'
   return (
-    `<a href="${href}" title="${title}"${open}>\n` +
+    `<a href="${href}"\n   title="${title}"\n   ${open}>\n` +
     `  <img src="(你下載的徽章位置)" width="180" height="28" alt="${badgeLabel(kind)}｜臺灣儀表板" />\n` +
     `</a>`
   )
