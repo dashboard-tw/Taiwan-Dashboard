@@ -65,7 +65,7 @@ type Query struct {
 }
 
 func (c *Component) Scopes() []string {
-	var s []string
+	s := []string{}
 	for _, scope := range []string{"national", "county"} {
 		if c.Queries[scope] != nil {
 			s = append(s, scope)
