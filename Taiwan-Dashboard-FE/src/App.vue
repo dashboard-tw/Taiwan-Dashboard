@@ -11,6 +11,8 @@ import SiteFooter from './components/layout/SiteFooter.vue'
 import SiteHeader from './components/layout/SiteHeader.vue'
 import AlertMarquee from './components/layout/AlertMarquee.vue'
 import RefreshClock from './components/layout/RefreshClock.vue'
+import ModeFab from './components/layout/ModeFab.vue'
+import { useViewMode } from './composables/useViewMode'
 import { restartCountdown } from './composables/useRefreshClock'
 import { refreshMs } from './lib/topics'
 import SiteSidebar from './components/layout/SiteSidebar.vue'
@@ -19,11 +21,13 @@ import DownloadDialog from './components/dialogs/DownloadDialog.vue'
 import EmbedDialog from './components/dialogs/EmbedDialog.vue'
 import IntroDialog from './components/dialogs/IntroDialog.vue'
 import LoginDialog from './components/dialogs/LoginDialog.vue'
+import AskDialog from './components/dialogs/AskDialog.vue'
 import { useDialogs } from './stores/dialog'
 import { useMediaQuery } from './composables/useMediaQuery'
 import { prefetchDashboards } from './api/client'
 
 const route = useRoute()
+const { onDashboard } = useViewMode()
 const bare = computed(() => route.meta.bare === true)
 const standalone = computed(() => route.meta.standalone === true)
 
@@ -76,6 +80,7 @@ watch(
 <template>
   <LoginDialog v-if="!route.path.startsWith('/embed/')" />
   <IntroDialog v-if="!bare" />
+  <AskDialog />
   <RouterView v-if="bare" />
   <template v-else>
     <a class="skip" href="#main">跳到主要內容</a>
@@ -95,13 +100,14 @@ watch(
         @close="drawerOpen = false"
       />
       <div class="content">
-        <main id="main" tabindex="-1">
+        <main id="main" tabindex="-1" :class="{ 'has-fab': onDashboard }">
           <RouterView />
         </main>
         <SiteFooter v-if="!route.path.endsWith('/map') && !route.meta.docs" />
       </div>
     </div>
     <RefreshClock :raised="route.path.endsWith('/map')" />
+    <ModeFab />
     <ComponentInfoDialog />
     <DownloadDialog />
     <EmbedDialog />
@@ -122,5 +128,10 @@ watch(
 }
 .content > main {
   flex: 1 0 auto;
+}
+@media (max-width: 44.9375em) {
+  .content > main.has-fab {
+    padding-bottom: 4rem;
+  }
 }
 </style>
