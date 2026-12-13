@@ -284,9 +284,9 @@ func isMetadataURL(id string) bool {
 }
 
 // metadataHosts 是可以用網址當 client_id 的網域。其他網址不會去抓
-var metadataHosts = []string{"claude.ai", "antigravity.google"}
+var metadataHosts = []string{"claude.ai", "antigravity.google", "chatgpt.com"}
 
-var metadataBrands = map[string]string{"claude.ai": "claude", "antigravity.google": "antigravity"}
+var metadataBrands = map[string]string{"claude.ai": "claude", "antigravity.google": "antigravity", "chatgpt.com": "chatgpt"}
 
 // redirectBrands 用註冊的導向網址認工具。授權碼只會送到這些網址，改名稱冒充不了
 var redirectBrands = []struct {
@@ -471,6 +471,7 @@ func fetchClientDoc(ctx context.Context, hc *http.Client, id string) (*auth.OAut
 		ClientURI    string   `json:"client_uri"`
 		RedirectURIs []string `json:"redirect_uris"`
 		AuthMethod   string   `json:"token_endpoint_auth_method"`
+		AuthMethods  []string `json:"token_endpoint_auth_methods_supported"`
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&doc); err != nil {
 		return nil, err
@@ -478,7 +479,7 @@ func fetchClientDoc(ctx context.Context, hc *http.Client, id string) (*auth.OAut
 	if doc.ClientID != id {
 		return nil, errors.New("client_id does not match the document URL")
 	}
-	if doc.AuthMethod != "" && doc.AuthMethod != "none" {
+	if doc.AuthMethod != "" && doc.AuthMethod != "none" && !slices.Contains(doc.AuthMethods, "none") {
 		return nil, errors.New("only public clients are supported")
 	}
 	if len(doc.RedirectURIs) == 0 || len(doc.RedirectURIs) > 10 {

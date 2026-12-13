@@ -15,6 +15,7 @@ func TestVerifiedBrand(t *testing.T) {
 	}{
 		{"https://claude.ai/oauth/mcp-oauth-client-metadata", true, nil, "claude"},
 		{"https://antigravity.google/oauth/client-metadata.json", true, nil, "antigravity"},
+		{"https://chatgpt.com/oauth/client.json", true, nil, "chatgpt"},
 		{"https://evil.example/claude.ai", true, nil, ""},
 		{"https://claude.ai/oauth/mcp-oauth-client-metadata", false, []string{"https://evil.example/cb"}, ""},
 		{"dcr-1", false, []string{"https://chatgpt.com/connector_platform_oauth_redirect"}, "chatgpt"},

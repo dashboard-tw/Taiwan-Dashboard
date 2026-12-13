@@ -89,6 +89,14 @@ func TestClientMetadataDocument(t *testing.T) {
 	if c, err := fetchClientDoc(context.Background(), ts.Client(), id); err != nil || c.Name != "127.0.0.1" {
 		t.Errorf("reserved name: doc = %+v, %v", c, err)
 	}
+	body = fmt.Sprintf(`{"client_id":%q,"redirect_uris":["http://127.0.0.1/cb"],"token_endpoint_auth_method":"private_key_jwt","token_endpoint_auth_methods_supported":["none","private_key_jwt"]}`, id)
+	if c, err := fetchClientDoc(context.Background(), ts.Client(), id); err != nil || c.AuthMethod != "none" {
+		t.Errorf("public fallback: doc = %+v, %v", c, err)
+	}
+	body = fmt.Sprintf(`{"client_id":%q,"redirect_uris":["http://127.0.0.1/cb"],"token_endpoint_auth_method":"private_key_jwt"}`, id)
+	if _, err := fetchClientDoc(context.Background(), ts.Client(), id); err == nil {
+		t.Error("a confidential-only client was accepted")
+	}
 	body = `{"client_id":"https://evil.example/x","redirect_uris":["http://127.0.0.1/cb"]}`
 	if _, err := fetchClientDoc(context.Background(), ts.Client(), id); err == nil {
 		t.Error("a mismatched client_id was accepted")
@@ -107,6 +115,7 @@ func TestMetadataURLRules(t *testing.T) {
 		"https://claude.ai/oauth/mcp-oauth-client-metadata":     true,
 		"https://claude.ai:443/oauth/mcp-oauth-client-metadata": true,
 		"https://antigravity.google/oauth/client-metadata.json": true,
+		"https://chatgpt.com/oauth/client.json":                 true,
 		"https://app.example/oauth/client.json":                 false,
 		"https://webhook.site/abc/md.json":                      false,
 		"https://claude.ai.evil.example/client.json":            false,
