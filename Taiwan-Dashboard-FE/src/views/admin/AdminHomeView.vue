@@ -232,7 +232,7 @@ function time(iso: string | null) {
                 >
               </li>
               <li>
-                <span class="chip mi tone-3" aria-hidden="true">shield_person</span>
+                <span class="chip mi tone-3" aria-hidden="true">admin_panel_settings</span>
                 <span
                   ><span class="muted small">管理員 / 停用</span
                   ><strong>{{ data.users.admins }} / {{ data.users.disabled }}</strong></span

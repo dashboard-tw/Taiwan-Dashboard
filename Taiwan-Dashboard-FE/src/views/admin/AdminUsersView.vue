@@ -350,7 +350,7 @@ function mb(bytes: number) {
               @click="toggleAdmin(detail)"
             >
               <span class="mi" aria-hidden="true">{{
-                detail.user.role === 'admin' ? 'remove_moderator' : 'shield_person'
+                detail.user.role === 'admin' ? 'remove_moderator' : 'admin_panel_settings'
               }}</span
               >{{ detail.user.role === 'admin' ? '取消管理員' : '設為管理員' }}
             </button>
