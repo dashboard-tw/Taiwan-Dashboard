@@ -32,6 +32,7 @@ export type Topic =
   | 'ocean'
   | 'flood'
   | 'geology'
+  | 'satellite'
   | 'fuel'
   | 'power-use'
   | 'education'

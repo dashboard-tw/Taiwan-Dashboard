@@ -57,6 +57,9 @@ const KINDS: Record<string, SkeletonKind> = {
   CandidateChart: 'list',
   LiveBoardChart: 'list',
   SankeyChart: 'sankey',
+  SatelliteCountChart: 'number',
+  SatelliteSkyChart: 'map',
+  SatellitePassChart: 'list',
 }
 
 export function chartKind(type: string | undefined): SkeletonKind {

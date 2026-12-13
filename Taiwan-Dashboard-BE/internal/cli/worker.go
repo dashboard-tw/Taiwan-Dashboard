@@ -32,6 +32,7 @@ import (
 	"dashboard.tw/backend/internal/sources/aqi"
 	"dashboard.tw/backend/internal/sources/aviation"
 	"dashboard.tw/backend/internal/sources/bike"
+	"dashboard.tw/backend/internal/sources/celestrak"
 	"dashboard.tw/backend/internal/sources/consumer"
 	"dashboard.tw/backend/internal/sources/crime"
 	"dashboard.tw/backend/internal/sources/culture"
@@ -256,6 +257,8 @@ func registry(cfg config.Config) []scheduled {
 		{&crime.TownPipeline{Base: crime.DataGovBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 2*h + 41*m}},
 		{&ookla.Pipeline{Base: ookla.DefaultBase}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 3*h + 13*m}},
 		{&enso.Pipeline{URL: enso.DefaultURL}, pipeline.Schedule{Every: 7 * 24 * h, Offset: 4*h + 27*m}},
+		{&celestrak.GPPipeline{URL: celestrak.DefaultGPURL}, pipeline.Schedule{Every: 6 * h, Offset: 1*h + 7*m}},
+		{&celestrak.CatPipeline{URL: celestrak.DefaultCatURL}, pipeline.Schedule{Every: 24 * h, Offset: 3*h + 43*m}},
 		{&disease.WeeklyPipeline{URLs: disease.DefaultWeeklyURLs},
 			pipeline.Schedule{Every: 24 * h, Offset: 9*h + 38*m}},
 		{&stats.ElectionLivePipeline{EventID: "2026-local", Name: "2026 地方選舉", CandURL: stats.DefaultLiveCandURL, PhotoURL: stats.DefaultLivePhotoURL,

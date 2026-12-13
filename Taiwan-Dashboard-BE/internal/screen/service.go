@@ -35,17 +35,18 @@ type Service struct {
 	Reader Querier
 	Now    func() time.Time
 
-	catalog   *cache.Cache[*component.Catalog]
-	data      *cache.Cache[*Result]
-	geo       *cache.Cache[[]byte]
-	sources   *cache.Cache[[]component.Source]
-	layers    *cache.Cache[[]byte]
-	typhoons  *cache.Cache[[]Typhoon]
-	quakes    *cache.Cache[[]Quake]
-	quake     *cache.Cache[*QuakeDetail]
-	towns     *cache.Cache[[]Town]
-	nearby    *cache.Cache[*Nearby]
-	placeList *cache.Cache[[]Place]
+	catalog    *cache.Cache[*component.Catalog]
+	data       *cache.Cache[*Result]
+	geo        *cache.Cache[[]byte]
+	sources    *cache.Cache[[]component.Source]
+	layers     *cache.Cache[[]byte]
+	typhoons   *cache.Cache[[]Typhoon]
+	quakes     *cache.Cache[[]Quake]
+	quake      *cache.Cache[*QuakeDetail]
+	towns      *cache.Cache[[]Town]
+	nearby     *cache.Cache[*Nearby]
+	placeList  *cache.Cache[[]Place]
+	satellites *cache.Cache[[]byte]
 
 	custom chan struct{}
 }
@@ -64,12 +65,13 @@ func New(app *sql.DB, reader Querier) *Service {
 		sources: cache.New[[]component.Source](500),
 		layers:  cache.New[[]byte](500),
 
-		typhoons:  cache.New[[]Typhoon](1),
-		quakes:    cache.New[[]Quake](1),
-		quake:     cache.New[*QuakeDetail](200),
-		towns:     cache.New[[]Town](1),
-		nearby:    cache.New[*Nearby](400),
-		placeList: cache.New[[]Place](len(PlaceCategories)),
+		typhoons:   cache.New[[]Typhoon](1),
+		quakes:     cache.New[[]Quake](1),
+		quake:      cache.New[*QuakeDetail](200),
+		towns:      cache.New[[]Town](1),
+		nearby:     cache.New[*Nearby](400),
+		placeList:  cache.New[[]Place](len(PlaceCategories)),
+		satellites: cache.New[[]byte](1),
 
 		custom: make(chan struct{}, maxCustomLoads),
 	}
@@ -84,6 +86,7 @@ func (s *Service) DatasetUpdated(id string) {
 	s.quake.Invalidate(id)
 	s.nearby.Invalidate(id)
 	s.placeList.Invalidate(id)
+	s.satellites.Invalidate(id)
 }
 
 func (s *Service) ConfigUpdated() {

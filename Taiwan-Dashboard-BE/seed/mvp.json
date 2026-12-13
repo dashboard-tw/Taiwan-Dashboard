@@ -5966,6 +5966,167 @@
       ]
     },
     {
+      "slug": "satellite-count",
+      "name": "衛星重點數字",
+      "topic": "satellite",
+      "short_desc": "運作中的衛星、在軌物體和臺灣的衛星數量",
+      "long_desc": "軌道資料來自 CelesTrak 的公開目錄，每 6 小時更新。在軌物體包含運作中與停用的衛星、火箭殘骸和太空碎片。臺灣的衛星是目錄上擁有國為臺灣、仍在運作的衛星。",
+      "use_case": "了解地球軌道上有多少衛星。",
+      "dataset_ids": ["satellite_gp", "satellite_cat"],
+      "time_range": "current",
+      "chart_types": ["NumberChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://celestrak.org/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT (SELECT count(*) FROM data.satellite_gp) AS active,\n         (SELECT count(*) FROM data.satellite_cat) AS objects,\n         (SELECT count(*) FROM data.satellite_gp g JOIN data.satellite_cat c USING (norad_id) WHERE c.owner = 'ROC') AS tw\n) t,\nLATERAL (VALUES (1, '運作中的衛星（顆）', t.active), (2, '在軌物體（個）', t.objects), (3, '臺灣的衛星（顆）', t.tw)) AS s (n, x_axis, data)\nORDER BY s.n"
+        }
+      ]
+    },
+    {
+      "slug": "satellite-overhead",
+      "name": "此刻在臺灣上空的衛星",
+      "topic": "satellite",
+      "short_desc": "現在從臺灣看得到仰角 10 度以上的衛星數",
+      "long_desc": "軌道資料來自 CelesTrak 的公開目錄，每 6 小時更新。位置由瀏覽器依軌道資料即時計算，觀測點是臺灣中部。仰角 10 度以上代表衛星在地平線上方，不一定是肉眼看得到。",
+      "use_case": "看現在有多少衛星正經過臺灣。",
+      "dataset_ids": ["satellite_gp"],
+      "time_range": "current",
+      "chart_types": ["SatelliteCountChart"],
+      "colors": [],
+      "unit": "顆",
+      "decimals": 0,
+      "links": ["https://celestrak.org/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT '運作中的衛星' AS x_axis, count(*) AS data\nFROM data.satellite_gp"
+        }
+      ]
+    },
+    {
+      "slug": "satellite-sky",
+      "name": "臺灣上空的衛星",
+      "topic": "satellite",
+      "short_desc": "即時移動的衛星位置和接下來 10 分鐘的路徑",
+      "long_desc": "軌道資料來自 CelesTrak 的公開目錄，每 6 小時更新。地圖上的點是此刻衛星正下方的位置，虛線是接下來 10 分鐘的路徑。只顯示臺灣附近的衛星。紅色是國際太空站，綠色是臺灣的衛星。",
+      "use_case": "看哪些衛星正經過臺灣。",
+      "dataset_ids": ["satellite_gp"],
+      "time_range": "current",
+      "chart_types": ["SatelliteSkyChart"],
+      "colors": [],
+      "unit": "顆",
+      "decimals": 0,
+      "links": ["https://celestrak.org/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT '運作中的衛星' AS x_axis, count(*) AS data\nFROM data.satellite_gp"
+        }
+      ]
+    },
+    {
+      "slug": "satellite-taiwan",
+      "name": "臺灣的衛星",
+      "topic": "satellite",
+      "short_desc": "擁有國為臺灣、仍在運作的衛星與平均高度",
+      "long_desc": "軌道資料來自 CelesTrak 的公開目錄，每 6 小時更新。名單依 CelesTrak 衛星目錄的擁有國欄位產生，包含國家太空中心與學校、民間的衛星。高度是近地點與遠地點的平均。",
+      "use_case": "認識臺灣在太空中的衛星。",
+      "dataset_ids": ["satellite_gp", "satellite_cat"],
+      "time_range": "current",
+      "chart_types": ["ListChart"],
+      "colors": [],
+      "unit": "公里",
+      "decimals": 0,
+      "links": ["https://celestrak.org/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT CASE\n         WHEN c.name ~ '^FORMOSAT 7-[0-9]$' THEN '福衛七號 ' || right(c.name, 1)\n         WHEN c.name = 'FORMOSAT-5' THEN '福衛五號'\n         WHEN c.name = 'FORMOSAT-7R (TRITON)' THEN '獵風者'\n         WHEN c.name = 'FORMOSAT-8A' THEN '福衛八號 A'\n         ELSE c.name\n       END || coalesce(E'\\n' || to_char(c.launch_date, 'YYYY') || ' 年發射', '') AS x_axis,\n       round((c.apogee_km + c.perigee_km) / 2.0) AS data\nFROM data.satellite_cat c\nJOIN data.satellite_gp g USING (norad_id)\nWHERE c.owner = 'ROC'\nORDER BY c.launch_date DESC, c.name"
+        }
+      ]
+    },
+    {
+      "slug": "satellite-iss",
+      "name": "國際太空站經過臺灣",
+      "topic": "satellite",
+      "short_desc": "接下來 3 天國際太空站經過臺灣上空的時段",
+      "long_desc": "軌道資料來自 CelesTrak 的公開目錄，每 6 小時更新。時段由瀏覽器依最新軌道資料計算，觀測點是臺灣中部，列出最高仰角 10 度以上的經過。標示看得到的時段是天色已暗、太空站還照得到陽光，天氣晴朗時可以用肉眼看到。",
+      "use_case": "安排看國際太空站的時間。",
+      "dataset_ids": ["satellite_gp"],
+      "time_range": "current",
+      "chart_types": ["SatellitePassChart"],
+      "colors": [],
+      "unit": "",
+      "decimals": 0,
+      "links": ["https://celestrak.org/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "SELECT name AS x_axis, mean_motion AS data\nFROM data.satellite_gp\nWHERE norad_id = 25544"
+        }
+      ]
+    },
+    {
+      "slug": "satellite-owner",
+      "name": "各國運作中的衛星",
+      "topic": "satellite",
+      "short_desc": "運作中的衛星依擁有國統計",
+      "long_desc": "軌道資料來自 CelesTrak 的公開目錄，每 6 小時更新。擁有國依 CelesTrak 衛星目錄。國際組織和較少的國家合併為其他。",
+      "use_case": "比較各國在太空中的衛星數量。",
+      "dataset_ids": ["satellite_gp", "satellite_cat"],
+      "time_range": "current",
+      "chart_types": ["BarChart"],
+      "colors": [],
+      "unit": "顆",
+      "decimals": 0,
+      "links": ["https://celestrak.org/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH t AS (\n  SELECT CASE c.owner WHEN 'US' THEN '美國' WHEN 'PRC' THEN '中國' WHEN 'UK' THEN '英國' WHEN 'CIS' THEN '俄羅斯' WHEN 'JPN' THEN '日本' WHEN 'IND' THEN '印度' WHEN 'FR' THEN '法國' WHEN 'ESA' THEN '歐洲太空總署' WHEN 'GER' THEN '德國' WHEN 'IT' THEN '義大利' WHEN 'SKOR' THEN '南韓' WHEN 'CA' THEN '加拿大' WHEN 'ROC' THEN '臺灣' ELSE '其他' END AS x_axis, count(*) AS data\n  FROM data.satellite_gp g\n  JOIN data.satellite_cat c USING (norad_id)\n  GROUP BY 1\n)\nSELECT x_axis, data\nFROM t\nORDER BY x_axis = '其他', data DESC"
+        }
+      ]
+    },
+    {
+      "slug": "satellite-orbit",
+      "name": "衛星的軌道高度",
+      "topic": "satellite",
+      "short_desc": "運作中的衛星依軌道分類",
+      "long_desc": "軌道資料來自 CelesTrak 的公開目錄，每 6 小時更新。低軌道繞地球一圈不到 128 分鐘，大多在 2,000 公里以下，例如星鏈和福衛衛星。同步軌道約 3 萬 6 千公里高，繞一圈約一天。中軌道介於兩者之間，例如 GPS。高橢圓軌道離地球時遠時近。",
+      "use_case": "了解衛星大多在哪個高度運作。",
+      "dataset_ids": ["satellite_gp"],
+      "time_range": "current",
+      "chart_types": ["DonutChart"],
+      "colors": [],
+      "unit": "顆",
+      "decimals": 0,
+      "links": ["https://celestrak.org/"],
+      "status": "published",
+      "queries": [
+        {
+          "scope": "national",
+          "data_shape": "two_d",
+          "chart_sql": "WITH t AS (\n  SELECT CASE\n           WHEN g.eccentricity >= 0.25 THEN 4\n           WHEN 1440 / g.mean_motion < 128 THEN 1\n           WHEN 1440 / g.mean_motion BETWEEN 1400 AND 1500 THEN 3\n           ELSE 2\n         END AS n\n  FROM data.satellite_gp g\n)\nSELECT (ARRAY['低軌道', '中軌道', '同步軌道', '高橢圓軌道'])[t.n] AS x_axis, count(*) AS data\nFROM t\nGROUP BY t.n\nORDER BY t.n"
+        }
+      ]
+    },
+    {
       "slug": "crime-by-county",
       "name": "各縣市刑案發生件數",
       "topic": "crime",
@@ -11956,6 +12117,21 @@
         {"component": "enso-sea-temp", "size": "normal"},
         {"component": "enso-anomaly", "size": "normal"},
         {"component": "sun-moon", "size": "normal"}
+      ]
+    },
+    {
+      "slug": "satellite",
+      "name": "衛星",
+      "icon": "satellite_alt",
+      "description": "臺灣上空的衛星、臺灣的衛星和國際太空站經過的時間",
+      "components": [
+        {"component": "satellite-count", "size": "normal"},
+        {"component": "satellite-overhead", "size": "normal"},
+        {"component": "satellite-sky", "size": "normal"},
+        {"component": "satellite-taiwan", "size": "normal"},
+        {"component": "satellite-iss", "size": "normal"},
+        {"component": "satellite-owner", "size": "normal"},
+        {"component": "satellite-orbit", "size": "normal"}
       ]
     },
     {

@@ -20,7 +20,7 @@ var siteGroups = []struct {
 	Name  string
 	Slugs []string
 }{
-	{"天氣與空品", []string{"weather", "forecast", "aqi", "ocean"}},
+	{"天氣與空品", []string{"weather", "forecast", "aqi", "ocean", "satellite"}},
 	{"防災", []string{"warning", "earthquake", "flood", "geology", "fire"}},
 	{"環境與能源", []string{"reservoir", "water", "sustain", "pollution", "power", "renewable", "power-use"}},
 	{"生活", []string{"outage", "fuel", "agri", "food", "housing", "tourism"}},

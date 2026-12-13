@@ -29,6 +29,13 @@ const TOOLS = [
     hint: '公廁、超商、咖啡廳、公園、AED 等地點',
   },
   {
+    to: '/satellites',
+    name: 'satellites',
+    icon: 'public',
+    label: '衛星地圖',
+    hint: '3D 地球上的衛星即時位置',
+  },
+  {
     to: '/nearby',
     name: 'nearby',
     icon: 'near_me',

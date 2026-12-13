@@ -39,6 +39,9 @@ import CountyMap from './CountyMap.vue'
 import ImageFrames from './ImageFrames.vue'
 import CandidateList from './CandidateList.vue'
 import LiveBoard from './LiveBoard.vue'
+import SatelliteCount from './SatelliteCount.vue'
+import SatellitePasses from './SatellitePasses.vue'
+import SatelliteSky from './SatelliteSky.vue'
 import HeatGrid from './HeatGrid.vue'
 import CalendarGrid from './CalendarGrid.vue'
 import WaterTanks from './WaterTanks.vue'
@@ -914,6 +917,9 @@ const mapAverage = computed(() => {
 })
 
 const resolved = computed(() => {
+  if (props.type === 'SatelliteCountChart') return 'satcount'
+  if (props.type === 'SatelliteSkyChart') return 'satsky'
+  if (props.type === 'SatellitePassChart') return 'satpass'
   if (props.type === 'CountyMapChart' && shape.value === 'by_county') return 'map'
   if (props.type === 'ImageChart' && shape.value === 'time') return 'image'
   if (props.type === 'CalendarChart' && shape.value === 'time') return 'calendar'
@@ -1299,6 +1305,9 @@ defineExpose({ pngDataUrl })
         >
       </li>
     </ul>
+    <SatelliteCount v-else-if="resolved === 'satcount'" />
+    <SatelliteSky v-else-if="resolved === 'satsky'" :label="component.name" />
+    <SatellitePasses v-else-if="resolved === 'satpass'" />
     <LiveBoard
       v-else-if="resolved === 'liveboard'"
       :labels="flat.labels"

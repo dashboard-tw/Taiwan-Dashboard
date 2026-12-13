@@ -306,9 +306,22 @@ export function basemapStyle(): StyleSpecification {
   }
 }
 
+// worldStyle 是只用向量圖磚的底圖，給看得到臺灣以外的地圖用
+export function worldStyle(): StyleSpecification {
+  const s = basemapStyle()
+  s.layers = s.layers
+    .filter((l) => l.id === 'background' || VECTOR_LAYERS.includes(l.id))
+    .map(
+      (l) =>
+        ({ ...l, layout: { ...l.layout, visibility: 'visible' } }) as maplibregl.LayerSpecification,
+    )
+  for (const id of Object.keys(s.sources)) if (id !== 'omt') delete s.sources[id]
+  return s
+}
+
 export function applyBasemapTheme(m: MapLibreMap) {
   m.setPaintProperty('background', 'background-color', mapBackground())
-  for (const id of RASTERS)
+  for (const id of RASTERS.filter((r) => m.getLayer(r)))
     for (const [k, v] of Object.entries(rasterPaint(id)))
       m.setPaintProperty(id, k as 'raster-opacity', v)
   const c = vectorColors()

@@ -123,6 +123,12 @@ export const router = createRouter({
       component: () => import('../views/PlacesView.vue'),
     },
     {
+      path: '/satellites',
+      name: 'satellites',
+      component: () => import('../views/SatellitesView.vue'),
+      meta: { bare: true },
+    },
+    {
       path: `/county/:code(\\d{5})`,
       name: 'county',
       component: () => import('../views/CountyView.vue'),

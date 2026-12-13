@@ -81,6 +81,7 @@ public/             圖示、分享圖片等靜態檔案
 | `ListChart` | 列表 |
 | `ImageChart` | 雷達、衛星雲圖等圖片輪播 |
 | `CandidateChart`、`LiveBoardChart` | 選舉的候選人與即時開票 |
+| `SatelliteCountChart`、`SatelliteSkyChart`、`SatellitePassChart` | 臺灣上空的衛星數量、位置和經過時間 |
 
 縣市地圖的配色分級寫在 `src/lib/levels.ts`。沒有設定分級的元件，會依資料自動分成四級。
 

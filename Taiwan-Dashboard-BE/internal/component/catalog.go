@@ -16,7 +16,7 @@ import (
 )
 
 // SiteOnlyDatasets 的授權不允許放進 API。用到的元件只在網站顯示，不能下載 CSV，也不給 MCP
-var SiteOnlyDatasets = map[string]bool{"network_speed": true}
+var SiteOnlyDatasets = map[string]bool{"network_speed": true, "satellite_gp": true, "satellite_cat": true}
 
 type Component struct {
 	Slug         string            `json:"slug"`
