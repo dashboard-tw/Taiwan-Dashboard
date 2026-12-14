@@ -77,8 +77,8 @@
 | `radar_image` | `weather/` | 中央氣象署 雷達合成回波圖 `O-A0058-003`（存成檔案，保留 30 天） | 每 5 分鐘 |
 | `enso_month` | `enso/` | 美國 NOAA 氣候預測中心 Niño 3.4 每月海溫與距平 `sstoi.indices` | 每週（來源每月） |
 | `sst_anom_layer` | `enso/` | NASA JPL MUR 海溫距平，由 NASA GIBS 取每月 15 日的圖磚拼成全球影像，保留 24 個月 | 每天檢查（來源每月） |
-| `satellite_gp` | `celestrak/` | CelesTrak 運作中衛星的軌道根數 OMM JSON，不在資料集 API | 每 6 小時，收到錯誤不重試 |
-| `satellite_cat` | `celestrak/` | CelesTrak 衛星目錄 `satcat.csv`，只留在地球軌道上的物體，不在資料集 API | 每天，收到錯誤不重試 |
+| `satellite_gp` | SpaceFlyover | CelesTrak 運作中衛星的軌道根數，由 SpaceFlyover 抓取，不在資料集 API | 每 6 小時 |
+| `satellite_cat` | SpaceFlyover | CelesTrak 衛星目錄，由 SpaceFlyover 抓取，不在資料集 API | 每天 |
 | `current_layer` | `enso/` | Open-Meteo 海洋 API 的表層海流，全球每 3 度一點，南北緯 75 度以內，編成 u、v 影像，保留 3 天 | 每天 |
 | `satellite_image` | `weather/` | 中央氣象署 衛星雲圖 `O-B0032-002`（存成檔案，保留 30 天） | 每 5 分鐘 |
 | `radar_layer` | `weather/` | 中央氣象署 雷達合成回波格點 `O-A0059-001`（自己上色成地圖圖層，保留 30 天） | 每 5 分鐘 |

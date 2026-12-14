@@ -252,6 +252,25 @@ func MarkStale(ctx context.Context, db *sql.DB) (int64, error) {
 	return res.RowsAffected()
 }
 
+// SyncSatelliteObserved 把 SpaceFlyover 的抓取時間寫進衛星資料集
+func SyncSatelliteObserved(ctx context.Context, db *sql.DB) error {
+	var ok bool
+	if err := db.QueryRowContext(ctx, `SELECT to_regclass('data.fetch_state') IS NOT NULL`).Scan(&ok); err != nil || !ok {
+		return err
+	}
+	_, err := db.ExecContext(ctx, `
+		WITH u AS (
+			UPDATE app.dataset d
+			   SET last_observed_at = f.last_success, status = 'ok', updated_at = now()
+			  FROM data.fetch_state f
+			 WHERE f.job = CASE d.id WHEN 'satellite_gp' THEN 'gp' WHEN 'satellite_cat' THEN 'cat' END
+			   AND f.last_success IS NOT NULL
+			   AND (d.last_observed_at IS DISTINCT FROM f.last_success OR d.status <> 'ok')
+			RETURNING d.id)
+		SELECT pg_notify($1, id) FROM u`, DatasetChannel)
+	return err
+}
+
 const OrphanAfter = 10 * time.Minute
 
 func ReleaseOrphanRuns(ctx context.Context, db *sql.DB) (int, error) {
