@@ -133,8 +133,15 @@ const freqSeconds = computed(() => {
   const s = sources.value.map((x) => x.update_freq_seconds).filter((x) => x > 0)
   return s.length ? Math.min(...s) : undefined
 })
+const LIVE_SLUGS = new Set(['satellite-overhead', 'satellite-sky', 'satellite-iss'])
 const freq = computed(() =>
-  freqSeconds.value ? formatFreq(freqSeconds.value) : sources.value.length ? formatFreq(0) : '',
+  LIVE_SLUGS.has(props.component.slug)
+    ? '即時計算'
+    : freqSeconds.value
+      ? formatFreq(freqSeconds.value)
+      : sources.value.length
+        ? formatFreq(0)
+        : '',
 )
 const agencies = computed(() => [...new Set(sources.value.map((s) => s.agency))].join('、'))
 const fresh = computed(() => freshness(sources.value))

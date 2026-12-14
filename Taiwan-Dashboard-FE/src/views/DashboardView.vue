@@ -29,6 +29,18 @@ import { useTyphoonAlert } from '../composables/useTyphoonAlert'
 import { useElectionAlert } from '../composables/useElectionAlert'
 import { useDisasterAlert } from '../composables/useDisasterAlert'
 import { useCatalog } from '../stores/catalog'
+import sfMarkRaw from '../assets/spaceflyover/mark.svg?raw'
+import sfWordRaw from '../assets/spaceflyover/wordmark.svg?raw'
+import sfBannerWebp from '../assets/spaceflyover/banner.webp'
+import sfBannerJpg from '../assets/spaceflyover/banner.jpg'
+
+function sfTint(svg: string) {
+  return svg
+    .replace(/fill="#ffffff"/g, 'fill="currentColor"')
+    .replace('<svg ', '<svg aria-hidden="true" focusable="false" ')
+}
+const SF_MARK = sfTint(sfMarkRaw)
+const SF_WORD = sfTint(sfWordRaw)
 
 const props = defineProps<{
   slug: string
@@ -202,6 +214,32 @@ async function share() {
       >
       資料來源：中央選舉委員會，經本站整理。最終結果以中選會公告為準。
     </p>
+    <a
+      v-if="slug === 'satellite'"
+      class="sf-banner"
+      href="https://spaceflyover.com/?lang=tw"
+      target="_blank"
+      rel="noopener"
+    >
+      <picture>
+        <source :srcset="sfBannerWebp" type="image/webp" />
+        <img :src="sfBannerJpg" alt="" width="1600" height="312" />
+      </picture>
+      <span class="sf-body">
+        <span class="sf-logo" role="img" aria-label="SpaceFlyover">
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <span class="sf-mark" v-html="SF_MARK" />
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <span class="sf-word" v-html="SF_WORD" />
+        </span>
+        <span class="sf-text">3D 太空地圖。從地球上的衛星一路縮放到可觀測宇宙。</span>
+        <span class="sf-meta"
+          >臺灣儀表板團隊製作<span class="sf-go"
+            >spaceflyover.com<span class="mi" aria-hidden="true">arrow_forward</span></span
+          ></span
+        >
+      </span>
+    </a>
     <p v-if="slug === 'typhoon' && activeEvents.length" class="typhoon-links">
       <RouterLink v-for="t in activeEvents" :key="t.id" :to="`/typhoon/${t.id}`">
         <span class="mi" aria-hidden="true">history</span>{{ typhoonName(t) }}專區
@@ -284,6 +322,90 @@ async function share() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+.sf-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 9rem;
+  margin: 0 0 var(--font-m);
+  padding: 1.25rem 1rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #06070b;
+  color: #c9d4e3;
+  text-align: center;
+  text-decoration: none;
+}
+.sf-banner picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  transition: transform 0.6s ease;
+}
+.sf-banner:hover picture img {
+  transform: scale(1.03);
+}
+.sf-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sf-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+}
+.sf-mark :deep(svg) {
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.sf-word :deep(svg) {
+  display: block;
+  width: auto;
+  height: 1.1rem;
+}
+.sf-text {
+  font-size: var(--font-ms);
+}
+.sf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.9rem;
+  color: #8a97aa;
+  font-size: 0.8rem;
+}
+.sf-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: #4fb3ff;
+}
+.sf-go .mi {
+  font-size: 1rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-banner picture img {
+    transition: none;
+  }
+}
+@media (max-width: 40em) {
+  .sf-banner picture img {
+    object-position: 22% 50%;
+    opacity: 0.55;
+  }
+  .sf-word :deep(svg) {
+    height: 0.85rem;
+  }
 }
 .typhoon-note {
   margin: 0 0 var(--font-m);
