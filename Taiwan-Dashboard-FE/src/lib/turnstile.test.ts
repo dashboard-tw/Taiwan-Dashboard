@@ -2,8 +2,8 @@
 // Copyright (C) 2026 雲際科技工作室 and dashboard.tw contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { describe, expect, it } from 'vitest'
-import { turnstileAction } from './turnstile'
+import { afterEach, describe, expect, it } from 'vitest'
+import { turnstileAction, turnstileHost } from './turnstile'
 
 describe('turnstileAction', () => {
   it('covers account and permission changes', () => {
@@ -36,5 +36,23 @@ describe('turnstileAction', () => {
     ] as const) {
       expect(turnstileAction(m, p), `${m} ${p}`).toBe('')
     }
+  })
+})
+
+describe('turnstileHost', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('skips a dialog that is closing', () => {
+    document.body.innerHTML = `
+      <div class="dialog-leave-active"><div class="dialog-panel" id="closing"></div></div>
+      <div class="dialog-panel" id="open"></div>`
+    expect(turnstileHost()?.id).toBe('open')
+  })
+
+  it('floats when the only dialog is closing', () => {
+    document.body.innerHTML = `<div class="dialog-leave-active"><div class="dialog-panel"></div></div>`
+    expect(turnstileHost()).toBeNull()
   })
 })

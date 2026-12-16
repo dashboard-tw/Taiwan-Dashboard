@@ -73,6 +73,13 @@ function loadScript(): Promise<void> {
   return script
 }
 
+export function turnstileHost(): HTMLElement | null {
+  const open = [
+    ...document.querySelectorAll<HTMLElement>('.dialog-panel, [data-turnstile-slot]'),
+  ].filter((el) => !el.closest('.dialog-leave-active, .dialog-leave-to'))
+  return open.at(-1) ?? null
+}
+
 export async function turnstileToken(action: string): Promise<string> {
   const key = await getSiteKey()
   if (!key) return ''
@@ -80,32 +87,37 @@ export async function turnstileToken(action: string): Promise<string> {
   const api = window.turnstile
   if (!api) throw new Error('人機驗證載入失敗，請重新整理後再試一次')
 
-  const host = document.querySelector<HTMLElement>('.dialog-panel, [data-turnstile-slot]')
+  await new Promise((r) => setTimeout(r, 0))
+  const host = turnstileHost()
   const box = document.createElement('div')
   box.className = host ? 'turnstile-box' : 'turnstile-box turnstile-float'
   ;(host ?? document.body).append(box)
   let id = ''
   try {
     return await new Promise<string>((resolve, reject) => {
-      const fail = () => reject(new Error('人機驗證沒有通過，請再試一次'))
+      const done = () => {
+        clearTimeout(timer)
+        clearInterval(watch)
+      }
+      const fail = () => {
+        done()
+        reject(new Error('人機驗證沒有通過，請再試一次'))
+      }
       const timer = setTimeout(fail, TIMEOUT_MS)
+      const watch = setInterval(() => {
+        if (!box.isConnected) fail()
+      }, 500)
       id = api.render(box, {
         sitekey: key,
         action,
         appearance: 'interaction-only',
         language: 'zh-tw',
         callback: (token: string) => {
-          clearTimeout(timer)
+          done()
           resolve(token)
         },
-        'error-callback': () => {
-          clearTimeout(timer)
-          fail()
-        },
-        'timeout-callback': () => {
-          clearTimeout(timer)
-          fail()
-        },
+        'error-callback': fail,
+        'timeout-callback': fail,
       })
     })
   } finally {
