@@ -34,6 +34,10 @@ type Deps struct {
 	ImageProxy               *url.URL
 	WebDir                   string
 	Indexable                bool
+	AppleAppID               string
+	AppleAppStoreID          string
+	AndroidPackage           string
+	AndroidCertSHA256        string
 	Role                     string
 }
 
@@ -71,6 +75,12 @@ func NewRouter(deps Deps) *gin.Engine {
 		r.HEAD(path, h)
 	}
 	getHead("/robots.txt", robots(deps.Indexable, siteURL))
+	if appleAppIDPattern.MatchString(deps.AppleAppID) {
+		getHead(aasaPath, appleAppSiteAssociation(deps.AppleAppID))
+	}
+	if links, ok := androidAssetLinks(deps.AndroidPackage, deps.AndroidCertSHA256); ok {
+		getHead(assetLinksPath, links)
+	}
 	if siteURL != "" {
 		getHead(ardPath, ardManifest(siteURL))
 		getHead("/.well-known/ai-catalog.json", ardManifest(siteURL))
@@ -150,7 +160,7 @@ func NewRouter(deps Deps) *gin.Engine {
 				return cat
 			}
 		}
-		r.NoRoute(webHandler(deps.WebDir, siteURL, catalog))
+		r.NoRoute(webHandler(deps.WebDir, siteURL, catalog, appBannerMeta(deps.AppleAppStoreID)))
 	} else {
 		r.NoRoute(func(c *gin.Context) {
 			writeError(c, http.StatusNotFound, "not_found", "找不到這個路徑")

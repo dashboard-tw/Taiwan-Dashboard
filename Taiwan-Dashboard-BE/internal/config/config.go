@@ -39,6 +39,8 @@ type Config struct {
 	GitHubClientID, GitHubClientSecret string
 	GoogleClientID, GoogleClientSecret string
 	Apple                              auth.AppleConfig
+	AppleAppID, AppleAppStoreID        string
+	AndroidPackage, AndroidCertSHA256  string
 	TurnstileSiteKey, TurnstileSecret  string
 	EmailKey                           []byte
 	ReaderDatabaseURL                  string
@@ -109,8 +111,12 @@ func load(getenv func(string) string) (Config, error) {
 			KeyID:      getenv("APPLE_KEY_ID"),
 			PrivateKey: getenv("APPLE_PRIVATE_KEY"),
 		},
-		TurnstileSiteKey: getenv("TURNSTILE_SITE_KEY"),
-		TurnstileSecret:  getenv("TURNSTILE_SECRET"),
+		AppleAppID:        getenv("APPLE_APP_ID"),
+		AppleAppStoreID:   getenv("APPLE_APP_STORE_ID"),
+		AndroidPackage:    getenv("ANDROID_APP_PACKAGE"),
+		AndroidCertSHA256: getenv("ANDROID_CERT_SHA256"),
+		TurnstileSiteKey:  getenv("TURNSTILE_SITE_KEY"),
+		TurnstileSecret:   getenv("TURNSTILE_SECRET"),
 
 		ReaderDatabaseURL: getenv("READER_DATABASE_URL"),
 		DownloadDir:       getenv("DOWNLOAD_DIR"),

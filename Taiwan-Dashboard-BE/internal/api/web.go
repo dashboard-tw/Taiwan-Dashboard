@@ -5,6 +5,7 @@
 package api
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"net"
@@ -42,7 +43,7 @@ func robots(indexable bool, base string) gin.HandlerFunc {
 	}
 }
 
-func webHandler(dir, base string, catalog catalogFunc) gin.HandlerFunc {
+func webHandler(dir, base string, catalog catalogFunc, headExtra string) gin.HandlerFunc {
 	root, _ := filepath.Abs(dir)
 	index := filepath.Join(root, "index.html")
 	terrainDir := filepath.Join(filepath.Dir(root), "terrain")
@@ -85,6 +86,9 @@ func webHandler(dir, base string, catalog catalogFunc) gin.HandlerFunc {
 			cat = catalog(c.Request.Context())
 		}
 		out := injectBody(renderIndex(page, lookupPage(cat, p), base, p), root, p, cat)
+		if headExtra != "" && !adminPage(p) {
+			out = bytes.Replace(out, []byte("</head>"), []byte(headExtra+"</head>"), 1)
+		}
 		c.Header("Cache-Control", "no-cache")
 		c.Header("Content-Security-Policy", pageCSP(out, p))
 		if strings.HasPrefix(base, "https://") {

@@ -31,7 +31,7 @@ func TestServeTerrain(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := gin.New()
-	r.NoRoute(webHandler(web, "", nil))
+	r.NoRoute(webHandler(web, "", nil, ""))
 	get := func(p string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, p, nil))

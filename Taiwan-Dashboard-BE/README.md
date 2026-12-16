@@ -85,6 +85,9 @@ go run ./cmd/dashboardtw worker run aqi_obs
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub 登入 |
 | `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | Google 登入 |
 | `APPLE_CLIENT_ID`、`APPLE_TEAM_ID`、`APPLE_KEY_ID`、`APPLE_PRIVATE_KEY` | Apple 登入 |
+| `APPLE_APP_ID` | iOS App 的 Universal Links，格式是 Team ID 加 Bundle ID |
+| `APPLE_APP_STORE_ID` | Safari 的 App 橫幅，App 上架後再填 |
+| `ANDROID_APP_PACKAGE`、`ANDROID_CERT_SHA256` | 安卓 App Links，憑證指紋多個用逗號分隔 |
 | `EMAIL_KEY` | 加密保存 Email 的金鑰，正式環境開啟登入時必填 |
 | `TURNSTILE_SITE_KEY`、`TURNSTILE_SECRET` | Cloudflare Turnstile 機器人驗證 |
 
