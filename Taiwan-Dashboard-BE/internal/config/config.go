@@ -12,6 +12,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"dashboard.tw/backend/internal/auth"
 )
 
 type Env string
@@ -36,6 +38,7 @@ type Config struct {
 	TdxClientSecret3                   string
 	GitHubClientID, GitHubClientSecret string
 	GoogleClientID, GoogleClientSecret string
+	Apple                              auth.AppleConfig
 	TurnstileSiteKey, TurnstileSecret  string
 	EmailKey                           []byte
 	ReaderDatabaseURL                  string
@@ -100,8 +103,14 @@ func load(getenv func(string) string) (Config, error) {
 		GitHubClientSecret: getenv("GITHUB_CLIENT_SECRET"),
 		GoogleClientID:     getenv("GOOGLE_CLIENT_ID"),
 		GoogleClientSecret: getenv("GOOGLE_CLIENT_SECRET"),
-		TurnstileSiteKey:   getenv("TURNSTILE_SITE_KEY"),
-		TurnstileSecret:    getenv("TURNSTILE_SECRET"),
+		Apple: auth.AppleConfig{
+			ClientID:   getenv("APPLE_CLIENT_ID"),
+			TeamID:     getenv("APPLE_TEAM_ID"),
+			KeyID:      getenv("APPLE_KEY_ID"),
+			PrivateKey: getenv("APPLE_PRIVATE_KEY"),
+		},
+		TurnstileSiteKey: getenv("TURNSTILE_SITE_KEY"),
+		TurnstileSecret:  getenv("TURNSTILE_SECRET"),
 
 		ReaderDatabaseURL: getenv("READER_DATABASE_URL"),
 		DownloadDir:       getenv("DOWNLOAD_DIR"),
@@ -279,10 +288,10 @@ func (c Config) ReaderURL() (url string, fallback bool, err error) {
 	return u.String(), true, nil
 }
 
-var ErrNoEmailKey = errors.New("EMAIL_KEY must be set when APP_ENV=production and GitHub or Google sign-in is configured")
+var ErrNoEmailKey = errors.New("EMAIL_KEY must be set when APP_ENV=production and GitHub, Google or Apple sign-in is configured")
 
 func (c Config) RequireEmailKey() error {
-	oauth := (c.GitHubClientID != "" && c.GitHubClientSecret != "") || (c.GoogleClientID != "" && c.GoogleClientSecret != "")
+	oauth := (c.GitHubClientID != "" && c.GitHubClientSecret != "") || (c.GoogleClientID != "" && c.GoogleClientSecret != "") || c.Apple.Enabled()
 	if c.Env == EnvProduction && oauth && c.EmailKey == nil {
 		return ErrNoEmailKey
 	}

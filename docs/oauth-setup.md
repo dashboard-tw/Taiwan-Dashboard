@@ -1,6 +1,6 @@
-# 設定 GitHub 與 Google 登入
+# 設定 GitHub、Google 與 Apple 登入
 
-網站只提供 GitHub 和 Google 登入，不使用 Email 和密碼。照下面的步驟建立兩個 OAuth 應用程式，再把 Client ID 和 Client Secret 放進環境變數。
+網站只提供 GitHub、Google 和 Apple 登入，不使用 Email 和密碼。照下面的步驟建立 OAuth 應用程式，再把設定值放進環境變數。
 
 Client Secret 請當成密碼保管，不要貼到 Issue 或程式碼裡。外洩時到同一個頁面重新產生。
 
@@ -53,15 +53,39 @@ GitHub 帳號要建立滿 30 天才能登入。
 4. 建好後的用戶端 ID 是 `GOOGLE_CLIENT_ID`，用戶端密鑰是 `GOOGLE_CLIENT_SECRET`
 5. 回到 OAuth 同意畫面，把發布狀態改成「正式版」
 
+## Apple
+
+Apple 登入需要付費的 Apple Developer 帳號。回呼網址必須是 https，本機無法測試。
+
+1. 到 [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) 新增 App ID，勾選 Sign In with Apple
+2. 新增 Services ID，例如 `tw.example.web`。這就是 `APPLE_CLIENT_ID`
+3. 在 Services ID 設定 Sign In with Apple：
+   - Primary App ID：第 1 步的 App ID
+   - Domains：網站網域，例如 `example.tw`
+   - Return URLs：`https://example.tw/api/v1/auth/apple/callback`
+4. 到 Keys 新增金鑰，勾選 Sign In with Apple，下載 `.p8` 檔。金鑰只能下載一次，請另外備份
+5. 金鑰頁上的 Key ID 是 `APPLE_KEY_ID`，右上角的 Team ID 是 `APPLE_TEAM_ID`
+6. `APPLE_PRIVATE_KEY` 填 `.p8` 檔內容的 base64：
+
+```bash
+base64 -w0 AuthKey_XXXXXXXXXX.p8
+```
+
+使用者可以選擇隱藏 Email。要寄信到 Apple 的轉寄地址，到 Services 的「Sign in with Apple for Email Communication」登記寄件網域。寄件網域要有 SPF 或 DKIM。
+
 ## 環境變數
 
-這四個變數給 `dashboardtw serve` 使用。只設定其中一組，就只會出現那一個登入按鈕。
+這些變數給 `dashboardtw serve` 使用。只設定其中一組，就只會出現那一個登入按鈕。
 
 ```
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+APPLE_CLIENT_ID=
+APPLE_TEAM_ID=
+APPLE_KEY_ID=
+APPLE_PRIVATE_KEY=
 ```
 
 - 本機開發：用 Docker 時寫在 `docker/.env`，分開啟動時用 `export` 設定。請用開發用的 App

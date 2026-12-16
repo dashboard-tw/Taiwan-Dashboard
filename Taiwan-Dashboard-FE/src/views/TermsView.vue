@@ -41,7 +41,7 @@ const TOC = [
       <h1 class="page-title"><span class="mi" aria-hidden="true">gavel</span>使用條款</h1>
 
       <div class="doc">
-        <p class="updated">制定日期：2026 年 11 月 21 日，修訂日期：2026 年 11 月 30 日</p>
+        <p class="updated">制定日期：2026 年 11 月 21 日，修訂日期：2026 年 12 月 17 日</p>
         <p>
           歡迎使用
           dashboard.tw（以下稱「本站」）。本站由雲際科技工作室經營。本條款說明您使用本站網站、開放資料
@@ -68,7 +68,7 @@ const TOC = [
         <h2 id="t2">第二條　服務內容</h2>
         <p>一、本站整理政府開放資料，以儀表板、地圖與圖表呈現，並提供下載、嵌入與開放資料 API。</p>
         <p>
-          二、本服務免費提供。瀏覽網站不需要登入；申請 API 憑證等功能需要以 GitHub 或 Google
+          二、本服務免費提供。瀏覽網站不需要登入；申請 API 憑證等功能需要以 GitHub、Google 或 Apple
           帳號登入。
         </p>
         <p>三、本站可能依實際情況新增、調整或移除資料集與功能，不另行個別通知。</p>
@@ -83,7 +83,7 @@ const TOC = [
         </p>
 
         <h2 id="t4">第四條　帳號</h2>
-        <p>一、您應使用自己的 GitHub 或 Google 帳號登入，並妥善保管該帳號。</p>
+        <p>一、您應使用自己的 GitHub、Google 或 Apple 帳號登入，並妥善保管該帳號。</p>
         <p>二、以您的帳號或 API 憑證進行的所有操作，由您負責。</p>
         <p>
           三、發現帳號或 API 憑證遭他人使用時，請立即登出相關裝置、重新產生 Client Secret

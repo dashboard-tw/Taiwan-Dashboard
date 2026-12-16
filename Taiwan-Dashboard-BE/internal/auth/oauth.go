@@ -34,7 +34,10 @@ type OAuthProvider struct {
 	ExtraParams            url.Values
 	UserURL, EmailsURL     string
 	MinAccountAge          time.Duration
+	NoPKCE                 bool
+	FormPost               bool
 	fetch                  func(ctx context.Context, c *http.Client, p *OAuthProvider, token string) (Identity, error)
+	signIn                 func(ctx context.Context, c *http.Client, code, redirectURI string, now time.Time) (Identity, error)
 }
 
 var ErrAccountTooNew = errors.New("provider account too new")
@@ -76,13 +79,15 @@ func PKCEChallenge(verifier string) string {
 
 func (p *OAuthProvider) AuthCodeURL(state, verifier, redirectURI string) string {
 	q := url.Values{
-		"response_type":         {"code"},
-		"client_id":             {p.ClientID},
-		"redirect_uri":          {redirectURI},
-		"scope":                 {strings.Join(p.Scopes, " ")},
-		"state":                 {state},
-		"code_challenge":        {PKCEChallenge(verifier)},
-		"code_challenge_method": {"S256"},
+		"response_type": {"code"},
+		"client_id":     {p.ClientID},
+		"redirect_uri":  {redirectURI},
+		"scope":         {strings.Join(p.Scopes, " ")},
+		"state":         {state},
+	}
+	if !p.NoPKCE {
+		q.Set("code_challenge", PKCEChallenge(verifier))
+		q.Set("code_challenge_method", "S256")
 	}
 	for k, v := range p.ExtraParams {
 		q[k] = v
@@ -91,11 +96,17 @@ func (p *OAuthProvider) AuthCodeURL(state, verifier, redirectURI string) string 
 }
 
 func (p *OAuthProvider) SignIn(ctx context.Context, c *http.Client, code, verifier, redirectURI string, now time.Time) (Identity, error) {
-	token, err := p.exchange(ctx, c, code, verifier, redirectURI)
-	if err != nil {
-		return Identity{}, err
+	var id Identity
+	var err error
+	if p.signIn != nil {
+		id, err = p.signIn(ctx, c, code, redirectURI, now)
+	} else {
+		var token string
+		token, err = p.exchange(ctx, c, code, verifier, redirectURI)
+		if err == nil {
+			id, err = p.fetch(ctx, c, p, token)
+		}
 	}
-	id, err := p.fetch(ctx, c, p, token)
 	if err != nil {
 		return Identity{}, err
 	}

@@ -84,6 +84,7 @@ go run ./cmd/dashboardtw worker run aqi_obs
 | `AUTH_DEV_LOGIN` | `true` 時開啟開發用登入，正式環境不能開 |
 | `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub 登入 |
 | `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | Google 登入 |
+| `APPLE_CLIENT_ID`、`APPLE_TEAM_ID`、`APPLE_KEY_ID`、`APPLE_PRIVATE_KEY` | Apple 登入 |
 | `EMAIL_KEY` | 加密保存 Email 的金鑰，正式環境開啟登入時必填 |
 | `TURNSTILE_SITE_KEY`、`TURNSTILE_SECRET` | Cloudflare Turnstile 機器人驗證 |
 

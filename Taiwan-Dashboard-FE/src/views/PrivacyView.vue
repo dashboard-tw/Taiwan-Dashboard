@@ -34,7 +34,7 @@ const TOC = [
       <h1 class="page-title"><span class="mi" aria-hidden="true">privacy_tip</span>隱私權政策</h1>
 
       <div class="doc">
-        <p class="updated">制定日期：2026 年 11 月 21 日，修訂日期：2026 年 12 月 8 日</p>
+        <p class="updated">制定日期：2026 年 11 月 21 日，修訂日期：2026 年 12 月 17 日</p>
         <p>
           dashboard.tw（以下稱「本站」）由雲際科技工作室經營，重視您的隱私。本政策依《個人資料保護法》（以下稱「個資法」）說明本站如何蒐集、處理、利用及保護您的個人資料。使用本站即表示您已閱讀並同意本政策。
         </p>
@@ -66,12 +66,12 @@ const TOC = [
           <tbody>
             <tr>
               <td>帳號資料</td>
-              <td>顯示名稱、GitHub 或 Google 的使用者代碼、建立與最後登入時間</td>
+              <td>顯示名稱、GitHub、Google 或 Apple 的使用者代碼、建立與最後登入時間</td>
               <td>C001 辨識個人者</td>
             </tr>
             <tr>
               <td>Email</td>
-              <td>GitHub 或 Google 標示為已驗證的 Email</td>
+              <td>GitHub、Google 或 Apple 標示為已驗證的 Email</td>
               <td>C001 辨識個人者</td>
             </tr>
             <tr>
@@ -114,8 +114,8 @@ const TOC = [
           </tbody>
         </table>
         <p>
-          三、本站不會向 GitHub 或 Google
-          索取上述以外的資料，也不保存這兩個平台發給本站的登入憑證。本站不設密碼。
+          三、本站不會向 GitHub、Google 或 Apple
+          索取上述以外的資料，也不保存這些平台發給本站的登入憑證。本站不設密碼。
         </p>
         <p>
           四、使用 Google 登入時，本站只要求 openid、email 與 profile 權限，取得 Google
@@ -129,6 +129,12 @@ const TOC = [
             rel="noopener"
             >Google API 服務使用者資料政策</a
           >，包括有限使用規定。
+        </p>
+
+        <p>
+          五、使用 Apple 登入時，本站只要求名稱與 Email。Apple
+          只在第一次登入時提供名稱。您可以選擇隱藏 Email，這時本站收到的是 Apple
+          的轉寄地址，寄到這個地址的信會由 Apple 轉給您。
         </p>
 
         <h2 id="p3">第三條　蒐集目的與利用方式</h2>
@@ -161,7 +167,7 @@ const TOC = [
             Cloudflare：網站連線與安全防護。登入和變更帳號設定時，會用 Turnstile
             確認不是機器人。Cloudflare 會依其隱私權政策處理連線資料。
           </li>
-          <li>GitHub、Google：提供登入。您登入時，由這兩個平台依其隱私權政策處理您的資料。</li>
+          <li>GitHub、Google、Apple：提供登入。您登入時，由這些平台依其隱私權政策處理您的資料。</li>
           <li>
             YouTube：關於頁與使用說明的介紹影片。影片載入時，由 YouTube 依其隱私權政策處理您的資料。
           </li>

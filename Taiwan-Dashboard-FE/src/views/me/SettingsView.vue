@@ -353,7 +353,10 @@ async function remove() {
           <tbody>
             <tr v-for="m in methods" :key="m.id">
               <td class="method-name">
-                <BrandIcon v-if="m.id === 'github' || m.id === 'google'" :name="m.id" />{{ m.name }}
+                <BrandIcon
+                  v-if="m.id === 'github' || m.id === 'google' || m.id === 'apple'"
+                  :name="m.id"
+                />{{ m.name }}
               </td>
               <td>
                 <span v-if="m.linked" class="badge">已綁定</span>

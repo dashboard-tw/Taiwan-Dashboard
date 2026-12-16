@@ -7,6 +7,7 @@ package api
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -165,6 +166,71 @@ func (a AuthDeps) startOAuth(c *gin.Context, p *auth.OAuthProvider, linkUserID i
 	writeData(c, http.StatusOK, gin.H{"redirect_url": p.AuthCodeURL(state, verifier, redirectURI)}, nil)
 }
 
+func (a AuthDeps) nameCookieName() string {
+	if a.Secure {
+		return "__Host-dtw_oauth_name"
+	}
+	return "dtw_oauth_name"
+}
+
+func (a AuthDeps) setNameCookie(c *gin.Context, value string, maxAge int) {
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name: a.nameCookieName(), Value: value, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, Secure: a.Secure, SameSite: http.SameSiteLaxMode,
+	})
+}
+
+func (a AuthDeps) formPostCallback(c *gin.Context) {
+	p := a.oauthProvider(c.Param("provider"))
+	if p == nil || !p.FormPost {
+		c.Redirect(http.StatusSeeOther, "/login?error=unavailable")
+		return
+	}
+	q := url.Values{}
+	for _, k := range []string{"state", "code", "error"} {
+		if v := c.PostForm(k); v != "" && len(v) <= 500 {
+			q.Set(k, v)
+		}
+	}
+	if name := appleUserName(c.PostForm("user")); name != "" {
+		a.setNameCookie(c, url.QueryEscape(name), 600)
+	}
+	c.Redirect(http.StatusSeeOther, "/api/v1/auth/"+p.ID+"/callback?"+q.Encode())
+}
+
+func appleUserName(raw string) string {
+	if raw == "" || len(raw) > 2000 {
+		return ""
+	}
+	var u struct {
+		Name struct {
+			FirstName string `json:"firstName"`
+			LastName  string `json:"lastName"`
+		} `json:"name"`
+	}
+	if json.Unmarshal([]byte(raw), &u) != nil {
+		return ""
+	}
+	first, last := strings.TrimSpace(u.Name.FirstName), strings.TrimSpace(u.Name.LastName)
+	name := strings.TrimSpace(first + " " + last)
+	if hasHan(first + last) {
+		name = last + first
+	}
+	if r := []rune(name); len(r) > 80 {
+		name = string(r[:80])
+	}
+	return name
+}
+
+func hasHan(s string) bool {
+	for _, r := range s {
+		if unicode.Is(unicode.Han, r) {
+			return true
+		}
+	}
+	return false
+}
+
 func (a AuthDeps) callback(c *gin.Context) {
 	linking := false
 	fail := func(code, returnTo string) {
@@ -225,6 +291,14 @@ func (a AuthDeps) callback(c *gin.Context) {
 		slog.Warn("oauth callback: provider", "provider", p.ID, "error", err)
 		fail("failed", l.ReturnTo)
 		return
+	}
+	if p.FormPost {
+		if v, err := c.Cookie(a.nameCookieName()); err == nil {
+			if n, err := url.QueryUnescape(v); err == nil && strings.TrimSpace(n) != "" {
+				id.Name = strings.TrimSpace(n)
+			}
+			a.setNameCookie(c, "", -1)
+		}
 	}
 	if linking {
 		a.linkFromAccount(c, l, p, id)

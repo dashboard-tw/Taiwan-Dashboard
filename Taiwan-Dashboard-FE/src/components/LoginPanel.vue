@@ -42,7 +42,7 @@ const ERRORS: Record<string, string> = {
   unavailable: '目前不提供這個登入方式。',
 }
 
-const NAMES: Record<string, string> = { github: 'GitHub', google: 'Google' }
+const NAMES: Record<string, string> = { github: 'GitHub', google: 'Google', apple: 'Apple' }
 const nameOf = (id: string) => NAMES[id] ?? id
 
 const link = ref<PendingLink | null>(null)
@@ -160,6 +160,12 @@ async function login(p: Provider) {
             d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"
           />
         </svg>
+        <svg v-else-if="p.id === 'apple'" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+          />
+        </svg>
         <svg v-else-if="p.id === 'google'" viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="#4285F4"
@@ -255,6 +261,14 @@ async function login(p: Provider) {
 }
 .provider.github:hover:not(:disabled) {
   background: #32383f;
+}
+.provider.apple {
+  border-color: #000000;
+  background: #000000;
+  color: #ffffff;
+}
+.provider.apple:hover:not(:disabled) {
+  background: #1d1d1f;
 }
 .provider.google {
   border-color: #dadce0;

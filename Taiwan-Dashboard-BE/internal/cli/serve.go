@@ -165,6 +165,13 @@ func newServeCmd(version string) *cobra.Command {
 				gin.SetMode(gin.ReleaseMode)
 			}
 			oauth := auth.ConfiguredOAuth(cfg.GitHubClientID, cfg.GitHubClientSecret, cfg.GoogleClientID, cfg.GoogleClientSecret)
+			if cfg.Apple.Enabled() {
+				apple, err := auth.Apple(cfg.Apple)
+				if err != nil {
+					return err
+				}
+				oauth = append(oauth, apple)
+			}
 			for _, p := range oauth {
 				slog.Info("sign-in provider enabled", "provider", p.ID)
 			}

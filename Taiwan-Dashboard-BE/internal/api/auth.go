@@ -175,6 +175,8 @@ func registerAuth(v1 *gin.RouterGroup, a AuthDeps) {
 	g.GET("/link", a.linkInfo)
 	g.DELETE("/link", a.cancelLink)
 	g.POST("/:provider/link", requireUser(), a.turnstile("link"), a.startLink)
+	fp := v1.Group("/auth", private(), newLimiter(20, 10).middleware())
+	fp.POST("/:provider/callback", a.formPostCallback)
 }
 
 func (a AuthDeps) provider(id string) *auth.Provider {
