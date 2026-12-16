@@ -26,6 +26,7 @@ import { useApiClients } from '../../composables/useApiClients'
 import { usePageTitle } from '../../composables/usePageTitle'
 import { useAuth } from '../../stores/auth'
 import { askReauth } from '../../lib/reauth'
+import { byProviderOrder } from '../../lib/providerOrder'
 import { IDENTITIES, PURPOSES, PUSH, topicNames } from '../../lib/apiSurvey'
 import BrandIcon from '../../components/BrandIcon.vue'
 import './me.css'
@@ -78,7 +79,11 @@ const methods = computed(() => {
   const ids = [
     ...new Set([...providers.value.map((p) => p.id), ...have.filter((p) => p !== 'dev')]),
   ]
-  return ids.map((id) => ({ id, name: PROVIDERS[id] ?? id, linked: have.includes(id) }))
+  return byProviderOrder(ids, (id) => id).map((id) => ({
+    id,
+    name: PROVIDERS[id] ?? id,
+    linked: have.includes(id),
+  }))
 })
 const linkedCount = computed(() => account.value?.providers.length ?? 0)
 const methodBusy = ref('')

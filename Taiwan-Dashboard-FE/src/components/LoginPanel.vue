@@ -18,6 +18,7 @@ import {
 import { ApiError } from '../api/client'
 import { openAuthPopup, waitForAuthPopup } from '../lib/authPopup'
 import { useAuth } from '../stores/auth'
+import { byProviderOrder } from '../lib/providerOrder'
 
 const props = defineProps<{
   redirect: string
@@ -66,14 +67,17 @@ onMounted(async () => {
   }
 })
 
-const ORDER = ['google', 'apple', 'github']
-const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length)
 const real = computed(() => {
-  const all = (providers.value ?? []).filter((p) => !p.dev).sort((a, b) => rank(a.id) - rank(b.id))
-  return link.value ? all.filter((p) => link.value!.existing.includes(p.id)) : all
+  const all = (providers.value ?? []).filter((p) => !p.dev)
+  const sorted = byProviderOrder(all, (p) => p.id)
+  return link.value ? sorted.filter((p) => link.value!.existing.includes(p.id)) : sorted
 })
 const dev = computed(() => (link.value ? [] : (providers.value ?? []).filter((p) => p.dev)))
-const existingNames = computed(() => (link.value?.existing ?? []).map(nameOf).join(' 或 '))
+const existingNames = computed(() =>
+  byProviderOrder(link.value?.existing ?? [], (id) => id)
+    .map(nameOf)
+    .join(' 或 '),
+)
 
 async function cancelLink() {
   try {
