@@ -66,8 +66,10 @@ onMounted(async () => {
   }
 })
 
+const ORDER = ['google', 'apple', 'github']
+const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length)
 const real = computed(() => {
-  const all = (providers.value ?? []).filter((p) => !p.dev)
+  const all = (providers.value ?? []).filter((p) => !p.dev).sort((a, b) => rank(a.id) - rank(b.id))
   return link.value ? all.filter((p) => link.value!.existing.includes(p.id)) : all
 })
 const dev = computed(() => (link.value ? [] : (providers.value ?? []).filter((p) => p.dev)))
@@ -269,6 +271,14 @@ async function login(p: Provider) {
 }
 .provider.apple:hover:not(:disabled) {
   background: #1d1d1f;
+}
+:root[data-theme='dark'] .provider.apple {
+  border-color: rgb(255 255 255 / 0.4);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .provider.apple {
+    border-color: rgb(255 255 255 / 0.4);
+  }
 }
 .provider.google {
   border-color: #dadce0;
