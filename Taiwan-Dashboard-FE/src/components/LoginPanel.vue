@@ -73,7 +73,7 @@ const real = computed(() => {
   return link.value ? all.filter((p) => link.value!.existing.includes(p.id)) : all
 })
 const dev = computed(() => (link.value ? [] : (providers.value ?? []).filter((p) => p.dev)))
-const existingNames = computed(() => (link.value?.existing ?? []).map(nameOf).join('或'))
+const existingNames = computed(() => (link.value?.existing ?? []).map(nameOf).join(' 或 '))
 
 async function cancelLink() {
   try {
