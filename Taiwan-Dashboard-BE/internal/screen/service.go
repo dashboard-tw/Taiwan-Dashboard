@@ -252,11 +252,11 @@ func (s *Service) Data(ctx context.Context, req Request) (*Result, error) {
 		}
 	}
 
-	from, to, err := s.timeRange(c, req, now)
+	from, to, step, err := s.timeRange(c, req, now)
 	if err != nil {
 		return nil, err
 	}
-	params := component.Params{County: county, From: from, To: to, Step: component.StepFor(from, to), AsOf: asOf}
+	params := component.Params{County: county, From: from, To: to, Step: step, AsOf: asOf}
 	if req.Typhoon != "" {
 		params.Typhoon = &req.Typhoon
 	}
@@ -264,7 +264,7 @@ func (s *Service) Data(ctx context.Context, req Request) (*Result, error) {
 	custom := req.From != nil || req.To != nil
 	span := ""
 	if custom && (compiled.Uses("from") || compiled.Uses("to") || compiled.Uses("step")) {
-		span = from.UTC().Format(time.RFC3339) + "/" + to.UTC().Format(time.RFC3339)
+		span = from.UTC().Format(time.RFC3339) + "/" + to.UTC().Format(time.RFC3339) + "/" + step
 	}
 	key := fmt.Sprintf("%s|%t|%s|%s|%s|%s", c.Slug, req.History, req.County, span, req.Typhoon, asOfKey(asOf))
 	res, info, err := s.data.Get(ctx, key, c.DatasetIDs, dataTTL(cat, c),
@@ -305,29 +305,35 @@ func (s *Service) historyQuery(c *component.Component, scope string) *component.
 	return nil
 }
 
-func (s *Service) timeRange(c *component.Component, req Request, now time.Time) (time.Time, time.Time, error) {
-	to := now.Truncate(time.Minute)
+func (s *Service) timeRange(c *component.Component, req Request, now time.Time) (time.Time, time.Time, string, error) {
+	rawTo := now.Truncate(time.Minute)
+	to := rawTo
 	if req.To != nil {
-		to = ceilHour(*req.To)
+		rawTo, to = *req.To, ceilHour(*req.To)
 	}
+	rawFrom := rawTo.Add(-component.Ranges[c.TimeRange])
 	from := to.Add(-component.Ranges[c.TimeRange])
 	if req.From != nil {
-		from = req.From.Truncate(time.Hour)
+		rawFrom, from = *req.From, req.From.Truncate(time.Hour)
 	}
 	switch {
 	case to.After(now.Add(maxAhead)):
-		return time.Time{}, time.Time{}, badRequest("invalid_time_range", "to 不能超過現在 31 天以後")
+		return time.Time{}, time.Time{}, "", badRequest("invalid_time_range", "to 不能超過現在 31 天以後")
 	case !from.Before(to):
-		return time.Time{}, time.Time{}, badRequest("invalid_time_range", "from 必須早於 to")
+		return time.Time{}, time.Time{}, "", badRequest("invalid_time_range", "from 必須早於 to")
 	case to.Sub(from) > component.MaxRange:
-		return time.Time{}, time.Time{}, badRequest("invalid_time_range", "時間範圍最長 5 年")
+		return time.Time{}, time.Time{}, "", badRequest("invalid_time_range", "時間範圍最長 5 年")
 	}
 	limit := max(component.Ranges[c.TimeRange], siteHistory)
 	if from.Before(now.Add(-limit - 24*time.Hour)) {
-		return time.Time{}, time.Time{}, badRequest("range_not_available", fmt.Sprintf(
+		return time.Time{}, time.Time{}, "", badRequest("range_not_available", fmt.Sprintf(
 			"網站的資料介面只提供最近 %d 天，更早的資料請使用開放資料 API：https://dashboard.tw/developers", int(limit.Hours()/24)))
 	}
-	return from, to, nil
+	step := component.StepFor(rawFrom, rawTo)
+	if !rawFrom.Before(rawTo) {
+		step = component.StepFor(from, to)
+	}
+	return from, to, step, nil
 }
 
 // 網站圖表最多回看一年，更長的歷史資料由開放資料 API 提供

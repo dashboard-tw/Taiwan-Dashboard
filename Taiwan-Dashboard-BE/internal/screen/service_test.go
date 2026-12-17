@@ -220,3 +220,23 @@ func TestDataValidation(t *testing.T) {
 		t.Errorf("county history (shared national query) = %+v, %v", hist, err)
 	}
 }
+
+func TestHistoryStepUnaligned(t *testing.T) {
+	_, svc, _ := setup(t)
+	to := time.Now().Add(-time.Hour).Truncate(time.Hour).Add(-6*time.Minute + 11*time.Second)
+	cases := map[string]struct {
+		span time.Duration
+		want string
+	}{
+		"24 hours": {24 * time.Hour, "hour"},
+		"7 days":   {7 * 24 * time.Hour, "day"},
+		"31 days":  {31 * 24 * time.Hour, "day"},
+	}
+	for name, c := range cases {
+		from := to.Add(-c.span)
+		res, err := svc.Data(context.Background(), screen.Request{Slug: "aqi-by-county", History: true, From: &from, To: &to})
+		if err != nil || res.Meta.Step != c.want {
+			t.Errorf("%s: step = %+v, %v, want %s", name, res, err, c.want)
+		}
+	}
+}
