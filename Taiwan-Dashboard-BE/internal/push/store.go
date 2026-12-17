@@ -20,7 +20,8 @@ import (
 
 const templateColumns = `id, key, name, description, component_slug, dataset_id, trigger, scope,
 	coalesce(direction, ''), threshold, threshold_min, threshold_max, custom_threshold,
-	cooldown_minutes, title_template, body_template, enabled`
+	cooldown_minutes, title_template, body_template, enabled,
+	coalesce((SELECT c.status = 'published' FROM app.component c WHERE c.slug = component_slug), false)`
 
 func queryTemplates(ctx context.Context, tx *sql.Tx, where string, args ...any) ([]Template, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT `+templateColumns+` FROM app.push_template `+where+` ORDER BY id`, args...)
@@ -33,7 +34,7 @@ func queryTemplates(ctx context.Context, tx *sql.Tx, where string, args ...any) 
 		var t Template
 		if err := rows.Scan(&t.ID, &t.Key, &t.Name, &t.Description, &t.Component, &t.Dataset, &t.Trigger, &t.Scope,
 			&t.Direction, &t.Threshold, &t.ThresholdMin, &t.ThresholdMax, &t.CustomThreshold,
-			&t.CooldownMinutes, &t.Title, &t.Body, &t.Enabled); err != nil {
+			&t.CooldownMinutes, &t.Title, &t.Body, &t.Enabled, &t.ComponentActive); err != nil {
 			return nil, err
 		}
 		out = append(out, t)
@@ -63,6 +64,15 @@ func (e *Engine) Templates(ctx context.Context) ([]Template, error) {
 // SaveTemplate creates a template when ID is 0, otherwise updates it.
 func (e *Engine) SaveTemplate(ctx context.Context, t *Template) error {
 	err := e.sys(ctx, func(tx *sql.Tx) error {
+		var status string
+		err := tx.QueryRowContext(ctx, `SELECT status FROM app.component WHERE slug = $1`, t.Component).Scan(&status)
+		if errors.Is(err, sql.ErrNoRows) {
+			return fieldErr("component_slug", "找不到這個元件")
+		}
+		if err != nil {
+			return err
+		}
+		t.ComponentActive = status == "published"
 		args := []any{t.Key, t.Name, t.Description, t.Component, t.Dataset, t.Trigger, t.Scope, nullDir(t.Direction),
 			t.Threshold, t.ThresholdMin, t.ThresholdMax, t.CustomThreshold, t.CooldownMinutes, t.Title, t.Body, t.Enabled}
 		if t.ID == 0 {
@@ -72,7 +82,7 @@ func (e *Engine) SaveTemplate(ctx context.Context, t *Template) error {
 				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`, args...).Scan(&t.ID)
 		}
 		var old struct{ component, dataset, trigger, scope string }
-		err := tx.QueryRowContext(ctx, `SELECT component_slug, dataset_id, trigger, scope FROM app.push_template WHERE id = $1 FOR UPDATE`, t.ID).
+		err = tx.QueryRowContext(ctx, `SELECT component_slug, dataset_id, trigger, scope FROM app.push_template WHERE id = $1 FOR UPDATE`, t.ID).
 			Scan(&old.component, &old.dataset, &old.trigger, &old.scope)
 		if err != nil {
 			return err
@@ -113,6 +123,7 @@ type CatalogEntry struct {
 	Key             string   `json:"key"`
 	Name            string   `json:"name"`
 	Description     string   `json:"description"`
+	Component       string   `json:"component"`
 	Scope           string   `json:"scope"`
 	CustomThreshold bool     `json:"custom_threshold"`
 	Direction       string   `json:"direction,omitempty"`
@@ -134,7 +145,7 @@ func (e *Engine) Catalog(ctx context.Context, unit func(slug string) string) ([]
 	}
 	out := make([]CatalogEntry, 0, len(list))
 	for _, t := range list {
-		c := CatalogEntry{Key: t.Key, Name: t.Name, Description: t.Description, Scope: t.Scope,
+		c := CatalogEntry{Key: t.Key, Name: t.Name, Description: t.Description, Component: t.Component, Scope: t.Scope,
 			CustomThreshold: t.CustomThreshold, Direction: t.Direction, Threshold: t.Threshold,
 			ThresholdMin: t.ThresholdMin, ThresholdMax: t.ThresholdMax}
 		if unit != nil {

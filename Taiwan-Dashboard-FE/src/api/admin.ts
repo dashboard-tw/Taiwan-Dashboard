@@ -834,6 +834,7 @@ export interface PushTemplate {
   title_template: string
   body_template: string
   enabled: boolean
+  component_active?: boolean
 }
 
 export interface PushStats {

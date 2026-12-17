@@ -61,7 +61,9 @@ type env struct {
 
 func newEnv(t *testing.T) env {
 	t.Helper()
-	app := testdb.App(t, testdb.New(t))
+	raw := testdb.New(t)
+	testdb.Component(t, raw, "aqi-by-county", "published")
+	app := testdb.App(t, raw)
 	src, ios := &fakeSource{}, &fakeSender{}
 	e := &Engine{DB: app, Source: src, APNs: ios, Limit: rate.NewLimiter(rate.Inf, 1)}
 	return env{e: e, src: src, ios: ios, t: t}
@@ -232,8 +234,44 @@ func TestNewItemCountyAndNational(t *testing.T) {
 	if n := v.run(tmpl, rows); n != 1 {
 		t.Fatalf("county scope queued %d", n)
 	}
-	if sent := v.drain(); len(sent) != 1 || sent[0].Token != "token-11111111" || sent[0].Body != "大安區停水" || sent[0].TemplateKey != "water-outage" {
+	if sent := v.drain(); len(sent) != 1 || sent[0].Token != "token-11111111" || sent[0].Body != "大安區停水" || sent[0].TemplateKey != "water-outage" ||
+		sent[0].Component != "aqi-by-county" || sent[0].County != "63000" {
 		t.Fatalf("sent = %+v", sent)
+	}
+
+	nat := validTemplate()
+	nat.Key, nat.Trigger, nat.Scope, nat.Title, nat.Body = "rail-alert", TriggerNewItem, ScopeNational, "鐵路通阻", "{title}"
+	nat.Normalize()
+	nat = v.template(nat)
+	v.subscribe(devB, Subscription{Key: nat.Key})
+	rail := component.Rows{Columns: []string{"id", "title"}, Values: [][]any{{"1", "舊消息"}}}
+	v.run(nat, rail)
+	rail.Values = append(rail.Values, []any{"2", "北迴線恢復通車"})
+	if n := v.run(nat, rail); n != 1 {
+		t.Fatalf("national queued %d", n)
+	}
+	if sent := v.drain(); len(sent) != 1 || sent[0].County != "" || sent[0].Component != "aqi-by-county" {
+		t.Fatalf("national sent = %+v", sent)
+	}
+}
+
+func TestTemplateComponentCheck(t *testing.T) {
+	v := newEnv(t)
+	tmpl := validTemplate()
+	tmpl.Component = "no-such-chart"
+	var fe *FieldError
+	if err := v.e.SaveTemplate(context.Background(), &tmpl); !errors.As(err, &fe) || fe.Field != "component_slug" {
+		t.Fatalf("missing component = %v", err)
+	}
+	v.exec(`INSERT INTO app.component (slug, name, topic, chart_types) VALUES ('draft-chart', 'x', 'aqi', '{BarChart}')`)
+	tmpl.Key, tmpl.Component = "draft-one", "draft-chart"
+	saved := v.template(tmpl)
+	if saved.ComponentActive {
+		t.Error("draft component marked active")
+	}
+	list, err := v.e.Templates(context.Background())
+	if err != nil || len(list) != 1 || list[0].ComponentActive {
+		t.Fatalf("templates = %+v %v", list, err)
 	}
 }
 

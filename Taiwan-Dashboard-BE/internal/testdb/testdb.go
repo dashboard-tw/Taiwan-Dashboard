@@ -379,3 +379,12 @@ func randomSuffix(t *testing.T) string {
 	}
 	return hex.EncodeToString(b)
 }
+
+// Component adds a bare component row so code that checks slugs has something to find.
+func Component(t *testing.T, db *sql.DB, slug, status string) {
+	t.Helper()
+	if _, err := db.Exec(`INSERT INTO app.component (slug, name, topic, chart_types, status)
+		VALUES ($1, $1, 'aqi', '{BarChart}', $2)`, slug, status); err != nil {
+		t.Fatalf("insert component %s: %v", slug, err)
+	}
+}

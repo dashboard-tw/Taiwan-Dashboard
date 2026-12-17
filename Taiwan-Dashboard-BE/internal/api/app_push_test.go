@@ -31,7 +31,10 @@ type pushEnv struct {
 func newPushEnv(t *testing.T) pushEnv {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	app := testdb.App(t, testdb.New(t))
+	raw := testdb.New(t)
+	testdb.Component(t, raw, "weather-warnings", "published")
+	testdb.Component(t, raw, "old-chart", "draft")
+	app := testdb.App(t, raw)
 	access := &AppAccess{Secret: bytes.Repeat([]byte{7}, 32), DevSecret: strings.Repeat("d", 40), DB: app}
 	engine := &push.Engine{DB: app}
 	r := NewRouter(Deps{DB: fakePinger{}, Auth: AuthDeps{Store: &auth.Store{DB: app}, Providers: auth.Providers(false, false)},
@@ -79,7 +82,8 @@ func TestAppPushFlow(t *testing.T) {
 	e := newPushEnv(t)
 	w := e.call(t, "GET", "/api/v1/notifications/catalog", nil)
 	var cat struct{ Data []push.CatalogEntry }
-	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &cat) != nil || len(cat.Data) != 1 || cat.Data[0].Key != "weather-warning" {
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &cat) != nil || len(cat.Data) != 1 || cat.Data[0].Key != "weather-warning" ||
+		cat.Data[0].Component != "weather-warnings" {
 		t.Fatalf("catalog = %d %s", w.Code, w.Body.String())
 	}
 	if w := e.call(t, "PUT", "/api/v1/devices/"+testDevice+"/subscriptions", gin.H{"subscriptions": []gin.H{{"key": "weather-warning"}}}); w.Code != 404 {

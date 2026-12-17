@@ -224,8 +224,19 @@ func TestAPNs(t *testing.T) {
 	a := &APNs{KeyID: "KEY1234567", TeamID: "TEAM123456", Topic: "tw.dashboard.app", Key: key, Client: srv.Client(), BaseURL: srv.URL}
 	m := Message{Token: "abcdef0123456789", Title: "臺北市發布大雨特報", Body: "請留意", TemplateKey: "weather-warning",
 		EventKey: "weather-warning:63000:" + strings.Repeat("x", 80)}
+	m.Component, m.County = "weather-warnings", "63000"
 	if err := a.Send(context.Background(), m); err != nil {
 		t.Fatal(err)
+	}
+	if got.body["template"] != "weather-warning" || got.body["component"] != "weather-warnings" || got.body["county"] != "63000" {
+		t.Errorf("custom keys = %v", got.body)
+	}
+	m.County, got.body = "", nil
+	if err := a.Send(context.Background(), m); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got.body["county"]; ok || got.body["component"] != "weather-warnings" {
+		t.Errorf("national payload = %v", got.body)
 	}
 	aps := got.body["aps"].(map[string]any)
 	switch {
@@ -279,11 +290,23 @@ func TestFCM(t *testing.T) {
 	defer srv.Close()
 	fc := &FCM{ProjectID: "demo", Tokens: oauth2.StaticTokenSource(&oauth2.Token{AccessToken: "test-token", TokenType: "Bearer"}),
 		Client: srv.Client(), BaseURL: srv.URL}
-	m := Message{Token: "fcm-token-123", Title: "t", Body: "b", TemplateKey: "weather-warning", EventKey: "k"}
+	m := Message{Token: "fcm-token-123", Title: "t", Body: "b", TemplateKey: "weather-warning", EventKey: "k",
+		Component: "weather-warnings", County: "63000"}
 	if err := fc.Send(context.Background(), m); err != nil {
 		t.Fatal(err)
 	}
 	msg := got["message"].(map[string]any)
+	data := msg["data"].(map[string]any)
+	if data["template"] != "weather-warning" || data["component"] != "weather-warnings" || data["county"] != "63000" {
+		t.Errorf("data = %v", data)
+	}
+	m.County, got = "", nil
+	if err := fc.Send(context.Background(), m); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got["message"].(map[string]any)["data"].(map[string]any)["county"]; ok {
+		t.Error("national FCM message has county")
+	}
 	if msg["token"] != "fcm-token-123" || msg["notification"].(map[string]any)["title"] != "t" {
 		t.Errorf("message = %v", msg)
 	}

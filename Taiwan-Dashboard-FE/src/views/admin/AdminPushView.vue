@@ -150,7 +150,9 @@ async function save() {
     editing.value = null
     await load()
   } catch (e) {
-    formError.value = message(e)
+    if (e instanceof ApiError && e.code === 'invalid_component_slug')
+      fields.errors['pt-component'] = e.message
+    else formError.value = message(e)
   } finally {
     busy.value = false
   }
@@ -439,6 +441,7 @@ async function sendTest() {
               <td>
                 {{ t.name }}
                 <span v-if="!t.enabled" class="badge muted">停用</span>
+                <span v-if="t.component_active === false" class="badge warn">元件未上架</span>
                 <span class="sub">{{ t.key }}・{{ t.component_slug }}</span>
               </td>
               <td>{{ TRIGGERS[t.trigger] }}・{{ t.scope === 'county' ? '依縣市' : '全國' }}</td>

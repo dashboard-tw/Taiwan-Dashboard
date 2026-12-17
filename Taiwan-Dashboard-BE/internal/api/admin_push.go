@@ -64,7 +64,11 @@ func (h adminPush) save(c *gin.Context) {
 		return
 	}
 	err := h.e.SaveTemplate(c.Request.Context(), &t)
+	var fe *push.FieldError
 	switch {
+	case errors.As(err, &fe):
+		pushError(c, err)
+		return
 	case errors.Is(err, push.ErrDuplicateKey):
 		writeError(c, http.StatusConflict, "invalid_key", err.Error())
 		return

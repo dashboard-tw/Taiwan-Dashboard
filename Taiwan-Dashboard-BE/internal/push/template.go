@@ -48,6 +48,7 @@ type Template struct {
 	Title           string   `json:"title_template"`
 	Body            string   `json:"body_template"`
 	Enabled         bool     `json:"enabled"`
+	ComponentActive bool     `json:"component_active"`
 }
 
 func (t Template) Cooldown() time.Duration { return time.Duration(t.CooldownMinutes) * time.Minute }

@@ -16,6 +16,7 @@
 |---|---|
 | `key` | 通知代碼，訂閱時用 |
 | `name`、`description` | 顯示在設定頁的名稱和說明 |
+| `component` | 對應的元件代碼，點通知時用它開啟主題 |
 | `scope` | `county` 只送給選了該縣市的裝置，`national` 全部都送 |
 | `custom_threshold` | 是否可以自訂門檻 |
 | `direction` | `up` 是數值往上跨過門檻時通知，`down` 是往下 |
@@ -212,13 +213,31 @@
 
 iOS 的通知：
 
+```json
+{
+  "aps": {
+    "alert": { "title": "...", "body": "..." },
+    "sound": "default",
+    "interruption-level": "active",
+    "thread-id": "aqi-high"
+  },
+  "template": "aqi-high",
+  "component": "aqi-by-county",
+  "county": "64000"
+}
+```
+
 - `interruption-level` 是 `active`，聲音用系統預設。
 - `thread-id` 是通知代碼，同一種通知會疊在一起。
-- 自訂欄位 `template` 也是通知代碼，點開通知時可以用它決定開哪一頁。
+- `template` 是通知代碼。
+- `component` 是元件代碼。點開通知時用它開啟對應的主題。
+- `county` 是五位數縣市代碼。只有依縣市的通知才有，全國通知沒有這個欄位。
+- 測試通知只有 `template`，值是 `test`。
 
 安卓的通知：
 
 - `channel_id` 和 `data.template` 都是通知代碼。App 要為每個通知代碼建立同名的通知頻道。
+- `data.component` 和 `data.county` 的意思和 iOS 一樣。
 
 ## 保存期限
 

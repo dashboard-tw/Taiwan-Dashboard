@@ -72,10 +72,17 @@ func (f *FCM) Send(ctx context.Context, m Message) error {
 	if base == "" {
 		base = "https://fcm.googleapis.com"
 	}
+	data := map[string]string{"template": m.TemplateKey}
+	if m.Component != "" {
+		data["component"] = m.Component
+	}
+	if m.County != "" {
+		data["county"] = m.County
+	}
 	body, _ := json.Marshal(map[string]any{"message": map[string]any{
 		"token":        m.Token,
 		"notification": map[string]string{"title": m.Title, "body": m.Body},
-		"data":         map[string]string{"template": m.TemplateKey},
+		"data":         data,
 		"android": map[string]any{
 			"priority":     "high",
 			"ttl":          "86400s",

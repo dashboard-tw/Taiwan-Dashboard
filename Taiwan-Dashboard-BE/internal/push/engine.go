@@ -271,6 +271,8 @@ func (e *Engine) SendNext(ctx context.Context) (bool, error) {
 		id                      int64
 		device                  sql.NullString
 		key, event, title, body string
+		county                  string
+		component               sql.NullString
 		attempts                int
 		platform, token         sql.NullString
 		sandbox                 sql.NullBool
@@ -282,10 +284,12 @@ func (e *Engine) SendNext(ctx context.Context) (bool, error) {
 			   WHERE id = (SELECT id FROM app.push_delivery
 			                WHERE status = 'pending' AND next_attempt_at <= now()
 			                ORDER BY next_attempt_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
-			  RETURNING id, device_id, template_key, event_key, title, body, attempts)
-			SELECT n.id, n.device_id, n.template_key, n.event_key, n.title, n.body, n.attempts, d.platform, d.token, d.sandbox
-			  FROM next n LEFT JOIN app.push_device d ON d.id = n.device_id`).
-			Scan(&id, &device, &key, &event, &title, &body, &attempts, &platform, &token, &sandbox)
+			  RETURNING id, device_id, template_id, template_key, event_key, county_code, title, body, attempts)
+			SELECT n.id, n.device_id, n.template_key, n.event_key, n.county_code, t.component_slug, n.title, n.body, n.attempts,
+			       d.platform, d.token, d.sandbox
+			  FROM next n LEFT JOIN app.push_device d ON d.id = n.device_id
+			  LEFT JOIN app.push_template t ON t.id = n.template_id`).
+			Scan(&id, &device, &key, &event, &county, &component, &title, &body, &attempts, &platform, &token, &sandbox)
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
@@ -311,7 +315,8 @@ func (e *Engine) SendNext(ctx context.Context) (bool, error) {
 	}
 	sendCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	err = s.Send(sendCtx, Message{Token: token.String, Sandbox: sandbox.Bool, Title: title, Body: body, TemplateKey: key, EventKey: event})
+	err = s.Send(sendCtx, Message{Token: token.String, Sandbox: sandbox.Bool, Title: title, Body: body, TemplateKey: key, EventKey: event,
+		Component: component.String, County: county})
 	if err == nil {
 		return true, e.finish(ctx, id, "sent", "")
 	}

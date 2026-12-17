@@ -33,6 +33,8 @@ type Message struct {
 	Body        string
 	TemplateKey string
 	EventKey    string
+	Component   string
+	County      string
 }
 
 var (
@@ -148,7 +150,7 @@ func (a *APNs) Send(ctx context.Context, m Message) error {
 			base = apnsSandbox
 		}
 	}
-	payload, _ := json.Marshal(map[string]any{
+	p := map[string]any{
 		"aps": map[string]any{
 			"alert":              map[string]string{"title": m.Title, "body": m.Body},
 			"sound":              "default",
@@ -156,7 +158,14 @@ func (a *APNs) Send(ctx context.Context, m Message) error {
 			"interruption-level": "active",
 		},
 		"template": m.TemplateKey,
-	})
+	}
+	if m.Component != "" {
+		p["component"] = m.Component
+	}
+	if m.County != "" {
+		p["county"] = m.County
+	}
+	payload, _ := json.Marshal(p)
 	jwt, err := a.token()
 	if err != nil {
 		return err
