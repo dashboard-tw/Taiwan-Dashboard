@@ -363,6 +363,7 @@ var appRoutes = map[string]bool{
 	"GET /api/v1/me":             true,
 	"DELETE /api/v1/me":          true,
 	"GET /api/v1/me/account":     true,
+	"GET /api/v1/me/avatar":      true,
 	"GET /api/v1/me/preferences": true,
 	"PUT /api/v1/me/preferences": true,
 }

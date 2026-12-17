@@ -288,6 +288,11 @@ func TestAppBearerAccount(t *testing.T) {
 	if w := e.do(t, "GET", "/api/v1/me", nil, map[string]string{"Authorization": "Bearer " + s.Data.AccessToken}); w.Code != 401 {
 		t.Errorf("bearer without app token = %d", w.Code)
 	}
+	for _, path := range []string{"/api/v1/me/account", "/api/v1/me/avatar", "/api/v1/me/preferences"} {
+		if w := e.call(t, "GET", path, nil, s.Data.AccessToken); w.Code == 401 || w.Code == 403 {
+			t.Errorf("%s with an app token = %d %s", path, w.Code, w.Body.String())
+		}
+	}
 	if w := e.call(t, "GET", "/api/v1/me/api-clients", nil, s.Data.AccessToken); w.Code != 403 {
 		t.Errorf("route the app may not use = %d", w.Code)
 	}
