@@ -88,6 +88,9 @@ go run ./cmd/dashboardtw worker run aqi_obs
 | `APPLE_APP_ID` | iOS App 的 Universal Links，格式是 Team ID 加 Bundle ID |
 | `APPLE_APP_STORE_ID` | Safari 的 App 橫幅，App 上架後再填 |
 | `ANDROID_APP_PACKAGE`、`ANDROID_CERT_SHA256` | 安卓 App Links，憑證指紋多個用逗號分隔 |
+| `APP_ATTEST_APP_ID` | iOS App 用 App Attest 換通行證，格式是 Team ID 加 Bundle ID |
+| `APP_ATTEST_ALLOW_DEV` | 接受開發版 App 的驗證，上架後改回 `false` |
+| `APP_DEV_SECRET` | 模擬器開發用的密鑰，至少 32 字元，正式站不要填 |
 | `EMAIL_KEY` | 加密保存 Email 的金鑰，正式環境開啟登入時必填 |
 | `TURNSTILE_SITE_KEY`、`TURNSTILE_SECRET` | Cloudflare Turnstile 機器人驗證 |
 

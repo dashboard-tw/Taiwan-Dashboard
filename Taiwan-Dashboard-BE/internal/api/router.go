@@ -38,6 +38,7 @@ type Deps struct {
 	AppleAppStoreID          string
 	AndroidPackage           string
 	AndroidCertSHA256        string
+	AppAccess                *AppAccess
 	Role                     string
 }
 
@@ -98,6 +99,9 @@ func NewRouter(deps Deps) *gin.Engine {
 		registerAuth(v1, deps.Auth)
 		registerMe(v1, deps.Auth)
 		registerAdmin(v1, deps.Auth, deps.Admin, deps.Version)
+		if deps.AppAccess != nil {
+			registerAppAccess(v1, deps.AppAccess)
+		}
 		v1.GET("/apps", publicApps(deps.Auth.Store.DB))
 		v1.GET("/partners", allowParams(), publicPartners(deps.Auth.Store.DB))
 		v1.GET("/partners/badges/:code", allowParams(), publicBadge(deps.Auth.Store.DB))
@@ -141,7 +145,7 @@ func NewRouter(deps Deps) *gin.Engine {
 		if burst <= 0 {
 			burst = 300
 		}
-		screenGroup := v1.Group("", newLimiter(perMinute, burst).middleware())
+		screenGroup := v1.Group("", newLimiter(perMinute, burst).middleware(), deps.AppAccess.requireAppToken())
 		registerScreen(screenGroup, deps.Screen, siteURL)
 		screenGroup.POST("/presence", newPresence(deps.Screen.App).handle)
 		if deps.ImageDir != "" || deps.ImageProxy != nil {

@@ -41,6 +41,8 @@ type Config struct {
 	Apple                              auth.AppleConfig
 	AppleAppID, AppleAppStoreID        string
 	AndroidPackage, AndroidCertSHA256  string
+	AppAttestAppID, AppDevSecret       string
+	AppAttestAllowDev                  bool
 	TurnstileSiteKey, TurnstileSecret  string
 	EmailKey                           []byte
 	ReaderDatabaseURL                  string
@@ -115,6 +117,8 @@ func load(getenv func(string) string) (Config, error) {
 		AppleAppStoreID:   getenv("APPLE_APP_STORE_ID"),
 		AndroidPackage:    getenv("ANDROID_APP_PACKAGE"),
 		AndroidCertSHA256: getenv("ANDROID_CERT_SHA256"),
+		AppAttestAppID:    getenv("APP_ATTEST_APP_ID"),
+		AppDevSecret:      getenv("APP_DEV_SECRET"),
 		TurnstileSiteKey:  getenv("TURNSTILE_SITE_KEY"),
 		TurnstileSecret:   getenv("TURNSTILE_SECRET"),
 
@@ -160,6 +164,14 @@ func load(getenv func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("AUTH_DEV_LOGIN: %w", err)
 	}
 	cfg.AuthDevLogin = devLogin
+	allowDev, err := parseBool(getenv("APP_ATTEST_ALLOW_DEV"))
+	if err != nil {
+		return Config{}, fmt.Errorf("APP_ATTEST_ALLOW_DEV: %w", err)
+	}
+	cfg.AppAttestAllowDev = allowDev
+	if cfg.AppDevSecret != "" && len(cfg.AppDevSecret) < 32 {
+		return Config{}, errors.New("APP_DEV_SECRET must be at least 32 characters")
+	}
 
 	shared, err := parseBool(getenv("DATABASE_SHARED"))
 	if err != nil {

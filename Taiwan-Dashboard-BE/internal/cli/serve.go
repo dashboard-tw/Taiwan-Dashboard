@@ -256,6 +256,7 @@ func newServeCmd(version string) *cobra.Command {
 				AppleAppStoreID:   cfg.AppleAppStoreID,
 				AndroidPackage:    cfg.AndroidPackage,
 				AndroidCertSHA256: cfg.AndroidCertSHA256,
+				AppAccess:         appAccess(cfg, appDB),
 				Role:              role,
 			})
 			if cfg.WebDir != "" {
