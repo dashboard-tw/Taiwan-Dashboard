@@ -93,8 +93,17 @@ const flat = computed<{ labels: string[]; values: (number | null)[] }>(() => {
     return { labels: props.meta.categories ?? [], values: r?.data ?? [] }
   }
   const s = (props.data as Series[])[0]
-  return { labels: s?.data.map((p) => p.x) ?? [], values: s?.data.map((p) => p.y) ?? [] }
+  return {
+    labels: s?.data.map((p) => p.x + changeText(p.extra?.change)) ?? [],
+    values: s?.data.map((p) => p.y) ?? [],
+  }
 })
+
+function changeText(change: unknown): string {
+  if (typeof change !== 'number') return ''
+  if (change === 0) return ' 持平'
+  return `${change > 0 ? ' 漲 ' : ' 跌 '}${Math.abs(change).toFixed(decimals.value)}`
+}
 
 const levels = computed(
   () =>

@@ -148,6 +148,7 @@ export interface ByCountyItem {
 export interface Point {
   x: string
   y: number | null
+  extra?: Record<string, unknown>
 }
 
 export interface Series {

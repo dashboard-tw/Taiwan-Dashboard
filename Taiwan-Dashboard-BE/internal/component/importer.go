@@ -33,6 +33,8 @@ type ComponentSpec struct {
 	Colors       []string        `json:"colors"`
 	Unit         string          `json:"unit"`
 	Decimals     int             `json:"decimals"`
+	ChangeSense  string          `json:"change_sense,omitempty"`
+	Levels       json.RawMessage `json:"levels,omitempty"`
 	ChartMapLink json.RawMessage `json:"chart_map_link,omitempty"`
 	Links        []string        `json:"links"`
 	Status       string          `json:"status"`
@@ -206,7 +208,42 @@ func validateComponent(c ComponentSpec, known map[string]bool) error {
 	if !scopes["national"] {
 		errs = append(errs, errors.New("a national query is required"))
 	}
+	if c.ChangeSense != "" && !ChangeSenses[c.ChangeSense] {
+		errs = append(errs, fmt.Errorf("change_sense must be up_good, up_bad, neutral or market, got %q", c.ChangeSense))
+	}
+	if len(c.Levels) > 0 {
+		if err := validateLevels(c.Levels); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	return errors.Join(errs...)
+}
+
+var ChangeSenses = map[string]bool{"up_good": true, "up_bad": true, "neutral": true, "market": true}
+
+type Level struct {
+	Min   *float64 `json:"min"`
+	Key   string   `json:"key"`
+	Label string   `json:"label"`
+}
+
+func validateLevels(raw json.RawMessage) error {
+	var levels []Level
+	if err := json.Unmarshal(raw, &levels); err != nil {
+		return fmt.Errorf("levels must be a list of {min, key, label}: %w", err)
+	}
+	if len(levels) == 0 {
+		return errors.New("levels needs at least one level")
+	}
+	for i, l := range levels {
+		if l.Min == nil || l.Key == "" || l.Label == "" {
+			return fmt.Errorf("level %d needs min, key and label", i+1)
+		}
+		if i > 0 && *l.Min >= *levels[i-1].Min {
+			return errors.New("levels must go from the highest min to the lowest")
+		}
+	}
+	return nil
 }
 
 type QueryFunc func(ctx context.Context, q Compiled, p Params) (Rows, error)
@@ -290,18 +327,20 @@ func writeComponent(ctx context.Context, tx *sql.Tx, c ComponentSpec, note strin
 	var id int
 	err := tx.QueryRowContext(ctx, `
 		INSERT INTO app.component (slug, name, topic, short_desc, long_desc, use_case, dataset_ids,
-		                           time_range, chart_types, colors, unit, decimals, chart_map_link, links, status)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+		                           time_range, chart_types, colors, unit, decimals, chart_map_link, links, status,
+		                           change_sense, levels)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, nullif($16, ''), $17::jsonb)
 		ON CONFLICT (slug) DO UPDATE SET
 			name = EXCLUDED.name, topic = EXCLUDED.topic, short_desc = EXCLUDED.short_desc,
 			long_desc = EXCLUDED.long_desc, use_case = EXCLUDED.use_case, dataset_ids = EXCLUDED.dataset_ids,
 			time_range = EXCLUDED.time_range, chart_types = EXCLUDED.chart_types, colors = EXCLUDED.colors,
 			unit = EXCLUDED.unit, decimals = EXCLUDED.decimals, chart_map_link = EXCLUDED.chart_map_link,
-			links = EXCLUDED.links, status = EXCLUDED.status, updated_at = now()
+			links = EXCLUDED.links, status = EXCLUDED.status, change_sense = EXCLUDED.change_sense,
+			levels = EXCLUDED.levels, updated_at = now()
 		RETURNING id`,
 		c.Slug, c.Name, c.Topic, c.ShortDesc, c.LongDesc, c.UseCase, nonNil(c.DatasetIDs),
 		c.TimeRange, nonNil(c.ChartTypes), nonNil(c.Colors), c.Unit, c.Decimals, rawOrNil(c.ChartMapLink),
-		nonNil(c.Links), c.Status).Scan(&id)
+		nonNil(c.Links), c.Status, c.ChangeSense, rawOrNil(c.Levels)).Scan(&id)
 	if err != nil {
 		return 0, err
 	}

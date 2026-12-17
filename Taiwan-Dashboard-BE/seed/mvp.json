@@ -2735,13 +2735,14 @@
       "colors": [],
       "unit": "",
       "decimals": 1,
+      "change_sense": "up_bad",
       "links": ["https://amis.afa.gov.tw/"],
       "status": "published",
       "queries": [
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT round(sum(f.avg_price * f.volume) FILTER (WHERE f.category = 'vegetable')\n               / nullif(sum(f.volume) FILTER (WHERE f.category = 'vegetable'), 0), 1) AS veg,\n         round(sum(f.avg_price * f.volume) FILTER (WHERE f.category = 'fruit')\n               / nullif(sum(f.volume) FILTER (WHERE f.category = 'fruit'), 0), 1) AS fruit,\n         round(sum(f.volume) FILTER (WHERE f.category = 'vegetable') / 1000, 1) AS veg_t,\n         round(sum(f.volume) FILTER (WHERE f.category = 'fruit') / 1000, 1) AS fruit_t\n  FROM data.farm_price_daily f\n  WHERE f.trade_date = (SELECT max(trade_date) FROM data.farm_price_daily WHERE category IN ('vegetable', 'fruit'))\n) t,\nLATERAL (VALUES (1, '蔬菜平均價（元/公斤）', t.veg), (2, '水果平均價（元/公斤）', t.fruit),\n                 (3, '蔬菜交易量（公噸）', t.veg_t), (4, '水果交易量（公噸）', t.fruit_t)) AS s (n, x_axis, data)\nWHERE t.veg IS NOT NULL\nORDER BY s.n"
+          "chart_sql": "WITH d AS (\n  SELECT max(trade_date) AS cur FROM data.farm_price_daily WHERE category IN ('vegetable', 'fruit')\n), d2 AS (\n  SELECT d.cur, (SELECT max(trade_date) FROM data.farm_price_daily WHERE category IN ('vegetable', 'fruit') AND trade_date < d.cur) AS prev\n  FROM d\n), t AS (\n  SELECT f.trade_date,\n         round(sum(f.avg_price * f.volume) FILTER (WHERE f.category = 'vegetable')\n               / nullif(sum(f.volume) FILTER (WHERE f.category = 'vegetable'), 0), 1) AS veg,\n         round(sum(f.avg_price * f.volume) FILTER (WHERE f.category = 'fruit')\n               / nullif(sum(f.volume) FILTER (WHERE f.category = 'fruit'), 0), 1) AS fruit,\n         round(sum(f.volume) FILTER (WHERE f.category = 'vegetable') / 1000, 1) AS veg_t,\n         round(sum(f.volume) FILTER (WHERE f.category = 'fruit') / 1000, 1) AS fruit_t\n  FROM data.farm_price_daily f, d2\n  WHERE f.trade_date IN (d2.cur, d2.prev)\n  GROUP BY f.trade_date\n), c AS (\n  SELECT t.* FROM t, d2 WHERE t.trade_date = d2.cur\n), p AS (\n  SELECT t.* FROM t, d2 WHERE t.trade_date = d2.prev\n)\nSELECT s.x_axis, s.data, s.previous, CASE WHEN s.previous IS NOT NULL THEN to_char(p.trade_date, 'YYYY-MM-DD') END AS previous_at, s.change_sense\nFROM c LEFT JOIN p ON true,\nLATERAL (VALUES (1, '蔬菜平均價（元/公斤）', c.veg, p.veg, NULL), (2, '水果平均價（元/公斤）', c.fruit, p.fruit, NULL),\n                 (3, '蔬菜交易量（公噸）', c.veg_t, p.veg_t, 'neutral'), (4, '水果交易量（公噸）', c.fruit_t, p.fruit_t, 'neutral')) AS s (n, x_axis, data, previous, change_sense)\nWHERE c.veg IS NOT NULL\nORDER BY s.n"
         }
       ],
       "map_layers": []
@@ -2855,13 +2856,14 @@
       "colors": [],
       "unit": "",
       "decimals": 1,
+      "change_sense": "up_bad",
       "links": ["https://www.moa.gov.tw/"],
       "status": "published",
       "queries": [
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT (SELECT p.egg_farm FROM data.poultry_price p WHERE p.egg_farm IS NOT NULL ORDER BY p.day DESC LIMIT 1) AS egg,\n         (SELECT p.broiler_large FROM data.poultry_price p WHERE p.broiler_large IS NOT NULL ORDER BY p.day DESC LIMIT 1) AS broiler,\n         (SELECT round(sum(h.price * h.head) / nullif(sum(h.head) FILTER (WHERE h.price IS NOT NULL), 0), 1)\n            FROM data.hog_trade h WHERE h.day = (SELECT max(day) FROM data.hog_trade)) AS hog,\n         (SELECT sum(h.head) FROM data.hog_trade h WHERE h.day = (SELECT max(day) FROM data.hog_trade)) AS heads\n) t,\nLATERAL (VALUES (1, '雞蛋產地價（元/台斤）', t.egg), (2, '白肉雞 2 公斤以上（元/台斤）', t.broiler), (3, '毛豬平均價格（元/公斤）', t.hog), (4, '毛豬成交頭數', t.heads)) AS s (n, x_axis, data)\nWHERE s.data IS NOT NULL\nORDER BY s.n"
+          "chart_sql": "WITH egg AS (\n  SELECT (array_agg(x.v ORDER BY x.day DESC))[1] AS v, (array_agg(x.v ORDER BY x.day DESC))[2] AS pv, (array_agg(x.day ORDER BY x.day DESC))[2] AS pd\n  FROM (SELECT p.day, p.egg_farm AS v FROM data.poultry_price p WHERE p.egg_farm IS NOT NULL ORDER BY p.day DESC LIMIT 2) x\n), broiler AS (\n  SELECT (array_agg(x.v ORDER BY x.day DESC))[1] AS v, (array_agg(x.v ORDER BY x.day DESC))[2] AS pv, (array_agg(x.day ORDER BY x.day DESC))[2] AS pd\n  FROM (SELECT p.day, p.broiler_large AS v FROM data.poultry_price p WHERE p.broiler_large IS NOT NULL ORDER BY p.day DESC LIMIT 2) x\n), hog_days AS (\n  SELECT h.day FROM data.hog_trade h GROUP BY h.day ORDER BY h.day DESC LIMIT 2\n), hog AS (\n  SELECT h.day,\n         round(sum(h.price * h.head) / nullif(sum(h.head) FILTER (WHERE h.price IS NOT NULL), 0), 1) AS price,\n         sum(h.head) AS heads,\n         row_number() OVER (ORDER BY h.day DESC) AS rn\n  FROM data.hog_trade h\n  WHERE h.day IN (SELECT day FROM hog_days)\n  GROUP BY h.day\n)\nSELECT s.x_axis, s.data, s.previous, CASE WHEN s.previous IS NOT NULL THEN to_char(s.previous_at, 'YYYY-MM-DD') END AS previous_at, s.change_sense\nFROM egg CROSS JOIN broiler LEFT JOIN hog hc ON hc.rn = 1 LEFT JOIN hog hp ON hp.rn = 2,\nLATERAL (VALUES (1, '雞蛋產地價（元/台斤）', egg.v, egg.pv, egg.pd, NULL),\n                (2, '白肉雞 2 公斤以上（元/台斤）', broiler.v, broiler.pv, broiler.pd, NULL),\n                (3, '毛豬平均價格（元/公斤）', hc.price, hp.price, hp.day, NULL),\n                (4, '毛豬成交頭數', hc.heads, hp.heads, hp.day, 'neutral')) AS s (n, x_axis, data, previous, previous_at, change_sense)\nWHERE s.data IS NOT NULL\nORDER BY s.n"
         }
       ],
       "map_layers": []
@@ -3327,13 +3329,14 @@
       "colors": [],
       "unit": "元/公升",
       "decimals": 1,
+      "change_sense": "up_bad",
       "links": ["https://www.cpc.com.tw/historyprice.aspx?n=2890"],
       "status": "published",
       "queries": [
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT DISTINCT ON (product) product AS x_axis, price AS data\nFROM data.fuel_price\nWHERE effective_at <= now()\nORDER BY product, effective_at DESC"
+          "chart_sql": "SELECT c.product AS x_axis, c.price AS data, p.price AS previous,\n       to_char(p.effective_at AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD') AS previous_at\nFROM (\n  SELECT DISTINCT ON (product) product, effective_at, price\n  FROM data.fuel_price\n  WHERE effective_at <= now()\n  ORDER BY product, effective_at DESC\n) c\nLEFT JOIN LATERAL (\n  SELECT f.price, f.effective_at FROM data.fuel_price f\n  WHERE f.product = c.product AND f.effective_at < c.effective_at AND f.price <> c.price\n  ORDER BY f.effective_at DESC\n  LIMIT 1\n) p ON true\nORDER BY c.product"
         }
       ],
       "map_layers": []
@@ -4602,13 +4605,21 @@
       "colors": [],
       "unit": "",
       "decimals": 2,
+      "change_sense": "up_bad",
+      "levels": [
+        {"min": 38, "key": "red", "label": "紅燈"},
+        {"min": 32, "key": "yellow_red", "label": "黃紅燈"},
+        {"min": 23, "key": "green", "label": "綠燈"},
+        {"min": 17, "key": "yellow_blue", "label": "黃藍燈"},
+        {"min": 0, "key": "blue", "label": "藍燈"}
+      ],
       "links": ["https://index.ndc.gov.tw/", "https://www.dgbas.gov.tw/"],
       "status": "published",
       "queries": [
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT max(e.value) FILTER (WHERE e.series = 'signal_score') AS signal,\n         max(e.value) FILTER (WHERE e.series = 'cpi_yoy:總指數') AS cpi,\n         max(e.value) FILTER (WHERE e.series = 'cpi_yoy:食物類') AS food,\n         max(e.value) FILTER (WHERE e.series = 'unemployment:總計') AS unemployment\n  FROM data.econ_month e\n  WHERE e.month = (SELECT max(month) FROM data.econ_month x WHERE x.series = e.series)\n) t,\nLATERAL (VALUES (1, '景氣對策信號（分）', t.signal), (2, '物價年增率（%）', t.cpi), (3, '食物類物價年增率（%）', t.food), (4, '失業率（%）', t.unemployment)) AS s (n, x_axis, data)\nWHERE s.data IS NOT NULL\nORDER BY s.n"
+          "chart_sql": "WITH m AS (\n  SELECT e.series, e.value,\n         lead(e.value) OVER w AS previous,\n         lead(e.month) OVER w AS previous_month,\n         row_number() OVER w AS rn\n  FROM data.econ_month e\n  WHERE e.series IN ('signal_score', 'cpi_yoy:總指數', 'cpi_yoy:食物類', 'unemployment:總計')\n  WINDOW w AS (PARTITION BY e.series ORDER BY e.month DESC)\n)\nSELECT s.x_axis, m.value AS data, m.previous, to_char(m.previous_month, 'YYYY-MM') AS previous_at,\n       CASE WHEN s.series = 'signal_score' THEN CASE WHEN m.value >= 38 THEN 'red' WHEN m.value >= 32 THEN 'yellow_red' WHEN m.value >= 23 THEN 'green' WHEN m.value >= 17 THEN 'yellow_blue' ELSE 'blue' END END AS light,\n       s.change_sense\nFROM (VALUES (1, 'signal_score', '景氣對策信號（分）', 'neutral'), (2, 'cpi_yoy:總指數', '物價年增率（%）', NULL),\n             (3, 'cpi_yoy:食物類', '食物類物價年增率（%）', NULL), (4, 'unemployment:總計', '失業率（%）', NULL)) AS s (n, series, x_axis, change_sense)\nJOIN m ON m.series = s.series AND m.rn = 1\nORDER BY s.n"
         }
       ],
       "map_layers": []
@@ -4626,13 +4637,20 @@
       "colors": [],
       "unit": "",
       "decimals": 0,
+      "levels": [
+        {"min": 38, "key": "red", "label": "紅燈"},
+        {"min": 32, "key": "yellow_red", "label": "黃紅燈"},
+        {"min": 23, "key": "green", "label": "綠燈"},
+        {"min": 17, "key": "yellow_blue", "label": "黃藍燈"},
+        {"min": 0, "key": "blue", "label": "藍燈"}
+      ],
       "links": ["https://index.ndc.gov.tw/"],
       "status": "published",
       "queries": [
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT to_char(e.month, 'YYYY/MM') || '｜' || CASE WHEN e.value >= 38 THEN '紅燈' WHEN e.value >= 32 THEN '黃紅燈' WHEN e.value >= 23 THEN '綠燈' WHEN e.value >= 17 THEN '黃藍燈' ELSE '藍燈' END || '（' || e.value::int || ' 分）' AS x_axis,\n       NULL::numeric AS data\nFROM data.econ_month e\nWHERE e.series = 'signal_score'\nORDER BY e.month DESC\nLIMIT 12"
+          "chart_sql": "SELECT to_char(e.month, 'YYYY/MM') || '｜' || CASE WHEN e.value >= 38 THEN '紅燈' WHEN e.value >= 32 THEN '黃紅燈' WHEN e.value >= 23 THEN '綠燈' WHEN e.value >= 17 THEN '黃藍燈' ELSE '藍燈' END || '（' || e.value::int || ' 分）' AS x_axis,\n       NULL::numeric AS data,\n       to_char(e.month, 'YYYY-MM') AS period,\n       e.value AS score,\n       CASE WHEN e.value >= 38 THEN 'red' WHEN e.value >= 32 THEN 'yellow_red' WHEN e.value >= 23 THEN 'green' WHEN e.value >= 17 THEN 'yellow_blue' ELSE 'blue' END AS light\nFROM data.econ_month e\nWHERE e.series = 'signal_score'\nORDER BY e.month DESC\nLIMIT 12"
         }
       ],
       "map_layers": []
@@ -8831,13 +8849,14 @@
       "colors": [],
       "unit": "美元/桶",
       "decimals": 2,
+      "change_sense": "up_bad",
       "links": ["https://www.moeaea.gov.tw/"],
       "status": "published",
       "queries": [
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE l.benchmark WHEN 'wti' THEN '西德州' WHEN 'dubai' THEN '杜拜' ELSE '布蘭特' END\n       || CASE WHEN l.diff > 0 THEN ' 漲 ' || l.diff WHEN l.diff < 0 THEN ' 跌 ' || abs(l.diff) WHEN l.diff = 0 THEN ' 持平' ELSE '' END AS x_axis,\n       l.usd_per_barrel AS data\nFROM (\n  SELECT DISTINCT ON (c.benchmark) c.benchmark, c.day, c.usd_per_barrel,\n         c.usd_per_barrel - lag(c.usd_per_barrel) OVER (PARTITION BY c.benchmark ORDER BY c.day) AS diff\n  FROM data.crude_oil_price c\n  WHERE c.day >= (now() AT TIME ZONE 'Asia/Taipei')::date - 30\n  ORDER BY c.benchmark, c.day DESC\n) l\nORDER BY CASE l.benchmark WHEN 'brent' THEN 1 WHEN 'wti' THEN 2 ELSE 3 END"
+          "chart_sql": "SELECT CASE l.benchmark WHEN 'wti' THEN '西德州' WHEN 'dubai' THEN '杜拜' ELSE '布蘭特' END AS x_axis,\n       l.usd_per_barrel AS data,\n       l.previous,\n       to_char(l.previous_day, 'YYYY-MM-DD') AS previous_at,\n       l.usd_per_barrel - l.previous AS change\nFROM (\n  SELECT DISTINCT ON (c.benchmark) c.benchmark, c.day, c.usd_per_barrel,\n         lag(c.usd_per_barrel) OVER (PARTITION BY c.benchmark ORDER BY c.day) AS previous,\n         lag(c.day) OVER (PARTITION BY c.benchmark ORDER BY c.day) AS previous_day\n  FROM data.crude_oil_price c\n  WHERE c.day >= (now() AT TIME ZONE 'Asia/Taipei')::date - 30\n  ORDER BY c.benchmark, c.day DESC\n) l\nORDER BY CASE l.benchmark WHEN 'brent' THEN 1 WHEN 'wti' THEN 2 ELSE 3 END"
         }
       ],
       "map_layers": []

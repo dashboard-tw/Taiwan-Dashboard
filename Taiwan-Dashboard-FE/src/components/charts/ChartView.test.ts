@@ -117,4 +117,32 @@ describe('ChartView', () => {
     await w.setProps({ type: type === 'BarChart' ? 'ColumnChart' : 'BarChart' })
     expect(errors).toEqual([])
   })
+
+  it('adds the change from extra to number labels', () => {
+    const w = mount(ChartView, {
+      props: {
+        type: 'NumberChart',
+        data: [
+          {
+            data: [
+              { x: '布蘭特', y: 84.04, extra: { previous: 90.16, change: -6.12 } },
+              { x: '西德州', y: 71.25, extra: { change: 1.25 } },
+              { x: '杜拜', y: 80, extra: { change: 0 } },
+              { x: '油價', y: 31.2, extra: { previous: 30.9 } },
+            ],
+          },
+        ],
+        meta: { data_shape: 'two_d', sources: [], observed_at: null } as unknown as DataMeta,
+        component: { ...component, decimals: 2 },
+        counties: [],
+      },
+      global: { stubs: { ApexChart: true, CountyMap: true } },
+    })
+    expect(w.findAll('.number-label').map((l) => l.text())).toEqual([
+      '布蘭特 跌 6.12',
+      '西德州 漲 1.25',
+      '杜拜 持平',
+      '油價',
+    ])
+  })
 })

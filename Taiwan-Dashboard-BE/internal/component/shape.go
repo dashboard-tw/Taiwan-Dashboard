@@ -102,7 +102,7 @@ func Build(shape string, rows Rows) (Chart, error) {
 			if err != nil {
 				return Chart{}, err
 			}
-			points = append(points, point{X: text(get(r, "x_axis")), Y: v})
+			points = append(points, point{X: text(get(r, "x_axis")), Y: v, Extra: extraFields(rows, r)})
 		}
 		return Chart{Data: []series{{Data: points}}}, nil
 
@@ -183,8 +183,46 @@ type byCounty struct {
 }
 
 type point struct {
-	X string   `json:"x"`
-	Y *float64 `json:"y"`
+	X     string         `json:"x"`
+	Y     *float64       `json:"y"`
+	Extra map[string]any `json:"extra,omitempty"`
+}
+
+var numericTypes = map[string]bool{"NUMERIC": true, "INT2": true, "INT4": true, "INT8": true, "FLOAT4": true, "FLOAT8": true}
+
+func extraFields(rows Rows, r []any) map[string]any {
+	var out map[string]any
+	for i, c := range rows.Columns {
+		if c == "x_axis" || c == "data" || r[i] == nil {
+			continue
+		}
+		var v any
+		if i < len(rows.Types) && numericTypes[rows.Types[i]] {
+			n, err := number(r[i])
+			if err != nil || n == nil {
+				continue
+			}
+			v = *n
+		} else {
+			switch x := r[i].(type) {
+			case time.Time:
+				if i < len(rows.Types) && rows.Types[i] == "DATE" {
+					v = x.Format(time.DateOnly)
+				} else {
+					v = text(x)
+				}
+			case bool, float64, int64:
+				v = x
+			default:
+				v = text(x)
+			}
+		}
+		if out == nil {
+			out = map[string]any{}
+		}
+		out[c] = v
+	}
+	return out
 }
 
 type series struct {

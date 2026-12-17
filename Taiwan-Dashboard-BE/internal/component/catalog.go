@@ -31,6 +31,8 @@ type Component struct {
 	Colors       []string          `json:"colors"`
 	Unit         string            `json:"unit"`
 	Decimals     int               `json:"decimals"`
+	ChangeSense  string            `json:"change_sense,omitempty"`
+	Levels       json.RawMessage   `json:"levels,omitempty"`
 	ChartMapLink json.RawMessage   `json:"chart_map_link"`
 	Links        []string          `json:"links"`
 	HasMapLayers bool              `json:"has_map_layers"`
@@ -143,7 +145,7 @@ func LoadCatalog(ctx context.Context, db *sql.DB) (*Catalog, error) {
 
 	rows, err := db.QueryContext(ctx, `
 		SELECT c.id, c.slug, c.name, c.topic, c.short_desc, c.long_desc, c.use_case, c.dataset_ids,
-		       c.time_range, c.chart_types, c.colors, c.unit, c.decimals, c.chart_map_link, c.links,
+		       c.time_range, c.chart_types, c.colors, c.unit, c.decimals, coalesce(c.change_sense, ''), c.levels, c.chart_map_link, c.links,
 		       EXISTS (SELECT 1 FROM app.component_map_layer l WHERE l.component_id = c.id)
 		  FROM app.component c
 		 WHERE c.status = 'published'`)
@@ -154,16 +156,19 @@ func LoadCatalog(ctx context.Context, db *sql.DB) (*Catalog, error) {
 	for rows.Next() {
 		var id int
 		var c Component
-		var link []byte
+		var link, levels []byte
 		if err := rows.Scan(&id, &c.Slug, &c.Name, &c.Topic, &c.ShortDesc, &c.LongDesc, &c.UseCase,
 			pgMap.SQLScanner(&c.DatasetIDs), &c.TimeRange, pgMap.SQLScanner(&c.ChartTypes),
-			pgMap.SQLScanner(&c.Colors), &c.Unit, &c.Decimals, &link, pgMap.SQLScanner(&c.Links),
+			pgMap.SQLScanner(&c.Colors), &c.Unit, &c.Decimals, &c.ChangeSense, &levels, &link, pgMap.SQLScanner(&c.Links),
 			&c.HasMapLayers); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		if link != nil {
 			c.ChartMapLink = link
+		}
+		if levels != nil {
+			c.Levels = levels
 		}
 		for _, d := range c.DatasetIDs {
 			if SiteOnlyDatasets[d] {

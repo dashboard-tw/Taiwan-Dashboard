@@ -6,6 +6,7 @@ package component_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -176,9 +177,19 @@ func TestImportRejectsBadComponents(t *testing.T) {
 			c.Queries = append(c.Queries, component.QuerySpec{Scope: "county", DataShape: "two_d",
 				ChartSQL: "SELECT name AS x_axis, 1 AS data FROM ref.county"})
 		},
-		"unknown dataset": func(c *component.ComponentSpec) { c.DatasetIDs = []string{"nope"} },
-		"bad slug":        func(c *component.ComponentSpec) { c.Slug = "Bad Slug" },
-		"no national":     func(c *component.ComponentSpec) { c.Queries[0].Scope = "county" },
+		"unknown dataset":  func(c *component.ComponentSpec) { c.DatasetIDs = []string{"nope"} },
+		"bad slug":         func(c *component.ComponentSpec) { c.Slug = "Bad Slug" },
+		"no national":      func(c *component.ComponentSpec) { c.Queries[0].Scope = "county" },
+		"bad change_sense": func(c *component.ComponentSpec) { c.ChangeSense = "up" },
+		"levels not a list": func(c *component.ComponentSpec) {
+			c.Levels = json.RawMessage(`{"min": 1}`)
+		},
+		"levels out of order": func(c *component.ComponentSpec) {
+			c.Levels = json.RawMessage(`[{"min": 0, "key": "a", "label": "甲"}, {"min": 10, "key": "b", "label": "乙"}]`)
+		},
+		"level without key": func(c *component.ComponentSpec) {
+			c.Levels = json.RawMessage(`[{"min": 0, "label": "甲"}]`)
+		},
 	}
 	for name, mutate := range cases {
 		c := base()
@@ -189,6 +200,20 @@ func TestImportRejectsBadComponents(t *testing.T) {
 	}
 	if _, err := component.Import(context.Background(), db, nil, component.Bundle{Components: []component.ComponentSpec{base()}}, "", false); err != nil {
 		t.Errorf("valid component: %v", err)
+	}
+	for _, sense := range []string{"up_good", "up_bad", "neutral", "market"} {
+		c := base()
+		c.ChangeSense = sense
+		if _, err := component.Import(context.Background(), db, nil, component.Bundle{Components: []component.ComponentSpec{c}}, "", false); err != nil {
+			t.Errorf("change_sense %s: %v", sense, err)
+		}
+	}
+	var stored string
+	if err := db.QueryRow(`SELECT change_sense FROM app.component WHERE slug = 'test-comp'`).Scan(&stored); err != nil || stored != "market" {
+		t.Errorf("stored change_sense = %q, %v", stored, err)
+	}
+	if _, err := db.Exec(`UPDATE app.component SET change_sense = 'up' WHERE slug = 'test-comp'`); err == nil {
+		t.Error("the database must reject an unknown change_sense")
 	}
 }
 
