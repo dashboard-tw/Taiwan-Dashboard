@@ -299,6 +299,7 @@ iOS 的通知：
 | `county`、`county_name` | 縣市 |
 | `town`、`town_name` | 逐時和每天預報用的鄉鎮 |
 | `now.temp`、`now.observed_at` | 縣市平地測站的平均氣溫。沒有觀測時是 `null` |
+| `now.pressure` | 縣市平地測站的平均氣壓，單位是 hPa。沒有觀測時是 `null` |
 | `periods` | 縣市預報，接下來三個 12 小時時段 |
 | `hourly` | 鄉鎮預報，從現在這一格起 3 小時一格，最多 16 格 |
 | `daily` | 鄉鎮一週預報，從今天起 7 天 |

@@ -24,6 +24,7 @@ var CountySeats = map[string]string{
 
 type WeatherNow struct {
 	Temp       *float64   `json:"temp"`
+	Pressure   *float64   `json:"pressure"`
 	ObservedAt *time.Time `json:"observed_at"`
 }
 
@@ -144,11 +145,11 @@ func (s *Service) loadWeather(ctx context.Context, r *weatherRaw) error {
 	}
 	var obsAt sql.NullTime
 	if err := s.App.QueryRowContext(ctx, `
-		SELECT round(avg(o.temp_c), 1)::float8, max(o.observed_at)
+		SELECT round(avg(o.temp_c), 1)::float8, round(avg(o.pressure_hpa), 1)::float8, max(o.observed_at)
 		FROM data.weather_obs_current o
 		JOIN ref.weather_station s USING (station_id)
-		WHERE s.county_code = $1 AND o.temp_c IS NOT NULL AND coalesce(s.altitude_m, 0) < 500
-		  AND o.observed_at >= now() - interval '90 minutes'`, r.county).Scan(&r.now.Temp, &obsAt); err != nil {
+		WHERE s.county_code = $1 AND (o.temp_c IS NOT NULL OR o.pressure_hpa IS NOT NULL)
+		  AND coalesce(s.altitude_m, 0) < 500 AND o.observed_at >= now() - interval '90 minutes'`, r.county).Scan(&r.now.Temp, &r.now.Pressure, &obsAt); err != nil {
 		return err
 	}
 	if obsAt.Valid {

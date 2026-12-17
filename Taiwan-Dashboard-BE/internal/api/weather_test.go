@@ -27,8 +27,11 @@ func TestWeatherAPI(t *testing.T) {
 		`INSERT INTO ref.weather_station (station_id, name, kind, county_code, altitude_m, geom) VALUES
 			('S1', '臺中', 'auto', '66000', 80, ST_SetSRID(ST_MakePoint(120.68, 24.15), 4326)),
 			('S2', '山上', 'auto', '66000', 2000, ST_SetSRID(ST_MakePoint(121.2, 24.3), 4326))`,
-		`INSERT INTO data.weather_obs_current (station_id, observed_at, temp_c) VALUES
-			('S1', now() - interval '10 minutes', 19.3), ('S2', now() - interval '10 minutes', 5)`,
+		`INSERT INTO ref.weather_station (station_id, name, kind, county_code, altitude_m, geom) VALUES
+			('S3', '港邊', 'auto', '66000', 10, ST_SetSRID(ST_MakePoint(120.55, 24.25), 4326))`,
+		`INSERT INTO data.weather_obs_current (station_id, observed_at, temp_c, pressure_hpa) VALUES
+			('S1', now() - interval '10 minutes', 19.3, 1012.4), ('S2', now() - interval '10 minutes', 5, 800),
+			('S3', now() - interval '10 minutes', NULL, 1013.0)`,
 		// 每 12 小時一段，另外有舊預報留下的 00–06 和 12–18 時段
 		`WITH d AS (SELECT (date_trunc('day', now() AT TIME ZONE 'Asia/Taipei') AT TIME ZONE 'Asia/Taipei') AS t0)
 		 INSERT INTO data.county_forecast (county_code, starts_at, ends_at, weather, weather_code, rain_chance_pct, min_temp_c, max_temp_c, comfort)
@@ -95,7 +98,7 @@ func TestWeatherAPI(t *testing.T) {
 	if b.Data.Town != "66000060" || b.Data.TownName != "西屯區" {
 		t.Errorf("default town = %s %s, want the county seat", b.Data.Town, b.Data.TownName)
 	}
-	if b.Data.Now["temp"] != 19.3 || b.Data.Now["observed_at"] == nil || b.Meta["updated_at"] == nil {
+	if b.Data.Now["temp"] != 19.3 || b.Data.Now["pressure"] != 1012.7 || b.Data.Now["observed_at"] == nil || b.Meta["updated_at"] == nil {
 		t.Errorf("now = %v, meta = %v", b.Data.Now, b.Meta)
 	}
 
