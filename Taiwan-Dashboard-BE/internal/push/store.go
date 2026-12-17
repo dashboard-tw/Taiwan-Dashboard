@@ -164,6 +164,7 @@ type Device struct {
 	AppVersion string `json:"app_version"`
 	Locale     string `json:"locale"`
 	County     string `json:"county"`
+	Sound      string `json:"sound"`
 	UserID     int64  `json:"-"`
 }
 
@@ -173,6 +174,7 @@ var (
 	versionRe = regexp.MustCompile(`^[0-9A-Za-z.\-+ ()]{0,40}$`)
 	localeRe  = regexp.MustCompile(`^[A-Za-z]{0,8}([-_][A-Za-z0-9]{1,8}){0,2}$`)
 	countyRe  = regexp.MustCompile(`^\d{5}$`)
+	soundRe   = regexp.MustCompile(`^dtw-[a-z0-9-]{1,40}\.wav$`)
 )
 
 func ValidDeviceID(id string) bool { return uuidRe.MatchString(strings.ToLower(id)) }
@@ -196,6 +198,9 @@ func (d *Device) Validate() error {
 	if d.Platform != "ios" {
 		d.Sandbox = false
 	}
+	if !soundRe.MatchString(d.Sound) {
+		d.Sound = "default"
+	}
 	return nil
 }
 
@@ -212,12 +217,12 @@ func (e *Engine) SaveDevice(ctx context.Context, d Device) error {
 			return err
 		}
 		_, err := tx.ExecContext(ctx, `
-			INSERT INTO app.push_device (id, platform, token, sandbox, app_version, locale, county_code, user_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			INSERT INTO app.push_device (id, platform, token, sandbox, app_version, locale, county_code, user_id, sound)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 			ON CONFLICT (id) DO UPDATE SET platform = EXCLUDED.platform, token = EXCLUDED.token, sandbox = EXCLUDED.sandbox,
 			       app_version = EXCLUDED.app_version, locale = EXCLUDED.locale, county_code = EXCLUDED.county_code,
-			       user_id = EXCLUDED.user_id, last_seen_at = now()`,
-			d.ID, d.Platform, d.Token, d.Sandbox, d.AppVersion, d.Locale, county, user)
+			       user_id = EXCLUDED.user_id, sound = EXCLUDED.sound, last_seen_at = now()`,
+			d.ID, d.Platform, d.Token, d.Sandbox, d.AppVersion, d.Locale, county, user, d.Sound)
 		return err
 	})
 }

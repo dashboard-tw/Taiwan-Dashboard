@@ -251,6 +251,14 @@ func TestAPNs(t *testing.T) {
 	case !strings.HasPrefix(got.header.Get("authorization"), "bearer ey"):
 		t.Error("no provider token")
 	}
+	m.Sound = "dtw-chord-glow.wav"
+	if err := a.Send(context.Background(), m); err != nil {
+		t.Fatal(err)
+	}
+	if aps := got.body["aps"].(map[string]any); aps["sound"] != "dtw-chord-glow.wav" {
+		t.Errorf("sound = %v", aps["sound"])
+	}
+	m.Sound = ""
 	status, reason = 410, "Unregistered"
 	if err := a.Send(context.Background(), m); !errors.Is(err, ErrUnregistered) {
 		t.Errorf("410 = %v", err)

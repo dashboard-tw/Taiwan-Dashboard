@@ -274,7 +274,7 @@ func (e *Engine) SendNext(ctx context.Context) (bool, error) {
 		county                  string
 		component               sql.NullString
 		attempts                int
-		platform, token         sql.NullString
+		platform, token, sound  sql.NullString
 		sandbox                 sql.NullBool
 	)
 	err := e.sys(ctx, func(tx *sql.Tx) error {
@@ -286,10 +286,10 @@ func (e *Engine) SendNext(ctx context.Context) (bool, error) {
 			                ORDER BY next_attempt_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
 			  RETURNING id, device_id, template_id, template_key, event_key, county_code, title, body, attempts)
 			SELECT n.id, n.device_id, n.template_key, n.event_key, n.county_code, t.component_slug, n.title, n.body, n.attempts,
-			       d.platform, d.token, d.sandbox
+			       d.platform, d.token, d.sandbox, d.sound
 			  FROM next n LEFT JOIN app.push_device d ON d.id = n.device_id
 			  LEFT JOIN app.push_template t ON t.id = n.template_id`).
-			Scan(&id, &device, &key, &event, &county, &component, &title, &body, &attempts, &platform, &token, &sandbox)
+			Scan(&id, &device, &key, &event, &county, &component, &title, &body, &attempts, &platform, &token, &sandbox, &sound)
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
@@ -316,7 +316,7 @@ func (e *Engine) SendNext(ctx context.Context) (bool, error) {
 	sendCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	err = s.Send(sendCtx, Message{Token: token.String, Sandbox: sandbox.Bool, Title: title, Body: body, TemplateKey: key, EventKey: event,
-		Component: component.String, County: county})
+		Component: component.String, County: county, Sound: sound.String})
 	if err == nil {
 		return true, e.finish(ctx, id, "sent", "")
 	}

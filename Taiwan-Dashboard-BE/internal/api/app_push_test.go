@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
 
 	"dashboard.tw/backend/internal/auth"
 	"dashboard.tw/backend/internal/db"
@@ -166,5 +167,63 @@ func TestDiagnostics(t *testing.T) {
 	}
 	if w := e.call(t, "POST", "/api/v1/diagnostics", report); w.Code != 429 {
 		t.Errorf("over daily limit = %d", w.Code)
+	}
+}
+
+type soundSender struct{ sent []push.Message }
+
+func (s *soundSender) Send(_ context.Context, m push.Message) error {
+	s.sent = append(s.sent, m)
+	return nil
+}
+
+func TestAppPushSound(t *testing.T) {
+	e := newPushEnv(t)
+	ios := &soundSender{}
+	e.engine.APNs, e.engine.Limit = ios, rate.NewLimiter(rate.Inf, 1)
+	sent := func(sound any) string {
+		t.Helper()
+		dev := gin.H{"platform": "ios", "token": "a1b2c3d4e5f6a7b8", "app_version": "0.1.0 (1)", "locale": "zh-Hant-TW", "county": "66000"}
+		if sound != nil {
+			dev["sound"] = sound
+		}
+		if w := e.call(t, "PUT", "/api/v1/devices/"+testDevice, dev); w.Code != 200 {
+			t.Fatalf("register %v = %d %s", sound, w.Code, w.Body.String())
+		}
+		if err := e.engine.QueueTest(context.Background(), testDevice, "測試", "測試通知"); err != nil {
+			t.Fatal(err)
+		}
+		ios.sent = nil
+		for {
+			worked, err := e.engine.SendNext(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !worked {
+				break
+			}
+		}
+		if len(ios.sent) != 1 {
+			t.Fatalf("sent %d", len(ios.sent))
+		}
+		return ios.sent[0].Sound
+	}
+	for _, c := range []struct {
+		sound any
+		want  string
+	}{
+		{"dtw-chord-glow.wav", "dtw-chord-glow.wav"},
+		{nil, "default"},
+		{"dtw-afternoon.wav", "dtw-afternoon.wav"},
+		{"../../etc/passwd", "default"},
+		{"alarm.caf", "default"},
+		{"", "default"},
+		{"DTW-Drop.wav", "default"},
+		{"default", "default"},
+		{"dtw-drop.wav", "dtw-drop.wav"},
+	} {
+		if got := sent(c.sound); got != c.want {
+			t.Errorf("sound %v = %q, want %q", c.sound, got, c.want)
+		}
 	}
 }

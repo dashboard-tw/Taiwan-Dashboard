@@ -38,13 +38,15 @@
   "sandbox": false,
   "app_version": "1.0 (3)",
   "locale": "zh-Hant-TW",
-  "county": "63000"
+  "county": "63000",
+  "sound": "dtw-afternoon.wav"
 }
 ```
 
 - `platform` 是 `ios` 或 `android`。
 - `sandbox` 只有 iOS 用。Xcode 直接安裝的開發版填 `true`，TestFlight 和 App Store 版填 `false`。
 - `county` 是內政部的五位數縣市代碼，可以不填。
+- `sound` 是通知聲音的檔名，格式是 `dtw-名稱.wav`，名稱只能用小寫英文、數字和 `-`。也可以填 `default`。其他值或沒填都會存成 `default`，不會回錯誤。推播時 `aps.sound` 會用這個值。
 - 同一個推播 token 換到新的裝置代碼時，舊的裝置會被刪除。
 
 ## 設定訂閱

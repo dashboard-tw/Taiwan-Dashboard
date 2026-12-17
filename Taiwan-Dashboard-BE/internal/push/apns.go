@@ -35,6 +35,7 @@ type Message struct {
 	EventKey    string
 	Component   string
 	County      string
+	Sound       string
 }
 
 var (
@@ -150,10 +151,14 @@ func (a *APNs) Send(ctx context.Context, m Message) error {
 			base = apnsSandbox
 		}
 	}
+	sound := m.Sound
+	if sound == "" {
+		sound = "default"
+	}
 	p := map[string]any{
 		"aps": map[string]any{
 			"alert":              map[string]string{"title": m.Title, "body": m.Body},
-			"sound":              "default",
+			"sound":              sound,
 			"thread-id":          m.TemplateKey,
 			"interruption-level": "active",
 		},
