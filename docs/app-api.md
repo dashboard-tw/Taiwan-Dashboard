@@ -239,6 +239,31 @@ iOS 的通知：
 - `channel_id` 和 `data.template` 都是通知代碼。App 要為每個通知代碼建立同名的通知頻道。
 - `data.component` 和 `data.county` 的意思和 iOS 一樣。
 
+## 鐵路通阻
+
+`GET /rail/alerts`
+
+回傳目前生效的臺鐵和高鐵通阻公告。這個 API 不用帶 `X-App-Token`。沒有公告時回空陣列。
+
+排序是 `major` 在前，再依發布時間由新到舊。第一則就是最重要的。
+
+| 欄位 | 說明 |
+|---|---|
+| `id` | 業者加上通阻代碼，例如 `TRA:8ae4cac2…` |
+| `operator` | `臺鐵` 或 `高鐵` |
+| `line` | 路線，有多條時用頓號串起來。沒有時是 `null` |
+| `section` | 區間，例如 `大武至瀧溪`。只有一站時是站名。沒有時是 `null` |
+| `summary` | 簡短狀態，例如 `路線不通`、`停駛`、`單線雙向行車`、`列車延誤` |
+| `severity` | `major` 是重大，`caution` 是需要注意 |
+| `reason` | 原因，可能是 `null` |
+| `title`、`description` | 公告原文 |
+| `starts_at`、`ends_at`、`published_at` | 時間，可能是 `null` |
+
+`severity` 的判斷：
+
+- `major`：路線不通、停止營運、中斷、停駛。
+- `caution`：單線雙向、慢行、延誤，和其他公告。
+
 ## 保存期限
 
 - 裝置 90 天沒有呼叫 `PUT /devices/{id}` 或設定訂閱就會刪除。App 每次開啟時呼叫一次註冊裝置。

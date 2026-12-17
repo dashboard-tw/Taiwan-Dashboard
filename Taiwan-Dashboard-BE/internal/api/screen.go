@@ -54,6 +54,7 @@ func registerScreen(g *gin.RouterGroup, svc *screen.Service, base string) {
 	g.GET("/typhoons", allowParams(), h.typhoons)
 	g.GET("/earthquakes", allowParams(), h.quakes)
 	g.GET("/earthquakes/:id", allowParams(), h.quake)
+	g.GET("/rail/alerts", allowParams(), h.railAlerts)
 	g.GET("/towns", allowParams(), h.towns)
 	g.GET("/nearby/:geocode", allowParams(), h.nearbyTown)
 	g.POST("/nearby", h.nearbyPoint)
@@ -352,6 +353,15 @@ func (h screenHandlers) typhoons(c *gin.Context) {
 
 func (h screenHandlers) quakes(c *gin.Context) {
 	list, err := h.svc.Quakes(c.Request.Context())
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	respondJSON(c, gin.H{"data": list}, false, cachePublic)
+}
+
+func (h screenHandlers) railAlerts(c *gin.Context) {
+	list, err := h.svc.RailAlerts(c.Request.Context())
 	if err != nil {
 		h.fail(c, err)
 		return

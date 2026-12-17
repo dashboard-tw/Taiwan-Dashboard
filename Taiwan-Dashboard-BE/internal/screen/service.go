@@ -43,6 +43,7 @@ type Service struct {
 	typhoons   *cache.Cache[[]Typhoon]
 	quakes     *cache.Cache[[]Quake]
 	quake      *cache.Cache[*QuakeDetail]
+	railAlerts *cache.Cache[[]RailAlert]
 	towns      *cache.Cache[[]Town]
 	nearby     *cache.Cache[*Nearby]
 	placeList  *cache.Cache[[]Place]
@@ -68,6 +69,7 @@ func New(app *sql.DB, reader Querier) *Service {
 		typhoons:   cache.New[[]Typhoon](1),
 		quakes:     cache.New[[]Quake](1),
 		quake:      cache.New[*QuakeDetail](200),
+		railAlerts: cache.New[[]RailAlert](1),
 		towns:      cache.New[[]Town](1),
 		nearby:     cache.New[*Nearby](400),
 		placeList:  cache.New[[]Place](len(PlaceCategories)),
@@ -84,6 +86,7 @@ func (s *Service) DatasetUpdated(id string) {
 	s.typhoons.Invalidate(id)
 	s.quakes.Invalidate(id)
 	s.quake.Invalidate(id)
+	s.railAlerts.Invalidate(id)
 	s.nearby.Invalidate(id)
 	s.placeList.Invalidate(id)
 	s.satellites.Invalidate(id)
