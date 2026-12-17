@@ -91,6 +91,9 @@ go run ./cmd/dashboardtw worker run aqi_obs
 | `APP_ATTEST_APP_ID` | iOS App 用 App Attest 換通行證，格式是 Team ID 加 Bundle ID |
 | `APP_ATTEST_ALLOW_DEV` | 接受開發版 App 的驗證，上架後改回 `false` |
 | `APP_DEV_SECRET` | 模擬器開發用的密鑰，至少 32 字元，正式站不要填 |
+| `APNS_KEY_ID`、`APNS_TEAM_ID`、`APNS_KEY` | iOS 推播，`APNS_KEY` 填 .p8 金鑰的內容或它的 base64 |
+| `APNS_TOPIC` | iOS 推播的 Bundle ID，預設 `tw.dashboard.app` |
+| `FCM_CREDENTIALS` | 安卓推播，填 Firebase 服務帳號的 JSON 或它的 base64 |
 | `EMAIL_KEY` | 加密保存 Email 的金鑰，正式環境開啟登入時必填 |
 | `TURNSTILE_SITE_KEY`、`TURNSTILE_SECRET` | Cloudflare Turnstile 機器人驗證 |
 

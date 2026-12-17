@@ -43,6 +43,8 @@ type Config struct {
 	AndroidPackage, AndroidCertSHA256  string
 	AppAttestAppID, AppDevSecret       string
 	AppAttestAllowDev                  bool
+	APNsKeyID, APNsTeamID, APNsKey     string
+	APNsTopic, FCMCredentials          string
 	TurnstileSiteKey, TurnstileSecret  string
 	EmailKey                           []byte
 	ReaderDatabaseURL                  string
@@ -119,6 +121,11 @@ func load(getenv func(string) string) (Config, error) {
 		AndroidCertSHA256: getenv("ANDROID_CERT_SHA256"),
 		AppAttestAppID:    getenv("APP_ATTEST_APP_ID"),
 		AppDevSecret:      getenv("APP_DEV_SECRET"),
+		APNsKeyID:         getenv("APNS_KEY_ID"),
+		APNsTeamID:        getenv("APNS_TEAM_ID"),
+		APNsKey:           getenv("APNS_KEY"),
+		APNsTopic:         withDefault(getenv("APNS_TOPIC"), "tw.dashboard.app"),
+		FCMCredentials:    getenv("FCM_CREDENTIALS"),
 		TurnstileSiteKey:  getenv("TURNSTILE_SITE_KEY"),
 		TurnstileSecret:   getenv("TURNSTILE_SECRET"),
 

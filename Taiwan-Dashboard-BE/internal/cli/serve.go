@@ -120,6 +120,12 @@ func newServeCmd(version string) *cobra.Command {
 
 			reader := &component.Verified{Exec: &component.Executor{DB: readerDB}}
 			svc := screen.New(appDB, reader)
+			engine, err := pushEngine(cmd.Context(), cfg, appDB, svc)
+			if err != nil {
+				return err
+			}
+			// 推播只由資料庫所在主機的 notify 比對和送出
+			runsPush := engine != nil && !cfg.SharedDatabase && (role == "" || role == api.RoleNotify)
 
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
@@ -129,6 +135,9 @@ func newServeCmd(version string) *cobra.Command {
 				OnNotify: func(channel, payload string) {
 					if channel == pipeline.DatasetChannel {
 						svc.DatasetUpdated(payload)
+						if runsPush {
+							engine.Trigger(payload)
+						}
 					} else {
 						svc.ConfigUpdated()
 					}
@@ -136,7 +145,7 @@ func newServeCmd(version string) *cobra.Command {
 				OnConnect: svc.Reset,
 				Logger:    slog.Default(),
 			}
-			if role != api.RoleNotify {
+			if role != api.RoleNotify || runsPush {
 				go listener.Run(ctx)
 			}
 
@@ -218,11 +227,15 @@ func newServeCmd(version string) *cobra.Command {
 				stop()
 				notifier.Wait()
 				dispatcher.Wait()
+				engine.Wait()
 			}()
 			// 寄信和通知只由資料庫所在主機的 notify 負責
 			if !cfg.SharedDatabase && (role == "" || role == api.RoleNotify) {
 				notifier.Start(ctx)
 				dispatcher.Start(ctx)
+			}
+			if runsPush {
+				engine.Start(ctx)
 			}
 			if cfg.ClientIPHeader == "" && cfg.Env == config.EnvProduction {
 				slog.Warn("CLIENT_IP_HEADER is not set; behind a proxy every visitor shares one rate limit")
@@ -244,7 +257,7 @@ func newServeCmd(version string) *cobra.Command {
 					Origins:          cfg.Origins,
 					Secure:           cfg.Env == config.EnvProduction,
 				},
-				Admin:             api.AdminDeps{RunDataset: runDataset, RunOrder: runOrder, Reader: reader.Query},
+				Admin:             api.AdminDeps{RunDataset: runDataset, RunOrder: runOrder, Reader: reader.Query, Push: engine},
 				OpenData:          &opendata.Service{DB: openDB},
 				DownloadDir:       cfg.DownloadDir,
 				DownloadStore:     r2Client(cfg),
@@ -257,6 +270,7 @@ func newServeCmd(version string) *cobra.Command {
 				AndroidPackage:    cfg.AndroidPackage,
 				AndroidCertSHA256: cfg.AndroidCertSHA256,
 				AppAccess:         appAccess(cfg, appDB),
+				AppPush:           appPush(engine, svc, appDB),
 				Role:              role,
 			})
 			if cfg.WebDir != "" {

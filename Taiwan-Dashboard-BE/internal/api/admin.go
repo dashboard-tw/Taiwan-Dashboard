@@ -20,12 +20,14 @@ import (
 	"dashboard.tw/backend/internal/hooks"
 	"dashboard.tw/backend/internal/notify"
 	"dashboard.tw/backend/internal/pipeline"
+	"dashboard.tw/backend/internal/push"
 )
 
 type AdminDeps struct {
 	RunDataset func(ctx context.Context, id string) (pipeline.Result, error)
 	RunOrder   []string
 	Reader     component.QueryFunc
+	Push       *push.Engine
 }
 
 func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps, version string) {
@@ -34,6 +36,9 @@ func registerAdmin(v1 *gin.RouterGroup, a AuthDeps, ad AdminDeps, version string
 	h := adminHandlers{db: a.Store.DB, store: a.Store, run: ad.RunDataset, query: ad.Reader, order: ad.RunOrder,
 		all: &runAll{}, imageDir: a.ImageDir, notify: a.Notify, hooks: a.Hooks, sealer: sealerOf(a.Store), site: siteOf(a.Origins)}
 	recent := recentSignIn(a.Store)
+	if ad.Push != nil {
+		registerAdminPush(g, ad.Push, recent)
+	}
 	g.GET("/overview", h.overview)
 	g.GET("/mail-templates", h.mailTemplates)
 	g.PUT("/mail-templates/:key", recent, h.updateMailTemplate)

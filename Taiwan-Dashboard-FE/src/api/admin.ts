@@ -813,3 +813,97 @@ export async function requestApplicationInfo(id: number, note: string): Promise<
 export async function rejectApplication(id: number, note: string): Promise<void> {
   await sendJson('POST', `/admin/partner-applications/${id}/reject`, { note })
 }
+
+export type PushTrigger = 'new_item' | 'threshold' | 'change'
+
+export interface PushTemplate {
+  id: number
+  key: string
+  name: string
+  description: string
+  component_slug: string
+  dataset_id: string
+  trigger: PushTrigger
+  scope: 'national' | 'county'
+  direction?: 'up' | 'down' | ''
+  threshold: number | null
+  threshold_min: number | null
+  threshold_max: number | null
+  custom_threshold: boolean
+  cooldown_minutes: number
+  title_template: string
+  body_template: string
+  enabled: boolean
+}
+
+export interface PushStats {
+  devices: number
+  templates: {
+    template_id: number
+    subscribers: number
+    sent_today: number
+    failed_today: number
+  }[]
+  daily: { day: string; template_key: string; sent: number; failed: number }[]
+}
+
+export interface PushPreview {
+  county: string
+  title: string
+  body: string
+}
+
+export async function getPushTemplates(): Promise<PushTemplate[]> {
+  return (await getJson<PushTemplate[]>('/admin/push/templates')).data
+}
+
+export async function savePushTemplate(t: PushTemplate): Promise<void> {
+  if (t.id) await sendJson('PUT', `/admin/push/templates/${t.id}`, t)
+  else await sendJson('POST', '/admin/push/templates', t)
+}
+
+export async function previewPushTemplate(t: PushTemplate): Promise<PushPreview[]> {
+  return ((await sendJson<{ data: PushPreview[] }>('POST', '/admin/push/preview', t))?.data ??
+    []) as PushPreview[]
+}
+
+export async function sendPushTest(deviceId: string, title: string, body: string): Promise<void> {
+  await sendJson('POST', '/admin/push/test', { device_id: deviceId, title, body })
+}
+
+export async function getPushStats(): Promise<PushStats> {
+  return (await getJson<PushStats>('/admin/push/stats')).data
+}
+
+export interface DiagnosticRow {
+  id: number
+  kind: 'diagnostic' | 'metric'
+  app_version: string
+  os_version: string
+  device_model: string
+  crashes: number
+  hangs: number
+  size: number
+  created_at: string
+}
+
+export interface DiagnosticGroup {
+  app_version: string
+  device_model: string
+  reports: number
+  crashes: number
+  hangs: number
+}
+
+export async function getDiagnostics(): Promise<{
+  recent: DiagnosticRow[]
+  groups: DiagnosticGroup[]
+}> {
+  return (
+    await getJson<{ recent: DiagnosticRow[]; groups: DiagnosticGroup[] }>('/admin/diagnostics')
+  ).data
+}
+
+export function diagnosticRawUrl(id: number) {
+  return `${API_BASE}/admin/diagnostics/${id}/raw`
+}

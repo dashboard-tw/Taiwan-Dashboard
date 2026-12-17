@@ -60,6 +60,8 @@ export const PERSONAL_NAV: NavGroup[] = [
       { to: '/admin/api-survey', icon: 'poll', label: 'API 使用調查' },
       { to: '/admin/mail', icon: 'mail', label: '信件系統' },
       { to: '/admin/channels', icon: 'campaign', label: '通知頻道' },
+      { to: '/admin/push', icon: 'notifications', label: 'App 推播' },
+      { to: '/admin/diagnostics', icon: 'bug_report', label: 'App 診斷' },
     ],
   },
 ]

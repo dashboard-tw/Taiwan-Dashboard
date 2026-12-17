@@ -87,15 +87,39 @@ func (a *AppAccess) newToken(subject []byte) (string, time.Time) {
 }
 
 func (a *AppAccess) checkToken(s string) bool {
+	_, ok := a.tokenSubject(s)
+	return ok
+}
+
+func (a *AppAccess) tokenSubject(s string) ([]byte, bool) {
 	raw, err := b64.DecodeString(s)
 	if err != nil || len(raw) != 32 {
-		return false
+		return nil, false
 	}
 	body, sig := raw[:16], raw[16:]
 	if !hmac.Equal(sig, a.mac("token", body)) {
-		return false
+		return nil, false
 	}
-	return a.now().Before(time.Unix(int64(binary.BigEndian.Uint64(body)), 0))
+	return body[8:16], a.now().Before(time.Unix(int64(binary.BigEndian.Uint64(body)), 0))
+}
+
+const appSubjectKey = "app_subject"
+
+// mustAppToken accepts only requests with a valid app token.
+func (a *AppAccess) mustAppToken() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var subject []byte
+		ok := false
+		if a != nil {
+			subject, ok = a.tokenSubject(c.GetHeader(appTokenHeader))
+		}
+		if !ok {
+			writeError(c, http.StatusUnauthorized, "app_token_invalid", "通行證無效或已過期")
+			return
+		}
+		c.Set(appSubjectKey, subject)
+		c.Next()
+	}
 }
 
 // requireAppToken rejects a request that carries an app token that is not valid.

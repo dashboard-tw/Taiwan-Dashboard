@@ -39,6 +39,7 @@ type Deps struct {
 	AndroidPackage           string
 	AndroidCertSHA256        string
 	AppAccess                *AppAccess
+	AppPush                  *AppPush
 	Role                     string
 }
 
@@ -101,6 +102,9 @@ func NewRouter(deps Deps) *gin.Engine {
 		registerAdmin(v1, deps.Auth, deps.Admin, deps.Version)
 		if deps.AppAccess != nil {
 			registerAppAccess(v1, deps.AppAccess)
+			if deps.AppPush != nil {
+				registerAppPush(v1, deps.AppAccess, deps.AppPush)
+			}
 		}
 		v1.GET("/apps", publicApps(deps.Auth.Store.DB))
 		v1.GET("/partners", allowParams(), publicPartners(deps.Auth.Store.DB))

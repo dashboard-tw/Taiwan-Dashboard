@@ -67,6 +67,16 @@ export const adminRoute: RouteRecordRaw = {
       component: () => import('../views/admin/AdminChannelsView.vue'),
     },
     {
+      path: 'push',
+      name: 'admin-push',
+      component: () => import('../views/admin/AdminPushView.vue'),
+    },
+    {
+      path: 'diagnostics',
+      name: 'admin-diagnostics',
+      component: () => import('../views/admin/AdminDiagnosticsView.vue'),
+    },
+    {
       path: 'mail',
       name: 'admin-mail',
       component: () => import('../views/admin/AdminMailView.vue'),
