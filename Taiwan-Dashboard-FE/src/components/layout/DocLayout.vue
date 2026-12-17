@@ -33,6 +33,7 @@ const groups = [
       { to: '/about/sources', label: '資料來源與授權' },
       { to: '/about/contact', label: '聯絡我們' },
       { to: '/about/partners', label: '合作夥伴' },
+      { to: '/brand', label: '品牌' },
     ],
   },
   {

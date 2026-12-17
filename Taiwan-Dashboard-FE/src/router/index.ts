@@ -227,6 +227,12 @@ export const router = createRouter({
       meta: { standalone: true, docs: true },
     },
     {
+      path: '/brand',
+      name: 'brand',
+      component: () => import('../views/BrandView.vue'),
+      meta: { standalone: true, docs: true },
+    },
+    {
       path: '/partners/badge',
       name: 'partner-badge',
       component: () => import('../views/PartnerBadgeView.vue'),
