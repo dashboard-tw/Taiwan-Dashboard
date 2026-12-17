@@ -48,6 +48,7 @@ type Service struct {
 	nearby     *cache.Cache[*Nearby]
 	placeList  *cache.Cache[[]Place]
 	satellites *cache.Cache[[]byte]
+	weather    *cache.Cache[*weatherRaw]
 
 	custom chan struct{}
 }
@@ -74,6 +75,7 @@ func New(app *sql.DB, reader Querier) *Service {
 		nearby:     cache.New[*Nearby](400),
 		placeList:  cache.New[[]Place](len(PlaceCategories)),
 		satellites: cache.New[[]byte](1),
+		weather:    cache.New[*weatherRaw](400),
 
 		custom: make(chan struct{}, maxCustomLoads),
 	}
@@ -90,6 +92,7 @@ func (s *Service) DatasetUpdated(id string) {
 	s.nearby.Invalidate(id)
 	s.placeList.Invalidate(id)
 	s.satellites.Invalidate(id)
+	s.weather.Invalidate(id)
 }
 
 func (s *Service) ConfigUpdated() {

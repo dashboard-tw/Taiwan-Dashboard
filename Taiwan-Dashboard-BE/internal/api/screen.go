@@ -55,6 +55,7 @@ func registerScreen(g *gin.RouterGroup, svc *screen.Service, base string) {
 	g.GET("/earthquakes", allowParams(), h.quakes)
 	g.GET("/earthquakes/:id", allowParams(), h.quake)
 	g.GET("/rail/alerts", allowParams(), h.railAlerts)
+	g.GET("/weather/:county", allowParams("town"), h.weather)
 	g.GET("/towns", allowParams(), h.towns)
 	g.GET("/nearby/:geocode", allowParams(), h.nearbyTown)
 	g.POST("/nearby", h.nearbyPoint)
@@ -367,6 +368,17 @@ func (h screenHandlers) railAlerts(c *gin.Context) {
 		return
 	}
 	respondJSON(c, gin.H{"data": list}, false, cachePublic)
+}
+
+const cacheWeather = "public, max-age=600, stale-while-revalidate=3600"
+
+func (h screenHandlers) weather(c *gin.Context) {
+	w, err := h.svc.Weather(c.Request.Context(), c.Param("county"), c.Query("town"))
+	if err != nil {
+		h.fail(c, err)
+		return
+	}
+	respondJSON(c, gin.H{"data": w, "meta": gin.H{"updated_at": w.UpdatedAt}}, false, cacheWeather)
 }
 
 var quakeIDRe = regexp.MustCompile(`^[0-9]{4,20}$`)

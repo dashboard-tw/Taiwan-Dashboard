@@ -285,6 +285,30 @@ iOS 的通知：
 - `major`：路線不通、停止營運、中斷、停駛。
 - `caution`：單線雙向、慢行、延誤，和其他公告。
 
+## 天氣
+
+`GET /weather/{county}`
+`GET /weather/{county}?town={鄉鎮代碼}`
+
+回傳一個縣市的天氣。`town` 是 8 碼的鄉鎮代碼，例如 `66000060`，可以從 `GET /towns` 取得。沒帶 `town` 時用縣市政府所在的鄉鎮。
+
+縣市代碼或鄉鎮代碼錯誤時回 400。鄉鎮不在這個縣市也回 400。
+
+| 欄位 | 說明 |
+|---|---|
+| `county`、`county_name` | 縣市 |
+| `town`、`town_name` | 逐時和每天預報用的鄉鎮 |
+| `now.temp`、`now.observed_at` | 縣市平地測站的平均氣溫。沒有觀測時是 `null` |
+| `periods` | 縣市預報，接下來三個 12 小時時段 |
+| `hourly` | 鄉鎮預報，從現在這一格起 3 小時一格，最多 16 格 |
+| `daily` | 鄉鎮一週預報，從今天起 7 天 |
+
+- `wx_code` 是氣象署的兩位數代碼字串，例如 `"03"`。
+- `daily` 的 `wx`、`wx_code`、`pop`、`uvi` 取白天時段。`min_t`、`max_t` 是當天各時段的最低和最高。
+- 氣象署沒給的欄位是 `null`。
+- `meta.updated_at` 是資料最後更新的時間。
+- 快取標頭是 `max-age=600, stale-while-revalidate=3600`。
+
 ## 保存期限
 
 - 裝置 90 天沒有呼叫 `PUT /devices/{id}` 或設定訂閱就會刪除。App 每次開啟時呼叫一次註冊裝置。
