@@ -864,8 +864,7 @@ export async function savePushTemplate(t: PushTemplate): Promise<void> {
 }
 
 export async function previewPushTemplate(t: PushTemplate): Promise<PushPreview[]> {
-  return ((await sendJson<{ data: PushPreview[] }>('POST', '/admin/push/preview', t))?.data ??
-    []) as PushPreview[]
+  return (await sendJson<PushPreview[]>('POST', '/admin/push/preview', t)) ?? []
 }
 
 export async function sendPushTest(deviceId: string, title: string, body: string): Promise<void> {
