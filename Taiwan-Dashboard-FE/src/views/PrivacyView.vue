@@ -220,6 +220,10 @@ const TOC = [
             與通知內容。
           </li>
           <li>
+            Gravatar：顯示您的頭像。本站伺服器會把您 Email 的雜湊值送到 Gravatar
+            查詢頭像，您的瀏覽器不會直接連到 Gravatar。
+          </li>
+          <li>
             YouTube：關於頁與使用說明的介紹影片。影片載入時，由 YouTube 依其隱私權政策處理您的資料。
           </li>
           <li>

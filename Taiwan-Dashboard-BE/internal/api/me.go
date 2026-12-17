@@ -23,19 +23,21 @@ import (
 )
 
 type meHandlers struct {
-	db     *sql.DB
-	store  *auth.Store
-	auth   AuthDeps
-	submit *submitGate
+	db      *sql.DB
+	store   *auth.Store
+	auth    AuthDeps
+	submit  *submitGate
+	avatars *avatarCache
 }
 
 func registerMe(v1 *gin.RouterGroup, a AuthDeps) {
-	h := meHandlers{db: a.Store.DB, store: a.Store, auth: a, submit: newSubmitGate()}
+	h := meHandlers{db: a.Store.DB, store: a.Store, auth: a, submit: newSubmitGate(), avatars: newAvatarCache()}
 	me := v1.Group("/me", private(), a.appBearer(), a.sameOrigin(), a.session(), requireUser())
 	me.GET("", func(c *gin.Context) {
 		writeData(c, http.StatusOK, currentUser(c), nil)
 	})
 	me.GET("/account", h.account)
+	me.GET("/avatar", h.avatar)
 	me.PUT("/account", a.turnstile("account"), h.rename)
 	me.DELETE("/identities/:provider", a.turnstile("account"), h.unlink)
 	me.DELETE("", a.turnstile("account"), h.deleteAccount)

@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { useViewMode } from '../../composables/useViewMode'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../../stores/auth'
@@ -48,6 +48,9 @@ const section = computed(() =>
       : null,
 )
 const initial = computed(() => Array.from(auth.me?.display_name.trim() || '?')[0])
+const avatarFailed = ref(false)
+const avatarSrc = computed(() => (auth.me ? `/api/v1/me/avatar?u=${auth.me.id}` : ''))
+watch(avatarSrc, () => (avatarFailed.value = false))
 </script>
 
 <template>
@@ -111,12 +114,19 @@ const initial = computed(() => Array.from(auth.me?.display_name.trim() || '?')[0
           :aria-expanded="menuOpen"
           @click="menuOpen = !menuOpen"
         >
-          <span class="mi" aria-hidden="true">account_circle</span
+          <img
+            v-if="!avatarFailed"
+            class="user-img"
+            :src="avatarSrc"
+            alt=""
+            @error="avatarFailed = true"
+          /><span v-else class="mi" aria-hidden="true">account_circle</span
           ><span class="user-name">{{ auth.me.display_name }}</span>
         </button>
         <div v-if="menuOpen" class="user-menu">
           <div class="um-head">
-            <span class="um-avatar" aria-hidden="true">{{ initial }}</span>
+            <img v-if="!avatarFailed" class="um-avatar" :src="avatarSrc" alt="" />
+            <span v-else class="um-avatar" aria-hidden="true">{{ initial }}</span>
             <span class="um-who">
               <strong>{{ auth.me.display_name }}</strong>
               <small>{{ auth.isAdmin ? '管理員' : '一般會員' }}</small>
@@ -314,6 +324,13 @@ const initial = computed(() => Array.from(auth.me?.display_name.trim() || '?')[0
 .user-btn .mi {
   flex-shrink: 0;
 }
+.user-img {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .user-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -362,6 +379,7 @@ const initial = computed(() => Array.from(auth.me?.display_name.trim() || '?')[0
   padding: 0.9rem 1rem;
 }
 .um-avatar {
+  object-fit: cover;
   display: grid;
   flex: none;
   place-items: center;
