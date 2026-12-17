@@ -174,7 +174,8 @@ func (v *Verifier) VerifyAssertion(pub *ecdsa.PublicKey, assertion, clientDataHa
 	h := sha256.New()
 	h.Write(authData)
 	h.Write(clientDataHash)
-	if !ecdsa.VerifyASN1(pub, h.Sum(nil), sig) {
+	digest := sha256.Sum256(h.Sum(nil))
+	if !ecdsa.VerifyASN1(pub, digest[:], sig) {
 		return 0, ErrInvalid
 	}
 	appHash := sha256.Sum256([]byte(v.AppID))

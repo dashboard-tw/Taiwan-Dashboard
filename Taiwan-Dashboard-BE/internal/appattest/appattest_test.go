@@ -43,6 +43,9 @@ func TestAttestationAndAssertion(t *testing.T) {
 	if _, err := v.VerifyAssertion(key.PublicKey, fake.Assert(d, testAppID, 2, cdh2[:]), cdh[:], 1); err == nil {
 		t.Error("other client data accepted")
 	}
+	if _, err := v.VerifyAssertion(key.PublicKey, fake.AssertSingleHash(d, testAppID, 2, cdh2[:]), cdh2[:], 1); err == nil {
+		t.Error("a signature over the nonce digest itself must be rejected")
+	}
 }
 
 func TestAttestationRejects(t *testing.T) {

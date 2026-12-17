@@ -168,6 +168,19 @@ func Assert(d Device, appID string, counter uint32, clientDataHash []byte) []byt
 	h := sha256.New()
 	h.Write(auth)
 	h.Write(clientDataHash)
+	digest := sha256.Sum256(h.Sum(nil))
+	sig, _ := ecdsa.SignASN1(rand.Reader, d.Key, digest[:])
+	return CBOR(map[string]any{"signature": sig, "authenticatorData": auth})
+}
+
+// AssertSingleHash 是舊的錯誤簽法，只雜湊一次，用來確認驗證會拒絕
+func AssertSingleHash(d Device, appID string, counter uint32, clientDataHash []byte) []byte {
+	app := sha256.Sum256([]byte(appID))
+	auth := append(app[:], 0x40)
+	auth = binary.BigEndian.AppendUint32(auth, counter)
+	h := sha256.New()
+	h.Write(auth)
+	h.Write(clientDataHash)
 	sig, _ := ecdsa.SignASN1(rand.Reader, d.Key, h.Sum(nil))
 	return CBOR(map[string]any{"signature": sig, "authenticatorData": auth})
 }
