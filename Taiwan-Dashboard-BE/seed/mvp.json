@@ -52,7 +52,8 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "WITH cur AS (\n  SELECT DISTINCT ON (county_code) *\n  FROM data.county_forecast\n  WHERE ends_at > now() AND starts_at < now() + interval '12 hours'\n  ORDER BY county_code, starts_at\n)\nSELECT county_code, max_temp_c AS data\nFROM cur\nORDER BY county_code"
+          "chart_sql": "WITH cur AS (\n  SELECT DISTINCT ON (county_code) *\n  FROM data.county_forecast\n  WHERE ends_at > now() AND starts_at < now() + interval '12 hours'\n  ORDER BY county_code, starts_at\n)\nSELECT county_code, max_temp_c AS data\nFROM cur\nORDER BY county_code",
+          "history_sql": "WITH s AS (\n  SELECT date_trunc(CASE WHEN :step = 'hour' THEN 'hour' ELSE 'day' END, o.observed_at, 'Asia/Taipei') AS t,\n         o.station_id, max(o.temp_c) AS hi\n  FROM data.weather_obs_history o\n  JOIN ref.weather_station w USING (station_id)\n  WHERE o.observed_at >= :from AND o.observed_at < :to AND o.temp_c IS NOT NULL AND coalesce(w.altitude_m, 0) < 500\n    AND (:county::char(5) IS NULL OR w.county_code = :county)\n  GROUP BY 1, 2\n)\nSELECT date_trunc(:step, t, 'Asia/Taipei') AS x_axis, '最高溫' AS y_axis, round(avg(hi), 1) AS data\nFROM s\nGROUP BY 1\nORDER BY 1"
         },
         {
           "scope": "county",
@@ -477,7 +478,8 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT c.code AS county_code, count(w.phenomena) AS data\nFROM ref.county c\nLEFT JOIN data.weather_warning w ON w.county_code = c.code AND w.last_seen_at >= now() - interval '1 hour' AND (w.ends_at IS NULL OR w.ends_at > now())\nGROUP BY c.code\nORDER BY c.code"
+          "chart_sql": "SELECT c.code AS county_code, count(w.phenomena) AS data\nFROM ref.county c\nLEFT JOIN data.weather_warning w ON w.county_code = c.code AND w.last_seen_at >= now() - interval '1 hour' AND (w.ends_at IS NULL OR w.ends_at > now())\nGROUP BY c.code\nORDER BY c.code",
+          "history_sql": "WITH b AS (\n  SELECT g AT TIME ZONE 'Asia/Taipei' AS t, (g + ('1 ' || :step)::interval) AT TIME ZONE 'Asia/Taipei' AS e\n  FROM generate_series(date_trunc(:step, :from::timestamptz AT TIME ZONE 'Asia/Taipei'),\n                       :to::timestamptz AT TIME ZONE 'Asia/Taipei' - interval '1 second', ('1 ' || :step)::interval) AS g\n)\nSELECT b.t AS x_axis, '生效中的警特報' AS y_axis, count(w.phenomena) AS data\nFROM b\nLEFT JOIN data.weather_warning w ON w.first_seen_at < b.e AND w.last_seen_at >= b.t\n  AND (w.ends_at IS NULL OR w.ends_at > b.t)\n  AND (:county::char(5) IS NULL OR w.county_code = :county)\nWHERE b.e > (SELECT min(first_seen_at) FROM data.weather_warning)\nGROUP BY b.t\nORDER BY b.t"
         }
       ],
       "map_layers": [
@@ -1358,7 +1360,8 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT c.code AS county_code,\n       coalesce(max(CASE WHEN q.intensity_rank >= 9 THEN 7 WHEN q.intensity_rank >= 7 THEN 6 WHEN q.intensity_rank >= 5 THEN 5 ELSE q.intensity_rank END), 0) AS data\nFROM ref.county c\nLEFT JOIN (\n  SELECT i.county_code, i.intensity_rank\n  FROM data.earthquake_intensity i\n  JOIN data.earthquake e ON e.report_id = i.report_id\n  WHERE e.origin_time >= now() - interval '7 days'\n) q ON q.county_code = c.code\nGROUP BY c.code\nORDER BY c.code"
+          "chart_sql": "SELECT c.code AS county_code,\n       coalesce(max(CASE WHEN q.intensity_rank >= 9 THEN 7 WHEN q.intensity_rank >= 7 THEN 6 WHEN q.intensity_rank >= 5 THEN 5 ELSE q.intensity_rank END), 0) AS data\nFROM ref.county c\nLEFT JOIN (\n  SELECT i.county_code, i.intensity_rank\n  FROM data.earthquake_intensity i\n  JOIN data.earthquake e ON e.report_id = i.report_id\n  WHERE e.origin_time >= now() - interval '7 days'\n) q ON q.county_code = c.code\nGROUP BY c.code\nORDER BY c.code",
+          "history_sql": "WITH b AS (\n  SELECT g AT TIME ZONE 'Asia/Taipei' AS t, (g + ('1 ' || :step)::interval) AT TIME ZONE 'Asia/Taipei' AS e\n  FROM generate_series(date_trunc(:step, :from::timestamptz AT TIME ZONE 'Asia/Taipei'),\n                       :to::timestamptz AT TIME ZONE 'Asia/Taipei' - interval '1 second', ('1 ' || :step)::interval) AS g\n), q AS (\n  SELECT e.origin_time, i.intensity_rank\n  FROM data.earthquake e\n  JOIN data.earthquake_intensity i ON i.report_id = e.report_id\n  WHERE e.origin_time >= :from AND e.origin_time < :to\n    AND (:county::char(5) IS NULL OR i.county_code = :county)\n)\nSELECT b.t AS x_axis, '最大震度' AS y_axis,\n       coalesce(max(CASE WHEN q.intensity_rank >= 9 THEN 7 WHEN q.intensity_rank >= 7 THEN 6 WHEN q.intensity_rank >= 5 THEN 5 ELSE q.intensity_rank END), 0) AS data\nFROM b\nLEFT JOIN q ON q.origin_time >= b.t AND q.origin_time < b.e\nWHERE b.e > (SELECT min(origin_time) FROM data.earthquake)\nGROUP BY b.t\nORDER BY b.t"
         }
       ],
       "map_layers": [
@@ -1716,7 +1719,8 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT r.county_code, round(sum(o.effective_storage) / nullif(sum(r.effective_capacity), 0) * 100, 1) AS data\nFROM data.reservoir_obs_current o\nJOIN ref.reservoir r USING (reservoir_id)\nWHERE r.county_code IS NOT NULL AND r.effective_capacity > 0 AND o.effective_storage IS NOT NULL\nGROUP BY r.county_code\nORDER BY r.county_code"
+          "chart_sql": "SELECT r.county_code, round(sum(o.effective_storage) / nullif(sum(r.effective_capacity), 0) * 100, 1) AS data\nFROM data.reservoir_obs_current o\nJOIN ref.reservoir r USING (reservoir_id)\nWHERE r.county_code IS NOT NULL AND r.effective_capacity > 0 AND o.effective_storage IS NOT NULL\nGROUP BY r.county_code\nORDER BY r.county_code",
+          "history_sql": "WITH r AS (\n  SELECT date_trunc(:step, o.observed_at, 'Asia/Taipei') AS t, o.reservoir_id, avg(o.effective_storage) AS s\n  FROM data.reservoir_obs_history o\n  WHERE o.observed_at >= :from AND o.observed_at < :to AND o.effective_storage IS NOT NULL\n  GROUP BY 1, 2\n)\nSELECT r.t AS x_axis, '蓄水率' AS y_axis, round(sum(r.s) / nullif(sum(f.effective_capacity), 0) * 100, 1) AS data\nFROM r\nJOIN ref.reservoir f USING (reservoir_id)\nWHERE f.county_code IS NOT NULL AND f.effective_capacity > 0\n  AND (:county::char(5) IS NULL OR f.county_code = :county)\nGROUP BY 1\nORDER BY 1"
         }
       ],
       "map_layers": [
@@ -2107,7 +2111,8 @@
         {
           "scope": "national",
           "data_shape": "time",
-          "chart_sql": "SELECT CASE WHEN :step = 'hour' THEN observed_at ELSE date_trunc(:step, observed_at, 'Asia/Taipei') END AS x_axis,\n       s.name AS y_axis, round(avg(s.v)) AS data\nFROM data.power_load_history,\n     LATERAL (VALUES ('用電量', load_mw), ('預估最大供電能力', fore_supply_mw)) AS s(name, v)\nWHERE observed_at >= :from AND observed_at < :to AND s.v IS NOT NULL\nGROUP BY 1, s.name\nORDER BY 1, s.name"
+          "chart_sql": "SELECT CASE WHEN :step = 'hour' THEN observed_at ELSE date_trunc(:step, observed_at, 'Asia/Taipei') END AS x_axis,\n       s.name AS y_axis, round(avg(s.v)) AS data\nFROM data.power_load_history,\n     LATERAL (VALUES ('用電量', load_mw), ('預估最大供電能力', fore_supply_mw)) AS s(name, v)\nWHERE observed_at >= :from AND observed_at < :to AND s.v IS NOT NULL\nGROUP BY 1, s.name\nORDER BY 1, s.name",
+          "history_sql": "SELECT t AS x_axis, '用電量' AS y_axis, round(avg(v)) AS data\nFROM (\n  SELECT date_trunc(:step, observed_at, 'Asia/Taipei') AS t, load_mw AS v\n  FROM data.power_load_history\n  WHERE :step = 'hour' AND observed_at >= :from AND observed_at < :to AND load_mw IS NOT NULL\n  UNION ALL\n  SELECT date_trunc(:step, d.date::timestamp AT TIME ZONE 'Asia/Taipei', 'Asia/Taipei'), d.peak_load_mw\n  FROM data.power_peak_daily d\n  WHERE :step <> 'hour' AND d.peak_load_mw IS NOT NULL\n    AND d.date::timestamp AT TIME ZONE 'Asia/Taipei' >= :from AND d.date::timestamp AT TIME ZONE 'Asia/Taipei' < :to\n) p\nGROUP BY 1\nORDER BY 1"
         }
       ],
       "map_layers": []
@@ -2283,7 +2288,8 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT c.code AS county_code, count(w.case_id) AS data\nFROM ref.county c\nLEFT JOIN data.water_outage w ON w.county_code = c.code\n  AND w.last_seen_at >= now() - interval '2 hours'\n    AND w.starts_at <= now() AND w.ends_at > now()\n    AND (w.daily_from IS NULL OR (now() AT TIME ZONE 'Asia/Taipei')::time BETWEEN w.daily_from AND w.daily_to)\nWHERE c.code NOT IN ('09020', '09007')\nGROUP BY c.code\nORDER BY c.code"
+          "chart_sql": "SELECT c.code AS county_code, count(w.case_id) AS data\nFROM ref.county c\nLEFT JOIN data.water_outage w ON w.county_code = c.code\n  AND w.last_seen_at >= now() - interval '2 hours'\n    AND w.starts_at <= now() AND w.ends_at > now()\n    AND (w.daily_from IS NULL OR (now() AT TIME ZONE 'Asia/Taipei')::time BETWEEN w.daily_from AND w.daily_to)\nWHERE c.code NOT IN ('09020', '09007')\nGROUP BY c.code\nORDER BY c.code",
+          "history_sql": "WITH b AS (\n  SELECT g AT TIME ZONE 'Asia/Taipei' AS t, (g + ('1 ' || :step)::interval) AT TIME ZONE 'Asia/Taipei' AS e\n  FROM generate_series(date_trunc(:step, :from::timestamptz AT TIME ZONE 'Asia/Taipei'),\n                       :to::timestamptz AT TIME ZONE 'Asia/Taipei' - interval '1 second', ('1 ' || :step)::interval) AS g\n)\nSELECT b.t AS x_axis, '停水' AS y_axis, count(w.case_id) AS data\nFROM b\nLEFT JOIN data.water_outage w ON w.starts_at < b.e AND w.ends_at > b.t AND w.first_seen_at < b.e\n  AND (:county::char(5) IS NULL OR w.county_code = :county)\nWHERE b.e > (SELECT min(first_seen_at) FROM data.water_outage)\nGROUP BY b.t\nORDER BY b.t"
         },
         {
           "scope": "county",
@@ -3523,7 +3529,8 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE a.operator WHEN 'TRA' THEN '臺鐵' ELSE '高鐵' END || '｜' || a.title\n       || coalesce(E'\\n' || left(a.description, 160), '') AS x_axis, NULL::numeric AS data\nFROM data.rail_alert_active a\nWHERE :county::char(5) IS NULL\n   OR EXISTS (SELECT 1 FROM ref.tra_station s WHERE s.name = ANY (a.stations) AND s.county_code = :county)\nORDER BY a.operator DESC, a.published_at DESC NULLS LAST"
+          "chart_sql": "SELECT CASE a.operator WHEN 'TRA' THEN '臺鐵' ELSE '高鐵' END || '｜' || a.title\n       || coalesce(E'\\n' || left(a.description, 160), '') AS x_axis, NULL::numeric AS data\nFROM data.rail_alert_active a\nWHERE :county::char(5) IS NULL\n   OR EXISTS (SELECT 1 FROM ref.tra_station s WHERE s.name = ANY (a.stations) AND s.county_code = :county)\nORDER BY a.operator DESC, a.published_at DESC NULLS LAST",
+          "history_sql": "WITH b AS (\n  SELECT g AT TIME ZONE 'Asia/Taipei' AS t, (g + ('1 ' || :step)::interval) AT TIME ZONE 'Asia/Taipei' AS e\n  FROM generate_series(date_trunc(:step, :from::timestamptz AT TIME ZONE 'Asia/Taipei'),\n                       :to::timestamptz AT TIME ZONE 'Asia/Taipei' - interval '1 second', ('1 ' || :step)::interval) AS g\n)\nSELECT b.t AS x_axis, '通阻公告' AS y_axis, count(a.alert_id) AS data\nFROM b\nLEFT JOIN data.rail_alert a ON a.first_seen_at < b.e AND a.last_seen_at >= b.t\n  AND (:county::char(5) IS NULL\n       OR EXISTS (SELECT 1 FROM ref.tra_station s WHERE s.name = ANY (a.stations) AND s.county_code = :county))\nWHERE b.e > (SELECT min(first_seen_at) FROM data.rail_alert)\nGROUP BY b.t\nORDER BY b.t"
         },
         {
           "scope": "county",
