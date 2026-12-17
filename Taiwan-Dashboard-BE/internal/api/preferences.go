@@ -6,11 +6,14 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -18,25 +21,66 @@ import (
 	"dashboard.tw/backend/internal/db"
 )
 
+type pinFolder struct {
+	ID    string   `json:"id"`
+	Name  string   `json:"name"`
+	Slugs []string `json:"slugs"`
+}
+
 type preferences struct {
-	CountyCode   *string   `json:"county_code"`
-	HiddenTopics []string  `json:"hidden_topics"`
-	UpdatedAt    time.Time `json:"updated_at"`
-	UpdatedBy    string    `json:"updated_by"`
+	CountyCode    *string     `json:"county_code"`
+	HiddenTopics  []string    `json:"hidden_topics"`
+	OverviewStyle *string     `json:"overview_style"`
+	ShowsPopular  *bool       `json:"shows_popular"`
+	PinOrder      []string    `json:"pin_order"`
+	PinFolders    []pinFolder `json:"pin_folders"`
+	UpdatedAt     time.Time   `json:"updated_at"`
+	UpdatedBy     string      `json:"updated_by"`
+}
+
+// optional 分得出沒帶、帶 null 和帶值
+type optional[T any] struct {
+	Set   bool
+	Value *T
+}
+
+func (o *optional[T]) UnmarshalJSON(b []byte) error {
+	o.Set = true
+	if string(b) == "null" {
+		o.Value = nil
+		return nil
+	}
+	var v T
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	o.Value = &v
+	return nil
 }
 
 var countyCodeRe = regexp.MustCompile(`^\d{5}$`)
 
-const maxHiddenTopics = 500
+const (
+	maxHiddenTopics = 500
+	maxPinFolders   = 20
+	maxFolderName   = 20
+	maxPinned       = 500
+)
+
+var overviewStyles = []string{"groups", "folders", "categories"}
 
 func readPreferences(tx *sql.Tx, c *gin.Context, userID int64, lock bool) (*preferences, error) {
-	q := `SELECT county_code, hidden_topics, updated_at, updated_by FROM app.user_preferences WHERE user_id = $1`
+	q := `SELECT county_code, hidden_topics, overview_style, shows_popular, pin_order, pin_folders, updated_at, updated_by
+		FROM app.user_preferences WHERE user_id = $1`
 	if lock {
 		q += ` FOR UPDATE`
 	}
 	var p preferences
 	var county sql.NullString
-	err := tx.QueryRowContext(c.Request.Context(), q, userID).Scan(&county, pgtype.NewMap().SQLScanner(&p.HiddenTopics), &p.UpdatedAt, &p.UpdatedBy)
+	var folders []byte
+	m := pgtype.NewMap()
+	err := tx.QueryRowContext(c.Request.Context(), q, userID).Scan(&county, m.SQLScanner(&p.HiddenTopics),
+		&p.OverviewStyle, &p.ShowsPopular, m.SQLScanner(&p.PinOrder), &folders, &p.UpdatedAt, &p.UpdatedBy)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -48,6 +92,11 @@ func readPreferences(tx *sql.Tx, c *gin.Context, userID int64, lock bool) (*pref
 	}
 	if p.HiddenTopics == nil {
 		p.HiddenTopics = []string{}
+	}
+	if folders != nil {
+		if err := json.Unmarshal(folders, &p.PinFolders); err != nil {
+			return nil, err
+		}
 	}
 	return &p, nil
 }
@@ -73,9 +122,13 @@ var errPrefConflict = errors.New("preferences changed")
 
 func (h meHandlers) putPreferences(c *gin.Context) {
 	var in struct {
-		CountyCode   *string    `json:"county_code"`
-		HiddenTopics []string   `json:"hidden_topics"`
-		IfUpdatedAt  *time.Time `json:"if_updated_at"`
+		CountyCode    *string               `json:"county_code"`
+		HiddenTopics  []string              `json:"hidden_topics"`
+		OverviewStyle optional[string]      `json:"overview_style"`
+		ShowsPopular  optional[bool]        `json:"shows_popular"`
+		PinOrder      optional[[]string]    `json:"pin_order"`
+		PinFolders    optional[[]pinFolder] `json:"pin_folders"`
+		IfUpdatedAt   *time.Time            `json:"if_updated_at"`
 	}
 	if !bindJSON(c, &in) {
 		return
@@ -120,6 +173,19 @@ func (h meHandlers) putPreferences(c *gin.Context) {
 			return
 		}
 	}
+	if v := in.OverviewStyle.Value; v != nil && !slices.Contains(overviewStyles, *v) {
+		writeError(c, http.StatusBadRequest, "invalid_overview_style", "overview_style 只能是 groups、folders 或 categories")
+		return
+	}
+	order, folders, field, msg := cleanPins(in.PinOrder, in.PinFolders)
+	if field != "" {
+		writeError(c, http.StatusBadRequest, "invalid_"+field, msg)
+		return
+	}
+	if err := h.dropUnknownPins(c, order, folders); err != nil {
+		meFail(c, err)
+		return
+	}
 	u := h.user(c)
 	var current, saved *preferences
 	countyChanged := false
@@ -142,12 +208,42 @@ func (h meHandlers) putPreferences(c *gin.Context) {
 		if county != "" {
 			cc = county
 		}
+		next := preferences{}
+		if current != nil {
+			next = *current
+		}
+		if in.OverviewStyle.Set {
+			next.OverviewStyle = in.OverviewStyle.Value
+		}
+		if in.ShowsPopular.Set {
+			next.ShowsPopular = in.ShowsPopular.Value
+		}
+		if in.PinOrder.Set {
+			next.PinOrder = *order
+		}
+		if in.PinFolders.Set {
+			next.PinFolders = *folders
+		}
+		var pinOrder, pinFolders any
+		if next.PinOrder != nil {
+			pinOrder = next.PinOrder
+		}
+		if next.PinFolders != nil {
+			b, err := json.Marshal(next.PinFolders)
+			if err != nil {
+				return err
+			}
+			pinFolders = string(b)
+		}
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO app.user_preferences (user_id, county_code, hidden_topics, updated_at, updated_by)
-			VALUES ($1, $2, $3::text[], clock_timestamp(), $4)
+			INSERT INTO app.user_preferences (user_id, county_code, hidden_topics, overview_style, shows_popular,
+			       pin_order, pin_folders, updated_at, updated_by)
+			VALUES ($1, $2, $3::text[], $4, $5, $6::text[], $7::jsonb, clock_timestamp(), $8)
 			ON CONFLICT (user_id) DO UPDATE SET county_code = EXCLUDED.county_code, hidden_topics = EXCLUDED.hidden_topics,
+			       overview_style = EXCLUDED.overview_style, shows_popular = EXCLUDED.shows_popular,
+			       pin_order = EXCLUDED.pin_order, pin_folders = EXCLUDED.pin_folders,
 			       updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`,
-			u.ID, cc, topics, appClientOf(c)); err != nil {
+			u.ID, cc, topics, next.OverviewStyle, next.ShowsPopular, pinOrder, pinFolders, appClientOf(c)); err != nil {
 			return err
 		}
 		saved, err = readPreferences(tx, c, u.ID, false)
@@ -176,6 +272,114 @@ func (h meHandlers) putPreferences(c *gin.Context) {
 		}
 	}
 	writeData(c, http.StatusOK, saved, nil)
+}
+
+// cleanPins 去掉重複，檢查資料夾。回傳的指標是 nil 代表回到預設
+func cleanPins(inOrder optional[[]string], inFolders optional[[]pinFolder]) (order *[]string, folders *[]pinFolder, field, msg string) {
+	seen := map[string]string{}
+	dedupe := func(list []string, where string) ([]string, string) {
+		out := []string{}
+		for _, s := range list {
+			if prev, ok := seen[s]; ok {
+				if prev == where {
+					continue
+				}
+				return nil, s
+			}
+			seen[s] = where
+			out = append(out, s)
+		}
+		return out, ""
+	}
+	order, folders = new([]string), new([]pinFolder)
+	if inOrder.Value != nil {
+		*order, _ = dedupe(*inOrder.Value, "order")
+	} else {
+		*order = nil
+	}
+	if inFolders.Value == nil {
+		*folders = nil
+	} else {
+		if len(*inFolders.Value) > maxPinFolders {
+			return nil, nil, "pin_folders", "資料夾最多 20 個"
+		}
+		ids := map[string]bool{}
+		out := []pinFolder{}
+		for _, f := range *inFolders.Value {
+			f.ID = strings.TrimSpace(f.ID)
+			f.Name = strings.TrimSpace(f.Name)
+			switch {
+			case f.ID == "" || len(f.ID) > 64:
+				return nil, nil, "pin_folders", "資料夾的 id 不正確"
+			case ids[f.ID]:
+				return nil, nil, "pin_folders", "資料夾的 id 重複了"
+			case f.Name == "" || utf8.RuneCountInString(f.Name) > maxFolderName:
+				return nil, nil, "pin_folders", "資料夾名稱要 1 到 20 個字"
+			}
+			ids[f.ID] = true
+			slugs, dup := dedupe(f.Slugs, "folder:"+f.ID)
+			if dup != "" {
+				return nil, nil, "pin_folders", "主題 " + dup + " 重複出現在資料夾或 pin_order"
+			}
+			f.Slugs = slugs
+			out = append(out, f)
+		}
+		*folders = out
+	}
+	if len(seen) > maxPinned {
+		return nil, nil, "pin_folders", "釘選的主題太多"
+	}
+	return order, folders, "", ""
+}
+
+// dropUnknownPins 略過已經不存在的主題
+func (h meHandlers) dropUnknownPins(c *gin.Context, order *[]string, folders *[]pinFolder) error {
+	all := []string{}
+	if order != nil {
+		all = append(all, *order...)
+	}
+	if folders != nil {
+		for _, f := range *folders {
+			all = append(all, f.Slugs...)
+		}
+	}
+	if len(all) == 0 {
+		return nil
+	}
+	var known []string
+	rows, err := h.db.QueryContext(c.Request.Context(), `SELECT slug FROM app.component WHERE slug = ANY($1::text[])`, all)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			return err
+		}
+		known = append(known, s)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	keep := func(list []string) []string {
+		out := []string{}
+		for _, s := range list {
+			if slices.Contains(known, s) {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	if order != nil && *order != nil {
+		*order = keep(*order)
+	}
+	if folders != nil {
+		for i := range *folders {
+			(*folders)[i].Slugs = keep((*folders)[i].Slugs)
+		}
+	}
+	return nil
 }
 
 func writeJSON409(c *gin.Context, current *preferences) {

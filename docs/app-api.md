@@ -180,22 +180,41 @@
   "data": {
     "county_code": "64000",
     "hidden_topics": ["power-load-today"],
+    "overview_style": "groups",
+    "shows_popular": true,
+    "pin_order": ["quake-max-intensity-by-county", "county-forecast"],
+    "pin_folders": [
+      { "id": "3F2A9C1E-6B7D-4E2A-9F10-2C5B8D7E6A41", "name": "通勤", "slugs": ["rail-alert-list"] }
+    ],
     "updated_at": "2026-12-17T07:00:00.123456Z",
     "updated_by": "ios"
   }
 }
 ```
 
-`PUT /me/preferences` 整筆取代：
+沒設定過的 `overview_style`、`shows_popular`、`pin_order`、`pin_folders` 會回 `null`。
+
+`PUT /me/preferences`：
 
 ```json
-{ "county_code": "64000", "hidden_topics": [], "if_updated_at": "2026-12-17T07:00:00.123456Z" }
+{ "county_code": "64000", "hidden_topics": [], "pin_order": [], "if_updated_at": "2026-12-17T07:00:00.123456Z" }
 ```
 
 - `if_updated_at` 傳上次讀到的 `updated_at`。第一次儲存時傳 `null`。
 - 和伺服器上的不同時回應 409，錯誤碼是 `conflict`，`data` 是目前的設定。
-- `county_code` 是 22 縣市代碼之一，可以是 `null`。`hidden_topics` 是首頁要隱藏的卡片代碼。
+- `county_code` 和 `hidden_topics` 每次都要帶。沒帶就會清掉。
+- `county_code` 是 22 縣市代碼之一，可以是 `null`。`hidden_topics` 是首頁要隱藏的卡片代碼，有不存在的代碼時回應 400。
 - 縣市改變時，這個帳號所有裝置的通知縣市都會更新。
+
+`overview_style`、`shows_popular`、`pin_order`、`pin_folders` 可以不帶：
+
+- 沒帶的欄位保留原本的值。
+- 帶 `null` 回到預設。帶 `[]` 是清空。
+- `overview_style` 只能是 `groups`、`folders`、`categories`。
+- `pin_folders` 最多 20 個。`id` 由 App 產生，不能重複。`name` 去掉前後空白後是 1 到 20 個字。
+- 同一個主題不能出現在兩個資料夾，也不能同時在 `pin_order` 和資料夾裡。
+- 不存在的主題代碼會直接略過。
+- 驗證失敗時回應 400，錯誤碼是 `invalid_overview_style` 或 `invalid_pin_folders`。
 
 ### 刪除帳號
 

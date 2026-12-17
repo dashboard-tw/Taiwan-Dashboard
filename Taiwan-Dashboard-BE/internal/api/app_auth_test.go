@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -356,6 +357,96 @@ func TestPreferences(t *testing.T) {
 	}
 	if w := e.call(t, "PUT", "/api/v1/me/preferences", map[string]any{"hidden_topics": []string{"no-such-component"}}, tok); w.Code != 400 {
 		t.Errorf("bad slug = %d", w.Code)
+	}
+}
+
+func TestPreferencesPins(t *testing.T) {
+	e := newAppAuthEnv(t)
+	tok := e.signInApple(t).Data.AccessToken
+	var a, b, c string
+	if err := e.db.QueryRow(`SELECT min(slug), (array_agg(slug ORDER BY slug))[2], max(slug) FROM app.component`).Scan(&a, &b, &c); err != nil {
+		t.Fatal(err)
+	}
+	type prefs struct {
+		Data struct {
+			CountyCode    *string  `json:"county_code"`
+			OverviewStyle *string  `json:"overview_style"`
+			ShowsPopular  *bool    `json:"shows_popular"`
+			PinOrder      []string `json:"pin_order"`
+			PinFolders    []struct {
+				ID    string   `json:"id"`
+				Name  string   `json:"name"`
+				Slugs []string `json:"slugs"`
+			} `json:"pin_folders"`
+			UpdatedAt time.Time `json:"updated_at"`
+		} `json:"data"`
+	}
+	put := func(body map[string]any) (int, prefs, string) {
+		w := e.call(t, "PUT", "/api/v1/me/preferences", body, tok)
+		var p prefs
+		_ = json.Unmarshal(w.Body.Bytes(), &p)
+		return w.Code, p, w.Body.String()
+	}
+
+	code, p, raw := put(map[string]any{"county_code": "63000"})
+	if code != 200 || !strings.Contains(raw, `"overview_style":null`) || !strings.Contains(raw, `"shows_popular":null`) ||
+		!strings.Contains(raw, `"pin_order":null`) || !strings.Contains(raw, `"pin_folders":null`) {
+		t.Fatalf("unset fields should be null: %d %s", code, raw)
+	}
+
+	code, p, raw = put(map[string]any{
+		"county_code": "63000", "if_updated_at": p.Data.UpdatedAt,
+		"overview_style": "folders", "shows_popular": false,
+		"pin_order": []string{a, "no-such-component", a},
+		"pin_folders": []map[string]any{
+			{"id": "F1", "name": "  通勤  ", "slugs": []string{b, "gone-component"}},
+			{"id": "F2", "name": "家裡", "slugs": []string{c}},
+		},
+	})
+	if code != 200 || *p.Data.OverviewStyle != "folders" || *p.Data.ShowsPopular || len(p.Data.PinOrder) != 1 ||
+		len(p.Data.PinFolders) != 2 || p.Data.PinFolders[0].Name != "通勤" || len(p.Data.PinFolders[0].Slugs) != 1 {
+		t.Fatalf("unknown slugs should be skipped: %d %s", code, raw)
+	}
+
+	before := p.Data.UpdatedAt
+	code, p, raw = put(map[string]any{"county_code": "64000", "if_updated_at": before})
+	if code != 200 || len(p.Data.PinFolders) != 2 || len(p.Data.PinOrder) != 1 || *p.Data.OverviewStyle != "folders" {
+		t.Fatalf("county only must keep pins: %d %s", code, raw)
+	}
+	if !p.Data.UpdatedAt.After(before) {
+		t.Error("updated_at should move")
+	}
+
+	if code, _, raw := put(map[string]any{"if_updated_at": before, "pin_folders": []any{}}); code != 409 {
+		t.Errorf("stale folders = %d %s", code, raw)
+	}
+
+	cases := map[string]map[string]any{
+		"same slug in two folders": {"pin_folders": []map[string]any{{"id": "F1", "name": "一", "slugs": []string{a}}, {"id": "F2", "name": "二", "slugs": []string{a}}}},
+		"slug in order and folder": {"pin_order": []string{a}, "pin_folders": []map[string]any{{"id": "F1", "name": "一", "slugs": []string{a}}}},
+		"bad style":                {"overview_style": "grid"},
+		"blank name":               {"pin_folders": []map[string]any{{"id": "F1", "name": "   ", "slugs": []string{}}}},
+		"long name":                {"pin_folders": []map[string]any{{"id": "F1", "name": strings.Repeat("字", 21), "slugs": []string{}}}},
+	}
+	for name, body := range cases {
+		body["county_code"] = "64000"
+		body["if_updated_at"] = p.Data.UpdatedAt
+		if code, _, raw := put(body); code != 400 {
+			t.Errorf("%s = %d %s", name, code, raw)
+		}
+	}
+	many := []map[string]any{}
+	for i := range 21 {
+		many = append(many, map[string]any{"id": "F" + strconv.Itoa(i), "name": "夾", "slugs": []string{}})
+	}
+	if code, _, _ := put(map[string]any{"county_code": "64000", "if_updated_at": p.Data.UpdatedAt, "pin_folders": many}); code != 400 {
+		t.Errorf("21 folders = %d", code)
+	}
+
+	code, p, raw = put(map[string]any{"county_code": "64000", "if_updated_at": p.Data.UpdatedAt, "pin_folders": []any{}, "overview_style": nil})
+	if code != 200 || p.Data.PinFolders == nil || len(p.Data.PinFolders) != 0 || p.Data.OverviewStyle != nil ||
+		!strings.Contains(raw, `"pin_folders":[]`) {
+		t.Errorf("empty list and null = %d %s", code, raw)
 	}
 }
 
