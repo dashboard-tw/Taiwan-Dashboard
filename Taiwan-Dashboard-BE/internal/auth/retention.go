@@ -69,6 +69,15 @@ func Purge(ctx context.Context, sqlDB *sql.DB, now time.Time) (Purged, error) {
 		if _, err = tx.ExecContext(ctx, `DELETE FROM app.identity_link WHERE expires_at < $1`, now); err != nil {
 			return err
 		}
+		for _, q := range []string{
+			`DELETE FROM app.app_access_token WHERE expires_at < $1`,
+			`DELETE FROM app.app_auth_code WHERE expires_at < $1`,
+			`DELETE FROM app.app_nonce WHERE expires_at < $1`,
+		} {
+			if _, err = tx.ExecContext(ctx, q, now); err != nil {
+				return err
+			}
+		}
 		if _, err = tx.ExecContext(ctx, `
 			DELETE FROM app.mail_queue
 			 WHERE (status IN ('sent', 'skipped') AND created_at < $1) OR (status = 'failed' AND created_at < $2)`,

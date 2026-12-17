@@ -271,6 +271,7 @@ func newServeCmd(version string) *cobra.Command {
 				AndroidCertSHA256: cfg.AndroidCertSHA256,
 				AppAccess:         appAccess(cfg, appDB),
 				AppPush:           appPush(engine, svc, appDB),
+				AppleVerifier:     appleVerifier(cfg),
 				Role:              role,
 			})
 			if cfg.WebDir != "" {

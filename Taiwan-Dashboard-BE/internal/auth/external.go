@@ -15,14 +15,17 @@ import (
 const OAuthLoginTTL = 10 * time.Minute
 
 type OAuthLogin struct {
-	StateHash   []byte
-	BrowserHash []byte
-	Provider    string
-	Verifier    string
-	RedirectURI string
-	ReturnTo    string
-	ExpiresAt   time.Time
-	LinkUserID  int64
+	StateHash    []byte
+	BrowserHash  []byte
+	Provider     string
+	Verifier     string
+	RedirectURI  string
+	ReturnTo     string
+	ExpiresAt    time.Time
+	LinkUserID   int64
+	AppChallenge string
+	AppClient    string
+	AppReturn    string
 }
 
 var ErrDisabled = errors.New("account disabled")
@@ -36,9 +39,11 @@ func (s *Store) SaveOAuthLogin(ctx context.Context, l OAuthLogin) error {
 		link = l.LinkUserID
 	}
 	_, err := s.DB.ExecContext(ctx, `
-		INSERT INTO app.oauth_login (state_hash, browser_hash, provider, code_verifier, redirect_uri, return_to, expires_at, link_user_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		l.StateHash, l.BrowserHash, l.Provider, l.Verifier, l.RedirectURI, l.ReturnTo, l.ExpiresAt, link)
+		INSERT INTO app.oauth_login (state_hash, browser_hash, provider, code_verifier, redirect_uri, return_to, expires_at, link_user_id,
+		                             app_challenge, app_client, app_return)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10, ''), NULLIF($11, ''))`,
+		l.StateHash, l.BrowserHash, l.Provider, l.Verifier, l.RedirectURI, l.ReturnTo, l.ExpiresAt, link,
+		l.AppChallenge, l.AppClient, l.AppReturn)
 	return err
 }
 
@@ -48,8 +53,9 @@ func (s *Store) TakeOAuthLogin(ctx context.Context, stateHash []byte, provider s
 	err := s.DB.QueryRowContext(ctx, `
 		DELETE FROM app.oauth_login
 		 WHERE state_hash = $1 AND provider = $2
-		RETURNING browser_hash, code_verifier, redirect_uri, return_to, expires_at, link_user_id`, stateHash, provider).
-		Scan(&l.BrowserHash, &l.Verifier, &l.RedirectURI, &l.ReturnTo, &l.ExpiresAt, &link)
+		RETURNING browser_hash, code_verifier, redirect_uri, return_to, expires_at, link_user_id,
+		          COALESCE(app_challenge, ''), COALESCE(app_client, ''), COALESCE(app_return, '')`, stateHash, provider).
+		Scan(&l.BrowserHash, &l.Verifier, &l.RedirectURI, &l.ReturnTo, &l.ExpiresAt, &link, &l.AppChallenge, &l.AppClient, &l.AppReturn)
 	l.LinkUserID = link.Int64
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNoSession

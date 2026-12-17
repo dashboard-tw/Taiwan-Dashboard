@@ -34,6 +34,8 @@ function first(ua: string, table: [RegExp, string][]): string {
 }
 
 export function describeUserAgent(ua: string): DeviceName {
+  if (ua === 'iPhone App') return { browser: 'iPhone App', os: 'iOS', icon: 'smartphone' }
+  if (ua === 'Android App') return { browser: 'Android App', os: 'Android', icon: 'smartphone' }
   const browser = first(ua, BROWSERS)
   const os = first(ua, SYSTEMS)
   let icon: DeviceName['icon'] = 'devices'

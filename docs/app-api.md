@@ -28,6 +28,7 @@
 `PUT /devices/{id}`
 
 `id` 由 App 產生，用 UUID。重複呼叫會更新資料。
+登入後呼叫時帶 Bearer token，裝置會連結到帳號。token 失效時回應 401，錯誤碼是 `app_session_invalid`。
 
 ```json
 {
@@ -86,6 +87,127 @@
 - 每個通行證每天最多 20 次，超過回應 429。
 - 成功回應 204。
 
+## 登入
+
+登入後的請求要同時帶 `X-App-Token` 和 `Authorization: Bearer {access_token}`。
+
+登入成功的回應：
+
+```json
+{
+  "data": {
+    "access_token": "...",
+    "access_expires_at": "2026-12-17T08:00:00Z",
+    "refresh_token": "...",
+    "refresh_expires_at": "2027-03-17T07:00:00Z",
+    "user": { "id": 12, "display_name": "王小明" },
+    "is_new": false
+  }
+}
+```
+
+- access token 1 小時後失效，refresh token 90 天後失效。
+- 這個 Email 已經有帳號時回應 409，錯誤碼是 `account_exists`。請使用者用原本的方式登入，再到網站綁定。
+- 帳號停用時回應 403，錯誤碼是 `account_disabled`。
+- 登入的 App 會出現在網站的「登入裝置」，名稱是 iPhone App 或 Android App。網站登出這台裝置後，App 的 token 會失效。
+
+### Apple 登入
+
+`POST /app/auth/apple`
+
+```json
+{ "identity_token": "...", "nonce": "原始 nonce", "name": "王小明", "client": "ios" }
+```
+
+- `nonce` 傳原始值。給 Apple 的是它的 SHA-256 十六進位字串。
+- 每個 nonce 只能用一次。
+- `name` 只有第一次登入時 Apple 會給，沒有就不傳。
+- token 無效時回應 401，錯誤碼是 `apple_token_invalid`。
+
+### Google 和 GitHub 登入
+
+1. App 產生 PKCE 的 `code_verifier`，長度 43 到 128 個字元。
+2. 呼叫 `POST /app/auth/{provider}/start`，`provider` 是 `google` 或 `github`。
+
+```json
+{ "code_challenge": "...", "code_challenge_method": "S256", "client": "ios", "return": "scheme" }
+```
+
+3. 用 `ASWebAuthenticationSession` 或 Custom Tabs 開啟回應的 `authorize_url`。
+4. 登入完成後會轉到 `tw.dashboard.app://auth?code=...`。`return` 設 `link` 時改轉到 `https://dashboard.tw/app/auth/done?code=...`。
+5. 失敗時沒有 `code`，改帶 `error`。值是 `cancelled`、`failed`、`too_new`、`account_exists` 或 `disabled`。
+6. 呼叫 `POST /app/auth/exchange` 換 token。
+
+```json
+{ "code": "...", "code_verifier": "..." }
+```
+
+`code` 60 秒內有效，只能用一次。過期或 `code_verifier` 不符時回應 400，錯誤碼是 `invalid_code`。
+
+### 更新 token
+
+`POST /app/auth/refresh`
+
+```json
+{ "refresh_token": "..." }
+```
+
+- 每次都會換一組新的 refresh token，舊的不能再用。
+- 用到已經換掉的 refresh token 時，這次登入的所有 token 都會失效。
+- 失效時回應 401，錯誤碼是 `refresh_invalid`。請使用者重新登入。
+
+### 登出
+
+`POST /app/auth/logout`，帶 Bearer token。成功回應 204。
+
+## 帳號
+
+帶 Bearer token 時只能用這些 API：
+
+- `GET /me`、`GET /me/account`
+- `GET /me/preferences`、`PUT /me/preferences`
+- `DELETE /me`
+
+其他帳號功能回應 403，請使用者到網站操作。
+
+### 使用者設定
+
+`GET /me/preferences` 沒有設定時回傳 `{ "data": null }`。
+
+```json
+{
+  "data": {
+    "county_code": "64000",
+    "hidden_topics": ["power-load-today"],
+    "updated_at": "2026-12-17T07:00:00.123456Z",
+    "updated_by": "ios"
+  }
+}
+```
+
+`PUT /me/preferences` 整筆取代：
+
+```json
+{ "county_code": "64000", "hidden_topics": [], "if_updated_at": "2026-12-17T07:00:00.123456Z" }
+```
+
+- `if_updated_at` 傳上次讀到的 `updated_at`。第一次儲存時傳 `null`。
+- 和伺服器上的不同時回應 409，錯誤碼是 `conflict`，`data` 是目前的設定。
+- `county_code` 是 22 縣市代碼之一，可以是 `null`。`hidden_topics` 是首頁要隱藏的卡片代碼。
+- 縣市改變時，這個帳號所有裝置的通知縣市都會更新。
+
+### 刪除帳號
+
+`DELETE /me`
+
+```json
+{ "email": "帳號的 Email" }
+```
+
+- 帳號有 Email 時要傳，沒有時傳 `{ "confirm": true }`。
+- 要在 5 分鐘內登入過。超過時回應 403，錯誤碼是 `reauth_required`。請使用者重新登入再刪除。
+- 成功回應 204。設定、App 的 token 和連結的裝置會一起刪除。
+
 ## 推播內容
 
 iOS 的通知：
@@ -102,4 +224,5 @@ iOS 的通知：
 
 - 裝置 90 天沒有呼叫 `PUT /devices/{id}` 或設定訂閱就會刪除。App 每次開啟時呼叫一次註冊裝置。
 - 送出紀錄和診斷資料保留 30 天。
+- 登入的 App 90 天沒有更新 token 就要重新登入。
 - 不保存 IP，診斷資料不和裝置代碼連在一起。

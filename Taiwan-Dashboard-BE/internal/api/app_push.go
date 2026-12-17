@@ -22,6 +22,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"dashboard.tw/backend/internal/auth"
 	"dashboard.tw/backend/internal/db"
 	"dashboard.tw/backend/internal/push"
 	"dashboard.tw/backend/internal/screen"
@@ -33,6 +34,7 @@ type AppPush struct {
 	Screen *screen.Service
 	DB     *sql.DB
 	Now    func() time.Time
+	Users  *auth.Store
 
 	mu    sync.Mutex
 	day   string
@@ -103,6 +105,22 @@ func (p *AppPush) saveDevice(c *gin.Context) {
 			writeError(c, http.StatusBadRequest, "invalid_county", "縣市代碼不存在")
 			return
 		}
+	}
+	if bearer, ok := bearerToken(c); ok {
+		if p.Users == nil {
+			writeError(c, http.StatusUnauthorized, "app_session_invalid", "請重新登入")
+			return
+		}
+		s, err := p.Users.LookupAppAccess(c.Request.Context(), bearer)
+		if errors.Is(err, auth.ErrNoSession) {
+			writeError(c, http.StatusUnauthorized, "app_session_invalid", "請重新登入")
+			return
+		}
+		if err != nil {
+			pushError(c, err)
+			return
+		}
+		d.UserID = s.User.ID
 	}
 	if err := p.Engine.SaveDevice(c.Request.Context(), d); err != nil {
 		pushError(c, err)

@@ -31,7 +31,7 @@ type meHandlers struct {
 
 func registerMe(v1 *gin.RouterGroup, a AuthDeps) {
 	h := meHandlers{db: a.Store.DB, store: a.Store, auth: a, submit: newSubmitGate()}
-	me := v1.Group("/me", private(), a.sameOrigin(), a.session(), requireUser())
+	me := v1.Group("/me", private(), a.appBearer(), a.sameOrigin(), a.session(), requireUser())
 	me.GET("", func(c *gin.Context) {
 		writeData(c, http.StatusOK, currentUser(c), nil)
 	})
@@ -62,6 +62,8 @@ func registerMe(v1 *gin.RouterGroup, a AuthDeps) {
 	me.GET("/feedback-votes", h.feedbackVotes)
 	me.PUT("/feedback/:id/vote", h.voteFeedback)
 	me.DELETE("/feedback/:id/vote", h.voteFeedback)
+	me.GET("/preferences", h.getPreferences)
+	me.PUT("/preferences", h.putPreferences)
 	me.GET("/devices", h.devices)
 	me.DELETE("/devices", a.turnstile("account"), h.signOutOthers)
 	me.DELETE("/devices/:id", a.turnstile("account"), h.signOutDevice)
@@ -114,6 +116,13 @@ func (h meHandlers) signOutOthers(c *gin.Context) {
 func (h meHandlers) user(c *gin.Context) *auth.User { return currentUser(c) }
 
 func (h meHandlers) needRecentSignIn(c *gin.Context) bool {
+	if appSessionOf(c) != nil {
+		if u := h.user(c); time.Since(u.SignedInAt) < appRecentLogin {
+			return true
+		}
+		writeError(c, http.StatusForbidden, "reauth_required", "請重新登入，再操作一次")
+		return false
+	}
 	if h.store.SignedInRecently(h.user(c)) {
 		return true
 	}

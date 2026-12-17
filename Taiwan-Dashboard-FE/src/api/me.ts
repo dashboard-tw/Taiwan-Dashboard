@@ -200,3 +200,38 @@ export async function decideOAuth(query: string, approve: boolean): Promise<stri
   const r = await sendJson<{ redirect: string }>('POST', '/oauth/authorize', { query, approve })
   return r!.redirect
 }
+
+export interface Preferences {
+  county_code: string | null
+  hidden_topics: string[]
+  updated_at: string
+  updated_by: 'web' | 'ios' | 'android'
+}
+
+export interface PreferencesState {
+  prefs: Preferences | null
+  appLinked: boolean
+  appStore: string
+  playStore: string
+}
+
+export async function getPreferences(): Promise<PreferencesState> {
+  const r = await getJson<Preferences | null>('/me/preferences')
+  const s = (k: string) => (typeof r.meta?.[k] === 'string' ? (r.meta[k] as string) : '')
+  return {
+    prefs: r.data,
+    appLinked: r.meta?.app_linked === true,
+    appStore: s('app_store'),
+    playStore: s('play_store'),
+  }
+}
+
+export async function savePreferences(
+  p: Pick<Preferences, 'county_code' | 'hidden_topics'>,
+  ifUpdatedAt: string | null,
+): Promise<Preferences> {
+  return (await sendJson<Preferences>('PUT', '/me/preferences', {
+    ...p,
+    if_updated_at: ifUpdatedAt,
+  })) as Preferences
+}

@@ -49,6 +49,9 @@ func (s *Store) emit(ctx context.Context, e Event) {
 }
 
 func DeviceName(ua string) string {
+	if ua == AppDeviceName("ios") || ua == AppDeviceName("android") {
+		return ua
+	}
 	os := ""
 	switch {
 	case strings.Contains(ua, "iPhone"):

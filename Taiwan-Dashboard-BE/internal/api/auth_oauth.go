@@ -267,6 +267,10 @@ func (a AuthDeps) callback(c *gin.Context) {
 		fail("failed", "")
 		return
 	}
+	if l.AppChallenge != "" {
+		a.appCallback(c, p, l)
+		return
+	}
 	linking = l.LinkUserID != 0
 	if c.Query("error") != "" {
 		fail("cancelled", l.ReturnTo)

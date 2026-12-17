@@ -22,6 +22,8 @@ import (
 type AuthDeps struct {
 	Store            *auth.Store
 	ImageDir         string
+	AppStore         string
+	PlayStore        string
 	Providers        []auth.Provider
 	Origins          []string
 	Secure           bool
@@ -32,6 +34,7 @@ type AuthDeps struct {
 	MailWebhookToken string
 	TurnstileSiteKey string
 	TurnstileSecret  string
+	App              *AppAccess
 	oauthStore       oauthStore
 	turnstileURL     string
 }
@@ -67,6 +70,10 @@ func (a AuthDeps) clearCookie(c *gin.Context) {
 
 func (a AuthDeps) session() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if appSessionOf(c) != nil {
+			c.Next()
+			return
+		}
 		token, err := c.Cookie(a.cookieName())
 		if err == nil && token != "" {
 			u, err := a.oauthDB().Lookup(c.Request.Context(), token)
@@ -105,6 +112,10 @@ func (a AuthDeps) sameOrigin() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		switch c.Request.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions:
+			c.Next()
+			return
+		}
+		if appSessionOf(c) != nil {
 			c.Next()
 			return
 		}

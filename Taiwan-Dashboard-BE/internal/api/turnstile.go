@@ -84,7 +84,7 @@ const TurnstileHeader = "X-Turnstile-Token"
 // turnstile checks the token of one protected surface. The action must match the frontend's lib/turnstile.ts.
 func (a AuthDeps) turnstile(action string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if !a.turnstileOn() {
+		if !a.turnstileOn() || appSessionOf(c) != nil {
 			return
 		}
 		if err := a.verifyTurnstile(c.Request.Context(), c.GetHeader(TurnstileHeader), c.ClientIP(), action); err != nil {

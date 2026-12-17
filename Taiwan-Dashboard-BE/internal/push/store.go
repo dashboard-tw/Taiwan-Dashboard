@@ -153,6 +153,7 @@ type Device struct {
 	AppVersion string `json:"app_version"`
 	Locale     string `json:"locale"`
 	County     string `json:"county"`
+	UserID     int64  `json:"-"`
 }
 
 var (
@@ -188,21 +189,36 @@ func (d *Device) Validate() error {
 }
 
 func (e *Engine) SaveDevice(ctx context.Context, d Device) error {
-	var county any
+	var county, user any
 	if d.County != "" {
 		county = d.County
+	}
+	if d.UserID != 0 {
+		user = d.UserID
 	}
 	return e.sys(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM app.push_device WHERE token = $1 AND id <> $2`, d.Token, d.ID); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx, `
-			INSERT INTO app.push_device (id, platform, token, sandbox, app_version, locale, county_code)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)
+			INSERT INTO app.push_device (id, platform, token, sandbox, app_version, locale, county_code, user_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (id) DO UPDATE SET platform = EXCLUDED.platform, token = EXCLUDED.token, sandbox = EXCLUDED.sandbox,
 			       app_version = EXCLUDED.app_version, locale = EXCLUDED.locale, county_code = EXCLUDED.county_code,
-			       last_seen_at = now()`,
-			d.ID, d.Platform, d.Token, d.Sandbox, d.AppVersion, d.Locale, county)
+			       user_id = EXCLUDED.user_id, last_seen_at = now()`,
+			d.ID, d.Platform, d.Token, d.Sandbox, d.AppVersion, d.Locale, county, user)
+		return err
+	})
+}
+
+// SetUserCounty moves every device of the user to the new county.
+func (e *Engine) SetUserCounty(ctx context.Context, userID int64, county string) error {
+	var c any
+	if county != "" {
+		c = county
+	}
+	return e.sys(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE app.push_device SET county_code = $2 WHERE user_id = $1`, userID, c)
 		return err
 	})
 }

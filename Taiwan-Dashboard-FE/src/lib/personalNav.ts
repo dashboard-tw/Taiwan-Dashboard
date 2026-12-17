@@ -25,6 +25,7 @@ export const PERSONAL_NAV: NavGroup[] = [
       { to: '/me', icon: 'space_dashboard', label: '總覽', exact: true },
       { to: '/me/settings', icon: 'manage_accounts', label: '帳號設定' },
       { to: '/me/devices', icon: 'devices', label: '登入裝置' },
+      { to: '/me/app', icon: 'smartphone', label: 'App 設定' },
       { to: '/me/ai-tools', icon: 'smart_toy', label: 'AI 工具' },
     ],
   },

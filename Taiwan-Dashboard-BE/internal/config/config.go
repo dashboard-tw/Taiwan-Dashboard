@@ -42,6 +42,7 @@ type Config struct {
 	AppleAppID, AppleAppStoreID        string
 	AndroidPackage, AndroidCertSHA256  string
 	AppAttestAppID, AppDevSecret       string
+	AppleAppAudience                   string
 	AppAttestAllowDev                  bool
 	APNsKeyID, APNsTeamID, APNsKey     string
 	APNsTopic, FCMCredentials          string
@@ -120,6 +121,7 @@ func load(getenv func(string) string) (Config, error) {
 		AndroidPackage:    getenv("ANDROID_APP_PACKAGE"),
 		AndroidCertSHA256: getenv("ANDROID_CERT_SHA256"),
 		AppAttestAppID:    getenv("APP_ATTEST_APP_ID"),
+		AppleAppAudience:  getenv("APPLE_APP_AUDIENCE"),
 		AppDevSecret:      getenv("APP_DEV_SECRET"),
 		APNsKeyID:         getenv("APNS_KEY_ID"),
 		APNsTeamID:        getenv("APNS_TEAM_ID"),

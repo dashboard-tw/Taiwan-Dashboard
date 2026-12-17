@@ -173,6 +173,12 @@ export const router = createRouter({
       meta: { auth: true },
     },
     {
+      path: '/me/app',
+      name: 'app-settings',
+      component: () => import('../views/me/AppSettingsView.vue'),
+      meta: { auth: true },
+    },
+    {
       path: '/me/devices',
       name: 'devices',
       component: () => import('../views/me/DevicesView.vue'),

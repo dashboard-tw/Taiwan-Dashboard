@@ -40,6 +40,7 @@ type Deps struct {
 	AndroidCertSHA256        string
 	AppAccess                *AppAccess
 	AppPush                  *AppPush
+	AppleVerifier            *auth.AppleVerifier
 	Role                     string
 }
 
@@ -97,12 +98,16 @@ func NewRouter(deps Deps) *gin.Engine {
 
 	if deps.Auth.Store != nil {
 		deps.Auth.ImageDir = deps.ImageDir
+		deps.Auth.App = deps.AppAccess
+		deps.Auth.AppStore, deps.Auth.PlayStore = storeLinks(deps.AppleAppStoreID, deps.AndroidPackage)
 		registerAuth(v1, deps.Auth)
 		registerMe(v1, deps.Auth)
 		registerAdmin(v1, deps.Auth, deps.Admin, deps.Version)
 		if deps.AppAccess != nil {
 			registerAppAccess(v1, deps.AppAccess)
+			registerAppAuth(v1, &AppAuth{Auth: deps.Auth, Access: deps.AppAccess, Apple: deps.AppleVerifier})
 			if deps.AppPush != nil {
+				deps.AppPush.Users = deps.Auth.Store
 				registerAppPush(v1, deps.AppAccess, deps.AppPush)
 			}
 		}

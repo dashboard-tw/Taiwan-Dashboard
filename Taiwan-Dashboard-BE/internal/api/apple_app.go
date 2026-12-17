@@ -62,6 +62,16 @@ func appleAppSiteAssociation(appID string) gin.HandlerFunc {
 	}
 }
 
+func storeLinks(storeID, pkg string) (appStore, playStore string) {
+	if appStoreIDPattern.MatchString(storeID) {
+		appStore = "https://apps.apple.com/app/id" + storeID
+	}
+	if androidPkgPattern.MatchString(pkg) {
+		playStore = "https://play.google.com/store/apps/details?id=" + pkg
+	}
+	return appStore, playStore
+}
+
 func appBannerMeta(storeID string) string {
 	if !appStoreIDPattern.MatchString(storeID) {
 		return ""

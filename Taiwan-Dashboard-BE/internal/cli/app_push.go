@@ -11,9 +11,11 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"dashboard.tw/backend/internal/api"
+	"dashboard.tw/backend/internal/auth"
 	"dashboard.tw/backend/internal/config"
 	"dashboard.tw/backend/internal/push"
 	"dashboard.tw/backend/internal/screen"
@@ -55,4 +57,17 @@ func appPush(e *push.Engine, svc *screen.Service, appDB *sql.DB) *api.AppPush {
 		return nil
 	}
 	return &api.AppPush{Engine: e, Screen: svc, DB: appDB}
+}
+
+func appleVerifier(cfg config.Config) *auth.AppleVerifier {
+	aud := cfg.AppleAppAudience
+	if aud == "" {
+		if _, bundle, ok := strings.Cut(cfg.AppAttestAppID, "."); ok {
+			aud = bundle
+		}
+	}
+	if aud == "" {
+		return nil
+	}
+	return &auth.AppleVerifier{Audience: aud, Client: &http.Client{Timeout: 10 * time.Second}}
 }
