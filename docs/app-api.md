@@ -310,6 +310,13 @@ iOS 的通知：
 - `meta.updated_at` 是資料最後更新的時間。
 - 快取標頭是 `max-age=600, stale-while-revalidate=3600`。
 
+## 上架前檢查
+
+- 正式主機的 `APP_ATTEST_ALLOW_DEV` 改成 `false`，重啟後端。
+- App 的 `aps-environment` 改成 `production`。
+- Release 版註冊裝置時 `sandbox` 要是 `false`。
+- 用 TestFlight 裝一次，確認拿得到通行證和推播。
+
 ## 保存期限
 
 - 裝置 90 天沒有呼叫 `PUT /devices/{id}` 或設定訂閱就會刪除。App 每次開啟時呼叫一次註冊裝置。
