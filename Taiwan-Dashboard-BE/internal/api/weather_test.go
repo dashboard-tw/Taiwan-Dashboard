@@ -45,6 +45,10 @@ func TestWeatherAPI(t *testing.T) {
 		 SELECT '66000060', s, s + interval '3 hours', '多雲', 4, 20, 20, 19, 2, '偏北風'
 		   FROM d, generate_series(d.t0 - interval '6 hours', d.t0 + interval '3 days', interval '3 hours') s`,
 		`WITH d AS (SELECT (date_trunc('day', now() AT TIME ZONE 'Asia/Taipei') AT TIME ZONE 'Asia/Taipei') AS t0)
+		 INSERT INTO data.town_forecast_hourly (geocode, at, temp_c, apparent_c, humidity_pct)
+		 SELECT '66000060', s, 10 + extract(hour FROM s AT TIME ZONE 'Asia/Taipei')::int, 9, NULL
+		   FROM d, generate_series(d.t0 - interval '6 hours', d.t0 + interval '3 days', interval '1 hour') s`,
+		`WITH d AS (SELECT (date_trunc('day', now() AT TIME ZONE 'Asia/Taipei') AT TIME ZONE 'Asia/Taipei') AS t0)
 		 INSERT INTO data.town_forecast_week (geocode, starts_at, ends_at, weather, weather_code, rain_chance_pct, min_temp_c, max_temp_c, uvi)
 		 SELECT '66000060', s, s + interval '12 hours',
 		        CASE WHEN extract(hour FROM s AT TIME ZONE 'Asia/Taipei') = 6 THEN '晴時多雲' ELSE '多雲' END,
@@ -76,7 +80,7 @@ func TestWeatherAPI(t *testing.T) {
 		if w.Code != http.StatusOK {
 			t.Fatalf("%s: %d %s", path, w.Code, w.Body)
 		}
-		if cc := w.Header().Get("Cache-Control"); cc != "public, max-age=600, stale-while-revalidate=3600" {
+		if cc := w.Header().Get("Cache-Control"); cc != "public, max-age=120, stale-while-revalidate=600" {
 			t.Errorf("Cache-Control = %q", cc)
 		}
 		var b body
@@ -129,16 +133,19 @@ func TestWeatherAPI(t *testing.T) {
 	if !parse(b.Data.Periods[0]["start"]).After(now.Add(-12*time.Hour)) || parse(b.Data.Periods[0]["start"]).After(now) {
 		t.Errorf("first period should contain now: %v", b.Data.Periods[0])
 	}
-	if len(b.Data.Hourly) != 16 {
+	if len(b.Data.Hourly) != 48 {
 		t.Fatalf("hourly has %d hours", len(b.Data.Hourly))
 	}
 	for i, h := range b.Data.Hourly {
 		tm := parse(h["time"])
-		if i == 0 && (tm.After(now) || tm.Add(3*time.Hour).Before(now)) {
+		if i == 0 && (tm.After(now) || tm.Add(time.Hour).Before(now)) {
 			t.Errorf("first hour %v should contain now", tm)
 		}
-		if i > 0 && tm.Sub(parse(b.Data.Hourly[i-1]["time"])) != 3*time.Hour {
-			t.Errorf("hour %d is not 3 hours after the one before", i)
+		if i > 0 && tm.Sub(parse(b.Data.Hourly[i-1]["time"])) != time.Hour {
+			t.Errorf("hour %d is not 1 hour after the one before", i)
+		}
+		if h["temp"] != float64(10+tm.In(pipeline.Taipei).Hour()) || h["wind_dir"] != "偏北風" || h["pop"] != 20.0 {
+			t.Errorf("hour %d = %v", i, h)
 		}
 		if h["wx_code"] != "04" {
 			t.Errorf("hour %d wx_code = %v, want \"04\"", i, h["wx_code"])
@@ -162,6 +169,17 @@ func TestWeatherAPI(t *testing.T) {
 	}
 	if b.Data.Daily[0]["uvi"] != 5.0 || b.Data.Daily[6]["uvi"] != nil {
 		t.Errorf("uvi: first %v, last %v", b.Data.Daily[0]["uvi"], b.Data.Daily[6]["uvi"])
+	}
+
+	if b.Data.Now["station"] != nil {
+		t.Errorf("without a town the county average has no station: %v", b.Data.Now)
+	}
+	b = get("/api/v1/weather/66000?town=66000060")
+	if b.Data.Now["station"] != "臺中" || b.Data.Now["temp"] != 19.3 || b.Data.Now["pressure"] != 1012.4 {
+		t.Errorf("with a town the nearest station is used: %v", b.Data.Now)
+	}
+	if len(b.Data.Hourly) != 48 {
+		t.Errorf("hourly with a town: %d", len(b.Data.Hourly))
 	}
 
 	b = get("/api/v1/weather/66000?town=66000010")

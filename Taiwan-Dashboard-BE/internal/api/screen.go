@@ -370,7 +370,7 @@ func (h screenHandlers) railAlerts(c *gin.Context) {
 	respondJSON(c, gin.H{"data": list}, false, cachePublic)
 }
 
-const cacheWeather = "public, max-age=600, stale-while-revalidate=3600"
+const cacheWeather = "public, max-age=120, stale-while-revalidate=600"
 
 func (h screenHandlers) weather(c *gin.Context) {
 	w, err := h.svc.Weather(c.Request.Context(), c.Param("county"), c.Query("town"))

@@ -74,6 +74,15 @@ type TownPeriod struct {
 	Description string
 }
 
+// TownHour is the hourly temperature, apparent temperature and humidity of one township.
+type TownHour struct {
+	Geocode  string
+	At       time.Time
+	Temp     *int
+	Apparent *int
+	Humidity *int
+}
+
 type townValue map[string]string
 
 type townElement struct {
@@ -104,6 +113,17 @@ func pct(s string) *int {
 // ParseTownForecast reads F-D0047-0xx / -093 JSON. Each period is keyed by the start time of the
 // 天氣現象 element; point values (DataTime) are taken at that start time.
 func ParseTownForecast(body []byte) ([]ForecastTown, []TownPeriod, []string, error) {
+	towns, periods, _, warnings, err := parseTown(body)
+	return towns, periods, warnings, err
+}
+
+// ParseTownHours reads the hourly point values of F-D0047 3-day forecasts.
+func ParseTownHours(body []byte) ([]TownHour, error) {
+	_, _, hours, _, err := parseTown(body)
+	return hours, err
+}
+
+func parseTown(body []byte) ([]ForecastTown, []TownPeriod, []TownHour, []string, error) {
 	var file struct {
 		Success string `json:"success"`
 		Records struct {
@@ -120,13 +140,14 @@ func ParseTownForecast(body []byte) ([]ForecastTown, []TownPeriod, []string, err
 		} `json:"records"`
 	}
 	if err := json.Unmarshal(pipeline.StripBOM(body), &file); err != nil {
-		return nil, nil, nil, fmt.Errorf("decode township forecast: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("decode township forecast: %w", err)
 	}
 	if file.Success != "true" {
-		return nil, nil, nil, errors.New("氣象署回應 success 不是 true（授權碼可能錯誤）")
+		return nil, nil, nil, nil, errors.New("氣象署回應 success 不是 true（授權碼可能錯誤）")
 	}
 	var towns []ForecastTown
 	var periods []TownPeriod
+	var hours []TownHour
 	var warnings []string
 	for _, group := range file.Records.Locations {
 		for _, loc := range group.Location {
@@ -213,9 +234,22 @@ func ParseTownForecast(body []byte) ([]ForecastTown, []TownPeriod, []string, err
 					periods = append(periods, *p)
 				}
 			}
+			var times []time.Time
+			for at := range points["溫度"] {
+				times = append(times, at)
+			}
+			slices.SortFunc(times, func(a, b time.Time) int { return a.Compare(b) })
+			for _, at := range times {
+				h := TownHour{Geocode: geocode, At: at, Temp: intValue(points["溫度"][at]["Temperature"]),
+					Apparent: intValue(points["體感溫度"][at]["ApparentTemperature"]),
+					Humidity: pct(points["相對濕度"][at]["RelativeHumidity"])}
+				if h.Temp != nil {
+					hours = append(hours, h)
+				}
+			}
 		}
 	}
-	return towns, periods, warnings, nil
+	return towns, periods, hours, warnings, nil
 }
 
 // minTowns guards against a partial response; Taiwan has 368 townships.
@@ -252,16 +286,20 @@ func (p *TownForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipel
 	var res pipeline.Result
 	var towns []ForecastTown
 	var periods []TownPeriod
+	var hours []TownHour
 	for _, ids := range TownForecastIDs(p.Week) {
 		body, err := cwa.GetWith(ctx, env, p.URL, p.APIKey, url.Values{"locationId": {ids}})
 		if err != nil {
 			return res, err
 		}
-		t, f, warnings, err := ParseTownForecast(body)
+		t, f, h, warnings, err := parseTown(body)
 		if err != nil {
 			return res, err
 		}
 		towns, periods = append(towns, t...), append(periods, f...)
+		if !p.Week {
+			hours = append(hours, h...)
+		}
 		res.Warnings = append(res.Warnings, warnings...)
 	}
 	// 同一個時段只寫一次，否則 ON CONFLICT 會出錯
@@ -324,6 +362,28 @@ func (p *TownForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipel
 	// 預報只留到結束後兩天
 	if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE ends_at < $1`, env.Now().Add(-48*time.Hour)); err != nil {
 		return res, err
+	}
+	if !p.Week {
+		seenHour := map[key]bool{}
+		var hourRows [][]any
+		for _, h := range hours {
+			k := key{h.Geocode, h.At.Unix()}
+			if !known[h.Geocode] || seenHour[k] {
+				continue
+			}
+			seenHour[k] = true
+			hourRows = append(hourRows, []any{h.Geocode, h.At, h.Temp, h.Apparent, h.Humidity})
+		}
+		if _, err := pipeline.InsertRows(ctx, tx, "INSERT INTO data.town_forecast_hourly (geocode, at, temp_c, apparent_c, humidity_pct) VALUES",
+			hourRows, `ON CONFLICT (geocode, at) DO UPDATE SET temp_c = EXCLUDED.temp_c, apparent_c = EXCLUDED.apparent_c,
+				humidity_pct = EXCLUDED.humidity_pct, ingested_at = now()
+			WHERE (data.town_forecast_hourly.temp_c, data.town_forecast_hourly.apparent_c, data.town_forecast_hourly.humidity_pct)
+			      IS DISTINCT FROM (EXCLUDED.temp_c, EXCLUDED.apparent_c, EXCLUDED.humidity_pct)`); err != nil {
+			return res, fmt.Errorf("upsert data.town_forecast_hourly: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM data.town_forecast_hourly WHERE at < $1`, env.Now().Add(-48*time.Hour)); err != nil {
+			return res, err
+		}
 	}
 	t := periods[0].StartsAt
 	if now := env.Now(); t.After(now) {

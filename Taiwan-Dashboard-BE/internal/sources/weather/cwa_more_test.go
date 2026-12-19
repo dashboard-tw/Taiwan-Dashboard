@@ -50,6 +50,21 @@ func TestParseTownForecast(t *testing.T) {
 		t.Errorf("temperature only where an hourly value exists: %v %v", periods[1].Temp, periods[2].Temp)
 	}
 
+	hours, err := ParseTownHours(read(t, "testdata/town_3day.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var first []TownHour
+	for _, h := range hours {
+		if h.Geocode == towns[0].Geocode && h.At.Before(nov(27, 9, 0)) {
+			first = append(first, h)
+		}
+	}
+	if len(first) != 3 || *first[0].Temp != 16 || *first[1].Temp != 15 || *first[2].Temp != 17 ||
+		*first[1].Apparent != 15 || *first[2].Humidity != 92 || !first[1].At.Equal(nov(27, 7, 0)) {
+		t.Errorf("hours in the first period = %+v", first)
+	}
+
 	_, week, _, err := ParseTownForecast(read(t, "testdata/town_week.json"))
 	if err != nil || len(week) != 8 {
 		t.Fatalf("week periods=%d err=%v", len(week), err)

@@ -7,6 +7,7 @@ package screen
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -25,6 +26,7 @@ var CountySeats = map[string]string{
 type WeatherNow struct {
 	Temp       *float64   `json:"temp"`
 	Pressure   *float64   `json:"pressure"`
+	Station    *string    `json:"station"`
 	ObservedAt *time.Time `json:"observed_at"`
 }
 
@@ -83,11 +85,22 @@ type WeekPeriod struct {
 	UVI        *int
 }
 
+// HourPoint 是鄉鎮預報某個整點的溫度、體感溫度和濕度
+type HourPoint struct {
+	At       time.Time
+	Temp     *int
+	Apparent *int
+	Humidity *int
+}
+
 type weatherRaw struct {
 	county, countyName, town, townName string
+	lon, lat                           float64
+	nearest                            bool
 	now                                WeatherNow
 	periods                            []WeatherPeriod
 	hours                              []WeatherHour
+	hourly                             []HourPoint
 	week                               []WeekPeriod
 	updatedAt                          *time.Time
 }
@@ -124,16 +137,25 @@ func (s *Service) Weather(ctx context.Context, county, town string) (*Weather, e
 		return nil, fmt.Errorf("no county seat for %s", county)
 	}
 
-	raw, _, err := s.weather.Get(ctx, county+"|"+picked.Geocode, weatherDatasets, 5*time.Minute,
+	key := county + "|" + picked.Geocode
+	if town != "" {
+		key += "|nearest"
+	}
+	raw, _, err := s.weather.Get(ctx, key, weatherDatasets, time.Minute,
 		func(ctx context.Context) (*weatherRaw, error) {
-			r := &weatherRaw{county: county, countyName: picked.County, town: picked.Geocode, townName: picked.Name}
+			r := &weatherRaw{county: county, countyName: picked.County, town: picked.Geocode, townName: picked.Name,
+				lon: picked.Lon, lat: picked.Lat, nearest: town != ""}
 			return r, s.loadWeather(ctx, r)
 		})
 	if err != nil {
 		return nil, err
 	}
-	return BuildWeather(raw.county, raw.countyName, raw.town, raw.townName, raw.now, raw.periods, raw.hours, raw.week,
-		raw.updatedAt, s.Now()), nil
+	w := BuildWeather(raw.county, raw.countyName, raw.town, raw.townName, raw.now, raw.periods, raw.hours, raw.week,
+		raw.updatedAt, s.Now())
+	if len(raw.hourly) > 0 {
+		w.Hourly = HourlyForecast(raw.hourly, raw.hours, s.Now(), 48)
+	}
+	return w, nil
 }
 
 func (s *Service) loadWeather(ctx context.Context, r *weatherRaw) error {
@@ -155,8 +177,33 @@ func (s *Service) loadWeather(ctx context.Context, r *weatherRaw) error {
 	if obsAt.Valid {
 		r.now.ObservedAt = &obsAt.Time
 	}
+	if r.nearest {
+		if err := s.nearestObs(ctx, r); err != nil {
+			return err
+		}
+	}
 
 	rows, err := s.App.QueryContext(ctx, `
+		SELECT at, temp_c, apparent_c, humidity_pct
+		FROM data.town_forecast_hourly
+		WHERE geocode = $1 AND at > now() - interval '2 hours'
+		ORDER BY at`, r.town)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var h HourPoint
+		if err := rows.Scan(&h.At, &h.Temp, &h.Apparent, &h.Humidity); err != nil {
+			rows.Close()
+			return err
+		}
+		r.hourly = append(r.hourly, h)
+	}
+	if err := closeRows(rows); err != nil {
+		return err
+	}
+
+	rows, err = s.App.QueryContext(ctx, `
 		SELECT starts_at, ends_at, weather, weather_code, rain_chance_pct, min_temp_c, max_temp_c, comfort, ingested_at
 		FROM data.county_forecast
 		WHERE county_code = $1 AND ends_at > now() - interval '12 hours'
@@ -229,6 +276,45 @@ func (s *Service) loadWeather(ctx context.Context, r *weatherRaw) error {
 	return closeRows(rows)
 }
 
+// nearestObs 改用離鄉鎮最近的測站。20 公里內沒有測站時沿用縣市平均
+func (s *Service) nearestObs(ctx context.Context, r *weatherRaw) error {
+	pick := func(col string) (*float64, *string, *time.Time, error) {
+		var v sql.NullFloat64
+		var name sql.NullString
+		var at sql.NullTime
+		err := s.App.QueryRowContext(ctx, `
+			SELECT o.`+col+`::float8, s.name, o.observed_at
+			FROM data.weather_obs_current o
+			JOIN ref.weather_station s USING (station_id)
+			WHERE o.`+col+` IS NOT NULL AND o.observed_at >= now() - interval '90 minutes' AND s.geom IS NOT NULL
+			  AND ST_DWithin(s.geom::geography, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography, 20000)
+			ORDER BY s.geom <-> ST_SetSRID(ST_MakePoint($1, $2), 4326)
+			LIMIT 1`, r.lon, r.lat).Scan(&v, &name, &at)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil, nil, nil
+		}
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		return &v.Float64, &name.String, &at.Time, nil
+	}
+	temp, name, at, err := pick("temp_c")
+	if err != nil {
+		return err
+	}
+	if temp != nil {
+		r.now.Temp, r.now.Station, r.now.ObservedAt = temp, name, at
+	}
+	pressure, _, _, err := pick("pressure_hpa")
+	if err != nil {
+		return err
+	}
+	if pressure != nil {
+		r.now.Pressure = pressure
+	}
+	return nil
+}
+
 func closeRows(rows *sql.Rows) error {
 	err := rows.Err()
 	if cerr := rows.Close(); err == nil {
@@ -267,6 +353,28 @@ func BuildWeather(county, countyName, town, townName string, now WeatherNow, per
 		}
 	}
 	return w
+}
+
+// HourlyForecast 從現在這個整點起每小時一筆，天氣現象、降雨機率和風沿用所屬的 3 小時時段
+func HourlyForecast(points []HourPoint, slots []WeatherHour, at time.Time, n int) []WeatherHour {
+	out := []WeatherHour{}
+	for _, p := range points {
+		if len(out) == n {
+			break
+		}
+		if p.Temp == nil || !p.At.Add(time.Hour).After(at) {
+			continue
+		}
+		h := WeatherHour{Time: p.At.In(pipeline.Taipei), Temp: p.Temp, ApparentTemp: p.Apparent, Humidity: p.Humidity}
+		for _, sl := range slots {
+			if !sl.Time.After(p.At) && sl.end.After(p.At) {
+				h.Wx, h.WxCode, h.Pop, h.WindSpeed, h.WindDir = sl.Wx, sl.WxCode, sl.Pop, sl.WindSpeed, sl.WindDir
+				break
+			}
+		}
+		out = append(out, h)
+	}
+	return out
 }
 
 // nextPeriods 從現在的時段開始，接著取下一個時段，舊的預報留下的重疊時段會被跳過
