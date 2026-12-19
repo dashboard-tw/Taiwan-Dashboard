@@ -365,6 +365,9 @@ func HourlyForecast(points []HourPoint, slots []WeatherHour, at time.Time, n int
 		if p.Temp == nil || !p.At.Add(time.Hour).After(at) {
 			continue
 		}
+		if !p.At.Before(at.Add(48 * time.Hour)) {
+			break
+		}
 		h := WeatherHour{Time: p.At.In(pipeline.Taipei), Temp: p.Temp, ApparentTemp: p.Apparent, Humidity: p.Humidity}
 		for _, sl := range slots {
 			if !sl.Time.After(p.At) && sl.end.After(p.At) {
