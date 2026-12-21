@@ -13,7 +13,7 @@ import { getDashboard, getTyphoons, peekDashboard, type TyphoonEvent } from '../
 import EarthquakeReports from '../components/EarthquakeReports.vue'
 import { pageTyphoon } from '../lib/pageContext'
 import { typhoonName, typhoonPeriod } from '../lib/typhoon'
-import type { ComponentInfo, Dashboard } from '../api/types'
+import type { Dashboard } from '../api/types'
 import ComponentCard from '../components/ComponentCard.vue'
 import CardSkeleton from '../components/skeleton/CardSkeleton.vue'
 import MapModeSkeleton from '../components/skeleton/MapModeSkeleton.vue'
@@ -29,8 +29,6 @@ import { useTyphoonAlert } from '../composables/useTyphoonAlert'
 import { useElectionAlert } from '../composables/useElectionAlert'
 import { useDisasterAlert } from '../composables/useDisasterAlert'
 import { useCatalog } from '../stores/catalog'
-import { useAuth } from '../stores/auth'
-import { usePreferences } from '../stores/preferences'
 import sfMarkRaw from '../assets/spaceflyover/mark.svg?raw'
 import sfWordRaw from '../assets/spaceflyover/wordmark.svg?raw'
 import sfBannerWebp from '../assets/spaceflyover/banner.webp'
@@ -89,28 +87,6 @@ const pairedCard = computed(() =>
   props.slug === 'earthquake'
     ? (dashboard.value?.components.find((c) => c.slug === PAIRED) ?? null)
     : null,
-)
-const auth = useAuth()
-const prefs = usePreferences()
-const usePrefs = computed(() => props.slug === 'home' && !props.county && !!auth.me)
-watch(
-  () => [usePrefs.value, auth.me?.id],
-  () => {
-    if (usePrefs.value) void prefs.load()
-  },
-  { immediate: true },
-)
-const prefsReady = computed(() => !usePrefs.value || prefs.loaded)
-// 登入後首頁的天氣預報、空氣品質和水庫優先顯示自己的縣市
-const PREF_TOPICS = new Set(['forecast', 'aqi', 'reservoir'])
-function cardCounty(c: ComponentInfo) {
-  if (county.value) return county.value
-  return usePrefs.value && PREF_TOPICS.has(c.topic) ? prefs.county : null
-}
-const arranged = computed(() =>
-  usePrefs.value
-    ? gridComponents.value.filter((c) => !prefs.hidden.has(c.slug))
-    : gridComponents.value,
 )
 const gridComponents = computed(() =>
   (dashboard.value?.components ?? []).filter((c) => c !== pairedCard.value),
@@ -291,15 +267,15 @@ async function share() {
       :county="county"
       @select-county="selectCounty"
     />
-    <div v-else-if="!dashboard || !prefsReady" class="component-grid">
+    <div v-else-if="!dashboard" class="component-grid">
       <CardSkeleton v-for="(s, i) in skeleton" :key="i" :kind="s.kind" :pills="s.pills" />
     </div>
     <div v-else class="component-grid">
       <ComponentCard
-        v-for="c in arranged"
+        v-for="c in gridComponents"
         :key="c.slug"
         :component="c"
-        :county="cardCounty(c)"
+        :county="county"
         @select-county="selectCounty"
       />
     </div>

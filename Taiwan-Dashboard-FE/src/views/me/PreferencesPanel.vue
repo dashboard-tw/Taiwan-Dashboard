@@ -60,8 +60,8 @@ async function save() {
 
 <template>
   <section class="panel">
-    <div class="panel-head"><h2>首頁設定</h2></div>
-    <p class="muted small">網站和 App 共用這些設定。</p>
+    <div class="panel-head"><h2>App 首頁設定</h2></div>
+    <p class="muted small">這些設定只用在 App。</p>
     <form class="prefs" @submit.prevent="save">
       <label class="field">
         <span>我的縣市</span>
