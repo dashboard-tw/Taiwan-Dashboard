@@ -261,12 +261,14 @@ func SyncSatelliteObserved(ctx context.Context, db *sql.DB) error {
 	_, err := db.ExecContext(ctx, `
 		WITH u AS (
 			UPDATE app.dataset d
-			   SET last_observed_at = f.last_success, status = 'ok', updated_at = now()
+			   SET last_observed_at = f.last_success, last_ingested_at = f.last_success, last_error = NULL,
+			       status = 'ok', updated_at = now()
 			  FROM data.fetch_state f
 			 WHERE f.job = d.id
 			   AND d.id IN ('satellite_gp', 'satellite_cat')
 			   AND f.last_success IS NOT NULL
-			   AND (d.last_observed_at IS DISTINCT FROM f.last_success OR d.status <> 'ok')
+			   AND (d.last_observed_at IS DISTINCT FROM f.last_success OR d.last_ingested_at IS DISTINCT FROM f.last_success
+			        OR d.status <> 'ok' OR d.last_error IS NOT NULL)
 			RETURNING d.id)
 		SELECT pg_notify($1, id) FROM u`, DatasetChannel)
 	return err
