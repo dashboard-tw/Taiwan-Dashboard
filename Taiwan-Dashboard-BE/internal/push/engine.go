@@ -114,6 +114,11 @@ func (e *Engine) Start(ctx context.Context) {
 			} else if n > 0 {
 				slog.Info("push: digest queued", "deliveries", n)
 			}
+			if n, err := e.RunWeatherChange(ctx); err != nil && ctx.Err() == nil {
+				slog.Error("push: weather change", "error", err)
+			} else if n > 0 {
+				slog.Info("push: weather change queued", "deliveries", n)
+			}
 			if n, err := e.RunLiveActivities(ctx); err != nil && ctx.Err() == nil {
 				slog.Error("push: live activity", "error", err)
 			} else if n > 0 {
@@ -407,6 +412,9 @@ type PreviewItem struct {
 }
 
 func (e *Engine) Preview(ctx context.Context, t Template) ([]PreviewItem, error) {
+	if t.Trigger == TriggerWeather {
+		return e.previewWeatherChange(ctx)
+	}
 	rows, meta, err := e.Source.Rows(ctx, t.Component)
 	if err != nil {
 		return nil, err
@@ -443,14 +451,24 @@ func (e *Engine) Preview(ctx context.Context, t Template) ([]PreviewItem, error)
 
 // QueueTest queues one notification for one device.
 func (e *Engine) QueueTest(ctx context.Context, device, title, body string) error {
+	return e.QueueTestAs(ctx, device, "", title, body)
+}
+
+// QueueTestAs 送一則測試通知。template 是 weather-change 時，App 收到的 template 和 county 跟真的天氣變化通知一樣
+func (e *Engine) QueueTestAs(ctx context.Context, device, template, title, body string) error {
+	if template != "" && template != WeatherChangeKey {
+		return fieldErr("template", "測試通知只能用 weather-change")
+	}
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	var n int64
 	err := e.sys(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `
-			INSERT INTO app.push_delivery (device_id, template_key, event_key, title, body)
-			SELECT id, 'test', $2, $3, $4 FROM app.push_device WHERE id = $1`,
-			device, "test:"+hex.EncodeToString(b), title, body)
+			INSERT INTO app.push_delivery (device_id, template_id, template_key, event_key, county_code, title, body)
+			SELECT d.id, t.id, coalesce(t.key, 'test'), $2, CASE WHEN t.id IS NULL THEN '' ELSE coalesce(d.county_code, '') END, $3, $4
+			  FROM app.push_device d LEFT JOIN app.push_template t ON t.key = $5 AND $5 <> ''
+			 WHERE d.id = $1`,
+			device, "test:"+hex.EncodeToString(b), title, body, template)
 		if err != nil {
 			return err
 		}

@@ -19,6 +19,7 @@ const (
 	TriggerNewItem   = "new_item"
 	TriggerThreshold = "threshold"
 	TriggerChange    = "change"
+	TriggerWeather   = "weather_change"
 
 	ScopeNational = "national"
 	ScopeCounty   = "county"
@@ -123,11 +124,13 @@ func (t Template) Validate() error {
 		return fieldErr("name", "填 1 到 30 個字")
 	case utf8.RuneCountInString(t.Description) > 80:
 		return fieldErr("description", "最多 80 個字")
-	case !slugRe.MatchString(t.Component):
+	case t.Trigger == TriggerWeather && (t.Component != "" || t.Dataset != "" || t.Scope != ScopeCounty):
+		return fieldErr("trigger", "天氣變化不用填元件和資料集，範圍要依縣市")
+	case t.Trigger != TriggerWeather && !slugRe.MatchString(t.Component):
 		return fieldErr("component_slug", "元件代碼格式不對")
-	case !slugRe.MatchString(t.Dataset):
+	case t.Trigger != TriggerWeather && !slugRe.MatchString(t.Dataset):
 		return fieldErr("dataset_id", "資料集代碼格式不對")
-	case t.Trigger != TriggerNewItem && t.Trigger != TriggerThreshold && t.Trigger != TriggerChange:
+	case t.Trigger != TriggerNewItem && t.Trigger != TriggerThreshold && t.Trigger != TriggerChange && t.Trigger != TriggerWeather:
 		return fieldErr("trigger", "觸發方式不對")
 	case t.Scope != ScopeNational && t.Scope != ScopeCounty:
 		return fieldErr("scope", "範圍不對")

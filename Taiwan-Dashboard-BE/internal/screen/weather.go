@@ -472,3 +472,28 @@ func dailyForecast(week []WeekPeriod, at time.Time, n int) []WeatherDay {
 	}
 	return out
 }
+
+// CountyForecast 是縣市預報最近一天內和之後的所有時段
+func (s *Service) CountyForecast(ctx context.Context, county string) ([]WeatherPeriod, error) {
+	rows, err := s.App.QueryContext(ctx, `
+		SELECT starts_at, ends_at, weather, weather_code, rain_chance_pct, min_temp_c, max_temp_c, comfort
+		FROM data.county_forecast
+		WHERE county_code = $1 AND ends_at > now() - interval '24 hours'
+		ORDER BY starts_at, ends_at`, county)
+	if err != nil {
+		return nil, err
+	}
+	var out []WeatherPeriod
+	for rows.Next() {
+		var p WeatherPeriod
+		var code sql.NullInt64
+		if err := rows.Scan(&p.Start, &p.End, &p.Wx, &code, &p.Pop, &p.MinT, &p.MaxT, &p.CI); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		p.WxCode = wxCode(code)
+		p.Start, p.End = p.Start.In(pipeline.Taipei), p.End.In(pipeline.Taipei)
+		out = append(out, p)
+	}
+	return out, closeRows(rows)
+}

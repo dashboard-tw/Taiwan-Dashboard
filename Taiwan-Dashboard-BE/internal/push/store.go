@@ -22,7 +22,7 @@ import (
 const templateColumns = `id, key, name, description, component_slug, dataset_id, trigger, scope,
 	coalesce(direction, ''), threshold, threshold_min, threshold_max, custom_threshold,
 	cooldown_minutes, title_template, body_template, enabled,
-	coalesce((SELECT c.status = 'published' FROM app.component c WHERE c.slug = component_slug), false)`
+	coalesce((SELECT c.status = 'published' FROM app.component c WHERE c.slug = component_slug), trigger = 'weather_change')`
 
 func queryTemplates(ctx context.Context, tx *sql.Tx, where string, args ...any) ([]Template, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT `+templateColumns+` FROM app.push_template `+where+` ORDER BY id`, args...)
@@ -65,8 +65,11 @@ func (e *Engine) Templates(ctx context.Context) ([]Template, error) {
 // SaveTemplate creates a template when ID is 0, otherwise updates it.
 func (e *Engine) SaveTemplate(ctx context.Context, t *Template) error {
 	err := e.sys(ctx, func(tx *sql.Tx) error {
-		var status string
-		err := tx.QueryRowContext(ctx, `SELECT status FROM app.component WHERE slug = $1`, t.Component).Scan(&status)
+		status := "published"
+		var err error
+		if t.Trigger != TriggerWeather {
+			err = tx.QueryRowContext(ctx, `SELECT status FROM app.component WHERE slug = $1`, t.Component).Scan(&status)
+		}
 		if errors.Is(err, sql.ErrNoRows) {
 			return fieldErr("component_slug", "找不到這個元件")
 		}
@@ -402,6 +405,11 @@ func (s ScreenSource) TodayWeather(ctx context.Context, county string) (TodayWea
 	}
 	now := s.Svc.Now().In(pipeline.Taipei)
 	return TodayFrom(w, now), nil
+}
+
+// CountyForecast 給天氣變化通知用的縣市預報
+func (s ScreenSource) CountyForecast(ctx context.Context, county string) ([]screen.WeatherPeriod, error) {
+	return s.Svc.CountyForecast(ctx, county)
 }
 
 // Unit returns a component's unit, or "" when it is unknown.

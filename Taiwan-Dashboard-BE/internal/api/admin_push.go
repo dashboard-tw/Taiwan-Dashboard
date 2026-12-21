@@ -103,6 +103,7 @@ func (h adminPush) preview(c *gin.Context) {
 func (h adminPush) test(c *gin.Context) {
 	var in struct {
 		DeviceID string `json:"device_id"`
+		Template string `json:"template"`
 		Title    string `json:"title"`
 		Body     string `json:"body"`
 	}
@@ -121,7 +122,7 @@ func (h adminPush) test(c *gin.Context) {
 		writeError(c, http.StatusBadRequest, "invalid_body", err.Error())
 		return
 	}
-	if err := h.e.QueueTest(c.Request.Context(), strings.ToLower(in.DeviceID), in.Title, in.Body); err != nil {
+	if err := h.e.QueueTestAs(c.Request.Context(), strings.ToLower(in.DeviceID), in.Template, in.Title, in.Body); err != nil {
 		pushError(c, err)
 		return
 	}

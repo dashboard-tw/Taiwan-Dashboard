@@ -814,7 +814,7 @@ export async function rejectApplication(id: number, note: string): Promise<void>
   await sendJson('POST', `/admin/partner-applications/${id}/reject`, { note })
 }
 
-export type PushTrigger = 'new_item' | 'threshold' | 'change'
+export type PushTrigger = 'new_item' | 'threshold' | 'change' | 'weather_change'
 
 export interface PushTemplate {
   id: number
@@ -867,8 +867,13 @@ export async function previewPushTemplate(t: PushTemplate): Promise<PushPreview[
   return (await sendJson<PushPreview[]>('POST', '/admin/push/preview', t)) ?? []
 }
 
-export async function sendPushTest(deviceId: string, title: string, body: string): Promise<void> {
-  await sendJson('POST', '/admin/push/test', { device_id: deviceId, title, body })
+export async function sendPushTest(
+  deviceId: string,
+  template: string,
+  title: string,
+  body: string,
+): Promise<void> {
+  await sendJson('POST', '/admin/push/test', { device_id: deviceId, template, title, body })
 }
 
 export async function getPushStats(): Promise<PushStats> {

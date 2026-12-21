@@ -84,8 +84,8 @@ func TestAppPushFlow(t *testing.T) {
 	e := newPushEnv(t)
 	w := e.call(t, "GET", "/api/v1/notifications/catalog", nil)
 	var cat struct{ Data []push.CatalogEntry }
-	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &cat) != nil || len(cat.Data) != 1 || cat.Data[0].Key != "weather-warning" ||
-		cat.Data[0].Component != "weather-warnings" {
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &cat) != nil || len(cat.Data) != 2 || cat.Data[0].Key != "weather-change" ||
+		cat.Data[1].Key != "weather-warning" || cat.Data[1].Component != "weather-warnings" {
 		t.Fatalf("catalog = %d %s", w.Code, w.Body.String())
 	}
 	if w := e.call(t, "PUT", "/api/v1/devices/"+testDevice+"/subscriptions", gin.H{"subscriptions": []gin.H{{"key": "weather-warning"}}}); w.Code != 404 {

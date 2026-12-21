@@ -270,7 +270,7 @@ func TestTemplateComponentCheck(t *testing.T) {
 		t.Error("draft component marked active")
 	}
 	list, err := v.e.Templates(context.Background())
-	if err != nil || len(list) != 1 || list[0].ComponentActive {
+	if err != nil || len(list) != 2 || list[1].Key != "draft-one" || list[1].ComponentActive {
 		t.Fatalf("templates = %+v %v", list, err)
 	}
 }

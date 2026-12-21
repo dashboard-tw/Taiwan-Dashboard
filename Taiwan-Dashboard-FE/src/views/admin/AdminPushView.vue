@@ -30,7 +30,14 @@ const TRIGGERS: Record<PushTrigger, string> = {
   new_item: '多一筆資料',
   threshold: '跨過門檻',
   change: '數值變多',
+  weather_change: '每天 20 點比天氣',
 }
+
+const triggerOptions = computed(() =>
+  Object.entries(TRIGGERS).filter(
+    ([k]) => k !== 'weather_change' || editing.value?.trigger === 'weather_change',
+  ),
+)
 
 const templates = ref<PushTemplate[]>([])
 const stats = ref<PushStats | null>(null)
@@ -43,7 +50,7 @@ const preview = ref<PushPreview[] | null>(null)
 const previewError = ref('')
 const fields = useFieldErrors()
 
-const testForm = ref({ device: '', title: '測試通知', body: '這是一則測試通知' })
+const testForm = ref({ device: '', template: '', title: '測試通知', body: '這是一則測試通知' })
 const testOpen = ref(false)
 
 function blank(): PushTemplate {
@@ -129,11 +136,12 @@ function payload(): PushTemplate {
 
 function checkForm() {
   const t = editing.value!
+  const weather = t.trigger === 'weather_change'
   return fields.check([
     ['pt-key', /^[a-z0-9][a-z0-9-]{1,39}$/.test(t.key), '用 2 到 40 個小寫英文、數字或連字號'],
     ['pt-name', !!t.name.trim(), '請填寫名稱'],
-    ['pt-component', !!t.component_slug.trim(), '請填寫元件代碼'],
-    ['pt-dataset', !!t.dataset_id.trim(), '請填寫資料集代碼'],
+    ['pt-component', weather || !!t.component_slug.trim(), '請填寫元件代碼'],
+    ['pt-dataset', weather || !!t.dataset_id.trim(), '請填寫資料集代碼'],
     ['pt-threshold', t.trigger !== 'threshold' || t.threshold !== null, '請填寫預設門檻'],
     ['pt-title', !!t.title_template.trim(), '請填寫標題'],
     ['pt-body', !!t.body_template.trim(), '請填寫內文'],
@@ -172,7 +180,8 @@ async function runPreview() {
 async function sendTest() {
   busy.value = true
   try {
-    await sendPushTest(testForm.value.device.trim(), testForm.value.title, testForm.value.body)
+    const f = testForm.value
+    await sendPushTest(f.device.trim(), f.template, f.title, f.body)
     notice.value = { ok: true, text: '測試通知已排入佇列' }
     testOpen.value = false
     await load()
@@ -261,7 +270,7 @@ async function sendTest() {
             placeholder="你選的縣市發布警特報時通知你"
           />
         </label>
-        <div class="row">
+        <div v-if="editing.trigger !== 'weather_change'" class="row">
           <label class="field">
             <span>元件代碼<span class="req-mark" aria-hidden="true">*</span></span>
             <input
@@ -289,7 +298,7 @@ async function sendTest() {
           <label class="field">
             <span>觸發方式</span>
             <select v-model="editing.trigger">
-              <option v-for="(label, k) in TRIGGERS" :key="k" :value="k">{{ label }}</option>
+              <option v-for="[k, label] in triggerOptions" :key="k" :value="k">{{ label }}</option>
             </select>
           </label>
           <label class="field">
@@ -399,6 +408,13 @@ async function sendTest() {
         <label class="field">
           <span>裝置代碼<span class="req-mark" aria-hidden="true">*</span></span>
           <input v-model="testForm.device" type="text" placeholder="App 設定頁的裝置代碼" />
+        </label>
+        <label class="field">
+          <span>通知種類</span>
+          <select v-model="testForm.template">
+            <option value="">一般測試</option>
+            <option value="weather-change">天氣變化</option>
+          </select>
         </label>
         <label class="field">
           <span>標題</span>
