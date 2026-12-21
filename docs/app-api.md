@@ -311,6 +311,24 @@ iOS 的通知：
 - `meta.updated_at` 是資料最後更新的時間。
 - 快取標頭是 `max-age=120, stale-while-revalidate=600`。
 
+## 每日早報
+
+`GET /app/push/digest?device_id={id}`
+`PUT /app/push/digest`
+
+裝置要先用 `PUT /devices/{id}` 註冊。沒註冊時回 404。
+
+```json
+{ "device_id": "…", "enabled": true, "time": "07:30", "slugs": ["county-forecast", "aqi-by-county"] }
+```
+
+- `time` 是臺灣時間，只能是整點或半點。
+- `slugs` 最多 5 個，只能選首頁的元件。
+- 還沒設定過時，讀到的是 `enabled: false`、`time: "07:30"`、`slugs: []`。
+- 每天到了設定的時間會送一則通知。縣市用裝置註冊的縣市，沒有縣市就用全台的數字。
+- 抓不到資料的主題會略過。全部都抓不到就不送。
+- 通知的 `thread-id` 是 `digest`。
+
 ## 上架前檢查
 
 - 正式主機的 `APP_ATTEST_ALLOW_DEV` 改成 `false`，重啟後端。

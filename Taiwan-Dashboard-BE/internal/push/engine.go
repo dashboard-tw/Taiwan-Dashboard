@@ -103,7 +103,24 @@ func (e *Engine) Start(ctx context.Context) {
 		return
 	}
 	e.init()
-	e.wg.Add(3)
+	e.wg.Add(4)
+	go func() {
+		defer e.wg.Done()
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		for {
+			if n, err := e.RunDigest(ctx); err != nil && ctx.Err() == nil {
+				slog.Error("push: digest", "error", err)
+			} else if n > 0 {
+				slog.Info("push: digest queued", "deliveries", n)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
 	go func() {
 		defer e.wg.Done()
 		for {

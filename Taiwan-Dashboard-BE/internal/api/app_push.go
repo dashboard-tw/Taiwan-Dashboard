@@ -60,6 +60,56 @@ func registerAppPush(v1 *gin.RouterGroup, a *AppAccess, p *AppPush) {
 	g.PUT("/devices/:id/subscriptions", p.subscriptions)
 	g.DELETE("/devices/:id", p.deleteDevice)
 	g.POST("/diagnostics", p.diagnostics)
+	g.GET("/app/push/digest", p.getDigest)
+	g.PUT("/app/push/digest", p.putDigest)
+}
+
+func (p *AppPush) getDigest(c *gin.Context) {
+	d, err := p.Engine.GetDigest(c.Request.Context(), c.Query("device_id"))
+	if err != nil {
+		pushError(c, err)
+		return
+	}
+	writeData(c, http.StatusOK, d, nil)
+}
+
+func (p *AppPush) homeSlugs(c *gin.Context) func(string) bool {
+	if p.Screen == nil {
+		return nil
+	}
+	cat, _, err := p.Screen.Catalog(c.Request.Context())
+	if err != nil {
+		return nil
+	}
+	home := map[string]bool{}
+	if d := cat.Dashboard("home"); d != nil {
+		for _, it := range d.Components {
+			home[it.Component] = true
+		}
+	}
+	return func(slug string) bool { return home[slug] }
+}
+
+func (p *AppPush) putDigest(c *gin.Context) {
+	var body struct {
+		DeviceID string `json:"device_id"`
+		push.Digest
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 8<<10)
+	if err := json.NewDecoder(c.Request.Body).Decode(&body); err != nil {
+		writeError(c, http.StatusBadRequest, "invalid_body", "內容格式不對")
+		return
+	}
+	if err := p.Engine.SaveDigest(c.Request.Context(), body.DeviceID, body.Digest, p.homeSlugs(c)); err != nil {
+		pushError(c, err)
+		return
+	}
+	d, err := p.Engine.GetDigest(c.Request.Context(), body.DeviceID)
+	if err != nil {
+		pushError(c, err)
+		return
+	}
+	writeData(c, http.StatusOK, d, nil)
 }
 
 func pushError(c *gin.Context, err error) {
