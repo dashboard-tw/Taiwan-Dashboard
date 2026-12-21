@@ -3902,7 +3902,7 @@
       ],
       "map_layers": [
         {"title": "各縣市可借車輛", "layer_type": "fill", "source_type": "county_boundary"},
-        {"title": "YouBike 站點", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(s.geom, 5) AS geometry, s.name, s.address, a.bikes, a.docks, a.ebikes,\n       CASE WHEN a.bikes = 0 THEN 'empty' WHEN a.docks = 0 THEN 'full' ELSE 'ok' END AS state\nFROM data.bike_availability_current a\nJOIN ref.bike_station s USING (station_uid)\nWHERE s.geom IS NOT NULL AND a.status = 1 AND a.fetched_at >= now() - interval '13 hours'\n  AND (:county::char(5) IS NULL OR s.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 1.5, 12, 4, 15, 7], "circle-color": ["match", ["get", "state"], "empty", "#c85424", "full", "#8158cf", "#0d8d82"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "站名"}, {"key": "bikes", "name": "可借車輛"}, {"key": "ebikes", "name": "其中電輔車"}, {"key": "docks", "name": "可還空位"}, {"key": "address", "name": "地址"}]}
+        {"title": "YouBike 站點", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(s.geom, 5) AS geometry, s.name, s.address, a.bikes, a.docks, a.ebikes,\n       to_char(coalesce(a.updated_at, a.fetched_at) AT TIME ZONE 'Asia/Taipei', 'MM/DD HH24:MI') AS updated,\n       CASE WHEN a.bikes = 0 THEN 'empty' WHEN a.docks = 0 THEN 'full' ELSE 'ok' END AS state\nFROM data.bike_availability_current a\nJOIN ref.bike_station s USING (station_uid)\nWHERE s.geom IS NOT NULL AND a.status = 1 AND a.fetched_at >= now() - interval '13 hours'\n  AND (:county::char(5) IS NULL OR s.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 1.5, 12, 4, 15, 7], "circle-color": ["match", ["get", "state"], "empty", "#c85424", "full", "#8158cf", "#0d8d82"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "站名"}, {"key": "bikes", "name": "可借車輛"}, {"key": "ebikes", "name": "其中電輔車"}, {"key": "docks", "name": "可還空位"}, {"key": "updated", "name": "資料時間"}, {"key": "address", "name": "地址"}]}
       ]
     },
     {
@@ -6881,7 +6881,8 @@
         }
       ],
       "map_layers": [
-        {"title": "AED 台數", "layer_type": "fill", "source_type": "county_boundary"}
+        {"title": "AED 台數", "layer_type": "fill", "source_type": "county_boundary"},
+        {"title": "AED 設置地點", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(ST_SetSRID(ST_MakePoint(a.lng::float8, a.lat::float8), 4326), 5) AS geometry, a.place AS name, a.spot, a.address, a.category\nFROM data.aed a\nWHERE a.lat IS NOT NULL AND a.lng IS NOT NULL AND (:county::char(5) IS NULL OR a.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 1.5, 12, 4, 15, 7], "circle-color": "#d83a3a", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "設置場所"}, {"key": "spot", "name": "設置位置"}, {"key": "address", "name": "地址"}, {"key": "category", "name": "場所類別"}]}
       ]
     },
     {
