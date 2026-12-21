@@ -23,7 +23,7 @@ const (
 	coldLimit   = 10
 	dryLimit    = 30
 	rainLimit   = 60
-	changeLimit = 3
+	changeLimit = 5
 )
 
 // ForecastSource 給縣市預報的所有時段
