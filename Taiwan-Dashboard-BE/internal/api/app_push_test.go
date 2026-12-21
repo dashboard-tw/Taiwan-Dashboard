@@ -27,6 +27,7 @@ type pushEnv struct {
 	appEnv
 	engine *push.Engine
 	token  string
+	raw    *sql.DB
 }
 
 func newPushEnv(t *testing.T) pushEnv {
@@ -40,7 +41,7 @@ func newPushEnv(t *testing.T) pushEnv {
 	engine := &push.Engine{DB: app}
 	r := NewRouter(Deps{DB: fakePinger{}, Auth: AuthDeps{Store: &auth.Store{DB: app}, Providers: auth.Providers(false, false)},
 		AppAccess: access, AppPush: &AppPush{Engine: engine, DB: app}})
-	env := pushEnv{appEnv: appEnv{r: r, access: access}, engine: engine}
+	env := pushEnv{appEnv: appEnv{r: r, access: access}, engine: engine, raw: raw}
 	w := env.do(t, "POST", "/api/v1/app/dev-token", nil, map[string]string{"X-App-Dev-Secret": access.DevSecret})
 	var tok struct{ Token string }
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &tok) != nil {

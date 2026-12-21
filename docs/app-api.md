@@ -329,6 +329,30 @@ iOS 的通知：
 - 抓不到資料的主題會略過。全部都抓不到就不送。
 - 通知的 `thread-id` 是 `digest`。
 
+## 停水即時動態
+
+`POST /app/push/live-activity`，成功回 204。
+
+開始用的 token，一台裝置一個，新的會蓋掉舊的：
+
+```json
+{ "device_id": "…", "kind": "start", "token": "…" }
+```
+
+每個動態自己的更新 token：
+
+```json
+{ "device_id": "…", "kind": "update", "activity_id": "…", "outage_id": "twc:12345", "token": "…" }
+```
+
+- 裝置註冊的縣市有停水時，後端用開始 token 送 `event: "start"`。停水開始前 3 小時會先開始，狀態是 `scheduled`。
+- `attributes-type` 是 `WaterOutageAttributes`，`attributes` 是 `{ "outage_id": "…" }`。
+- `content-state` 是 `{ "area", "reason", "starts_at", "ends_at", "status" }`。時間是 Unix 秒數，`status` 是 `scheduled`、`outage` 或 `restored`。
+- 停水資訊有變時，用更新 token 送 `event: "update"`。
+- 復水或取消時送 `event: "end"`，`status` 是 `restored`，一小時後消失。
+- 一台裝置同時最多 2 個。只用台灣自來水和臺北自來水的資料。
+- 沒有收到更新 token 的動態，後端沒辦法更新或結束它。開始時會帶 `stale-date`，是預計復水後一小時。
+
 ## 上架前檢查
 
 - 正式主機的 `APP_ATTEST_ALLOW_DEV` 改成 `false`，重啟後端。

@@ -62,6 +62,7 @@ func registerAppPush(v1 *gin.RouterGroup, a *AppAccess, p *AppPush) {
 	g.POST("/diagnostics", p.diagnostics)
 	g.GET("/app/push/digest", p.getDigest)
 	g.PUT("/app/push/digest", p.putDigest)
+	g.POST("/app/push/live-activity", p.liveActivity)
 }
 
 func (p *AppPush) getDigest(c *gin.Context) {

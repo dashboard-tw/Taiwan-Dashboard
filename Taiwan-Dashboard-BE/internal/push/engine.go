@@ -114,6 +114,11 @@ func (e *Engine) Start(ctx context.Context) {
 			} else if n > 0 {
 				slog.Info("push: digest queued", "deliveries", n)
 			}
+			if n, err := e.RunLiveActivities(ctx); err != nil && ctx.Err() == nil {
+				slog.Error("push: live activity", "error", err)
+			} else if n > 0 {
+				slog.Info("push: live activity sent", "pushes", n)
+			}
 			select {
 			case <-ctx.Done():
 				return
