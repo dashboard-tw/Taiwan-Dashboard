@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"dashboard.tw/backend/internal/component"
+	"dashboard.tw/backend/internal/pipeline"
 	"dashboard.tw/backend/internal/screen"
 )
 
@@ -393,17 +394,14 @@ func (s ScreenSource) Rows(ctx context.Context, slug string) (component.Rows, Me
 	return res.Rows, meta, nil
 }
 
-// NowWeather 用天氣 API 的資料給早報
-func (s ScreenSource) NowWeather(ctx context.Context, county string) (NowWeather, error) {
+// TodayWeather 用天氣 API 的縣市預報給早報
+func (s ScreenSource) TodayWeather(ctx context.Context, county string) (TodayWeather, error) {
 	w, err := s.Svc.Weather(ctx, county, "")
 	if err != nil {
-		return NowWeather{}, err
+		return TodayWeather{}, err
 	}
-	out := NowWeather{Temp: w.Now.Temp}
-	if len(w.Periods) > 0 && w.Periods[0].Wx != nil {
-		out.Wx = *w.Periods[0].Wx
-	}
-	return out, nil
+	now := s.Svc.Now().In(pipeline.Taipei)
+	return TodayFrom(w, now), nil
 }
 
 // Unit returns a component's unit, or "" when it is unknown.

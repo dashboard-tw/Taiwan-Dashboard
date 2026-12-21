@@ -313,20 +313,24 @@ iOS 的通知：
 
 ## 每日早報
 
-`GET /app/push/digest?device_id={id}`
-`PUT /app/push/digest`
-
-裝置要先用 `PUT /devices/{id}` 註冊。沒註冊時回 404。
+`GET /notifications/digest` 回傳可以選的項目和時間：
 
 ```json
-{ "device_id": "…", "enabled": true, "time": "07:30", "slugs": ["county-forecast", "aqi-by-county"] }
+{ "data": { "items": [{ "key": "temp", "name": "氣溫" }, …], "times": ["05:00", "05:30", …, "10:00"] } }
 ```
 
-- `time` 是臺灣時間，只能是整點或半點。
-- `slugs` 最多 5 個，只能選首頁的元件。
-- 還沒設定過時，讀到的是 `enabled: false`、`time: "07:30"`、`slugs: []`。
-- 每天到了設定的時間會送一則通知。縣市用裝置註冊的縣市，沒有縣市就用全台的數字。
-- 抓不到資料的主題會略過。全部都抓不到就不送。
+`PUT /devices/{id}/digest` 存設定：
+
+```json
+{ "enabled": true, "time": "07:00", "items": ["temp", "weather", "rain", "aqi"] }
+```
+
+- 項目有 `temp`、`weather`、`rain`、`aqi`、`uv`，至少選一項。
+- `time` 只接受 `times` 裡的值，是臺灣時間。
+- 裝置不存在時回 404 `device_not_found`。刪除裝置時，早報設定也會刪掉。
+- 到了設定的時間，用裝置註冊的縣市送一則通知。沒有縣市的裝置不送。
+- 標題是「臺中市早安」。內文例如「今天 18 到 25 度，多雲。降雨機率 20%。空氣品質良好。紫外線中量。」
+- 抓不到的項目會略過。全部都抓不到就不送。
 - 通知的 `thread-id` 是 `digest`。
 
 ## 停水即時動態

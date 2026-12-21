@@ -7,10 +7,8 @@ package push
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"math"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -19,27 +17,35 @@ import (
 
 	"dashboard.tw/backend/internal/component"
 	"dashboard.tw/backend/internal/pipeline"
+	"dashboard.tw/backend/internal/screen"
 )
 
 // Digest 是一台裝置的每日早報設定
 type Digest struct {
 	Enabled bool     `json:"enabled"`
 	Time    string   `json:"time"`
-	Slugs   []string `json:"slugs"`
+	Items   []string `json:"items"`
 }
 
-const (
-	maxDigestSlugs  = 5
-	digestKey       = "digest"
-	defaultDigestAt = 7*60 + 30
-)
+type DigestItem struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+}
 
-var digestTimeRe = regexp.MustCompile(`^([01][0-9]|2[0-3]):(00|30)$`)
+// DigestItems 是早報能放的項目，照顯示順序
+var DigestItems = []DigestItem{
+	{"temp", "氣溫"}, {"weather", "天氣"}, {"rain", "降雨機率"}, {"aqi", "空氣品質"}, {"uv", "紫外線"},
+}
 
-// DigestSlugs 是早報能寫成一句話的首頁元件
-var DigestSlugs = map[string]bool{
-	"county-forecast": true, "aqi-by-county": true, "reservoir-by-county": true, "weather-warning-by-county": true,
-	"quake-max-intensity-by-county": true, "water-outage-by-county": true, "power-load-today": true, "rail-alert-list": true,
+const digestKey = "digest"
+
+// DigestTimes 是可以選的時間，05:00 到 10:00 每 30 分鐘一個
+func DigestTimes() []string {
+	var out []string
+	for m := 5 * 60; m <= 10*60; m += 30 {
+		out = append(out, minuteText(m))
+	}
+	return out
 }
 
 func minuteText(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
@@ -55,115 +61,69 @@ func (e *Engine) deviceExists(ctx context.Context, tx *sql.Tx, device string) er
 	return nil
 }
 
-func (e *Engine) GetDigest(ctx context.Context, device string) (Digest, error) {
-	d := Digest{Time: minuteText(defaultDigestAt), Slugs: []string{}}
+// SaveDigest 存早報設定
+func (e *Engine) SaveDigest(ctx context.Context, device string, d Digest) error {
 	if !ValidDeviceID(device) {
-		return d, fieldErr("device_id", "裝置代碼格式不對")
+		return ErrNoDevice
 	}
-	err := e.sys(ctx, func(tx *sql.Tx) error {
-		if err := e.deviceExists(ctx, tx, device); err != nil {
-			return err
-		}
-		var at int
-		var slugs []string
-		err := tx.QueryRowContext(ctx, `SELECT enabled, at_minute, slugs FROM app.push_digest WHERE device_id = $1`, device).
-			Scan(&d.Enabled, &at, pgArray(&slugs))
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		d.Time, d.Slugs = minuteText(at), slugs
-		if d.Slugs == nil {
-			d.Slugs = []string{}
-		}
-		return nil
-	})
-	return d, err
-}
-
-// SaveDigest 存早報設定。allowed 回報元件是否在首頁
-func (e *Engine) SaveDigest(ctx context.Context, device string, d Digest, allowed func(string) bool) error {
-	if !ValidDeviceID(device) {
-		return fieldErr("device_id", "裝置代碼格式不對")
-	}
-	if !digestTimeRe.MatchString(d.Time) {
-		return fieldErr("time", "時間只能是整點或半點，例如 07:30")
-	}
-	if len(d.Slugs) > maxDigestSlugs {
-		return fieldErr("slugs", "最多選 5 個主題")
-	}
-	seen := map[string]bool{}
-	slugs := []string{}
-	for _, s := range d.Slugs {
-		if !DigestSlugs[s] || (allowed != nil && !allowed(s)) {
-			return fieldErr("slugs", "不支援這個主題："+s)
-		}
-		if !seen[s] {
-			seen[s] = true
-			slugs = append(slugs, s)
+	at := -1
+	for _, t := range DigestTimes() {
+		if t == d.Time {
+			h, _ := strconv.Atoi(t[:2])
+			m, _ := strconv.Atoi(t[3:])
+			at = h*60 + m
 		}
 	}
-	h, _ := strconv.Atoi(d.Time[:2])
-	m, _ := strconv.Atoi(d.Time[3:])
+	if at < 0 {
+		return fieldErr("time", "時間只能是 05:00 到 10:00 的整點或半點")
+	}
+	if len(d.Items) == 0 {
+		return fieldErr("items", "至少要選一項")
+	}
+	chosen := map[string]bool{}
+	for _, k := range d.Items {
+		known := false
+		for _, it := range DigestItems {
+			known = known || it.Key == k
+		}
+		if !known {
+			return fieldErr("items", "不支援這個項目："+k)
+		}
+		chosen[k] = true
+	}
+	items := []string{}
+	for _, it := range DigestItems {
+		if chosen[it.Key] {
+			items = append(items, it.Key)
+		}
+	}
 	return e.sys(ctx, func(tx *sql.Tx) error {
 		if err := e.deviceExists(ctx, tx, device); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx, `
-			INSERT INTO app.push_digest (device_id, enabled, at_minute, slugs) VALUES ($1, $2, $3, $4)
+			INSERT INTO app.push_digest (device_id, enabled, at_minute, items) VALUES ($1, $2, $3, $4)
 			ON CONFLICT (device_id) DO UPDATE SET enabled = EXCLUDED.enabled, at_minute = EXCLUDED.at_minute,
-			       slugs = EXCLUDED.slugs, updated_at = now()`, device, d.Enabled, h*60+m, pgArray(slugs))
+			       items = EXCLUDED.items, updated_at = now()`, device, d.Enabled, at, items)
 		return err
 	})
 }
 
-// NowWeather 是早報開頭的天氣
-type NowWeather struct {
-	Temp *float64
-	Wx   string
+// TodayWeather 是縣市今天的預報
+type TodayWeather struct {
+	MinT, MaxT *int
+	Wx         string
+	Pop        *int
+	UVI        *int
 }
 
-// WeatherSource 給早報縣市目前的氣溫和天氣
+// WeatherSource 給早報縣市今天的預報
 type WeatherSource interface {
-	NowWeather(ctx context.Context, county string) (NowWeather, error)
-}
-
-func greeting(minute int) string {
-	switch {
-	case minute < 11*60:
-		return "早安"
-	case minute < 18*60:
-		return "午安"
-	}
-	return "晚安"
-}
-
-// DigestTitle 是早報的標題
-func DigestTitle(countyName string, minute int) string {
-	return countyName + greeting(minute)
-}
-
-func formatNum(v float64, decimals int) string {
-	s := strconv.FormatFloat(v, 'f', decimals, 64)
-	if decimals > 0 {
-		s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
-	}
-	if v >= 10000 && decimals == 0 {
-		var b strings.Builder
-		for i, r := range s {
-			if i > 0 && (len(s)-i)%3 == 0 {
-				b.WriteByte(',')
-			}
-			b.WriteRune(r)
-		}
-		s = b.String()
-	}
-	return s
+	TodayWeather(ctx context.Context, county string) (TodayWeather, error)
 }
 
 func aqiLevel(v float64) string {
+	v = math.Round(v)
 	switch {
 	case v <= 50:
 		return "良好"
@@ -179,162 +139,69 @@ func aqiLevel(v float64) string {
 	return "危害"
 }
 
-// countyValue 取縣市的數值。county 是空字串時用 agg 算全台
-func countyValue(rows component.Rows, county string, agg string) (float64, bool) {
-	data, cc := column(rows, "data"), column(rows, "county_code")
-	if data < 0 || cc < 0 {
-		return 0, false
+func uvLevel(v int) string {
+	switch {
+	case v <= 2:
+		return "低量"
+	case v <= 5:
+		return "中量"
+	case v <= 7:
+		return "高量"
+	case v <= 10:
+		return "過量"
 	}
-	var sum, max float64
-	n := 0
-	for _, r := range rows.Values {
-		v, ok := num(r[data])
-		if !ok {
-			continue
-		}
-		if county != "" {
-			if strings.TrimSpace(cell(r[cc])) == county {
-				return v, true
-			}
-			continue
-		}
-		if n == 0 || v > max {
-			max = v
-		}
-		sum += v
-		if agg == "count" && v > 0 {
-			n++
-			continue
-		}
-		if agg != "count" {
-			n++
-		}
-	}
-	if county != "" {
-		return 0, false
-	}
-	switch agg {
-	case "sum":
-		return sum, true
-	case "max":
-		return max, n > 0
-	case "avg":
-		if n == 0 {
-			return 0, false
-		}
-		return sum / float64(n), true
-	case "count":
-		return float64(n), true
-	}
-	return 0, false
+	return "危險"
 }
 
-// DigestLine 把一個主題寫成一句話。寫不出來時回傳空字串
-func DigestLine(slug string, rows component.Rows, county string, w *NowWeather) string {
-	switch slug {
-	case "county-forecast":
-		if w == nil || county == "" {
-			return ""
-		}
-		switch {
-		case w.Temp != nil && w.Wx != "":
-			return fmt.Sprintf("現在 %s 度，%s。", formatNum(math.Round(*w.Temp), 0), w.Wx)
-		case w.Temp != nil:
-			return fmt.Sprintf("現在 %s 度。", formatNum(math.Round(*w.Temp), 0))
-		case w.Wx != "":
-			return w.Wx + "。"
-		}
-		return ""
-	case "aqi-by-county":
-		v, ok := countyValue(rows, county, "avg")
-		if !ok {
-			return ""
-		}
-		v = math.Round(v)
-		if county == "" {
-			return fmt.Sprintf("全台空氣品質平均 %s，%s。", formatNum(v, 0), aqiLevel(v))
-		}
-		return fmt.Sprintf("空氣品質 %s，%s。", formatNum(v, 0), aqiLevel(v))
-	case "reservoir-by-county":
-		if county == "" {
-			return ""
-		}
-		v, ok := countyValue(rows, county, "")
-		if !ok {
-			return ""
-		}
-		return fmt.Sprintf("水庫蓄水 %s%%。", formatNum(v, 1))
-	case "weather-warning-by-county":
-		if county == "" {
-			n, ok := countyValue(rows, "", "count")
-			if !ok {
-				return ""
-			}
-			if n == 0 {
-				return "各縣市都沒有天氣特報。"
-			}
-			return fmt.Sprintf("%s 個縣市有天氣特報。", formatNum(n, 0))
-		}
-		v, ok := countyValue(rows, county, "")
-		if !ok {
-			return ""
-		}
-		if v == 0 {
-			return "沒有天氣特報。"
-		}
-		return fmt.Sprintf("有 %s 項天氣特報。", formatNum(v, 0))
-	case "quake-max-intensity-by-county":
-		v, ok := countyValue(rows, county, "max")
-		if !ok {
-			return ""
-		}
-		if v == 0 {
-			return "近 7 天沒有有感地震。"
-		}
-		return fmt.Sprintf("近 7 天最大震度 %s 級。", formatNum(v, 0))
-	case "water-outage-by-county":
-		v, ok := countyValue(rows, county, "sum")
-		if !ok {
-			return ""
-		}
-		if v == 0 {
-			return "目前沒有停水。"
-		}
-		if county == "" {
-			return fmt.Sprintf("全台目前停水 %s 件。", formatNum(v, 0))
-		}
-		return fmt.Sprintf("目前停水 %s 件。", formatNum(v, 0))
-	case "power-load-today":
-		data, series := column(rows, "data"), column(rows, "y_axis")
-		if data < 0 || series < 0 {
-			return ""
-		}
-		for i := len(rows.Values) - 1; i >= 0; i-- {
-			r := rows.Values[i]
-			if cell(r[series]) != "用電量" {
-				continue
-			}
-			if v, ok := num(r[data]); ok {
-				return fmt.Sprintf("目前用電 %s MW。", formatNum(math.Round(v), 0))
-			}
-		}
-		return ""
-	case "rail-alert-list":
-		if column(rows, "x_axis") < 0 {
-			return ""
-		}
-		if n := len(rows.Values); n > 0 {
-			return fmt.Sprintf("臺鐵和高鐵有 %d 則通阻公告。", n)
-		}
-		return "臺鐵和高鐵正常行駛。"
+// DigestBody 照勾選的項目組出早報內文。aqi 是 nil 時略過空氣品質
+func DigestBody(items []string, w *TodayWeather, aqi *float64) string {
+	chosen := map[string]bool{}
+	for _, k := range items {
+		chosen[k] = true
 	}
-	return ""
+	var b strings.Builder
+	if w != nil {
+		temp := chosen["temp"] && w.MinT != nil && w.MaxT != nil
+		wx := chosen["weather"] && w.Wx != ""
+		switch {
+		case temp && wx:
+			fmt.Fprintf(&b, "今天 %d 到 %d 度，%s。", *w.MinT, *w.MaxT, w.Wx)
+		case temp:
+			fmt.Fprintf(&b, "今天 %d 到 %d 度。", *w.MinT, *w.MaxT)
+		case wx:
+			fmt.Fprintf(&b, "今天%s。", w.Wx)
+		}
+		if chosen["rain"] && w.Pop != nil {
+			fmt.Fprintf(&b, "降雨機率 %d%%。", *w.Pop)
+		}
+	}
+	if chosen["aqi"] && aqi != nil {
+		fmt.Fprintf(&b, "空氣品質%s。", aqiLevel(*aqi))
+	}
+	if chosen["uv"] && w != nil && w.UVI != nil {
+		fmt.Fprintf(&b, "紫外線%s。", uvLevel(*w.UVI))
+	}
+	return b.String()
+}
+
+func countyValue(rows component.Rows, county string) *float64 {
+	data, cc := column(rows, "data"), column(rows, "county_code")
+	if data < 0 || cc < 0 {
+		return nil
+	}
+	for _, r := range rows.Values {
+		if strings.TrimSpace(cell(r[cc])) == county {
+			if v, ok := num(r[data]); ok {
+				return &v
+			}
+		}
+	}
+	return nil
 }
 
 type digestDevice struct {
-	id     string
-	county string
-	slugs  []string
+	id, county string
+	items      []string
 }
 
 // RunDigest 把這個半小時要發的早報排進送出佇列
@@ -345,9 +212,9 @@ func (e *Engine) RunDigest(ctx context.Context) (int, error) {
 	var due []digestDevice
 	err := e.sys(ctx, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, `
-			SELECT d.id, coalesce(d.county_code, ''), g.slugs
+			SELECT d.id, d.county_code, g.items
 			  FROM app.push_digest g JOIN app.push_device d ON d.id = g.device_id
-			 WHERE g.enabled AND g.at_minute = $1 AND cardinality(g.slugs) > 0
+			 WHERE g.enabled AND g.at_minute = $1 AND cardinality(g.items) > 0 AND d.county_code IS NOT NULL
 			   AND NOT EXISTS (SELECT 1 FROM app.push_delivery x WHERE x.device_id = d.id AND x.event_key = $2)`, slot, event)
 		if err != nil {
 			return err
@@ -355,7 +222,7 @@ func (e *Engine) RunDigest(ctx context.Context) (int, error) {
 		defer rows.Close()
 		for rows.Next() {
 			var d digestDevice
-			if err := rows.Scan(&d.id, &d.county, pgArray(&d.slugs)); err != nil {
+			if err := rows.Scan(&d.id, &d.county, pgtype.NewMap().SQLScanner(&d.items)); err != nil {
 				return err
 			}
 			due = append(due, d)
@@ -366,64 +233,49 @@ func (e *Engine) RunDigest(ctx context.Context) (int, error) {
 		return 0, err
 	}
 
-	type loaded struct {
-		rows component.Rows
-		meta Meta
-		ok   bool
+	var aqiRows component.Rows
+	var meta Meta
+	aqiOK := false
+	if e.Source != nil {
+		var err error
+		aqiRows, meta, err = e.Source.Rows(ctx, "aqi-by-county")
+		aqiOK = err == nil
 	}
-	cache := map[string]loaded{}
-	load := func(slug string) loaded {
-		if l, ok := cache[slug]; ok {
-			return l
-		}
-		rows, meta, err := e.Source.Rows(ctx, slug)
-		l := loaded{rows: rows, meta: meta, ok: err == nil}
-		cache[slug] = l
-		return l
-	}
-	weather := map[string]*NowWeather{}
-	nowWeather := func(county string) *NowWeather {
+	weather := map[string]*TodayWeather{}
+	today := func(county string) *TodayWeather {
 		if w, ok := weather[county]; ok {
 			return w
 		}
-		var w *NowWeather
-		if ws, ok := e.Source.(WeatherSource); ok && county != "" {
-			if v, err := ws.NowWeather(ctx, county); err == nil {
+		var w *TodayWeather
+		if ws, ok := e.Source.(WeatherSource); ok {
+			if v, err := ws.TodayWeather(ctx, county); err == nil {
 				w = &v
 			}
 		}
 		weather[county] = w
 		return w
 	}
-	counties := map[string]string{}
 	queued := 0
 	for _, d := range due {
-		var lines []string
-		for _, slug := range d.slugs {
-			l := load(slug)
-			if !l.ok {
-				continue
-			}
-			for code, name := range l.meta.Counties {
-				counties[code] = name
-			}
-			var w *NowWeather
-			if slug == "county-forecast" {
-				w = nowWeather(d.county)
-			}
-			if line := DigestLine(slug, l.rows, d.county, w); line != "" {
-				lines = append(lines, line)
-			}
+		var aqi *float64
+		if aqiOK {
+			aqi = countyValue(aqiRows, d.county)
 		}
-		if len(lines) == 0 {
+		body := DigestBody(d.items, today(d.county), aqi)
+		if body == "" {
 			continue
 		}
-		title := DigestTitle(counties[d.county], slot)
+		title := meta.Counties[d.county] + "早安"
 		err := e.sys(ctx, func(tx *sql.Tx) error {
+			if title == "早安" {
+				if err := tx.QueryRowContext(ctx, `SELECT name || '早安' FROM ref.county WHERE code = $1`, d.county).Scan(&title); err != nil {
+					return err
+				}
+			}
 			res, err := tx.ExecContext(ctx, `
 				INSERT INTO app.push_delivery (device_id, template_key, event_key, county_code, title, body)
 				VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (device_id, event_key) DO NOTHING`,
-				d.id, digestKey, event, d.county, title, strings.Join(lines, ""))
+				d.id, digestKey, event, d.county, title, body)
 			if err != nil {
 				return err
 			}
@@ -441,10 +293,32 @@ func (e *Engine) RunDigest(ctx context.Context) (int, error) {
 	return queued, nil
 }
 
-// pgArray 讓 text[] 欄位可以掃進 []string
-func pgArray(v any) any {
-	if p, ok := v.(*[]string); ok {
-		return pgtype.NewMap().SQLScanner(p)
+// TodayFrom 從天氣 API 的回應取出今天的預報。白天是包含今天中午的時段
+func TodayFrom(w *screen.Weather, now time.Time) TodayWeather {
+	var out TodayWeather
+	day := now.Format(time.DateOnly)
+	noon := time.Date(now.Year(), now.Month(), now.Day(), 12, 0, 0, 0, now.Location())
+	for _, p := range w.Periods {
+		if !p.End.After(now) || p.Start.After(noon) {
+			continue
+		}
+		if p.MinT != nil && (out.MinT == nil || *p.MinT < *out.MinT) {
+			out.MinT = p.MinT
+		}
+		if p.MaxT != nil && (out.MaxT == nil || *p.MaxT > *out.MaxT) {
+			out.MaxT = p.MaxT
+		}
+		if !p.Start.After(noon) && p.End.After(noon) {
+			if p.Wx != nil {
+				out.Wx = *p.Wx
+			}
+			out.Pop = p.Pop
+		}
 	}
-	return v
+	for _, d := range w.Daily {
+		if d.Date == day {
+			out.UVI = d.UVI
+		}
+	}
+	return out
 }

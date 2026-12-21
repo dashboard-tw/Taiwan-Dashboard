@@ -7,46 +7,62 @@ package push
 import (
 	"strings"
 	"testing"
+	"time"
 
-	"dashboard.tw/backend/internal/component"
+	"dashboard.tw/backend/internal/pipeline"
+	"dashboard.tw/backend/internal/screen"
 )
 
-func TestDigestLine(t *testing.T) {
-	byCounty := component.Rows{Columns: []string{"county_code", "data"},
-		Values: [][]any{{"63000", 2.0}, {"66000", 0.0}, {"64000", 1.0}}}
-	temp := 17.6
+func TestDigestBody(t *testing.T) {
+	lo, hi, pop, uv := 18, 25, 20, 9
+	w := &TodayWeather{MinT: &lo, MaxT: &hi, Wx: "多雲", Pop: &pop, UVI: &uv}
+	aqi := 120.0
 	cases := []struct {
-		slug, county string
-		rows         component.Rows
-		w            *NowWeather
-		want         string
+		items []string
+		w     *TodayWeather
+		aqi   *float64
+		want  string
 	}{
-		{"county-forecast", "66000", component.Rows{}, &NowWeather{Temp: &temp, Wx: "晴"}, "現在 18 度，晴。"},
-		{"county-forecast", "", component.Rows{}, nil, ""},
-		{"weather-warning-by-county", "63000", byCounty, nil, "有 2 項天氣特報。"},
-		{"weather-warning-by-county", "66000", byCounty, nil, "沒有天氣特報。"},
-		{"weather-warning-by-county", "", byCounty, nil, "2 個縣市有天氣特報。"},
-		{"water-outage-by-county", "", byCounty, nil, "全台目前停水 3 件。"},
-		{"quake-max-intensity-by-county", "", byCounty, nil, "近 7 天最大震度 2 級。"},
-		{"aqi-by-county", "", byCounty, nil, "全台空氣品質平均 1，良好。"},
-		{"reservoir-by-county", "", byCounty, nil, ""},
-		{"reservoir-by-county", "10020", byCounty, nil, ""},
-		{"power-load-today", "", component.Rows{Columns: []string{"x_axis", "y_axis", "data"},
-			Values: [][]any{{"t1", "用電量", 29965.0}, {"t1", "預估最大供電能力", 34806.0}}}, nil, "目前用電 29,965 MW。"},
-		{"rail-alert-list", "", component.Rows{Columns: []string{"x_axis", "data"}}, nil, "臺鐵和高鐵正常行駛。"},
+		{[]string{"temp", "weather"}, w, nil, "今天 18 到 25 度，多雲。"},
+		{[]string{"temp"}, w, nil, "今天 18 到 25 度。"},
+		{[]string{"weather"}, w, nil, "今天多雲。"},
+		{[]string{"rain"}, w, nil, "降雨機率 20%。"},
+		{[]string{"aqi"}, nil, &aqi, "空氣品質對敏感族群不健康。"},
+		{[]string{"uv"}, w, nil, "紫外線過量。"},
+		{[]string{"uv", "aqi", "rain"}, &TodayWeather{}, nil, ""},
+		{[]string{"weather", "temp"}, &TodayWeather{Wx: "晴"}, nil, "今天晴。"},
 	}
 	for _, c := range cases {
-		got := DigestLine(c.slug, c.rows, c.county, c.w)
+		got := DigestBody(c.items, c.w, c.aqi)
 		if got != c.want {
-			t.Errorf("%s %q = %q, want %q", c.slug, c.county, got, c.want)
+			t.Errorf("%v = %q, want %q", c.items, got, c.want)
 		}
 		for _, bad := range []string{"緊急", "警報", "；", "（", "("} {
 			if strings.Contains(got, bad) {
-				t.Errorf("%s uses %q: %s", c.slug, bad, got)
+				t.Errorf("%v uses %q", c.items, bad)
 			}
 		}
 	}
-	if DigestTitle("", 7*60) != "早安" || DigestTitle("臺北市", 19*60) != "臺北市晚安" {
-		t.Error("titles")
+}
+
+func TestTodayFrom(t *testing.T) {
+	at := func(d, h int) time.Time { return time.Date(2026, 12, d, h, 0, 0, 0, pipeline.Taipei) }
+	i := func(v int) *int { return &v }
+	s := func(v string) *string { return &v }
+	w := &screen.Weather{
+		Periods: []screen.WeatherPeriod{
+			{Start: at(22, 0), End: at(22, 6), Wx: s("晴"), Pop: i(0), MinT: i(15), MaxT: i(17)},
+			{Start: at(22, 6), End: at(22, 18), Wx: s("多雲"), Pop: i(20), MinT: i(17), MaxT: i(25)},
+			{Start: at(22, 18), End: at(23, 6), Wx: s("陰"), Pop: i(60), MinT: i(14), MaxT: i(19)},
+		},
+		Daily: []screen.WeatherDay{{Date: "2026-12-22", UVI: i(4)}},
+	}
+	got := TodayFrom(w, at(22, 5))
+	if *got.MinT != 15 || *got.MaxT != 25 || got.Wx != "多雲" || *got.Pop != 20 || *got.UVI != 4 {
+		t.Errorf("at 05:00 = %+v", got)
+	}
+	got = TodayFrom(w, at(22, 7))
+	if *got.MinT != 17 || *got.MaxT != 25 || got.Wx != "多雲" {
+		t.Errorf("at 07:00 = %+v", got)
 	}
 }
