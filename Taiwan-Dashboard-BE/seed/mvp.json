@@ -536,12 +536,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT w.phenomena || w.significance AS x_axis, count(*) AS data\nFROM data.weather_warning w\nWHERE w.last_seen_at >= now() - interval '1 hour' AND (w.ends_at IS NULL OR w.ends_at > now())\n  AND (:county::char(5) IS NULL OR w.county_code = :county)\nGROUP BY 1\nORDER BY data DESC, x_axis"
+          "chart_sql": "SELECT w.phenomena || w.significance AS x_axis, count(*) AS data,\n       w.phenomena, w.significance,\n       to_char(min(w.starts_at) AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD\"T\"HH24:MI:SS\"+08:00\"') AS starts_at,\n       to_char(max(w.ends_at) AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD\"T\"HH24:MI:SS\"+08:00\"') AS ends_at\nFROM data.weather_warning w\nWHERE w.last_seen_at >= now() - interval '1 hour' AND (w.ends_at IS NULL OR w.ends_at > now())\n  AND (:county::char(5) IS NULL OR w.county_code = :county)\nGROUP BY w.phenomena, w.significance\nORDER BY data DESC, x_axis"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT w.phenomena || w.significance AS x_axis, count(*) AS data\nFROM data.weather_warning w\nWHERE w.last_seen_at >= now() - interval '1 hour' AND (w.ends_at IS NULL OR w.ends_at > now())\n  AND (:county::char(5) IS NULL OR w.county_code = :county)\nGROUP BY 1\nORDER BY data DESC, x_axis"
+          "chart_sql": "SELECT w.phenomena || w.significance AS x_axis, count(*) AS data,\n       w.phenomena, w.significance,\n       to_char(min(w.starts_at) AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD\"T\"HH24:MI:SS\"+08:00\"') AS starts_at,\n       to_char(max(w.ends_at) AT TIME ZONE 'Asia/Taipei', 'YYYY-MM-DD\"T\"HH24:MI:SS\"+08:00\"') AS ends_at\nFROM data.weather_warning w\nWHERE w.last_seen_at >= now() - interval '1 hour' AND (w.ends_at IS NULL OR w.ends_at > now())\n  AND (:county::char(5) IS NULL OR w.county_code = :county)\nGROUP BY w.phenomena, w.significance\nORDER BY data DESC, x_axis"
         }
       ],
       "map_layers": []
@@ -2096,8 +2096,8 @@
       "slug": "power-load-today",
       "name": "今日用電量與供電能力",
       "topic": "power",
-      "short_desc": "今天的全國用電量與預估最大供電能力",
-      "long_desc": "台電每 10 分鐘公布。兩條線越接近，代表供電越吃緊。台電只公布當下數值，歷史資料由本站累積。",
+      "short_desc": "過去 24 小時的全臺用電量與預估最大供電能力",
+      "long_desc": "台電每 10 分鐘公布。兩條線越接近，代表供電越吃緊。預估最大供電能力用當天最新公布的值。台電只公布當下數值，歷史資料由本站累積。",
       "use_case": "看今天離供電上限還有多少空間。",
       "dataset_ids": ["power_load"],
       "time_range": "day",
@@ -2111,7 +2111,7 @@
         {
           "scope": "national",
           "data_shape": "time",
-          "chart_sql": "SELECT CASE WHEN :step = 'hour' THEN observed_at ELSE date_trunc(:step, observed_at, 'Asia/Taipei') END AS x_axis,\n       s.name AS y_axis, round(avg(s.v)) AS data\nFROM data.power_load_history,\n     LATERAL (VALUES ('用電量', load_mw), ('預估最大供電能力', fore_supply_mw)) AS s(name, v)\nWHERE observed_at >= :from AND observed_at < :to AND s.v IS NOT NULL\nGROUP BY 1, s.name\nORDER BY 1, s.name",
+          "chart_sql": "WITH f AS (\n  SELECT DISTINCT ON (date_trunc('day', observed_at, 'Asia/Taipei')) date_trunc('day', observed_at, 'Asia/Taipei') AS d, fore_supply_mw AS v\n  FROM data.power_load_history\n  WHERE fore_supply_mw IS NOT NULL\n    AND observed_at >= date_trunc('day', :from::timestamptz, 'Asia/Taipei')\n    AND observed_at < date_trunc('day', :to::timestamptz, 'Asia/Taipei') + interval '1 day'\n  ORDER BY date_trunc('day', observed_at, 'Asia/Taipei'), observed_at DESC\n)\nSELECT CASE WHEN :step = 'hour' THEN h.observed_at ELSE date_trunc(:step, h.observed_at, 'Asia/Taipei') END AS x_axis,\n       s.name AS y_axis, round(avg(s.v)) AS data\nFROM data.power_load_history h\nLEFT JOIN f ON f.d = date_trunc('day', h.observed_at, 'Asia/Taipei'),\n     LATERAL (VALUES ('用電量', h.load_mw), ('預估最大供電能力', f.v)) AS s(name, v)\nWHERE h.observed_at >= :from AND h.observed_at < :to AND s.v IS NOT NULL\nGROUP BY 1, s.name\nORDER BY 1, s.name",
           "history_sql": "SELECT t AS x_axis, '用電量' AS y_axis, round(avg(v)) AS data\nFROM (\n  SELECT date_trunc(:step, observed_at, 'Asia/Taipei') AS t, load_mw AS v\n  FROM data.power_load_history\n  WHERE :step = 'hour' AND observed_at >= :from AND observed_at < :to AND load_mw IS NOT NULL\n  UNION ALL\n  SELECT date_trunc(:step, d.date::timestamp AT TIME ZONE 'Asia/Taipei', 'Asia/Taipei'), d.peak_load_mw\n  FROM data.power_peak_daily d\n  WHERE :step <> 'hour' AND d.peak_load_mw IS NOT NULL\n    AND d.date::timestamp AT TIME ZONE 'Asia/Taipei' >= :from AND d.date::timestamp AT TIME ZONE 'Asia/Taipei' < :to\n) p\nGROUP BY 1\nORDER BY 1"
         }
       ],
