@@ -49,6 +49,7 @@ type Service struct {
 	placeList  *cache.Cache[[]Place]
 	satellites *cache.Cache[[]byte]
 	weather    *cache.Cache[*weatherRaw]
+	air        *cache.Cache[[]AirStation]
 
 	custom chan struct{}
 }
@@ -76,6 +77,7 @@ func New(app *sql.DB, reader Querier) *Service {
 		placeList:  cache.New[[]Place](len(PlaceCategories)),
 		satellites: cache.New[[]byte](1),
 		weather:    cache.New[*weatherRaw](400),
+		air:        cache.New[[]AirStation](30),
 
 		custom: make(chan struct{}, maxCustomLoads),
 	}
@@ -93,6 +95,7 @@ func (s *Service) DatasetUpdated(id string) {
 	s.placeList.Invalidate(id)
 	s.satellites.Invalidate(id)
 	s.weather.Invalidate(id)
+	s.air.Invalidate(id)
 }
 
 func (s *Service) ConfigUpdated() {

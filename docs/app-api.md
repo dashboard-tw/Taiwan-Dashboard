@@ -311,6 +311,39 @@ iOS 的通知：
 - `meta.updated_at` 是資料最後更新的時間。
 - 快取標頭是 `max-age=120, stale-while-revalidate=600`。
 
+## 空品測站
+
+`GET /air/stations?county={縣市代碼}`
+
+回傳一個縣市各空品測站的最新觀測：
+
+```json
+{
+  "data": {
+    "county": "66000",
+    "stations": [
+      {
+        "site_id": 30, "name": "大里", "observed_at": "2026-12-22T19:00:00+08:00",
+        "aqi": 60, "status": "普通", "pollutant": "細懸浮微粒",
+        "pm25": 13, "pm25_avg": 15.7, "pm10": 25, "pm10_avg": 27,
+        "o3": 41, "o3_8hr": 48, "no2": 13, "so2": 0.6, "co": 0.39, "co_8hr": 0.3
+      }
+    ]
+  },
+  "meta": { "updated_at": "2026-12-22T19:25:01+08:00", "stale": false }
+}
+```
+
+- `pm25`、`pm10` 的單位是 μg/m³。`o3`、`no2`、`so2` 是 ppb。`co` 是 ppm。
+- 測站沒有的數值是 `null`。`0` 是真的測到 0。
+- 沒有主要污染物時，`pollutant` 是 `null`。
+- 順序是 AQI 高到低，沒有 AQI 的排最後，同分照站名。
+- 縣市沒有測站時，`stations` 是空陣列。
+- 沒帶縣市或縣市代碼不存在時回 400 `invalid_county`。
+- `meta.updated_at` 是資料最後更新的時間。
+- 觀測超過 3 小時沒有更新時，`meta.stale` 是 `true`。
+- 快取標頭是 `max-age=60, stale-while-revalidate=300`。資料延遲時是 `max-age=10`。
+
 ## 每日早報
 
 `GET /notifications/digest` 回傳可以選的項目和時間：

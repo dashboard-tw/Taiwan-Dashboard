@@ -24,6 +24,18 @@ func sourcePaused(s component.Source, now time.Time) (time.Time, bool) {
 	return at, now.Sub(at) > limit
 }
 
+// sourceLate 照資料集的延遲門檻判斷觀測是不是太舊
+func sourceLate(s component.Source, now time.Time) bool {
+	if s.Status == "stale" {
+		return true
+	}
+	if s.LastObservedAt == nil || s.StaleAfterSeconds <= 0 {
+		return false
+	}
+	at, err := time.Parse(time.RFC3339, *s.LastObservedAt)
+	return err == nil && now.Sub(at) > time.Duration(s.StaleAfterSeconds)*time.Second
+}
+
 func pausedAsOf(sources []component.Source, now time.Time) (time.Time, bool) {
 	var fastest int64
 	for _, s := range sources {
