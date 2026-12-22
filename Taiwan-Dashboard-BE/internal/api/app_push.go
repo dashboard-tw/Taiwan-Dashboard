@@ -61,6 +61,7 @@ func registerAppPush(v1 *gin.RouterGroup, a *AppAccess, p *AppPush) {
 	g.DELETE("/devices/:id", p.deleteDevice)
 	g.POST("/diagnostics", p.diagnostics)
 	g.GET("/notifications/digest", p.digestOptions)
+	g.GET("/notifications/weather-change", p.weatherChange)
 	g.PUT("/devices/:id/digest", p.saveDigest)
 	g.POST("/app/push/live-activity", p.liveActivity)
 }
@@ -107,6 +108,16 @@ func (p *AppPush) catalog(c *gin.Context) {
 		return
 	}
 	writeData(c, http.StatusOK, list, nil)
+}
+
+func (p *AppPush) weatherChange(c *gin.Context) {
+	w, err := p.Engine.WeatherChange(c.Request.Context(), c.Query("county"))
+	if err != nil {
+		pushError(c, err)
+		return
+	}
+	c.Header("Cache-Control", "private, max-age=300")
+	writeData(c, http.StatusOK, w, nil)
 }
 
 func (p *AppPush) saveDevice(c *gin.Context) {

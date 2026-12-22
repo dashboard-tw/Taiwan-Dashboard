@@ -69,7 +69,7 @@ func TestAppPushNeedsToken(t *testing.T) {
 	for _, p := range []struct{ m, path string }{
 		{"GET", "/api/v1/notifications/catalog"}, {"PUT", "/api/v1/devices/" + testDevice},
 		{"PUT", "/api/v1/devices/" + testDevice + "/subscriptions"}, {"DELETE", "/api/v1/devices/" + testDevice},
-		{"POST", "/api/v1/diagnostics"},
+		{"POST", "/api/v1/diagnostics"}, {"GET", "/api/v1/notifications/weather-change?county=66000"},
 	} {
 		if w := e.do(t, p.m, p.path, nil, nil); w.Code != 401 {
 			t.Errorf("%s %s without token = %d", p.m, p.path, w.Code)

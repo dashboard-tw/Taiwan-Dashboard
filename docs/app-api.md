@@ -345,6 +345,19 @@ iOS 的通知：
 - 都不成立就不送。預報缺資料時，那個條件不算成立。
 - 通知的 `template` 和 `thread-id` 是 `weather-change`，`county` 是縣市代碼，沒有 `component`。點開時打開天氣分頁。
 
+`GET /notifications/weather-change?county=66000` 查這個縣市照目前的預報會送什麼，任何時間都可以查：
+
+```json
+{ "data": { "county": "66000", "status": "send", "title": "明天比今天熱 5 度", "body": "臺中市明天最高 27°，晴時多雲。" } }
+```
+
+- `status` 是 `send` 時會送，`none` 不會送，`unavailable` 是預報資料不夠。
+- 只有 `send` 有 `title` 和 `body`，文字和推播一樣。
+- 已經有條件成立時，就算缺其他資料也是 `send`。
+- 通知停用時是 `none`。
+- 沒帶縣市或縣市代碼不存在時回 400 `invalid_county`。
+- 結果快取 5 分鐘。預報更新後結果可能會變。
+
 ## 停水即時動態
 
 `POST /app/push/live-activity`，成功回 204。

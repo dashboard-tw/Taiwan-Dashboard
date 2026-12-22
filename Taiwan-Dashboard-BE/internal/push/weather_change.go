@@ -116,6 +116,24 @@ func WeatherChangeText(county string, d DayCompare) (title, body string, ok bool
 	return "", "", false
 }
 
+const (
+	ChangeSend        = "send"
+	ChangeNone        = "none"
+	ChangeUnavailable = "unavailable"
+)
+
+// WeatherChange 是一個縣市的天氣變化結果，只有 send 有標題和內文
+type WeatherChange struct {
+	County string `json:"county"`
+	Status string `json:"status"`
+	Title  string `json:"title,omitempty"`
+	Body   string `json:"body,omitempty"`
+}
+
+func (d DayCompare) complete() bool {
+	return d.TodayMax != nil && d.TodayPop != nil && d.TomorrowMin != nil && d.TomorrowMax != nil && d.TomorrowPop != nil
+}
+
 type weatherChangeDevice struct{ id, county string }
 
 func (e *Engine) countyNames(ctx context.Context) (map[string]string, error) {
@@ -139,17 +157,43 @@ func (e *Engine) countyNames(ctx context.Context) (map[string]string, error) {
 }
 
 // weatherChangeFor 算出一個縣市今晚要送的天氣變化通知
-func (e *Engine) weatherChangeFor(ctx context.Context, county, name string, now time.Time) (string, string, bool, error) {
+func (e *Engine) weatherChangeFor(ctx context.Context, county, name string, now time.Time) (WeatherChange, error) {
+	out := WeatherChange{County: county, Status: ChangeNone}
 	fs, ok := e.Source.(ForecastSource)
 	if !ok {
-		return "", "", false, errors.New("沒有縣市預報")
+		return out, errors.New("沒有縣市預報")
 	}
 	periods, err := fs.CountyForecast(ctx, county)
 	if err != nil {
-		return "", "", false, err
+		return out, err
 	}
-	title, body, send := WeatherChangeText(name, CompareDays(periods, now))
-	return title, body, send, nil
+	d := CompareDays(periods, now)
+	if title, body, send := WeatherChangeText(name, d); send {
+		out.Status, out.Title, out.Body = ChangeSend, title, body
+	} else if !d.complete() {
+		out.Status = ChangeUnavailable
+	}
+	return out, nil
+}
+
+// WeatherChange 查一個縣市現在的結果，不排送通知。通知停用時是 none
+func (e *Engine) WeatherChange(ctx context.Context, county string) (WeatherChange, error) {
+	names, err := e.countyNames(ctx)
+	if err != nil {
+		return WeatherChange{}, err
+	}
+	if names[county] == "" {
+		return WeatherChange{}, fieldErr("county", "縣市代碼不存在")
+	}
+	var enabled bool
+	err = e.sys(ctx, func(tx *sql.Tx) error {
+		return tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM app.push_template WHERE key = $1 AND enabled AND trigger = $2)`,
+			WeatherChangeKey, TriggerWeather).Scan(&enabled)
+	})
+	if err != nil || !enabled {
+		return WeatherChange{County: county, Status: ChangeNone}, err
+	}
+	return e.weatherChangeFor(ctx, county, names[county], e.now())
 }
 
 // RunWeatherChange 每天 20 點把天氣變化通知排進送出佇列
@@ -204,11 +248,11 @@ func (e *Engine) RunWeatherChange(ctx context.Context) (int, error) {
 	for _, d := range due {
 		m, seen := byCounty[d.county]
 		if !seen {
-			title, body, ok, err := e.weatherChangeFor(ctx, d.county, names[d.county], now)
+			w, err := e.weatherChangeFor(ctx, d.county, names[d.county], now)
 			if err != nil {
 				return queued, err
 			}
-			m = msg{title, body, ok && names[d.county] != ""}
+			m = msg{w.Title, w.Body, w.Status == ChangeSend && names[d.county] != ""}
 			byCounty[d.county] = m
 		}
 		if !m.ok {
@@ -250,12 +294,12 @@ func (e *Engine) previewWeatherChange(ctx context.Context) ([]PreviewItem, error
 	out := []PreviewItem{}
 	now := e.now()
 	for _, code := range codes {
-		title, body, ok, err := e.weatherChangeFor(ctx, code, names[code], now)
+		w, err := e.weatherChangeFor(ctx, code, names[code], now)
 		if err != nil {
 			return nil, err
 		}
-		if ok {
-			out = append(out, PreviewItem{County: names[code], Title: title, Body: body})
+		if w.Status == ChangeSend {
+			out = append(out, PreviewItem{County: names[code], Title: w.Title, Body: w.Body})
 		}
 	}
 	return out, nil
