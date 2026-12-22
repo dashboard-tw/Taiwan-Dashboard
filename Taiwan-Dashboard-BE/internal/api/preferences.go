@@ -108,7 +108,7 @@ func (h meHandlers) getPreferences(c *gin.Context) {
 		if p, err = readPreferences(tx, c, h.user(c).ID, false); err != nil {
 			return err
 		}
-		return tx.QueryRowContext(c, `SELECT EXISTS (SELECT 1 FROM app.session WHERE user_id = $1 AND client <> 'web')`,
+		return tx.QueryRowContext(c.Request.Context(), `SELECT EXISTS (SELECT 1 FROM app.session WHERE user_id = $1 AND client <> 'web')`,
 			h.user(c).ID).Scan(&linked)
 	})
 	if err != nil {
