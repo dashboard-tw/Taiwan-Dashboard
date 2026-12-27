@@ -2381,12 +2381,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE WHEN level = 'pharmacy' THEN '健保藥局'\n            WHEN level = 'clinic' THEN CASE WHEN kind LIKE '%牙%' THEN '牙醫診所' WHEN kind LIKE '%中醫%' THEN '中醫診所' ELSE '西醫診所' END\n            ELSE '醫院' END AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE last_seen_at >= now() - interval '3 days' AND (:county::char(5) IS NULL OR county_code = :county)\nGROUP BY 1\nORDER BY data DESC"
+          "chart_sql": "SELECT CASE WHEN level = 'pharmacy' THEN '健保藥局'\n            WHEN level = 'clinic' THEN CASE WHEN kind LIKE '%牙%' THEN '牙醫診所' WHEN kind LIKE '%中醫%' THEN '中醫診所' ELSE '西醫診所' END\n            ELSE '醫院' END AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR county_code = :county)\nGROUP BY 1\nORDER BY data DESC"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE WHEN level = 'pharmacy' THEN '健保藥局'\n            WHEN level = 'clinic' THEN CASE WHEN kind LIKE '%牙%' THEN '牙醫診所' WHEN kind LIKE '%中醫%' THEN '中醫診所' ELSE '西醫診所' END\n            ELSE '醫院' END AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE last_seen_at >= now() - interval '3 days' AND (:county::char(5) IS NULL OR county_code = :county)\nGROUP BY 1\nORDER BY data DESC"
+          "chart_sql": "SELECT CASE WHEN level = 'pharmacy' THEN '健保藥局'\n            WHEN level = 'clinic' THEN CASE WHEN kind LIKE '%牙%' THEN '牙醫診所' WHEN kind LIKE '%中醫%' THEN '中醫診所' ELSE '西醫診所' END\n            ELSE '醫院' END AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR county_code = :county)\nGROUP BY 1\nORDER BY data DESC"
         }
       ],
       "map_layers": []
@@ -2411,12 +2411,12 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT county_code, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code IS NOT NULL AND last_seen_at >= now() - interval '3 days' AND level IN ('medical_center', 'regional', 'district')\nGROUP BY county_code\nORDER BY county_code"
+          "chart_sql": "SELECT county_code, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code IS NOT NULL AND last_seen_at >= now() - interval '15 days' AND level IN ('medical_center', 'regional', 'district')\nGROUP BY county_code\nORDER BY county_code"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE level WHEN 'medical_center' THEN '醫學中心' WHEN 'regional' THEN '區域醫院' WHEN 'district' THEN '地區醫院' END AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code = :county AND last_seen_at >= now() - interval '3 days' AND level IN ('medical_center', 'regional', 'district')\nGROUP BY level\nORDER BY min(CASE level WHEN 'medical_center' THEN 1 WHEN 'regional' THEN 2 ELSE 3 END)"
+          "chart_sql": "SELECT CASE level WHEN 'medical_center' THEN '醫學中心' WHEN 'regional' THEN '區域醫院' WHEN 'district' THEN '地區醫院' END AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code = :county AND last_seen_at >= now() - interval '15 days' AND level IN ('medical_center', 'regional', 'district')\nGROUP BY level\nORDER BY min(CASE level WHEN 'medical_center' THEN 1 WHEN 'regional' THEN 2 ELSE 3 END)"
         }
       ],
       "map_layers": [
@@ -2443,7 +2443,7 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT m.county_code, round(count(*) * 1e4 / max(p.population), 1) AS data\nFROM ref.medical_facility m\nJOIN data.population_year p ON p.county_code = m.county_code\nWHERE p.year = (SELECT max(year) FROM data.population_year) AND m.level <> 'pharmacy' AND m.last_seen_at >= now() - interval '3 days'\nGROUP BY m.county_code\nORDER BY m.county_code"
+          "chart_sql": "SELECT m.county_code, round(count(*) * 1e4 / max(p.population), 1) AS data\nFROM ref.medical_facility m\nJOIN data.population_year p ON p.county_code = m.county_code\nWHERE p.year = (SELECT max(year) FROM data.population_year) AND m.level <> 'pharmacy' AND m.last_seen_at >= now() - interval '15 days'\nGROUP BY m.county_code\nORDER BY m.county_code"
         }
       ],
       "map_layers": [
@@ -2470,12 +2470,12 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT county_code, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code IS NOT NULL AND last_seen_at >= now() - interval '3 days' AND level = 'clinic'\nGROUP BY county_code\nORDER BY county_code"
+          "chart_sql": "SELECT county_code, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code IS NOT NULL AND last_seen_at >= now() - interval '15 days' AND level = 'clinic'\nGROUP BY county_code\nORDER BY county_code"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE WHEN kind LIKE '%牙%' THEN '牙醫診所' WHEN kind LIKE '%中醫%' THEN '中醫診所' ELSE '西醫診所' END AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code = :county AND last_seen_at >= now() - interval '3 days' AND level = 'clinic'\nGROUP BY 1\nORDER BY data DESC"
+          "chart_sql": "SELECT CASE WHEN kind LIKE '%牙%' THEN '牙醫診所' WHEN kind LIKE '%中醫%' THEN '中醫診所' ELSE '西醫診所' END AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code = :county AND last_seen_at >= now() - interval '15 days' AND level = 'clinic'\nGROUP BY 1\nORDER BY data DESC"
         }
       ],
       "map_layers": [
@@ -2502,12 +2502,12 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT county_code, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code IS NOT NULL AND last_seen_at >= now() - interval '3 days' AND level = 'pharmacy'\nGROUP BY county_code\nORDER BY county_code"
+          "chart_sql": "SELECT county_code, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code IS NOT NULL AND last_seen_at >= now() - interval '15 days' AND level = 'pharmacy'\nGROUP BY county_code\nORDER BY county_code"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT coalesce(kind, '其他') AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code = :county AND last_seen_at >= now() - interval '3 days' AND level = 'pharmacy'\nGROUP BY 1\nORDER BY data DESC"
+          "chart_sql": "SELECT coalesce(kind, '其他') AS x_axis, count(*) AS data\nFROM ref.medical_facility\nWHERE county_code = :county AND last_seen_at >= now() - interval '15 days' AND level = 'pharmacy'\nGROUP BY 1\nORDER BY data DESC"
         }
       ],
       "map_layers": [
@@ -3361,12 +3361,12 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM ref.fuel_station s\nWHERE s.operating AND s.county_code IS NOT NULL AND s.last_seen_at >= now() - interval '3 days'\nGROUP BY s.county_code\nORDER BY s.county_code"
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM ref.fuel_station s\nWHERE s.operating AND s.county_code IS NOT NULL AND s.last_seen_at >= now() - interval '15 days'\nGROUP BY s.county_code\nORDER BY s.county_code"
         }
       ],
       "map_layers": [
         {"title": "各縣市中油加油站數", "layer_type": "fill", "source_type": "county_boundary"},
-        {"title": "中油加油站", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(s.geom, 5) AS geometry, s.name, s.kind, s.address, s.open_hours, s.self_service,\n       CASE WHEN s.self_service THEN '有' ELSE '沒有' END AS self_text,\n       CASE WHEN s.has_98 THEN '有' ELSE '沒有' END AS u98, CASE WHEN s.has_diesel THEN '有' ELSE '沒有' END AS diesel\nFROM ref.fuel_station s\nWHERE s.operating AND s.geom IS NOT NULL AND s.last_seen_at >= now() - interval '3 days'\n  AND (:county::char(5) IS NULL OR s.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 10, 4, 14, 7], "circle-color": ["case", ["get", "self_service"], "#3f52b7", "#9ba8ee"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "加油站"}, {"key": "kind", "name": "類別"}, {"key": "open_hours", "name": "營業時間"}, {"key": "self_text", "name": "刷卡自助"}, {"key": "u98", "name": "98 無鉛"}, {"key": "diesel", "name": "超級柴油"}, {"key": "address", "name": "地址"}]}
+        {"title": "中油加油站", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(s.geom, 5) AS geometry, s.name, s.kind, s.address, s.open_hours, s.self_service,\n       CASE WHEN s.self_service THEN '有' ELSE '沒有' END AS self_text,\n       CASE WHEN s.has_98 THEN '有' ELSE '沒有' END AS u98, CASE WHEN s.has_diesel THEN '有' ELSE '沒有' END AS diesel\nFROM ref.fuel_station s\nWHERE s.operating AND s.geom IS NOT NULL AND s.last_seen_at >= now() - interval '15 days'\n  AND (:county::char(5) IS NULL OR s.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 10, 4, 14, 7], "circle-color": ["case", ["get", "self_service"], "#3f52b7", "#9ba8ee"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "加油站"}, {"key": "kind", "name": "類別"}, {"key": "open_hours", "name": "營業時間"}, {"key": "self_text", "name": "刷卡自助"}, {"key": "u98", "name": "98 無鉛"}, {"key": "diesel", "name": "超級柴油"}, {"key": "address", "name": "地址"}]}
       ]
     },
     {
@@ -3388,12 +3388,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT count(*) AS n, count(*) FILTER (WHERE st.self_service) AS self, count(*) FILTER (WHERE st.has_98) AS u98,\n         count(*) FILTER (WHERE st.has_diesel) AS diesel, count(*) FILTER (WHERE st.kind = '自營站') AS direct\n  FROM ref.fuel_station st\n  WHERE st.operating AND st.last_seen_at >= now() - interval '3 days'\n    AND (:county::char(5) IS NULL OR st.county_code = :county)\n) t,\nLATERAL (VALUES (1, '刷卡自助', t.self), (2, '98 無鉛', t.u98), (3, '超級柴油', t.diesel), (4, '自營站', t.direct)) AS s (n, x_axis, data)\nWHERE t.n > 0\nORDER BY s.n"
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT count(*) AS n, count(*) FILTER (WHERE st.self_service) AS self, count(*) FILTER (WHERE st.has_98) AS u98,\n         count(*) FILTER (WHERE st.has_diesel) AS diesel, count(*) FILTER (WHERE st.kind = '自營站') AS direct\n  FROM ref.fuel_station st\n  WHERE st.operating AND st.last_seen_at >= now() - interval '15 days'\n    AND (:county::char(5) IS NULL OR st.county_code = :county)\n) t,\nLATERAL (VALUES (1, '刷卡自助', t.self), (2, '98 無鉛', t.u98), (3, '超級柴油', t.diesel), (4, '自營站', t.direct)) AS s (n, x_axis, data)\nWHERE t.n > 0\nORDER BY s.n"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT count(*) AS n, count(*) FILTER (WHERE st.self_service) AS self, count(*) FILTER (WHERE st.has_98) AS u98,\n         count(*) FILTER (WHERE st.has_diesel) AS diesel, count(*) FILTER (WHERE st.kind = '自營站') AS direct\n  FROM ref.fuel_station st\n  WHERE st.operating AND st.last_seen_at >= now() - interval '3 days'\n    AND (:county::char(5) IS NULL OR st.county_code = :county)\n) t,\nLATERAL (VALUES (1, '刷卡自助', t.self), (2, '98 無鉛', t.u98), (3, '超級柴油', t.diesel), (4, '自營站', t.direct)) AS s (n, x_axis, data)\nWHERE t.n > 0\nORDER BY s.n"
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT count(*) AS n, count(*) FILTER (WHERE st.self_service) AS self, count(*) FILTER (WHERE st.has_98) AS u98,\n         count(*) FILTER (WHERE st.has_diesel) AS diesel, count(*) FILTER (WHERE st.kind = '自營站') AS direct\n  FROM ref.fuel_station st\n  WHERE st.operating AND st.last_seen_at >= now() - interval '15 days'\n    AND (:county::char(5) IS NULL OR st.county_code = :county)\n) t,\nLATERAL (VALUES (1, '刷卡自助', t.self), (2, '98 無鉛', t.u98), (3, '超級柴油', t.diesel), (4, '自營站', t.direct)) AS s (n, x_axis, data)\nWHERE t.n > 0\nORDER BY s.n"
         }
       ],
       "map_layers": []
@@ -3417,12 +3417,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT count(*) AS stations, sum(s.ac_connectors) AS ac, sum(s.dc_connectors) AS dc,\n         sum(l.free) FILTER (WHERE l.fetched_at >= now() - interval '26 hours') AS free, sum(l.in_use) FILTER (WHERE l.fetched_at >= now() - interval '26 hours') AS in_use\n  FROM ref.ev_station s\n  LEFT JOIN data.ev_station_live l USING (station_id)\n  WHERE s.last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\n  HAVING count(*) > 0\n) t,\nLATERAL (VALUES (1, '充電站', t.stations), (2, '交流充電槍', t.ac), (3, '直流快充槍', t.dc), (4, '目前空閒', t.free), (5, '使用中', t.in_use)) AS s (n, x_axis, data)\nWHERE s.data IS NOT NULL\nORDER BY s.n"
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT count(*) AS stations, sum(s.ac_connectors) AS ac, sum(s.dc_connectors) AS dc,\n         sum(l.free) FILTER (WHERE l.fetched_at >= now() - interval '26 hours') AS free, sum(l.in_use) FILTER (WHERE l.fetched_at >= now() - interval '26 hours') AS in_use\n  FROM ref.ev_station s\n  LEFT JOIN data.ev_station_live l USING (station_id)\n  WHERE s.last_seen_at >= now() - interval '40 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\n  HAVING count(*) > 0\n) t,\nLATERAL (VALUES (1, '充電站', t.stations), (2, '交流充電槍', t.ac), (3, '直流快充槍', t.dc), (4, '目前空閒', t.free), (5, '使用中', t.in_use)) AS s (n, x_axis, data)\nWHERE s.data IS NOT NULL\nORDER BY s.n"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT count(*) AS stations, sum(s.ac_connectors) AS ac, sum(s.dc_connectors) AS dc,\n         sum(l.free) FILTER (WHERE l.fetched_at >= now() - interval '26 hours') AS free, sum(l.in_use) FILTER (WHERE l.fetched_at >= now() - interval '26 hours') AS in_use\n  FROM ref.ev_station s\n  LEFT JOIN data.ev_station_live l USING (station_id)\n  WHERE s.last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\n  HAVING count(*) > 0\n) t,\nLATERAL (VALUES (1, '充電站', t.stations), (2, '交流充電槍', t.ac), (3, '直流快充槍', t.dc), (4, '目前空閒', t.free), (5, '使用中', t.in_use)) AS s (n, x_axis, data)\nWHERE s.data IS NOT NULL\nORDER BY s.n"
+          "chart_sql": "SELECT s.x_axis, s.data\nFROM (\n  SELECT count(*) AS stations, sum(s.ac_connectors) AS ac, sum(s.dc_connectors) AS dc,\n         sum(l.free) FILTER (WHERE l.fetched_at >= now() - interval '26 hours') AS free, sum(l.in_use) FILTER (WHERE l.fetched_at >= now() - interval '26 hours') AS in_use\n  FROM ref.ev_station s\n  LEFT JOIN data.ev_station_live l USING (station_id)\n  WHERE s.last_seen_at >= now() - interval '40 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\n  HAVING count(*) > 0\n) t,\nLATERAL (VALUES (1, '充電站', t.stations), (2, '交流充電槍', t.ac), (3, '直流快充槍', t.dc), (4, '目前空閒', t.free), (5, '使用中', t.in_use)) AS s (n, x_axis, data)\nWHERE s.data IS NOT NULL\nORDER BY s.n"
         }
       ],
       "map_layers": []
@@ -3447,12 +3447,12 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM ref.ev_station s\nWHERE s.county_code IS NOT NULL AND s.last_seen_at >= now() - interval '15 days'\nGROUP BY s.county_code\nORDER BY s.county_code"
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM ref.ev_station s\nWHERE s.county_code IS NOT NULL AND s.last_seen_at >= now() - interval '40 days'\nGROUP BY s.county_code\nORDER BY s.county_code"
         }
       ],
       "map_layers": [
         {"title": "各縣市充電站數", "layer_type": "fill", "source_type": "county_boundary"},
-        {"title": "電動車充電站", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(s.geom, 5) AS geometry, s.name, s.dc_connectors > 0 AS fast,\n       array_to_string(s.connector_types, '、') AS types, s.ac_connectors AS ac, s.dc_connectors AS dc,\n       CASE WHEN l.fetched_at >= now() - interval '26 hours' THEN l.free || ' 支空閒、' || l.in_use || ' 支使用中'\n            ELSE '沒有即時資訊' END AS live,\n       s.service_time, s.charging_rate, s.parking_rate\nFROM ref.ev_station s\nLEFT JOIN data.ev_station_live l USING (station_id)\nWHERE s.geom IS NOT NULL AND s.last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR s.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 10, 4, 14, 7], "circle-color": ["case", ["get", "fast"], "#1a9e77", "#7fc9a8"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "充電站"}, {"key": "live", "name": "目前"}, {"key": "types", "name": "充電槍"}, {"key": "ac", "name": "交流（支）"}, {"key": "dc", "name": "直流快充（支）"}, {"key": "service_time", "name": "服務時間"}, {"key": "charging_rate", "name": "充電費率"}, {"key": "parking_rate", "name": "停車費"}]}
+        {"title": "電動車充電站", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(s.geom, 5) AS geometry, s.name, s.dc_connectors > 0 AS fast,\n       array_to_string(s.connector_types, '、') AS types, s.ac_connectors AS ac, s.dc_connectors AS dc,\n       CASE WHEN l.fetched_at >= now() - interval '26 hours' THEN l.free || ' 支空閒、' || l.in_use || ' 支使用中'\n            ELSE '沒有即時資訊' END AS live,\n       s.service_time, s.charging_rate, s.parking_rate\nFROM ref.ev_station s\nLEFT JOIN data.ev_station_live l USING (station_id)\nWHERE s.geom IS NOT NULL AND s.last_seen_at >= now() - interval '40 days' AND (:county::char(5) IS NULL OR s.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 10, 4, 14, 7], "circle-color": ["case", ["get", "fast"], "#1a9e77", "#7fc9a8"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "充電站"}, {"key": "live", "name": "目前"}, {"key": "types", "name": "充電槍"}, {"key": "ac", "name": "交流（支）"}, {"key": "dc", "name": "直流快充（支）"}, {"key": "service_time", "name": "服務時間"}, {"key": "charging_rate", "name": "充電費率"}, {"key": "parking_rate", "name": "停車費"}]}
       ]
     },
     {
@@ -3474,12 +3474,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT t.type AS x_axis, count(*) AS data\nFROM ref.ev_station s, unnest(s.connector_types) AS t (type)\nWHERE s.last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\nGROUP BY t.type\nORDER BY data DESC"
+          "chart_sql": "SELECT t.type AS x_axis, count(*) AS data\nFROM ref.ev_station s, unnest(s.connector_types) AS t (type)\nWHERE s.last_seen_at >= now() - interval '40 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\nGROUP BY t.type\nORDER BY data DESC"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT t.type AS x_axis, count(*) AS data\nFROM ref.ev_station s, unnest(s.connector_types) AS t (type)\nWHERE s.last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\nGROUP BY t.type\nORDER BY data DESC"
+          "chart_sql": "SELECT t.type AS x_axis, count(*) AS data\nFROM ref.ev_station s, unnest(s.connector_types) AS t (type)\nWHERE s.last_seen_at >= now() - interval '40 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\nGROUP BY t.type\nORDER BY data DESC"
         }
       ],
       "map_layers": []
@@ -4409,12 +4409,12 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM ref.school s\nWHERE s.county_code IS NOT NULL AND s.last_seen_at >= now() - interval '30 days'\nGROUP BY s.county_code\nORDER BY s.county_code"
+          "chart_sql": "SELECT s.county_code, count(*) AS data\nFROM ref.school s\nWHERE s.county_code IS NOT NULL AND s.last_seen_at >= now() - interval '40 days'\nGROUP BY s.county_code\nORDER BY s.county_code"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE s.level WHEN 'elementary' THEN '國民小學' WHEN 'junior' THEN '國民中學' WHEN 'senior' THEN '高級中等學校' ELSE '大專校院' END AS x_axis, count(*) AS data\nFROM ref.school s\nWHERE s.county_code = :county AND s.last_seen_at >= now() - interval '30 days'\nGROUP BY s.level\nORDER BY min(CASE s.level WHEN 'elementary' THEN 1 WHEN 'junior' THEN 2 WHEN 'senior' THEN 3 ELSE 4 END)"
+          "chart_sql": "SELECT CASE s.level WHEN 'elementary' THEN '國民小學' WHEN 'junior' THEN '國民中學' WHEN 'senior' THEN '高級中等學校' ELSE '大專校院' END AS x_axis, count(*) AS data\nFROM ref.school s\nWHERE s.county_code = :county AND s.last_seen_at >= now() - interval '40 days'\nGROUP BY s.level\nORDER BY min(CASE s.level WHEN 'elementary' THEN 1 WHEN 'junior' THEN 2 WHEN 'senior' THEN 3 ELSE 4 END)"
         }
       ],
       "map_layers": [
@@ -4440,12 +4440,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE s.level WHEN 'elementary' THEN '國民小學' WHEN 'junior' THEN '國民中學' WHEN 'senior' THEN '高級中等學校' ELSE '大專校院' END AS x_axis, round(100.0 * count(*) FILTER (WHERE NOT s.is_public) / count(*), 1) AS data\nFROM ref.school s\nWHERE s.last_seen_at >= now() - interval '30 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\nGROUP BY s.level\nORDER BY min(CASE s.level WHEN 'elementary' THEN 1 WHEN 'junior' THEN 2 WHEN 'senior' THEN 3 ELSE 4 END)"
+          "chart_sql": "SELECT CASE s.level WHEN 'elementary' THEN '國民小學' WHEN 'junior' THEN '國民中學' WHEN 'senior' THEN '高級中等學校' ELSE '大專校院' END AS x_axis, round(100.0 * count(*) FILTER (WHERE NOT s.is_public) / count(*), 1) AS data\nFROM ref.school s\nWHERE s.last_seen_at >= now() - interval '40 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\nGROUP BY s.level\nORDER BY min(CASE s.level WHEN 'elementary' THEN 1 WHEN 'junior' THEN 2 WHEN 'senior' THEN 3 ELSE 4 END)"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE s.level WHEN 'elementary' THEN '國民小學' WHEN 'junior' THEN '國民中學' WHEN 'senior' THEN '高級中等學校' ELSE '大專校院' END AS x_axis, round(100.0 * count(*) FILTER (WHERE NOT s.is_public) / count(*), 1) AS data\nFROM ref.school s\nWHERE s.last_seen_at >= now() - interval '30 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\nGROUP BY s.level\nORDER BY min(CASE s.level WHEN 'elementary' THEN 1 WHEN 'junior' THEN 2 WHEN 'senior' THEN 3 ELSE 4 END)"
+          "chart_sql": "SELECT CASE s.level WHEN 'elementary' THEN '國民小學' WHEN 'junior' THEN '國民中學' WHEN 'senior' THEN '高級中等學校' ELSE '大專校院' END AS x_axis, round(100.0 * count(*) FILTER (WHERE NOT s.is_public) / count(*), 1) AS data\nFROM ref.school s\nWHERE s.last_seen_at >= now() - interval '40 days' AND (:county::char(5) IS NULL OR s.county_code = :county)\nGROUP BY s.level\nORDER BY min(CASE s.level WHEN 'elementary' THEN 1 WHEN 'junior' THEN 2 WHEN 'senior' THEN 3 ELSE 4 END)"
         }
       ],
       "map_layers": []
@@ -5139,12 +5139,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS x_axis, count(*) AS data\nFROM ref.tourism_hotel h\nWHERE h.last_seen_at >= now() - interval '3 days' AND (:county::char(5) IS NULL OR h.county_code = :county)\nGROUP BY h.class\nORDER BY h.class"
+          "chart_sql": "SELECT CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS x_axis, count(*) AS data\nFROM ref.tourism_hotel h\nWHERE h.last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR h.county_code = :county)\nGROUP BY h.class\nORDER BY h.class"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS x_axis, count(*) AS data\nFROM ref.tourism_hotel h\nWHERE h.last_seen_at >= now() - interval '3 days' AND (:county::char(5) IS NULL OR h.county_code = :county)\nGROUP BY h.class\nORDER BY h.class"
+          "chart_sql": "SELECT CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS x_axis, count(*) AS data\nFROM ref.tourism_hotel h\nWHERE h.last_seen_at >= now() - interval '15 days' AND (:county::char(5) IS NULL OR h.county_code = :county)\nGROUP BY h.class\nORDER BY h.class"
         }
       ],
       "map_layers": []
@@ -5169,17 +5169,17 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT h.county_code, count(*) AS data\nFROM ref.tourism_hotel h\nWHERE h.county_code IS NOT NULL AND h.last_seen_at >= now() - interval '3 days'\nGROUP BY h.county_code\nORDER BY h.county_code"
+          "chart_sql": "SELECT h.county_code, count(*) AS data\nFROM ref.tourism_hotel h\nWHERE h.county_code IS NOT NULL AND h.last_seen_at >= now() - interval '15 days'\nGROUP BY h.county_code\nORDER BY h.county_code"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS x_axis, count(*) AS data\nFROM ref.tourism_hotel h\nWHERE h.county_code = :county AND h.last_seen_at >= now() - interval '3 days'\nGROUP BY h.class\nORDER BY h.class"
+          "chart_sql": "SELECT CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS x_axis, count(*) AS data\nFROM ref.tourism_hotel h\nWHERE h.county_code = :county AND h.last_seen_at >= now() - interval '15 days'\nGROUP BY h.class\nORDER BY h.class"
         }
       ],
       "map_layers": [
         {"title": "各縣市旅館民宿家數", "layer_type": "fill", "source_type": "county_boundary"},
-        {"title": "旅館民宿", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(h.geom, 5) AS geometry, h.name, CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS class_name, h.class,\n       h.rooms, h.lowest_price, h.highest_price, h.address\nFROM ref.tourism_hotel h\nWHERE h.geom IS NOT NULL AND h.last_seen_at >= now() - interval '3 days'\n  AND (:county::char(5) IS NULL OR h.county_code = :county)\nORDER BY h.class DESC", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 10, 3, 14, 7], "circle-color": ["match", ["get", "class"], 1, "#00564f", 2, "#00564f", 3, "#0d8d82", "#55bfb3"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "名稱"}, {"key": "class_name", "name": "類型"}, {"key": "rooms", "name": "房間數"}, {"key": "lowest_price", "name": "最低房價（元）"}, {"key": "highest_price", "name": "最高房價（元）"}, {"key": "address", "name": "地址"}]}
+        {"title": "旅館民宿", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(h.geom, 5) AS geometry, h.name, CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS class_name, h.class,\n       h.rooms, h.lowest_price, h.highest_price, h.address\nFROM ref.tourism_hotel h\nWHERE h.geom IS NOT NULL AND h.last_seen_at >= now() - interval '15 days'\n  AND (:county::char(5) IS NULL OR h.county_code = :county)\nORDER BY h.class DESC", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 10, 3, 14, 7], "circle-color": ["match", ["get", "class"], 1, "#00564f", 2, "#00564f", 3, "#0d8d82", "#55bfb3"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "名稱"}, {"key": "class_name", "name": "類型"}, {"key": "rooms", "name": "房間數"}, {"key": "lowest_price", "name": "最低房價（元）"}, {"key": "highest_price", "name": "最高房價（元）"}, {"key": "address", "name": "地址"}]}
       ]
     },
     {
@@ -5202,17 +5202,17 @@
         {
           "scope": "national",
           "data_shape": "by_county",
-          "chart_sql": "SELECT a.county_code, count(*) AS data\nFROM ref.tourism_attraction a\nWHERE a.county_code IS NOT NULL AND a.last_seen_at >= now() - interval '3 days'\nGROUP BY a.county_code\nORDER BY a.county_code"
+          "chart_sql": "SELECT a.county_code, count(*) AS data\nFROM ref.tourism_attraction a\nWHERE a.county_code IS NOT NULL AND a.last_seen_at >= now() - interval '15 days'\nGROUP BY a.county_code\nORDER BY a.county_code"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT coalesce(a.town, '（未填鄉鎮）') AS x_axis, count(*) AS data\nFROM ref.tourism_attraction a\nWHERE a.county_code = :county AND a.last_seen_at >= now() - interval '3 days'\nGROUP BY 1\nORDER BY data DESC, x_axis\nLIMIT 30"
+          "chart_sql": "SELECT coalesce(a.town, '（未填鄉鎮）') AS x_axis, count(*) AS data\nFROM ref.tourism_attraction a\nWHERE a.county_code = :county AND a.last_seen_at >= now() - interval '15 days'\nGROUP BY 1\nORDER BY data DESC, x_axis\nLIMIT 30"
         }
       ],
       "map_layers": [
         {"title": "各縣市觀光景點數", "layer_type": "fill", "source_type": "county_boundary"},
-        {"title": "觀光景點", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(a.geom, 5) AS geometry, a.name, a.town, a.address, a.description,\n       CASE a.free WHEN true THEN '免費' WHEN false THEN '收費' END AS fee\nFROM ref.tourism_attraction a\nWHERE a.geom IS NOT NULL AND a.last_seen_at >= now() - interval '3 days'\n  AND (:county::char(5) IS NULL OR a.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 10, 4, 14, 7], "circle-color": "#0d8d82", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "景點"}, {"key": "town", "name": "鄉鎮"}, {"key": "fee", "name": "門票"}, {"key": "address", "name": "地址"}, {"key": "description", "name": "介紹"}]}
+        {"title": "觀光景點", "layer_type": "circle", "source_type": "query", "geojson_sql": "SELECT ST_AsGeoJSON(a.geom, 5) AS geometry, a.name, a.town, a.address, a.description,\n       CASE a.free WHEN true THEN '免費' WHEN false THEN '收費' END AS fee\nFROM ref.tourism_attraction a\nWHERE a.geom IS NOT NULL AND a.last_seen_at >= now() - interval '15 days'\n  AND (:county::char(5) IS NULL OR a.county_code = :county)", "style": {"paint": {"circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2, 10, 4, 14, 7], "circle-color": "#0d8d82", "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5}}, "popup_fields": [{"key": "name", "name": "景點"}, {"key": "town", "name": "鄉鎮"}, {"key": "fee", "name": "門票"}, {"key": "address", "name": "地址"}, {"key": "description", "name": "介紹"}]}
       ]
     },
     {
@@ -5234,12 +5234,12 @@
         {
           "scope": "national",
           "data_shape": "two_d",
-          "chart_sql": "SELECT c.short_name AS x_axis, sum(h.rooms) AS data\nFROM ref.tourism_hotel h\nJOIN ref.county c ON c.code = h.county_code\nWHERE h.last_seen_at >= now() - interval '3 days' AND h.rooms IS NOT NULL\nGROUP BY c.short_name\nORDER BY data DESC"
+          "chart_sql": "SELECT c.short_name AS x_axis, sum(h.rooms) AS data\nFROM ref.tourism_hotel h\nJOIN ref.county c ON c.code = h.county_code\nWHERE h.last_seen_at >= now() - interval '15 days' AND h.rooms IS NOT NULL\nGROUP BY c.short_name\nORDER BY data DESC"
         },
         {
           "scope": "county",
           "data_shape": "two_d",
-          "chart_sql": "SELECT CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS x_axis, sum(h.rooms) AS data\nFROM ref.tourism_hotel h\nWHERE h.county_code = :county AND h.last_seen_at >= now() - interval '3 days' AND h.rooms IS NOT NULL\nGROUP BY h.class\nORDER BY h.class"
+          "chart_sql": "SELECT CASE h.class WHEN 1 THEN '國際觀光旅館' WHEN 2 THEN '一般觀光旅館' WHEN 3 THEN '一般旅館' WHEN 4 THEN '民宿' ELSE '其他' END AS x_axis, sum(h.rooms) AS data\nFROM ref.tourism_hotel h\nWHERE h.county_code = :county AND h.last_seen_at >= now() - interval '15 days' AND h.rooms IS NOT NULL\nGROUP BY h.class\nORDER BY h.class"
         }
       ],
       "map_layers": []

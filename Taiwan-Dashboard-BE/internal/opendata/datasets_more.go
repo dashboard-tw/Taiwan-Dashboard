@@ -358,7 +358,7 @@ var moreDatasets = []Dataset{
 			{"contract_end", "date", "", "終止合約或歇業日期"},
 		},
 		LatestSQL: listLatest(`s.facility_id, s.name, s.level, s.kind, s.county_code, s.address, s.phone, s.departments, s.services, s.contract_end`,
-			`ref.medical_facility s`, countyOnly+` AND s.last_seen_at >= now() - interval '3 days'`, `s.facility_id`),
+			`ref.medical_facility s`, countyOnly+` AND s.last_seen_at >= now() - interval '15 days'`, `s.facility_id`),
 	},
 	{
 		ID:          "ltc_facility",
@@ -600,7 +600,7 @@ var moreDatasets = []Dataset{
 		},
 		LatestSQL: listLatest(`s.station_id, s.name, s.kind, s.county_code, s.town, s.address, s.open_hours, s.operating, s.self_service,
 			       s.freeway, s.has_98, s.has_diesel, `+lonLat,
-			`ref.fuel_station s`, countyOnly+` AND s.last_seen_at >= now() - interval '3 days'`, `s.station_id`),
+			`ref.fuel_station s`, countyOnly+` AND s.last_seen_at >= now() - interval '15 days'`, `s.station_id`),
 	},
 	{
 		ID: "rail_alert",
@@ -968,7 +968,7 @@ var moreDatasets = []Dataset{
 		},
 		LatestSQL: listLatest(`s.attraction_id, s.name, array_to_string(s.classes, ','), s.county_code, s.town, s.address, s.description,
 			       s.free, s.status, `+lonLat,
-			`ref.tourism_attraction s`, countyOnly+` AND s.last_seen_at >= now() - interval '3 days'`, `s.attraction_id`),
+			`ref.tourism_attraction s`, countyOnly+` AND s.last_seen_at >= now() - interval '15 days'`, `s.attraction_id`),
 	},
 	{
 		ID:          "tourism_hotel",
@@ -990,7 +990,7 @@ var moreDatasets = []Dataset{
 		},
 		LatestSQL: listLatest(`s.hotel_id, s.name, s.class, s.stars, s.rooms, s.capacity, s.lowest_price, s.highest_price, s.county_code,
 			       s.town, s.address, `+lonLat,
-			`ref.tourism_hotel s`, countyOnly+` AND s.last_seen_at >= now() - interval '3 days'`, `s.hotel_id`),
+			`ref.tourism_hotel s`, countyOnly+` AND s.last_seen_at >= now() - interval '15 days'`, `s.hotel_id`),
 	},
 	{
 		ID:          "shelter_animal",
