@@ -147,6 +147,32 @@ func TestRunForecast(t *testing.T) {
 	}
 }
 
+func TestRunForecastKeepsWholeDay(t *testing.T) {
+	db := testdb.New(t)
+	srv := pipelinetest.NewServer(t, map[string]string{"/f": "testdata/forecast_periods.json"})
+	p := &ForecastPipeline{URL: srv.URL + "/f", APIKey: "test-key"}
+	env := srv.Env(db, time.Now())
+	ctx := context.Background()
+
+	if _, err := db.ExecContext(ctx, `INSERT INTO data.aqi_forecast (area, forecast_date, published_at, aqi)
+		VALUES ('中部', '2026-12-21', '2026-12-21 10:30+08', 70)`); err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []int{1, 0} {
+		res, err := p.Run(ctx, env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.RowsFetched != 1 || res.RowsInserted != want {
+			t.Errorf("run %d: fetched %d, wrote %d, want 1 and %d", i+1, res.RowsFetched, res.RowsInserted, want)
+		}
+		if n := pipelinetest.Count(t, db, `SELECT count(*) FROM data.aqi_forecast
+			WHERE area = '中部' AND aqi = 60 AND major_pollutant = '細懸浮微粒'`); n != 1 {
+			t.Errorf("run %d: the whole-day forecast is not stored", i+1)
+		}
+	}
+}
+
 func TestUVAndForecastNeedAPIKey(t *testing.T) {
 	for _, p := range []pipeline.Pipeline{&UVPipeline{URL: "http://unused"}, &ForecastPipeline{URL: "http://unused"}} {
 		if _, err := p.Run(context.Background(), pipeline.Env{}); !errors.Is(err, pipeline.ErrNotConfigured) {

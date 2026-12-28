@@ -52,6 +52,9 @@ func ParseForecast(body []byte) ([]Forecast, []string, error) {
 	var out []Forecast
 	var warnings []string
 	for i, rec := range records {
+		if period := strings.TrimSpace(rec["timeperiod"]); period != "" && period != "全日" {
+			continue
+		}
 		f, err := parseForecastRecord(rec)
 		if err != nil {
 			warnings = append(warnings, fmt.Sprintf("第 %d 筆（%s）：%v", i+1, rec["area"], err))
@@ -156,7 +159,11 @@ func (p *ForecastPipeline) Run(ctx context.Context, env pipeline.Env) (pipeline.
 		if err := tx.Exec(fmt.Sprintf("insert forecast %s %s", f.Area, f.ForecastDate.Format(time.DateOnly)), &res.RowsInserted, `
 			INSERT INTO data.aqi_forecast (area, forecast_date, published_at, aqi, major_pollutant, minor_pollutant, minor_aqi)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)
-			ON CONFLICT (area, forecast_date, published_at) DO NOTHING`,
+			ON CONFLICT (area, forecast_date, published_at) DO UPDATE
+			   SET aqi = EXCLUDED.aqi, major_pollutant = EXCLUDED.major_pollutant,
+			       minor_pollutant = EXCLUDED.minor_pollutant, minor_aqi = EXCLUDED.minor_aqi
+			 WHERE (aqi_forecast.aqi, aqi_forecast.major_pollutant, aqi_forecast.minor_pollutant, aqi_forecast.minor_aqi)
+			       IS DISTINCT FROM (EXCLUDED.aqi, EXCLUDED.major_pollutant, EXCLUDED.minor_pollutant, EXCLUDED.minor_aqi)`,
 			f.Area, f.ForecastDate.Format(time.DateOnly), f.PublishedAt, f.AQI,
 			pipeline.NullIfEmpty(f.MajorPollutant), pipeline.NullIfEmpty(f.MinorPollutant), f.MinorAQI); err != nil {
 			return res, err
